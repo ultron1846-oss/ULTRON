@@ -56,7 +56,8 @@ The authenticated-role TRUNCATE privilege on six owner-linked tables was revoked
 - [x] Document FP32 weights plus trainable gradient/AdamW memory estimate and limitations.
 - [x] Bind foundation vocabulary to canonical tokenizer size (240) and reserved-token IDs.
 - [x] Freeze and validate canonical task serialization schema v1 for problem, derivation, answer, and scoped verifier receipt in [PR #174](https://github.com/ultron1846-oss/ULTRON/pull/174). Code/test revision `e5f1f86a7852e2422a89828774728d27d66fc6a9` passed Node, Python AI Core, and Level 1 Math Tooling CI; see [TASK_SERIALIZATION.md](TASK_SERIALIZATION.md).
-- [ ] Decide whether experimental memory/refinement remain based on ablations.
+- [x] Add independent runtime switches and a deterministic four-way, inference-only ablation for memory/refinement; verify empty-memory no-op, synthetic-memory sensitivity, and parameter/buffer immutability (see [Phase 4 ablation report](PHASE4_ARCHITECTURE_ABLATION.md)).
+- [x] Make a provisional architecture decision: retain both components as experimental in the candidate config; keep memory writes disabled by default. Removing refinement without replacement breaks the 60M trainable-parameter floor. Learned quality benefit remains unverified.
 
 **Exit criteria:** architecture reviewed, count independently reproduced, vocabulary/task format frozen.
 
