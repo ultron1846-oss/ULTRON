@@ -760,7 +760,8 @@
       "topic": "pigeonhole_principle",
       "title": "pigeonhole principle",
       "field": "Discrete mathematics and combinatorics",
-      "status": "catalogued_not_implemented"
+      "status": "generator_available_not_mastered",
+      "generator_topic": "pigeonhole_principle"
     },
     {
       "topic": "inclusion_exclusion",
