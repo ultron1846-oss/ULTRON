@@ -30,17 +30,21 @@ PR [#228](https://github.com/ultron1846-oss/ULTRON/pull/228) merged into `main` 
 **Architecture decision:** retain memory and refinement as experimental components in the candidate architecture; keep memory writes disabled by default. This is not evidence of learned benefit: the ablation used random-initialized weights and synthetic inputs/state only. Removing the refiner without replacement would violate the foundation's 60M trainable-parameter minimum. A trained-checkpoint paired evaluation remains required before a quality-based promotion/removal decision. No ULTRON training or optimizer step occurred.
 
 
-### Phase 5 — data-origin integrity hardening (in progress)
+### Phase 5 — data-origin integrity hardening (PR #229; merged)
 
-**First implementation candidate:** `phase5/ultron-generator-replay-2026-11-29`.
+PR [#229](https://github.com/ultron1846-oss/ULTRON/pull/229) merged to `main` as `3cde3001032a89cd678be41b3a7665d83826c4e6`. Exact tested head: `8b34e5e138b8ba4a279eb932e1d1092ccb76e928`.
 
-- The writer and verifier share one lazy deterministic generator iterator. The writer rejects a row unless it exactly matches the next generated row; the verifier reconstructs the full stream from the manifest seed, count, and ordered topics and checks every parsed row.
-- Replay covers all row fields, including provenance, index, and order. Rehashing the JSONL and editing the sidecar cannot make an altered row pass.
-- Replay retains one expected row at a time. Integrity fixtures now use bounded examples emitted by the ULTRON generator rather than hand-assembled rows.
-- The guard proves deterministic reconstructibility under the current generator implementation. It is not a cryptographic signature, does not authenticate who ran the generator, and does not establish cross-Python-version byte reproducibility.
-- This is code/test hardening only. No production corpus was generated or downloaded; no ULTRON weights were trained and no optimizer step or remote job was run.
+- The core JSONL schema-v1 writer and verifier share a lazy deterministic generator iterator. The writer rejects a supplied row unless it matches the next ULTRON-generated row; the verifier reconstructs the stream from the manifest seed, row count, and ordered topic list and compares each parsed row.
+- Replay compares every row field, including provenance, index and order. Recomputing the JSONL SHA-256 and editing the sidecar cannot legitimize a changed row.
+- Replay keeps one expected row at a time. Dataset integrity fixtures and the Phase 1 benchmark now use rows emitted by ULTRON's own generator/writer; disk-backed stress assertions account for prompt-group de-duplication.
+- Regression coverage rejects an imported/relabelled row at write time and rejects modified provenance after the JSONL digest and sidecar are recalculated. The quality-audit mutation test now edits a real generated prompt while keeping the row structurally valid.
+- Exact-head CI passed all four required workflows: Node Tests #1028 (run `46236319080`), Python AI Core #979 (run `46236319090`), Level 1 Math Tooling #496 (run `46236319097`; includes 5,000 randomized cases), and Security/dependency #130 (run `46236319054`). Python AI Core passed **831 tests in 85.101 seconds**, followed by the inference-only architecture ablation and CPU forward/backward smoke.
+- The temporary 12,000-row synthetic disk-backed benchmark selected 9,914 unique prompts. On that hosted runner it recorded a 9.046 s index build, 24,203 selected rows/s sequential scan, 0.0653 ms median / 0.0812 ms p95 random access, 5,156,780-byte snapshot, 5,218,304-byte SQLite index, and 33,578,246-byte Python allocation peak. Environment: Python 3.11.18, SQLite 3.46.1, GitHub-hosted Linux x86_64. These are a synthetic CI stress measurement, not production-corpus or target-device performance claims.
+- The guard proves deterministic reconstructibility under the current generator implementation; it is not a cryptographic signature, does not authenticate who ran it, and does not establish cross-Python-version byte reproducibility.
 
-Phase 5 still requires independent exact validators for each newly added generator family, current corpus acceptance on an existing owner-supplied dataset, reviewed semantic-equivalence candidates, prerequisite/concept binding, and rejected-input/adversarial coverage. See [the generation contract](docs/DATASET_GENERATION_CONTRACT.md), [the quality protocol](docs/DATASET_QUALITY_PROTOCOL.md), and [the pre-training readiness checklist](docs/PRETRAINING_READINESS.md).
+No production corpus was generated/downloaded, no ULTRON weights were trained or updated, and no optimizer step or remote job was run. The stress data was temporary test-only output.
+
+Phase 5 remains in progress: independent exact validators are required for each further generator family; production-corpus acceptance still needs an existing owner-supplied dataset and a read-only audit; semantic-equivalence candidates, prerequisite/concept binding, and rejected-input/adversarial review remain open. See [the generation contract](docs/DATASET_GENERATION_CONTRACT.md), [the quality protocol](docs/DATASET_QUALITY_PROTOCOL.md), and [the pre-training readiness checklist](docs/PRETRAINING_READINESS.md).
 
 ### Phase 3 quality-audit follow-up (PR #227; merged)
 
