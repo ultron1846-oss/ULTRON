@@ -643,7 +643,8 @@
       "topic": "Chinese_remainder_theorem",
       "title": "Chinese remainder theorem",
       "field": "Number theory",
-      "status": "catalogued_not_implemented"
+      "status": "generator_available_not_mastered",
+      "generator_topic": "Chinese_remainder_theorem"
     },
     {
       "topic": "Fermat_and_Euler_theorems",
