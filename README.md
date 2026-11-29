@@ -16,9 +16,18 @@ ULTRON is an independent mathematics-learning and reasoning project. Its determi
 
 ### Phase 4 — architecture and model sizing
 
-The Phase 4 architecture ablation implementation is in branch `phase4/architecture-ablation-2026-11-29` pending exact-head review and CI. It adds keyword-only `use_memory` and `use_refinement` switches without changing defaults or checkpoint parameter names, an inference-only four-variant ablation harness, regression tests, and a Python CI benchmark step. See [docs/PHASE4_ARCHITECTURE_ABLATION.md](docs/PHASE4_ARCHITECTURE_ABLATION.md).
+PR [#228](https://github.com/ultron1846-oss/ULTRON/pull/228) merged into `main` as `f161f82c2a7cf2d1cc8a77400bb72b8bda260ce3`; exact tested head: `0287f3ea530e9f7159a169e8044b55f56c6db994`. It adds keyword-only `use_memory` and `use_refinement` switches without changing defaults or checkpoint parameter names, a deterministic inference-only four-way ablation harness, regression tests, and a Python CI benchmark step. See [docs/PHASE4_ARCHITECTURE_ABLATION.md](docs/PHASE4_ARCHITECTURE_ABLATION.md).
 
-The provisional decision is to retain memory and refinement as experimental modules in the candidate architecture. Memory writes stay disabled by default. This is not evidence of learned benefit: the ablation uses random-initialized smoke weights and synthetic inputs/state only. Removing the refiner without replacing its 6,303,744 trainable parameters would violate the foundation's 60M trainable-parameter minimum. No ULTRON training or optimizer step is permitted by this work.
+**Exact-head validation (all passed):**
+
+- [Python AI Core #46231497336](https://github.com/ultron1846-oss/ULTRON/actions/runs/46231497336): **829 tests passed in 74.753 seconds**, ablation smoke passed, and CPU forward/backward smoke passed.
+- [Node Tests #46231497303](https://github.com/ultron1846-oss/ULTRON/actions/runs/46231497303): passed.
+- [Level 1 Math Tooling #46231497277](https://github.com/ultron1846-oss/ULTRON/actions/runs/46231497277): passed, including 5,000 randomized cases.
+- [Security and dependency audit #46231497270](https://github.com/ultron1846-oss/ULTRON/actions/runs/46231497270): passed.
+
+**CI ablation snapshot:** GitHub-hosted CPU, Python 3.11.18, PyTorch 2.15.0+cpu; random-initialized 1,845,762-parameter smoke model, batch 2, sequence 16, 2 warmups and 8 measured iterations. Median latency: full 2.994 ms; no-memory 2.778 ms; no-refinement 2.223 ms; neither 1.979 ms. Empty memory was an exact no-op; model state was unchanged; optimizer steps were zero. These small-fixture timings are not a robust hardware comparison and do not measure mathematics quality.
+
+**Architecture decision:** retain memory and refinement as experimental components in the candidate architecture; keep memory writes disabled by default. This is not evidence of learned benefit: the ablation used random-initialized weights and synthetic inputs/state only. Removing the refiner without replacement would violate the foundation's 60M trainable-parameter minimum. A trained-checkpoint paired evaluation remains required before a quality-based promotion/removal decision. No ULTRON training or optimizer step occurred.
 
 
 ### Phase 3 quality-audit follow-up (PR #227; merged)
