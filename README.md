@@ -52,7 +52,7 @@ An earlier implementation revision `17a59284459f503adc4002b70af8d538c043c14d` pa
 
 The added regression coverage independently reconstructs all eight supported sample topics, rejects generation-parameter/prompt/answer/difficulty tampering, accepts valid arithmetic fixture values outside the sampler's ordinary range, proves the writer rejects parameter tampering even if the row identity is recomputed, and verifies ingredient hashes ignore row identity fields. The CPU smoke performs forward/backward validation only; it does not step an optimizer or update ULTRON model weights. The 12,000-row benchmark was emitted in the Python AI Core run above.
 
-### Exact PR file inventory (21 files including this handoff)
+### Original PR #220 file inventory (21 files)
 
 - `README.md`
 - `docs/DATASET_GENERATION_CONTRACT.md`
