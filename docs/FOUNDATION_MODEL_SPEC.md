@@ -44,7 +44,9 @@ These are arithmetic estimates, not a claim that a free provider can train this 
 ## Architecture caveats
 
 - Sparse top-k expert selection is not proof of lower end-to-end latency or FLOPs; Python dispatch overhead and dense attention remain.
-- Memory/refinement/router components are experimental and not validated as brain-like, mathematically superior, or more efficient.
+- Memory/refinement/router components are experimental; no learned quality benefit is demonstrated. The non-training four-way ablation protocol and provisional retain-as-experimental decision are documented in [Phase 4 architecture ablation](PHASE4_ARCHITECTURE_ABLATION.md).
+- The model forward path exposes keyword-only `use_memory` and `use_refinement` switches for same-weight comparisons; both default to enabled for compatibility. Memory writes remain disabled by default in `TrainingSettings`.
+- Removing the current refiner without replacing its 6,303,744 trainable parameters would reduce the foundation to 55,522,304 trainable parameters, below the mandatory 60,000,000 floor.
 - The foundation factory now binds its vocabulary size to the canonical version-1 math tokenizer (240 tokens, including reserved IDs). Regression tests assert the exact vocabulary size, total parameter count, and trainable parameter count.
 - This is a next-token sequence prototype. It does not establish university-level mathematics, theorem proving, or novel formula discovery.
 

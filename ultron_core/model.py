@@ -115,7 +115,10 @@ class NeuroSparseBlock(nn.Module):
         self.refiner = PredictiveRefiner(h, c.max_refinements, c.halt_threshold)
         self.dropout = nn.Dropout(c.dropout)
 
-    def forward(self, x, write_memory=False, causal_mask=None, key_padding_mask=None, write_mask=None):
+    def forward(
+        self, x, write_memory=False, causal_mask=None, key_padding_mask=None,
+        write_mask=None, use_memory=True, use_refinement=True,
+    ):
         # Pre-normalized causal self-attention is the sequence-mixing path.
         # True entries in PyTorch's boolean attention mask are disallowed.
         attention_input = self.attention_norm(x)
@@ -150,8 +153,19 @@ class NeuroSparseBlock(nn.Module):
                 values = expert(flat.index_select(0, token_pos)) * wt[token_pos, slot_pos].unsqueeze(-1)
                 dispatched.index_add_(0, token_pos, values)
 
-        mixed = dispatched.reshape_as(x) + self.memory(x, write=write_memory, write_mask=write_mask)
-        refined, error, steps = self.refiner(mixed, valid_mask=write_mask)
+        if use_memory:
+            memory_output = self.memory(x, write=write_memory, write_mask=write_mask)
+        else:
+            # Ablation path: bypass memory reads and writes entirely.
+            memory_output = torch.zeros_like(x)
+        mixed = dispatched.reshape_as(x) + memory_output
+        if use_refinement:
+            refined, error, steps = self.refiner(mixed, valid_mask=write_mask)
+        else:
+            # A disabled refiner contributes neither extra compute nor auxiliary loss.
+            refined = mixed
+            error = mixed.new_zeros(())
+            steps = torch.zeros((), dtype=torch.long, device=mixed.device)
         # Router top-k guarantees valid, unique indices. Exclude padded rows
         # from the auxiliary balance objective as the main loss does.
         balance = load_balance_loss(
@@ -191,7 +205,19 @@ class NeuroSparseModel(nn.Module):
         for block in self.blocks:
             block.memory.reset_memory()
 
-    def forward(self, input_ids: torch.Tensor, write_memory: bool = False, attention_mask: torch.Tensor | None = None):
+    def forward(
+        self,
+        input_ids: torch.Tensor,
+        write_memory: bool = False,
+        attention_mask: torch.Tensor | None = None,
+        *,
+        use_memory: bool = True,
+        use_refinement: bool = True,
+    ):
+        if not isinstance(use_memory, bool) or not isinstance(use_refinement, bool):
+            raise TypeError("use_memory and use_refinement must be booleans")
+        if write_memory and not use_memory:
+            raise ValueError("write_memory=True requires use_memory=True")
         if input_ids.ndim != 2:
             raise ValueError("input_ids must be [batch, sequence]")
         if input_ids.shape[0] == 0 or input_ids.shape[1] == 0:
@@ -249,7 +275,8 @@ class NeuroSparseModel(nn.Module):
                 def block_forward(hidden, current_block=block):
                     return current_block(
                         hidden, write_memory=False, causal_mask=causal_mask,
-                        key_padding_mask=key_padding_mask, write_mask=write_mask
+                        key_padding_mask=key_padding_mask, write_mask=write_mask,
+                        use_memory=use_memory, use_refinement=use_refinement,
                     )
                 x, balance, error, count = activation_checkpoint(
                     block_forward, x, use_reentrant=False
@@ -257,7 +284,8 @@ class NeuroSparseModel(nn.Module):
             else:
                 x, balance, error, count = block(
                     x, write_memory=write_memory, causal_mask=causal_mask,
-                    key_padding_mask=key_padding_mask, write_mask=write_mask
+                    key_padding_mask=key_padding_mask, write_mask=write_mask,
+                    use_memory=use_memory, use_refinement=use_refinement,
                 )
             balances.append(balance)
             errors.append(error)

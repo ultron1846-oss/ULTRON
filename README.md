@@ -1,10 +1,10 @@
 # ULTRON — Mathematics Intelligence Workspace
 
-**Status snapshot: 2026-11-28**
+**Status snapshot: 2026-11-29**
 
 ULTRON is an independent mathematics-learning and reasoning project. Its deterministic tools, generators, and model architecture are development infrastructure—not evidence of a trained general-purpose mathematics model.
 
-## Current engineering handoff — 2026-11-28: Phase 3 dataset engineering
+## Current engineering handoff — 2026-11-29: Phase 4 architecture ablation
 
 **Phase status (updated 2026-11-29):** the Phase 3 dataset-engineering implementation in [PR #220 — Bound dataset generation, indexing and quality audits](https://github.com/ultron1846-oss/ULTRON/pull/220) was merged into `main` as `b5cfd02d5cb67deccc0d84b29427eac6d6b2086c`. The implementation and regression-test milestone is complete and integrated. Production-data acceptance remains incomplete; see the limitations below.
 
@@ -13,6 +13,13 @@ ULTRON is an independent mathematics-learning and reasoning project. Its determi
 - PR merge commit: `b5cfd02d5cb67deccc0d84b29427eac6d6b2086c`.
 - Exact final-head Node, Python AI Core and Level 1 workflows passed; the final PR report records 716 Python tests plus CPU forward/backward smoke and 5 Level 1 tests (including 5,000 randomized cases).
 - PR #220 is closed as merged; the prior branch-candidate and review-gate notes below are historical.
+
+### Phase 4 — architecture and model sizing
+
+The Phase 4 architecture ablation implementation is in branch `phase4/architecture-ablation-2026-11-29` pending exact-head review and CI. It adds keyword-only `use_memory` and `use_refinement` switches without changing defaults or checkpoint parameter names, an inference-only four-variant ablation harness, regression tests, and a Python CI benchmark step. See [docs/PHASE4_ARCHITECTURE_ABLATION.md](docs/PHASE4_ARCHITECTURE_ABLATION.md).
+
+The provisional decision is to retain memory and refinement as experimental modules in the candidate architecture. Memory writes stay disabled by default. This is not evidence of learned benefit: the ablation uses random-initialized smoke weights and synthetic inputs/state only. Removing the refiner without replacing its 6,303,744 trainable parameters would violate the foundation's 60M trainable-parameter minimum. No ULTRON training or optimizer step is permitted by this work.
+
 
 ### Phase 3 quality-audit follow-up (PR #227; merged)
 
