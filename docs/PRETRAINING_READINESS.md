@@ -78,6 +78,7 @@ The authenticated-role TRUNCATE privilege on six owner-linked tables was revoked
 - [x] Add exact definite polynomial-integral generation and independent rational antiderivative evaluation.
 - [x] Add exact 2x2 matrix inverse generation with an independent determinant-based rational validator (generator v0.5.0).
 - [ ] Expand further topics only with independent exact validators.
+- [ ] Candidate expansion: bounded Chinese remainder theorem generator in PR #230; independent CRT verifier, 500 seeded invariants, sampled brute-force uniqueness, boundary and tamper tests. Keep status at `generator_available_not_mastered`; exact-head CI/merge pending.
 - [x] Merge PR #201: deterministic Euclidean algorithm generator for the existing catalog topic; independent 500-seed gcd/Bézout/quotient-trace tests and registry synchronization passed exact-head CI. The 60/197 count was the historical baseline; the later Phase 2 curriculum integration expanded the university catalogue to 218 topics, with 71 generator-available and 147 catalogued without generators in the current audited candidate. Generator availability is not mastery.
 - [x] For the core JSONL schema-v1 dataset, enforce deterministic ULTRON generator replay on write and verification: every accepted row must exactly match the seed/count/ordered-topic replay, including row order and provenance fields. This does not authenticate author identity or replace the separate validators used by university/grade-band exercise generators.
 
