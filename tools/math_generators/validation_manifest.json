@@ -525,6 +525,13 @@
         "test": "test_500_seeded_cases_match_independent_factorial_and_enumeration",
         "validator": "Independent factorial formulas with direct itertools permutation/combination enumeration for bounded small populations; boundary and tamper rejection"
       }
+    ],
+    "university:pigeonhole_principle": [
+      {
+        "path": "tests/python/test_pigeonhole_principle.py",
+        "test": "test_500_seeded_items_match_division_remainder_invariants",
+        "validator": "Independent quotient/remainder ceiling reconstruction and sharp occupancy inequalities; exhaustive small integer domain and tamper rejection"
+      }
     ]
   },
   "benchmarked": [],
