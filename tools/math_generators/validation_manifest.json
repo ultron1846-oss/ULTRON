@@ -511,6 +511,13 @@
         "test": "test_500_divergence_box_outward_flux_equals_volume_integral",
         "validator": "Independent exact recomputation of all six outward face fluxes, compared with the triple integral of the diagonal field divergence."
       }
+    ],
+    "university:Chinese_remainder_theorem": [
+      {
+        "path": "tests/python/test_chinese_remainder_theorem.py",
+        "test": "test_independent_crt_invariants_and_boundaries",
+        "validator": "Independent CRT reconstruction from moduli and residues, with pairwise-coprimality, bounded representative, brute-force uniqueness, and tamper checks"
+      }
     ]
   },
   "benchmarked": [],

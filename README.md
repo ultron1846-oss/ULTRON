@@ -44,6 +44,10 @@ PR [#229](https://github.com/ultron1846-oss/ULTRON/pull/229) merged to `main` as
 
 No production corpus was generated/downloaded, no ULTRON weights were trained or updated, and no optimizer step or remote job was run. The stress data was temporary test-only output.
 
+
+### Phase 5 — bounded Chinese remainder generator (PR #230; validation pending)
+
+PR [#230](https://github.com/ultron1846-oss/ULTRON/pull/230) adds a narrow `Chinese_remainder_theorem` exercise family using two congruences at difficulties 1–2 and three at difficulties 3–5. It uses pairwise-coprime prime moduli bounded at 23. The generator chooses a hidden solution and derives residues; its separate verifier reconstructs the least nonnegative solution using the CRT modular-inverse formula. The candidate includes 500-seed independent invariant tests, negative/extreme seeds, sampled exhaustive uniqueness checks, malformed/tamper rejection, and synchronized curriculum/registry/validation-manifest metadata. It explicitly does not claim generalized CRT, mastery, or benchmark coverage. See [the Phase 5 CRT design note](docs/PHASE5_CRT_GENERATOR.md). Exact-head CI is pending; the topic must remain unmerged/unaccepted until all required checks pass.
 Phase 5 remains in progress: independent exact validators are required for each further generator family; production-corpus acceptance still needs an existing owner-supplied dataset and a read-only audit; semantic-equivalence candidates, prerequisite/concept binding, and rejected-input/adversarial review remain open. See [the generation contract](docs/DATASET_GENERATION_CONTRACT.md), [the quality protocol](docs/DATASET_QUALITY_PROTOCOL.md), and [the pre-training readiness checklist](docs/PRETRAINING_READINESS.md).
 
 ### Phase 3 quality-audit follow-up (PR #227; merged)
