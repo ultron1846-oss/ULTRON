@@ -17,8 +17,8 @@ class MathCoverageAuditTests(unittest.TestCase):
     def test_catalogued_generated_validated_benchmarked_and_mastered_are_separate(self):
         report = build_coverage_audit()
         self.assertEqual(report["catalogued_topic_count"], 271)
-        self.assertEqual(report["generator_available_topic_count"], 125)
-        self.assertEqual(report["independently_validated_topic_count"], 74)
+        self.assertEqual(report["generator_available_topic_count"], 126)
+        self.assertEqual(report["independently_validated_topic_count"], 75)
         self.assertEqual(report["benchmarked_topic_count"], 0)
         self.assertEqual(report["mastered_topic_count"], 0)
         self.assertEqual(report["unique_catalog_id_count"], 271)
@@ -30,8 +30,8 @@ class MathCoverageAuditTests(unittest.TestCase):
     def test_university_topic_split_and_prerequisite_graph(self):
         report = build_coverage_audit()
         self.assertEqual(report["university_curriculum_topic_count"], 218)
-        self.assertEqual(report["university_generator_available_count"], 72)
-        self.assertEqual(report["university_catalogued_not_implemented_count"], 146)
+        self.assertEqual(report["university_generator_available_count"], 73)
+        self.assertEqual(report["university_catalogued_not_implemented_count"], 145)
         self.assertEqual(report["university_prerequisite_mapped_topic_count"], 218)
         self.assertEqual(report["university_prerequisite_edge_count"], 413)
         self.assertTrue(report["university_prerequisite_graph_acyclic"])
