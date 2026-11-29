@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import gzip
-import hashlib
 import json
 import math
 import os
@@ -18,6 +17,7 @@ import torch
 
 from ultron_core.checkpoint import load_checkpoint, save_checkpoint
 from ultron_core.config import NeuroSparseConfig
+from ultron_core.data_generation import generate_examples, write_dataset
 from ultron_core.dataset_split_manifest import prepare_dataset_split_manifest
 from ultron_core.inference import ULTRONInferenceEngine
 from ultron_core.math_tokenizer import MathTokenizer
@@ -228,43 +228,11 @@ def inference_report(model: NeuroSparseModel) -> dict:
 
 
 def write_fixture(path: Path, rows: int = 3500) -> None:
-    version = "0.5.0"
-    encoded_rows = []
-    for index in range(rows):
-        a, b = index + 1, 2
-        prompt, answer = f"{a} + {b}", str(a + b)
-        parameters = {"a": a, "operator": "+", "b": b}
-        identity = {
-            "generator_version": version, "seed": 37, "index": index,
-            "topic": "arithmetic", "input_text": prompt, "target_text": answer,
-            "generation_parameters": parameters,
-        }
-        example_id = hashlib.sha256(json.dumps(
-            identity, sort_keys=True, separators=(",", ":"), ensure_ascii=False
-        ).encode("utf-8")).hexdigest()
-        row = {
-            "example_id": example_id, "generator_version": version,
-            "topic": "arithmetic", "difficulty": 1 if a < 10 else 2,
-            "input_text": prompt, "target_text": answer, "exact_answer": answer,
-            "seed": 37, "index": index, "generation_parameters": parameters,
-            "validation_status": "semantically_checked",
-            "provenance": "temporary Phase 1 synthetic benchmark fixture",
-        }
-        encoded_rows.append(
-            json.dumps(row, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
-        )
-    payload = "".join(encoded_rows).encode("utf-8")
-    path.write_bytes(payload)
-    manifest = {
-        "schema_version": 1, "generator_version": version, "seed": 37,
-        "topics": ["arithmetic"], "example_count": rows,
-        "topic_counts": {"arithmetic": rows},
-        "sha256": hashlib.sha256(payload).hexdigest(),
-    }
-    path.with_suffix(path.suffix + ".manifest.json").write_text(
-        json.dumps(manifest, sort_keys=True, separators=(",", ":")) + "\n",
-        encoding="utf-8",
-    )
+    """Write a temporary benchmark fixture using ULTRON's own deterministic generator."""
+    seed = 37
+    topics = ("arithmetic",)
+    examples = generate_examples(seed=seed, count=rows, topics=topics)
+    write_dataset(path, examples, seed=seed, topics=topics)
 
 
 def dataset_report() -> dict:
