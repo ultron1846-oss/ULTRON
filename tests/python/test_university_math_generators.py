@@ -201,6 +201,8 @@ class UniversityFoundationTests(unittest.TestCase):
         self.assertEqual(rows["Chinese_remainder_theorem"]["independent_validation_status"], "independently_validated")
         self.assertTrue(rows["permutations_and_combinations"]["has_generator"])
         self.assertEqual(rows["permutations_and_combinations"]["independent_validation_status"], "independently_validated")
+        self.assertTrue(rows["pigeonhole_principle"]["has_generator"])
+        self.assertEqual(rows["pigeonhole_principle"]["independent_validation_status"], "independently_validated")
         self.assertTrue(rows["quadratic_Taylor_polynomials"]["has_generator"])
         self.assertFalse(rows["multiple_integrals"]["has_generator"])
         self.assertTrue(rows["rectangular_linear_polynomial_double_integrals"]["has_generator"])
