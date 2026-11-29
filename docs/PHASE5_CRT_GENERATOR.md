@@ -1,6 +1,6 @@
 # Phase 5 — bounded Chinese remainder generator
 
-**Status:** implementation candidate in PR #230; exact-head CI and merge are pending.
+**Status:** merged PR #230 as `a04953845d042523245a8670063d1a49c59ec83f`; exact tested head `c495621c0df013355c2aaf43de20fa12593a559c` passed all required workflows.
 
 ## Scope
 
@@ -25,6 +25,7 @@ The verifier rejects repeated/non-coprime moduli, out-of-range and boolean resid
 ## Evidence in the candidate
 
 - 500 deterministic seed/difficulty combinations independently checked.
+- Exact-head CI: Node Tests #1034 (`46237209051`), Python AI Core #985 (`46237209093`; 834 tests in 73.111 seconds plus non-training ablation and CPU smoke), Level 1 Math Tooling #502 (`46237209021`; 5,000 randomized cases), and Security/dependency #136 (`46237209071`) all passed.
 - Negative and extreme integer seeds exercised across all five difficulty levels.
 - A deterministic subset is brute-force searched across one complete combined-modulus period to confirm uniqueness.
 - Tamper and malformed-input regression tests are included.
@@ -35,3 +36,8 @@ The verifier rejects repeated/non-coprime moduli, out-of-range and boolean resid
 This is not a generalized CRT solver. Composite moduli, non-coprime systems, inconsistent congruences, very large moduli, and arbitrary symbolic inputs are out of scope. It is one bounded generator template, not general number-theory competence or a mastery claim. The registry state remains `generator_available_not_mastered`; no benchmark or mastery evidence is added.
 
 No production dataset was generated or downloaded. No model weights were trained, no optimizer step was performed, and no remote training job was started.
+
+
+## Registry status after merge
+
+University curriculum: 72 of 218 topics have generator templates; 146 remain without a generator. The combined registry has 125 of 271 entries generator-available, with 74 independently validated. This topic is `generator_available_not_mastered`, `not_benchmarked`, and `not_mastered`.
