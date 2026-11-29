@@ -102,7 +102,7 @@ class DatasetQualityExtensionTests(unittest.TestCase):
                 "topic": "arithmetic",
                 "generation_parameters": {"a": 0, "operator": "*", "b": 50},
             })),
-            {"sampler_operand_extreme_50", "unit_operand" if False else "zero_operand", "zero_result"},
+            {"sampler_operand_extreme_50", "zero_operand", "zero_result"},
         )
         tags = set(boundary_case_tags({
             "topic": "matrix_inverse_2x2",
