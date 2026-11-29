@@ -21,9 +21,9 @@ The report is deterministic for identical verified input bytes and uses canonica
 | Exact normalized answer overlap | Whitespace collapse + case-fold, exact hash by split | Diagnostic only; frequent correct answers can naturally recur |
 | Generator ingredient overlap | Canonical hash of generator version, topic and generation parameters; excludes dataset seed and row index | Any cross-split overlap is a hard warning |
 | Lexical template signature | Normalize prompt then replace integer/rational literals with <num> | Diagnostic only; broad templates are expected to repeat |
-| Semantic near-duplicate | No validated semantic-equivalence engine exists for all mixed-topic tasks | Explicitly not_assessed; owner review required |
+| Topic-specific semantic-equivalence candidate | Exact canonicalization for a bounded subset of schema-v1 topics (commutative arithmetic, scalar-normalized linear equations, derivative additive constants, row-scaled/reordered 2x2 systems, determinant transpose) | Partial candidate detector; not fuzzy similarity or a general CAS; every candidate requires review |
 
-The template signature is deliberately lexical. It is not structural algebraic normalization, symbolic equivalence, or semantic similarity. No defensible whole-corpus structural or semantic near-duplicate method is currently implemented, so those classes are explicitly unassessed rather than approximated by the lexical signature. The audit must not label lexical collisions as semantic duplicates.
+The template signature remains deliberately lexical and is not semantic similarity. A separate bounded canonicalizer now detects exact-equivalence candidates for integer/rational commutative addition and multiplication, nonzero scalar multiples of a single-variable linear equation, derivative prompts whose source polynomials differ only by an additive constant, 2x2 linear systems equivalent under row reordering and nonzero row scaling, and determinant prompts related by matrix transposition. The report counts candidate groups and flags cross-split collisions. It does not infer equivalence from answer equality, and it does not perform fuzzy matching, approximate algebraic simplification, cross-topic equivalence, or general symbolic theorem proving. The unsupported transformation space remains unassessed; candidates require owner review.
 
 ## 3. Reference-answer and solvability checks
 
@@ -62,9 +62,9 @@ These are descriptive distributions. The current generator does not define a cal
 
 ## 6. Prerequisite, adversarial and boundary coverage
 
-The current JSONL v1 row schema has no prerequisite identifiers, explicit boundary/adversarial-case annotation, or per-case validation class. Prerequisite coverage is therefore reported as `not_assessed`; topic counts are not used as a substitute for prerequisite coverage. To assess it, a future schema must bind topic IDs to the versioned curriculum prerequisite graph and report both direct-node coverage and prerequisite-closure coverage by split.
+The current JSONL v1 row schema has no prerequisite identifiers or concept annotations, and no versioned map binds these eight generator topic IDs to the project's broader curriculum prerequisite graph. Prerequisite coverage therefore remains `not_assessed`; topic counts are not used as a substitute. A future annotation contract must bind each example to reviewed concept IDs and a specific curriculum-graph revision, then report direct-node coverage and prerequisite-closure coverage by split.
 
-Boundary coverage is also not currently measurable. The report therefore returns not_annotated_in_schema_v1 and a count of zero rather than infer boundary coverage from extreme numeric values. A future version should record the generator family, named boundary category, parameter constraints and expected validator behavior, then independently test valid boundary and rejected out-of-domain cases.
+The audit now derives **positive-example boundary categories** from the validated generation parameters for the eight schema-v1 topics. It reports observed zero/unit/extreme coefficients or operands, degree limits, determinant ±1/zero cases, and related topic-specific edges. These categories use the current generator ranges and are diagnostics, not proof of complete domain coverage. The scan does not count rejected/out-of-domain examples: adversarial negative cases remain test-suite coverage, and production acceptance must report those separately.
 
 ## 7. Reproducibility evidence
 
@@ -76,9 +76,9 @@ A report may show zero invalid exact answers and zero prompt/ingredient overlap 
 
 1. owner approval of generation scope, retention and quotas;
 2. independent mathematical validation per generator family;
-3. semantic near-duplicate and concept leakage review where the method is defensible;
+3. owner review of exact-equivalence candidate groups, plus additional semantic/structural near-duplicate and concept-leakage review for transformations the partial canonicalizer does not cover;
 4. topic/difficulty/answer-format acceptance thresholds;
-5. explicit boundary/adversarial coverage;
+5. boundary scan review plus separate rejected-input/adversarial negative-case coverage;
 6. train/validation/final-evaluation protocol approval;
 7. provenance and source-commit/runtime evidence;
 8. destination-copy integrity verification;

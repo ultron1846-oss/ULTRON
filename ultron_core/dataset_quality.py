@@ -18,6 +18,7 @@ import tempfile
 from .data_generation import validate_example_text
 from .dataset_math_validation import validate_generated_math_sample
 from .dataset_resource_limits import DatasetResourceLimits
+from .dataset_quality_extensions import boundary_case_tags, semantic_task_signature
 from .dataset_split_manifest import (
     _read_bound_split_payload,
     _strict_object,
@@ -78,9 +79,9 @@ def _answer_format(answer: str) -> str:
 def _pairwise_overlap(connection: sqlite3.Connection, table: str, first: str, second: str) -> int:
     # Table names are internal constants at call sites, never user input.
     query = (
-        f"SELECT COUNT(*) FROM (SELECT a.value_hash FROM {table} a "
+        f"SELECT COUNT(DISTINCT a.value_hash) FROM {table} a "
         f"JOIN {table} b ON a.value_hash = b.value_hash "
-        "WHERE a.split_name = ? AND b.split_name = ?)"
+        "WHERE a.split_name = ? AND b.split_name = ?"
     )
     return int(connection.execute(query, (first, second)).fetchone()[0])
 
@@ -123,6 +124,10 @@ def audit_dataset_quality(dataset_path, split_manifest_path, *, resource_limits=
     seed_counts = {name: Counter() for name in ("train", "validation", "test")}
     validation_status = Counter()
     generator_versions = Counter()
+    semantic_rows_by_split = Counter()
+    semantic_rule_counts = Counter()
+    boundary_sample_counts = Counter()
+    boundary_counts = {name: defaultdict(Counter) for name in ("train", "validation", "test")}
     prompt_duplicate_rows = 0
     prompt_duplicate_groups = 0
     unassigned_rows = 0
@@ -181,6 +186,12 @@ def audit_dataset_quality(dataset_path, split_manifest_path, *, resource_limits=
                     f"CREATE TABLE {table} (value_hash TEXT NOT NULL, split_name TEXT NOT NULL, "
                     "PRIMARY KEY(value_hash, split_name)) WITHOUT ROWID"
                 )
+            connection.execute(
+                "CREATE TABLE semantic_task_values ("
+                "value_hash TEXT NOT NULL, canonicalization TEXT NOT NULL, "
+                "prompt_hash TEXT NOT NULL, split_name TEXT NOT NULL, "
+                "PRIMARY KEY(value_hash, canonicalization, prompt_hash, split_name)) WITHOUT ROWID"
+            )
 
             digest = hashlib.sha256()
             bytes_seen = 0
@@ -251,8 +262,26 @@ def audit_dataset_quality(dataset_path, split_manifest_path, *, resource_limits=
                                 (prompt_hash,),
                             )
 
-                        if validate_generated_math_sample(row):
+                        sample_independently_valid = validate_generated_math_sample(row)
+                        if sample_independently_valid:
                             independently_checked_rows += 1
+                            if split_name is not None:
+                                semantic = semantic_task_signature(row)
+                                if semantic is not None:
+                                    semantic_hash, canonicalization = semantic
+                                    connection.execute(
+                                        "INSERT OR IGNORE INTO semantic_task_values "
+                                        "(value_hash, canonicalization, prompt_hash, split_name) "
+                                        "VALUES (?, ?, ?, ?)",
+                                        (semantic_hash, canonicalization, prompt_hash, split_name),
+                                    )
+                                    semantic_rows_by_split[split_name] += 1
+                                    semantic_rule_counts[canonicalization] += 1
+                                tags = boundary_case_tags(row)
+                                if tags:
+                                    boundary_sample_counts[split_name] += 1
+                                    for tag in tags:
+                                        boundary_counts[split_name][row["topic"]][tag] += 1
                         else:
                             invalid_generation_records += 1
 
@@ -314,6 +343,7 @@ def audit_dataset_quality(dataset_path, split_manifest_path, *, resource_limits=
                     "answer_values_shared": _pairwise_overlap(connection, "answer_values", first, second),
                     "template_signatures_shared": _pairwise_overlap(connection, "template_values", first, second),
                     "generation_ingredients_shared": _pairwise_overlap(connection, "generator_ingredients", first, second),
+                    "semantic_equivalence_candidate_groups": _pairwise_overlap(connection, "semantic_task_values", first, second),
                 }
 
             prompt_cross_split_groups = int(connection.execute(
@@ -339,6 +369,36 @@ def audit_dataset_quality(dataset_path, split_manifest_path, *, resource_limits=
                 prompt_duplicate_rows,
                 int(connection.execute("SELECT COALESCE(SUM(row_count - 1), 0) FROM prompt_groups").fetchone()[0]),
             )
+            semantic_group_query = (
+                "SELECT value_hash, canonicalization, "
+                "COUNT(DISTINCT prompt_hash) AS prompt_count, "
+                "COUNT(DISTINCT split_name) AS split_count "
+                "FROM semantic_task_values GROUP BY value_hash, canonicalization "
+                "HAVING COUNT(DISTINCT prompt_hash) > 1"
+            )
+            # Aggregate in SQLite instead of materializing a candidate-sized
+            # Python list; candidate count may scale with the input corpus.
+            semantic_candidate_group_count = int(connection.execute(
+                f"SELECT COUNT(*) FROM ({semantic_group_query})"
+            ).fetchone()[0])
+            semantic_candidate_prompt_count = int(connection.execute(
+                "SELECT COALESCE(SUM(prompt_count), 0) FROM ("
+                + semantic_group_query + ")"
+            ).fetchone()[0])
+            semantic_cross_split_groups = int(connection.execute(
+                "SELECT COUNT(*) FROM (" 
+                "SELECT value_hash, canonicalization FROM semantic_task_values "
+                "GROUP BY value_hash, canonicalization "
+                "HAVING COUNT(DISTINCT prompt_hash) > 1 "
+                "AND COUNT(DISTINCT split_name) > 1)"
+            ).fetchone()[0])
+            semantic_candidate_groups_by_rule = dict(connection.execute(
+                "SELECT canonicalization, COUNT(*) FROM ("
+                "SELECT value_hash, canonicalization FROM semantic_task_values "
+                "GROUP BY value_hash, canonicalization "
+                "HAVING COUNT(DISTINCT prompt_hash) > 1) "
+                "GROUP BY canonicalization ORDER BY canonicalization"
+            ).fetchall())
         except sqlite3.OperationalError as exc:
             connection.rollback()
             message = str(exc).lower()
@@ -387,6 +447,12 @@ def audit_dataset_quality(dataset_path, split_manifest_path, *, resource_limits=
             "topic_coverage_count": len(topic_counts[split_name]),
             "difficulty_levels_present": sorted(difficulty_counts[split_name]),
             "dominant_templates_by_topic": dominant_templates,
+            "semantic_canonicalization_rows_covered": semantic_rows_by_split[split_name],
+            "boundary_tagged_sample_count": boundary_sample_counts[split_name],
+            "boundary_case_tag_counts_by_topic": {
+                topic: dict(sorted(tags.items()))
+                for topic, tags in sorted(boundary_counts[split_name].items())
+            },
         }
 
     answer_leakage = {
@@ -446,8 +512,26 @@ def audit_dataset_quality(dataset_path, split_manifest_path, *, resource_limits=
             "interpretation": "Any non-zero overlap is a hard split-integrity warning.",
         },
         "semantic_near_duplicates": {
-            "status": "not_assessed",
-            "reason": "No defensible semantic-equivalence method is implemented for the full mixed-topic corpus.",
+            "status": "partial_exact_equivalence_candidate_audit",
+            "method": "Conservative, exact topic-specific canonicalization over independently reconstructed schema-v1 rows; this is not fuzzy semantic similarity or a general symbolic equivalence checker.",
+            "rows_with_supported_canonicalization": sum(semantic_rows_by_split.values()),
+            "supported_canonicalization_rules": dict(sorted(semantic_rule_counts.items())),
+            "candidate_groups_with_multiple_distinct_prompts": semantic_candidate_group_count,
+            "distinct_prompts_in_candidate_groups": semantic_candidate_prompt_count,
+            "candidate_groups_shared_across_splits": semantic_cross_split_groups,
+            "candidate_groups_by_rule": dict(sorted(semantic_candidate_groups_by_rule.items())),
+            "split_pairwise_candidate_groups": {
+                key: value["semantic_equivalence_candidate_groups"]
+                for key, value in pairwise.items()
+            },
+            "scope_limitations": [
+                "Recognizes commutative operand order for integer/rational addition and multiplication.",
+                "Normalizes nonzero scalar multiples of single-variable linear equations.",
+                "Recognizes derivative tasks whose source polynomials differ only by an additive constant.",
+                "Normalizes equation row order and nonzero row scaling in 2x2 linear systems.",
+                "Recognizes determinant transpose invariance.",
+                "Other semantic and approximate near-duplicate transformations remain unassessed.",
+            ],
             "owner_review_required": True,
         },
         "prerequisite_coverage": {
@@ -455,9 +539,21 @@ def audit_dataset_quality(dataset_path, split_manifest_path, *, resource_limits=
             "reason": "Sample schema v1 has no prerequisite identifiers or curriculum prerequisite links; topic counts are not a prerequisite-coverage measurement.",
         },
         "boundary_sample_coverage": {
-            "status": "not_annotated_in_schema_v1",
-            "count": 0,
-            "note": "Current row schema has no explicit boundary/adversarial-case annotation.",
+            "status": "parameter_derived_positive_sample_scan",
+            "tagged_sample_count": sum(boundary_sample_counts.values()),
+            "positive_sample_category_counts_by_split": {
+                split_name: {
+                    topic: dict(sorted(tags.items()))
+                    for topic, tags in sorted(boundary_counts[split_name].items())
+                }
+                for split_name in ("train", "validation", "test")
+            },
+            "scope": "Parameter-derived categories for independently validated, selected rows in the eight current schema-v1 generator topics; ranges are the current generator ranges.",
+            "limitations": [
+                "This counts positive examples present in the corpus, not rejected-input examples.",
+                "Adversarial invalid-input coverage remains a test-suite concern and is not inferred from positive rows.",
+                "No coverage claim is made for topics outside the current schema-v1 generators.",
+            ],
         },
         "quality_gate_summary": {
             "manifest_and_split_verified": True,
@@ -466,6 +562,7 @@ def audit_dataset_quality(dataset_path, split_manifest_path, *, resource_limits=
             "normalized_prompt_cross_split_groups": prompt_cross_split_groups,
             "generation_ingredient_cross_split_hashes": shared_ingredients,
             "prompt_group_split_separation": prompt_cross_split_groups == 0,
+            "semantic_equivalence_candidate_split_separation": semantic_cross_split_groups == 0,
             "production_readiness": False,
             "reason": "A deterministic audit report is not owner-curated semantic review or a production corpus acceptance.",
         },
