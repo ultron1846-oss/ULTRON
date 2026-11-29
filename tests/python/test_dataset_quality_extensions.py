@@ -109,7 +109,7 @@ class DatasetQualityExtensionTests(unittest.TestCase):
             "generation_parameters": {"a": 1, "b": 0, "c": 0, "d": 1, "determinant": 1},
         }))
         self.assertIn("zero_matrix_entry", tags)
-        self.assertIn("unit_determinant_near_singular", tags)
+        self.assertIn("unit_determinant_magnitude_1", tags)
 
     def test_malformed_rows_fail_closed(self):
         self.assertIsNone(semantic_task_signature(None))
