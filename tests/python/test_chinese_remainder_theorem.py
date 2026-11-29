@@ -60,6 +60,7 @@ class ChineseRemainderTheoremTests(unittest.TestCase):
 
         non_coprime = deepcopy(original)
         non_coprime["ingredients"]["moduli"][1] = non_coprime["ingredients"]["moduli"][0]
+        non_coprime["ingredients"]["residues"][1] %= non_coprime["ingredients"]["moduli"][1]
         self.assertFalse(verify(non_coprime))
 
         out_of_range_residue = deepcopy(original)
