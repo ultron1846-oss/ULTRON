@@ -45,9 +45,18 @@ PR [#229](https://github.com/ultron1846-oss/ULTRON/pull/229) merged to `main` as
 No production corpus was generated/downloaded, no ULTRON weights were trained or updated, and no optimizer step or remote job was run. The stress data was temporary test-only output.
 
 
-### Phase 5 — bounded Chinese remainder generator (PR #230; validation pending)
+### Phase 5 — bounded Chinese remainder generator (PR #230; merged)
 
-PR [#230](https://github.com/ultron1846-oss/ULTRON/pull/230) adds a narrow `Chinese_remainder_theorem` exercise family using two congruences at difficulties 1–2 and three at difficulties 3–5. It uses pairwise-coprime prime moduli bounded at 23. The generator chooses a hidden solution and derives residues; its separate verifier reconstructs the least nonnegative solution using the CRT modular-inverse formula. The candidate includes 500-seed independent invariant tests, negative/extreme seeds, sampled exhaustive uniqueness checks, malformed/tamper rejection, and synchronized curriculum/registry/validation-manifest metadata. It explicitly does not claim generalized CRT, mastery, or benchmark coverage. See [the Phase 5 CRT design note](docs/PHASE5_CRT_GENERATOR.md). Exact-head CI is pending; the topic must remain unmerged/unaccepted until all required checks pass.
+PR [#230](https://github.com/ultron1846-oss/ULTRON/pull/230) merged to `main` as `a04953845d042523245a8670063d1a49c59ec83f`. Its exact tested head was `c495621c0df013355c2aaf43de20fa12593a559c`.
+
+- Added the bounded `Chinese_remainder_theorem` family: two congruences at difficulties 1–2 and three at difficulties 3–5, drawn from pairwise-coprime prime moduli no larger than 23. The generator samples a hidden least-nonnegative solution and derives residues.
+- Its independent verifier checks strict types, allowed moduli, ranges, pairwise coprimality, combined modulus, and reconstructs the least nonnegative representative using the CRT modular-inverse formula. Full problem-object canonical comparison rejects tampering.
+- Added 500 deterministic seed/difficulty checks, negative/extreme seed checks, sampled exhaustive uniqueness checks, malformed/tamper rejection, and synchronized curriculum, validation-manifest, university-registry, and combined-registry entries.
+- Exact-head CI passed all four required workflows: Node Tests #1034 (run `46237209051`), Python AI Core #985 (run `46237209093`), Level 1 Math Tooling #502 (run `46237209021`; includes 5,000 randomized cases), and Security/dependency #136 (run `46237209071`). Python AI Core passed **834 tests in 73.111 seconds**, followed by the inference-only architecture ablation and CPU forward/backward smoke. The smoke explicitly performed no optimizer step.
+- Coverage after merge: University curriculum **72/218 generator-available**, **146** catalogued without a generator; combined registry **125/271 generator-available**, **74 independently validated**. The CRT topic remains `generator_available_not_mastered`, `not_benchmarked`, and `not_mastered`. Total benchmarks and mastered topics remain **0**.
+- This is a narrow synthetic exercise family, not generalized CRT or general number-theory competence. Composite moduli, non-coprime systems, inconsistent systems, and arbitrary symbolic inputs remain out of scope.
+
+No production dataset was generated or downloaded. No ULTRON weights were trained or updated; no optimizer step or remote training job was run. See [the Phase 5 CRT design note](docs/PHASE5_CRT_GENERATOR.md).
 Phase 5 remains in progress: independent exact validators are required for each further generator family; production-corpus acceptance still needs an existing owner-supplied dataset and a read-only audit; semantic-equivalence candidates, prerequisite/concept binding, and rejected-input/adversarial review remain open. See [the generation contract](docs/DATASET_GENERATION_CONTRACT.md), [the quality protocol](docs/DATASET_QUALITY_PROTOCOL.md), and [the pre-training readiness checklist](docs/PRETRAINING_READINESS.md).
 
 ### Phase 3 quality-audit follow-up (PR #227; merged)
