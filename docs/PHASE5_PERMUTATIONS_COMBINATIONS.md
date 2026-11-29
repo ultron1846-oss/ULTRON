@@ -16,7 +16,7 @@ The question text states whether order matters. The answer is an exact integer.
 
 ## Independent verification
 
-The generator obtains a candidate from its seeded random stream. A separate verifier reads only the bounded ingredients, checks strict integer types (booleans rejected), population/difficulty limits, selection-size bounds and the explicit selection type, then recomputes the count using factorial formulas:
+The generator obtains a candidate from its seeded random stream and constructs the display using exact factorial formulas. A separate verifier reads only the bounded ingredients, checks strict integer types (booleans rejected), population/difficulty limits, selection-size bounds and the explicit selection type, then independently recomputes the count with multiplicative recurrences (not the generator's factorial path):
 
 - Permutation: `n!/(n-r)!`
 - Combination: `n!/(r!(n-r)!)`
