@@ -77,8 +77,23 @@ def build_permutations_combinations_fields(rng: random.Random, difficulty: int):
     })
 
 
+def _independent_count(population: int, selected: int, selection_type: str) -> int:
+    """Compute nPr/nCr via multiplicative recurrences, separate from factorial formatting."""
+    if selection_type == "permutation":
+        result = 1
+        for value in range(population - selected + 1, population + 1):
+            result *= value
+        return result
+
+    smaller_side = min(selected, population - selected)
+    result = 1
+    for index in range(1, smaller_side + 1):
+        result = (result * (population - smaller_side + index)) // index
+    return result
+
+
 def verify_permutations_combinations_problem(problem: dict) -> bool:
-    """Recompute a canonical exact count from the bounded input parameters."""
+    """Independently recompute nPr/nCr, then validate the canonical exercise object."""
     try:
         if not isinstance(problem, dict) or problem.get("topic") != TOPIC:
             return False
@@ -108,7 +123,13 @@ def verify_permutations_combinations_problem(problem: dict) -> bool:
             or selection_type not in ("permutation", "combination")
         ):
             return False
+        independently_recomputed = _independent_count(
+            population, selected, selection_type
+        )
         expected = _canonical(seed, difficulty, population, selected, selection_type)
-        return problem == expected
+        return (
+            expected["ingredients"]["count"] == independently_recomputed
+            and problem == expected
+        )
     except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError):
         return False
