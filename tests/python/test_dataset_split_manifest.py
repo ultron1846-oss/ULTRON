@@ -1,24 +1,17 @@
 """Manifest-bound split tests use temporary synthetic fixtures only."""
-import hashlib,json,tempfile,unittest
+import tempfile,unittest
 from pathlib import Path
+from ultron_core.data_generation import generate_examples,write_dataset
 from ultron_core.dataset_split_manifest import prepare_dataset_split_manifest,validate_dataset_split_manifest
 
-_VERSION="0.5.0"
+
 def fixture(path,count=90,duplicate=True):
-    seed=31; rows=[]
-    for index in range(count+(1 if duplicate else 0)):
-        a=1 if duplicate and index==count else index+1; b=2
-        prompt=f"{a} + {b}"; answer=str(a+b); params={"a":a,"operator":"+","b":b}
-        identity={"generator_version":_VERSION,"seed":seed,"index":index,"topic":"arithmetic","input_text":prompt,"target_text":answer,"generation_parameters":params}
-        eid=hashlib.sha256(json.dumps(identity,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
-        rows.append({"example_id":eid,"generator_version":_VERSION,"topic":"arithmetic","difficulty":1 if max(abs(a),abs(b))<10 else 2,
-          "input_text":prompt,"target_text":answer,"exact_answer":answer,"seed":seed,"index":index,"generation_parameters":params,
-          "validation_status":"semantically_checked","provenance":"temporary unit-test fixture"})
-    content="".join(json.dumps(row,sort_keys=True,separators=(",",":"),ensure_ascii=False)+"\n" for row in rows).encode()
-    path.write_bytes(content)
-    manifest={"schema_version":1,"generator_version":_VERSION,"seed":seed,"topics":["arithmetic"],"example_count":len(rows),
-              "topic_counts":{"arithmetic":len(rows)},"sha256":hashlib.sha256(content).hexdigest()}
-    path.with_suffix(path.suffix+".manifest.json").write_text(json.dumps(manifest,sort_keys=True,separators=(",",":"),ensure_ascii=False)+"\n")
+    # Use actual ULTRON output even for integrity fixtures. Seed 1846 yields
+    # one naturally repeated prompt in the first 91 arithmetic rows; seed 31
+    # is duplicate-free for the bounded 180-row fixtures below.
+    seed=1846 if duplicate else 31
+    rows=generate_examples(seed,count+(1 if duplicate else 0),topics=("arithmetic",))
+    write_dataset(path,rows,seed=seed,topics=("arithmetic",))
 
 class DatasetSplitManifestTests(unittest.TestCase):
     def test_prepare_validate_and_duplicate_prompt_collapse(self):
