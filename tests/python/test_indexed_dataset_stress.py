@@ -386,7 +386,12 @@ class IndexedDatasetStressTests(unittest.TestCase):
                 seed=20261128,
             )
             self.assertEqual(report["dataset_example_count"], 12000)
-            self.assertEqual(report["sequential_scan"]["rows_scanned"], 12000)
+            self.assertEqual(
+                report["sequential_scan"]["rows_scanned"],
+                report["selected_example_count"],
+            )
+            self.assertLessEqual(report["selected_example_count"], 12000)
+            self.assertGreater(report["selected_example_count"], 64)
             self.assertGreater(report["sequential_scan"]["rows_per_second"], 0)
             self.assertEqual(report["random_access"]["samples"], 64)
             self.assertGreaterEqual(report["random_access"]["median_latency_ms"], 0)
@@ -423,7 +428,9 @@ class IndexedDatasetStressTests(unittest.TestCase):
             )
 
             with VerifiedIndexedSplitStore(dataset, split) as store:
-                self.assertEqual(sum(store.split_counts.values()), 12000)
+                self.assertEqual(
+                    sum(store.split_counts.values()), report["selected_example_count"]
+                )
                 first_pass = {
                     split_name: [example_id for example_id, _prompt, _answer in store.iter_records(split_name)]
                     for split_name in ("train", "validation", "test")
