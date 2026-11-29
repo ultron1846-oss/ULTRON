@@ -122,12 +122,12 @@ def _run_architecture_ablation_impl(
         raise TypeError("seed must be an integer")
     if isinstance(max_parameters, bool) or not isinstance(max_parameters, int) or max_parameters <= 0:
         raise ValueError("max_parameters must be a positive integer")
+    if not isinstance(device, str) or device not in ("cpu", "cuda"):
+        raise ValueError("device must be cpu or cuda")
     target = torch.device(device)
     if target.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA requested but unavailable")
-    if target.type not in ("cpu", "cuda"):
-        raise ValueError("device must be cpu or cuda")
-    selected_config = config or NeuroSparseConfig()
+    selected_config = NeuroSparseConfig() if config is None else config
     if not isinstance(selected_config, NeuroSparseConfig):
         raise TypeError("config must be NeuroSparseConfig")
     if sequence > selected_config.max_sequence_length:
@@ -320,6 +320,12 @@ def run_architecture_ablation(
     max_parameters: int = 5_000_000,
 ) -> dict[str, Any]:
     """Run a bounded CPU/CUDA inference ablation without optimizer/model updates."""
+    if not isinstance(device, str) or device not in ("cpu", "cuda"):
+        raise ValueError("device must be cpu or cuda")
+    if num_threads is not None and (
+        isinstance(num_threads, bool) or not isinstance(num_threads, int) or num_threads <= 0
+    ):
+        raise ValueError("num_threads must be a positive integer or None")
     target = torch.device(device)
     with _preserve_benchmark_runtime(seed, num_threads, target):
         return _run_architecture_ablation_impl(
