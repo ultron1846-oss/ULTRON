@@ -183,12 +183,10 @@ def boundary_case_tags(row: object) -> tuple[str, ...]:
                 tags.add("unit_operand")
             if abs(a) == 50 or abs(b) == 50:
                 tags.add("sampler_operand_extreme_50")
-            if a + b == 0 or a - b == 0 or a * b == 0:
-                # Restrict result-zero detection to the selected operation.
-                operator = parameters["operator"]
-                result = a + b if operator == "+" else a - b if operator == "-" else a * b
-                if result == 0:
-                    tags.add("zero_result")
+            operator = parameters["operator"]
+            result = a + b if operator == "+" else a - b if operator == "-" else a * b
+            if result == 0:
+                tags.add("zero_result")
         elif topic == "rational_arithmetic":
             a, b = _fraction(parameters["a"]), _fraction(parameters["b"])
             if a == 0 or b == 0:
@@ -252,7 +250,7 @@ def boundary_case_tags(row: object) -> tuple[str, ...]:
             if determinant == 0:
                 tags.add("singular_matrix")
             if abs(determinant) == 1:
-                tags.add("unit_determinant_near_singular")
+                tags.add("unit_determinant_magnitude_1")
         elif topic == "linear_system_2x2":
             a, b, c, d, e, f = (
                 _integer(parameters[key]) for key in ("a", "b", "c", "d", "e", "f")
