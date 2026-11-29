@@ -184,7 +184,7 @@ class StreamingDatasetWriterTests(unittest.TestCase):
             manifest_path = path.with_suffix(path.suffix + ".manifest.json")
             manifest["sha256"] = hashlib.sha256(content).hexdigest()
             manifest_path.write_text(
-                json.dumps(manifest, sort_keys=True, ensure_ascii=False, separators=(",", ":")) + "\\n",
+                json.dumps(manifest, sort_keys=True, ensure_ascii=False, separators=(",", ":")) + "\n",
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "deterministic ULTRON generator replay"):
