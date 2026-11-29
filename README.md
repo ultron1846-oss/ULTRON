@@ -30,6 +30,18 @@ PR [#228](https://github.com/ultron1846-oss/ULTRON/pull/228) merged into `main` 
 **Architecture decision:** retain memory and refinement as experimental components in the candidate architecture; keep memory writes disabled by default. This is not evidence of learned benefit: the ablation used random-initialized weights and synthetic inputs/state only. Removing the refiner without replacement would violate the foundation's 60M trainable-parameter minimum. A trained-checkpoint paired evaluation remains required before a quality-based promotion/removal decision. No ULTRON training or optimizer step occurred.
 
 
+### Phase 5 — data-origin integrity hardening (in progress)
+
+**First implementation candidate:** `phase5/ultron-generator-replay-2026-11-29`.
+
+- The writer and verifier share one lazy deterministic generator iterator. The writer rejects a row unless it exactly matches the next generated row; the verifier reconstructs the full stream from the manifest seed, count, and ordered topics and checks every parsed row.
+- Replay covers all row fields, including provenance, index, and order. Rehashing the JSONL and editing the sidecar cannot make an altered row pass.
+- Replay retains one expected row at a time. Integrity fixtures now use bounded examples emitted by the ULTRON generator rather than hand-assembled rows.
+- The guard proves deterministic reconstructibility under the current generator implementation. It is not a cryptographic signature, does not authenticate who ran the generator, and does not establish cross-Python-version byte reproducibility.
+- This is code/test hardening only. No production corpus was generated or downloaded; no ULTRON weights were trained and no optimizer step or remote job was run.
+
+Phase 5 still requires independent exact validators for each newly added generator family, current corpus acceptance on an existing owner-supplied dataset, reviewed semantic-equivalence candidates, prerequisite/concept binding, and rejected-input/adversarial coverage. See [the generation contract](docs/DATASET_GENERATION_CONTRACT.md), [the quality protocol](docs/DATASET_QUALITY_PROTOCOL.md), and [the pre-training readiness checklist](docs/PRETRAINING_READINESS.md).
+
 ### Phase 3 quality-audit follow-up (PR #227; merged)
 
 PR [#227](https://github.com/ultron1846-oss/ULTRON/pull/227) merged to `main` as `3312e19e3b5cb99454721ce445adb043f30d1abd`. Its exact tested head was `403432c3943c6fa35e607c77043428ef0b8fa308`.
