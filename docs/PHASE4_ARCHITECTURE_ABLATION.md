@@ -48,6 +48,39 @@ Removing the refiner without replacing its capacity would lower the foundation t
 
 **Phase 4 decision:** retain both modules in the candidate architecture as experimental components, do not claim learned benefit, and keep memory writes opt-in. This is a provisional architecture decision, not a claim that either component is useful.
 
+## CI ablation measurements — 2026-11-29
+
+The exact tested PR #228 head `0287f3ea530e9f7159a169e8044b55f56c6db994` ran the four-way smoke in [Python AI Core run #46231497336](https://github.com/ultron1846-oss/ULTRON/actions/runs/46231497336), job `141248105329`.
+
+| Setting | Result |
+|---|---:|
+| Runner device | GitHub-hosted CPU |
+| Python / PyTorch | 3.11.18 / 2.15.0+cpu |
+| Model | Random-initialized smoke config |
+| Total / trainable parameters | 1,845,762 / 1,779,968 |
+| Batch / sequence | 2 / 16 |
+| Warmup / measured iterations | 2 / 8 per variant |
+| Empty-memory max logit delta | 0 (exact no-op) |
+| Memory mutable buffer bytes | 262,288 across two blocks |
+
+| Variant | Median latency |
+|---|---:|
+| Full | 2.994 ms |
+| No memory | 2.778 ms |
+| No refinement | 2.223 ms |
+| Neither | 1.979 ms |
+
+The run reports model parameters and buffers unchanged, zero optimizer steps, zero model memory-write calls, no dataset rows generated, and no external data. Mean absolute logit delta versus the `neither` reference was 0.6944 for `full`, 0.7149 for `no_memory`, and 0.06565 for `no_refinement`; these differences are purely a synthetic-state sensitivity measurement. The empty-memory control produced exactly identical logits with memory enabled and bypassed.
+
+These are eight-iteration CPU smoke measurements on random weights and a small config, not a trained-model comparison, robust throughput benchmark, or mathematical quality result. They do not justify a learned-utility claim or a permanent module removal.
+
+**Exact-head CI:**
+
+- [Python AI Core #46231497336](https://github.com/ultron1846-oss/ULTRON/actions/runs/46231497336): 829 tests passed in 74.753 seconds; ablation step and CPU forward/backward smoke passed.
+- [Node Tests #46231497303](https://github.com/ultron1846-oss/ULTRON/actions/runs/46231497303): passed.
+- [Level 1 Math Tooling #46231497277](https://github.com/ultron1846-oss/ULTRON/actions/runs/46231497277): passed, including 5,000 randomized cases.
+- [Security and dependency audit #46231497270](https://github.com/ultron1846-oss/ULTRON/actions/runs/46231497270): passed.
+
 ## Reproduction
 
 The Python AI Core workflow runs the following bounded smoke ablation and prints the JSON report to its job log:
