@@ -6,6 +6,7 @@ It never writes memory through the model, creates an optimizer, or trains.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import hashlib
 import json
 import platform
@@ -30,13 +31,17 @@ _VARIANTS = {
 
 
 def _state_digest(model: NeuroSparseModel) -> str:
+    """Hash state bytes without expanding tensors into corpus-sized Python lists."""
     digest = hashlib.sha256()
     for name, value in sorted(model.state_dict().items()):
         tensor = value.detach().cpu().contiguous()
         digest.update(name.encode("utf-8"))
         digest.update(str(tensor.dtype).encode("ascii"))
         digest.update(str(tuple(tensor.shape)).encode("ascii"))
-        digest.update(bytes(tensor.reshape(-1).view(torch.uint8).tolist()))
+        if tensor.numel():
+            digest.update(
+                ctypes.string_at(tensor.data_ptr(), tensor.numel() * tensor.element_size())
+            )
     return digest.hexdigest()
 
 
