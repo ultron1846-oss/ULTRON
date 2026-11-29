@@ -14,6 +14,24 @@ ULTRON is an independent mathematics-learning and reasoning project. Its determi
 - Exact final-head Node, Python AI Core and Level 1 workflows passed; the final PR report records 716 Python tests plus CPU forward/backward smoke and 5 Level 1 tests (including 5,000 randomized cases).
 - PR #220 is closed as merged; the prior branch-candidate and review-gate notes below are historical.
 
+### Phase 3 quality-audit follow-up (PR #227; merged)
+
+PR [#227](https://github.com/ultron1846-oss/ULTRON/pull/227) merged to `main` as `3312e19e3b5cb99454721ce445adb043f30d1abd`. Its exact tested head was `403432c3943c6fa35e607c77043428ef0b8fa308`.
+
+- Added bounded exact task-equivalence candidate detection for commutative integer/rational arithmetic, scalar-normalized linear equations, derivative tasks differing only by an additive source-polynomial constant, row-reordered/row-scaled 2x2 systems, and determinant transpose invariance.
+- Aggregation stays in the audit's disk-bounded SQLite database; candidate-group summaries are computed by SQL rather than materialized as corpus-sized Python lists.
+- Added parameter-derived positive boundary-case counts by topic and split. Rejected/out-of-domain inputs remain a separate negative-test requirement.
+- Updated the quality protocol and README to distinguish exact supported transformations from fuzzy/approximate semantic similarity and to keep prerequisite coverage explicitly unassessed.
+
+**Exact-head CI for PR #227:**
+
+- [Python AI Core #46230751025](https://github.com/ultron1846-oss/ULTRON/actions/runs/46230751025): **821 tests passed in 71.971 seconds**; CPU forward/backward smoke passed. The smoke did not take an optimizer step or train the model.
+- [Level 1 Math Tooling #46230751067](https://github.com/ultron1846-oss/ULTRON/actions/runs/46230751067): passed, including the 5,000 randomized regression cases.
+- [Node Tests #46230751126](https://github.com/ultron1846-oss/ULTRON/actions/runs/46230751126): passed.
+- [Security and dependency audit #46230751050](https://github.com/ultron1846-oss/ULTRON/actions/runs/46230751050): passed, including Python dependency audits and frontend dependency/source checks.
+
+This closes the remaining **code-level Phase 3 audit implementation** on the tested revision. It does not establish production-data readiness: no actual dataset was present in the repository, and no corpus was generated or downloaded.
+
 ### Phase 3 deliverables
 
 - Shared immutable `DatasetResourceLimits` used across dataset semantic verification, incremental writing, split construction/validation, indexed stores/loaders, non-authorizing preflight, benchmark and quality audit. It bounds dataset bytes, rows, lines, dataset/split manifest sizes, SQLite cache, copy/fetch/index batch sizes, index bytes and combined temporary bytes.
@@ -85,7 +103,7 @@ The added regression coverage independently reconstructs all eight supported sam
 - Prerequisite coverage remains `not_assessed`: schema v1 has no example-to-concept annotation and no versioned binding to the curriculum prerequisite graph.
 - Exact semantic-equivalence candidates are now measured for a conservative subset of supported transformations; fuzzy/approximate and cross-topic near-duplicates still require a separate defensible method and owner review. Positive boundary categories are derived from generator parameters, but rejected/out-of-domain adversarial coverage remains separate.
 - No production dataset was supplied. Production RSS/native SQLite/device memory, owner-device behavior, transfer/copy acceptance and hosted free-tier quotas remain unmeasured.
-- Remaining Phase 3 acceptance: independent review of this extension; run the benchmark and read-only quality audit on an already-existing, owner-supplied dataset; review semantic-candidate groups; bind examples to a reviewed prerequisite taxonomy; and separately validate rejected-input/adversarial coverage. Do not generate or download a production corpus without separate explicit authorization.
+- Remaining Phase 3 acceptance: run the read-only benchmark and quality audit on an already-existing, owner-supplied dataset; review any reported exact-equivalence candidate groups; create a versioned, reviewed mapping from all dataset topics to curriculum concepts/prerequisites before claiming prerequisite coverage; and separately validate rejected-input/adversarial coverage. The repository currently contains no dataset corpus files. Do not generate or download a production corpus without separate explicit authorization.
 
 **Training boundary:** no production corpus generation/download, real ULTRON training, optimizer step, remote training job, checkpoint publishing or model-weight publishing occurred in Phase 3.
 
