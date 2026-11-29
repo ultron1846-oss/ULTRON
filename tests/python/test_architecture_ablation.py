@@ -131,6 +131,14 @@ class ArchitectureAblationHarnessTests(unittest.TestCase):
             constructor.assert_not_called()
 
     def test_invalid_device_and_timing_inputs_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "device"):
+            run_architecture_ablation(
+                config=small_config(), device="tpu", warmup=0, iterations=3,
+            )
+        with self.assertRaisesRegex(ValueError, "num_threads"):
+            run_architecture_ablation(
+                config=small_config(), num_threads=True, warmup=0, iterations=3,
+            )
         with self.assertRaisesRegex(ValueError, "iterations"):
             run_architecture_ablation(
                 config=small_config(), warmup=0, iterations=2,
