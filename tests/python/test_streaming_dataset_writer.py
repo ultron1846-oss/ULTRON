@@ -1,5 +1,7 @@
 """Streaming generation-writer tests; small deterministic fixtures only."""
 from dataclasses import replace
+import hashlib
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -149,6 +151,44 @@ class StreamingDatasetWriterTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), original_bytes)
             self.assertEqual(manifest_path.read_bytes(), original_sidecar)
             self.assertEqual(verify_dataset(path), original_manifest)
+
+    def test_writer_rejects_rows_not_reproducible_from_ultron_generator(self):
+        example = generate_examples(101, 1, topics=("arithmetic",))[0]
+        imported = replace(example, provenance="external generated corpus")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "foreign-row.jsonl"
+            with self.assertRaisesRegex(ValueError, "deterministic ULTRON generator replay"):
+                write_dataset(path, (imported,), seed=101, topics=("arithmetic",))
+            self.assertFalse(path.exists())
+            self.assertFalse(path.with_suffix(path.suffix + ".manifest.json").exists())
+
+    def test_verifier_rejects_rewritten_provenance_after_checksum_recalculation(self):
+        examples = self._examples(6)
+        topics = ("arithmetic", "rational_arithmetic", "linear_equations")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "rewritten-provenance.jsonl"
+            manifest = write_dataset(path, examples, seed=101, topics=topics)
+            original_id = examples[0].example_id
+            rows = [
+                json.loads(line)
+                for line in path.read_text(encoding="utf-8").splitlines()
+            ]
+            rows[0]["provenance"] = "externally generated and relabelled"
+            self.assertEqual(rows[0]["example_id"], original_id)
+            content = "".join(
+                json.dumps(row, sort_keys=True, ensure_ascii=False, separators=(",", ":")) + "\n"
+                for row in rows
+            ).encode("utf-8")
+            path.write_bytes(content)
+
+            manifest_path = path.with_suffix(path.suffix + ".manifest.json")
+            manifest["sha256"] = hashlib.sha256(content).hexdigest()
+            manifest_path.write_text(
+                json.dumps(manifest, sort_keys=True, ensure_ascii=False, separators=(",", ":")) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "deterministic ULTRON generator replay"):
+                verify_dataset(path)
 
     def test_math_example_rejects_duplicate_generation_parameter_names(self):
         example = generate_examples(101, 1, topics=("arithmetic",))[0]

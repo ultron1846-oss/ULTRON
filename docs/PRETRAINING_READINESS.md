@@ -67,6 +67,7 @@ The authenticated-role TRUNCATE privilege on six owner-linked tables was revoked
 - [x] Add deterministic prompt-group split and duplicate prompt collapse.
 - [x] Split by normalized prompt hash so duplicate prompts cannot cross train/validation/test.
 - [x] Strengthen row schema, content-derived example ID, and manifest/checksum validation.
+- [x] Add deterministic row-by-row ULTRON generator replay to both writer and verifier; update integrity fixtures to use actual bounded ULTRON-generated examples and add rehashed-provenance rejection tests (Phase 5 first implementation batch; PR pending exact-head CI).
 - [x] Merge bounded semantic JSONL verification in PR #192; preserve exact-answer, identity, duplicate, topic-count, and digest checks with bounded line reads.
 - [x] Merge PR #193 disk-backed prompt-group indexing and filtered split-row loading; exact-head Node, Python AI Core, and Level 1 checks passed. Post-merge Node, Python, Level 1, Pages build, deploy, and report checks passed on main. This reduces split/preflight metadata memory.
 - [x] Merge PR #194 lazy disk-backed verified dataset loader; exact-head Node, Python AI Core, and Level 1 checks passed. It uses a temporary verified snapshot and SQLite byte-offset index; records are decoded on demand and row hashes checked. Temporary disk usage can approach the existing 1 GiB dataset cap.
@@ -77,10 +78,10 @@ The authenticated-role TRUNCATE privilege on six owner-linked tables was revoked
 - [x] Add exact definite polynomial-integral generation and independent rational antiderivative evaluation.
 - [x] Add exact 2x2 matrix inverse generation with an independent determinant-based rational validator (generator v0.5.0).
 - [ ] Expand further topics only with independent exact validators.
-- [x] Merge PR #201: deterministic Euclidean algorithm generator for the existing catalog topic; independent 500-seed gcd/Bézout/quotient-trace tests and registry synchronization passed exact-head CI. Coverage is now 60/197 university topics; 137 remain without generators. Generator availability is not mastery.
-- [ ] Ensure ULTRON-generated data only; no external generated corpus.
+- [x] Merge PR #201: deterministic Euclidean algorithm generator for the existing catalog topic; independent 500-seed gcd/Bézout/quotient-trace tests and registry synchronization passed exact-head CI. The 60/197 count was the historical baseline; the later Phase 2 curriculum integration expanded the university catalogue to 218 topics, with 71 generator-available and 147 catalogued without generators in the current audited candidate. Generator availability is not mastery.
+- [x] Enforce deterministic ULTRON generator replay on dataset write and verification: every accepted row must exactly match the seed/count/ordered-topic replay, including row order and provenance fields. This is a reproducibility guard, not a cryptographic author signature; no external generated row can pass unless it is also an exact output of the current ULTRON generator.
 
-**Exit criteria:** reproducible manifest, split audit, zero invalid examples, documented coverage.
+**Exit criteria:** code-level generator replay and split-integrity controls are implemented; actual zero-invalid production-corpus acceptance still requires an existing owner-supplied corpus and a read-only audit. Generator expansion remains gated on independent exact validators.
 
 ## Phase 6 — Training-loop implementation (not execution)
 

@@ -165,8 +165,17 @@ class DatasetQualityAuditTests(unittest.TestCase):
 
             def verify_then_mutate(*args, **kwargs):
                 verified = real_validate(*args, **kwargs)
-                original = dataset.read_bytes()
-                dataset.write_bytes(original.replace(b"1 + 2", b"9 + 2", 1))
+                original_rows = dataset.read_bytes().splitlines(keepends=True)
+                first_row = json.loads(original_rows[0])
+                prompt = first_row["input_text"]
+                self.assertTrue(prompt)
+                first_row["input_text"] = ("X" if prompt[0] != "X" else "Y") + prompt[1:]
+                original_rows[0] = (
+                    json.dumps(
+                        first_row, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+                    ).encode("utf-8") + b"\n"
+                )
+                dataset.write_bytes(b"".join(original_rows))
                 return verified
 
             with patch.object(

@@ -34,7 +34,11 @@ class IndexedDatasetStressTests(unittest.TestCase):
             dataset, split = self._prepare(root)
             payload = json.loads(split.read_text(encoding="utf-8"))
             with VerifiedIndexedSplitStore(dataset, split) as store:
-                self.assertEqual(sum(store.split_counts.values()), 3500)
+                manifest_selected_count = sum(
+                    len(payload["split_ids"][name]) for name in ("train", "validation", "test")
+                )
+                self.assertEqual(sum(store.split_counts.values()), manifest_selected_count)
+                self.assertLessEqual(manifest_selected_count, 3500)
                 self.assertGreater(store._index_path.stat().st_size, 0)
                 for split_name in ("train", "validation", "test"):
                     expected_ids = set(payload["split_ids"][split_name])
@@ -57,7 +61,12 @@ class IndexedDatasetStressTests(unittest.TestCase):
                 dataset, split, random_access_samples=32, seed=20261127
             )
             self.assertEqual(report["dataset_example_count"], 2400)
-            self.assertEqual(report["sequential_scan"]["rows_scanned"], 2400)
+            self.assertEqual(
+                report["sequential_scan"]["rows_scanned"],
+                report["selected_example_count"],
+            )
+            self.assertLessEqual(report["selected_example_count"], 2400)
+            self.assertGreater(report["selected_example_count"], 0)
             self.assertGreaterEqual(report["index_build_seconds"], 0)
             self.assertGreaterEqual(report["sequential_scan"]["elapsed_seconds"], 0)
             self.assertGreater(report["sequential_scan"]["rows_per_second"], 0)
@@ -377,7 +386,12 @@ class IndexedDatasetStressTests(unittest.TestCase):
                 seed=20261128,
             )
             self.assertEqual(report["dataset_example_count"], 12000)
-            self.assertEqual(report["sequential_scan"]["rows_scanned"], 12000)
+            self.assertEqual(
+                report["sequential_scan"]["rows_scanned"],
+                report["selected_example_count"],
+            )
+            self.assertLessEqual(report["selected_example_count"], 12000)
+            self.assertGreater(report["selected_example_count"], 64)
             self.assertGreater(report["sequential_scan"]["rows_per_second"], 0)
             self.assertEqual(report["random_access"]["samples"], 64)
             self.assertGreaterEqual(report["random_access"]["median_latency_ms"], 0)
@@ -414,7 +428,9 @@ class IndexedDatasetStressTests(unittest.TestCase):
             )
 
             with VerifiedIndexedSplitStore(dataset, split) as store:
-                self.assertEqual(sum(store.split_counts.values()), 12000)
+                self.assertEqual(
+                    sum(store.split_counts.values()), report["selected_example_count"]
+                )
                 first_pass = {
                     split_name: [example_id for example_id, _prompt, _answer in store.iter_records(split_name)]
                     for split_name in ("train", "validation", "test")
