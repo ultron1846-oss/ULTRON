@@ -45,7 +45,7 @@ def _canonical(
             f"Reduce the result to the least nonnegative representative modulo {period}.",
         ],
         "answer": f"x={solution} (mod {period})",
-        "answer_type": "integer_congruence",
+        "answer_type": "integer",
         "ingredients": {
             "topic": TOPIC,
             "moduli": list(moduli),
