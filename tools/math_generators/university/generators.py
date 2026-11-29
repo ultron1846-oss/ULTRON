@@ -23,6 +23,7 @@ from .binomial_probability import TOPIC as BINOMIAL_PROBABILITY_TOPIC, build_bin
 from .finite_graph import TOPIC as FINITE_GRAPH_TOPIC, build_finite_graph_fields, verify_finite_graph
 from .stokes_horizontal_rectangle import TOPIC as STOKES_RECTANGLE_TOPIC, build_stokes_horizontal_rectangle_fields, verify_stokes_horizontal_rectangle
 from .divergence_box import TOPIC as DIVERGENCE_BOX_TOPIC, build_divergence_box_fields, verify_divergence_box
+from .chinese_remainder import TOPIC as CHINESE_REMAINDER_TOPIC, build_chinese_remainder_fields, verify_chinese_remainder_problem
 
 BANDS = {
     "linear_algebra": "University",
@@ -39,6 +40,7 @@ BANDS = {
     FINITE_GRAPH_TOPIC: "University",
     STOKES_RECTANGLE_TOPIC: "University",
     DIVERGENCE_BOX_TOPIC: "University",
+    CHINESE_REMAINDER_TOPIC: "University",
     "discrete_mathematics": "University",
     "abstract_algebra": "University",
     "optimization": "University",
@@ -111,6 +113,8 @@ def _build(topic: str, rng: random.Random, difficulty: int):
         return build_stokes_horizontal_rectangle_fields(rng, difficulty)
     if topic == DIVERGENCE_BOX_TOPIC:
         return build_divergence_box_fields(rng, difficulty)
+    if topic == CHINESE_REMAINDER_TOPIC:
+        return build_chinese_remainder_fields(rng, difficulty)
     if topic == POLYNOMIAL_LINE_INTEGRAL_TOPIC:
         return build_polynomial_line_integral_fields(rng, difficulty)
     if topic == QUADRATIC_DOUBLE_INTEGRAL_TOPIC:
@@ -565,6 +569,8 @@ def generate(seed: int, difficulty: int=1, topic: str="linear_algebra") -> dict:
         raise ArithmeticError("independent Stokes theorem verification failed")
     if topic == DIVERGENCE_BOX_TOPIC and not verify_divergence_box(fields):
         raise ArithmeticError("independent divergence theorem verification failed")
+    if topic == CHINESE_REMAINDER_TOPIC and not verify_chinese_remainder_problem(fields):
+        raise ArithmeticError("independent Chinese remainder theorem verification failed")
     if topic == RECTANGULAR_DOUBLE_INTEGRAL_TOPIC and not verify_rectangular_double_integral(fields):
         raise ArithmeticError("independent rectangular double-integral verification failed")
     if topic == COMPLEX_ARITHMETIC_TOPIC and not verify_complex_arithmetic(fields):
@@ -598,6 +604,8 @@ def verify(problem: dict) -> bool:
         return verify_stokes_horizontal_rectangle(problem)
     if isinstance(problem, dict) and problem.get("topic") == DIVERGENCE_BOX_TOPIC:
         return verify_divergence_box(problem)
+    if isinstance(problem, dict) and problem.get("topic") == CHINESE_REMAINDER_TOPIC:
+        return verify_chinese_remainder_problem(problem)
     if isinstance(problem, dict) and problem.get("topic") == RECTANGULAR_DOUBLE_INTEGRAL_TOPIC:
         return verify_rectangular_double_integral(problem)
     if isinstance(problem, dict) and problem.get("topic") == COMPLEX_ARITHMETIC_TOPIC:
