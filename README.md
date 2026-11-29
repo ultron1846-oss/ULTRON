@@ -6,14 +6,13 @@ ULTRON is an independent mathematics-learning and reasoning project. Its determi
 
 ## Current engineering handoff — 2026-11-28: Phase 3 dataset engineering
 
-**Phase status:** implementation submitted for review in [PR #220 — Bound dataset generation, indexing and quality audits](https://github.com/ultron1846-oss/ULTRON/pull/220). This is a branch candidate, not yet merged or owner-accepted.
+**Phase status (updated 2026-11-29):** the Phase 3 dataset-engineering implementation in [PR #220 — Bound dataset generation, indexing and quality audits](https://github.com/ultron1846-oss/ULTRON/pull/220) was merged into `main` as `b5cfd02d5cb67deccc0d84b29427eac6d6b2086c`. The implementation and regression-test milestone is complete and integrated. Production-data acceptance remains incomplete; see the limitations below.
 
 - Repository: `ultron1846-oss/ULTRON`
-- Branch: `phase3/dataset-engineering-quality-2026-11-28`
-- PR base: `main` at `2ba3340dbc841699ad98e651c86f2e227be8cac0`
-- Latest implementation + regression-test revision: `17a59284459f503adc4002b70af8d538c043c14d`
-- The current benchmark and regression evidence below were emitted by CI on this exact revision. The benchmark report and this README are being refreshed in a documentation-only follow-up.
-- Review gate: no independent review has been submitted and no unresolved inline threads were present at the latest live check. PR remains open and unmerged.
+- Final PR head: `345d08ccaf89bddc565b86a7fb5187672f63c130`.
+- PR merge commit: `b5cfd02d5cb67deccc0d84b29427eac6d6b2086c`.
+- Exact final-head Node, Python AI Core and Level 1 workflows passed; the final PR report records 716 Python tests plus CPU forward/backward smoke and 5 Level 1 tests (including 5,000 randomized cases).
+- PR #220 is closed as merged; the prior branch-candidate and review-gate notes below are historical.
 
 ### Phase 3 deliverables
 
@@ -45,7 +44,7 @@ These are single-run synthetic-fixture CI measurements, not a production corpus 
 
 ### Validation on the exact code revision
 
-All three workflows passed on exact implementation + regression-test revision `17a59284459f503adc4002b70af8d538c043c14d`:
+An earlier implementation revision `17a59284459f503adc4002b70af8d538c043c14d` passed the workflows listed below. The final PR head `345d08ccaf89bddc565b86a7fb5187672f63c130` was also revalidated before merge:
 
 - [Node Tests #46154661494](https://github.com/ultron1846-oss/ULTRON/actions/runs/46154661494): `npm test` — passed.
 - [Python AI Core #46154661483](https://github.com/ultron1846-oss/ULTRON/actions/runs/46154661483): `python -m unittest discover -s tests/python -v` — **722 tests passed in 67.686 seconds**; `python -m ultron_core.smoke --device cpu --batch 2 --sequence 8` — passed.
@@ -84,7 +83,7 @@ The added regression coverage independently reconstructs all eight supported sam
 - Prerequisite coverage is `not_assessed` because the sample schema has no prerequisite identifiers or graph binding; topic coverage is not a substitute.
 - Boundary/adversarial coverage is `not_annotated_in_schema_v1`; semantic/structural near-duplicate detection is `not_assessed` because no defensible mixed-topic method is implemented.
 - No production dataset was supplied. Production RSS/native SQLite/device memory, owner-device behavior, transfer/copy acceptance and hosted free-tier quotas remain unmeasured.
-- Next: obtain an independent review; PR #220 must remain open until the latest exact-head CI is green and review blockers are resolved. Then, after an owner supplies an existing dataset and approved environment, run the benchmark and read-only quality audit against that dataset. Do not generate a production corpus without separate explicit authorization.
+- Next acceptance work: have an independent reviewer assess the merged implementation, then—when the owner supplies an existing dataset and approved environment—run the benchmark and read-only quality audit against that dataset. Semantic/structural near-duplicate detection, prerequisite coverage and boundary/adversarial coverage remain unassessed. Do not generate or download a production corpus without separate explicit authorization.
 
 **Training boundary:** no production corpus generation/download, real ULTRON training, optimizer step, remote training job, checkpoint publishing or model-weight publishing occurred in Phase 3.
 
