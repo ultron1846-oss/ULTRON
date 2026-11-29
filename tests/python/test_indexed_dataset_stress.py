@@ -35,10 +35,10 @@ class IndexedDatasetStressTests(unittest.TestCase):
             payload = json.loads(split.read_text(encoding="utf-8"))
             with VerifiedIndexedSplitStore(dataset, split) as store:
                 manifest_selected_count = sum(
-                len(payload["split_ids"][name]) for name in ("train", "validation", "test")
-            )
-            self.assertEqual(sum(store.split_counts.values()), manifest_selected_count)
-            self.assertLessEqual(manifest_selected_count, 3500)
+                    len(payload["split_ids"][name]) for name in ("train", "validation", "test")
+                )
+                self.assertEqual(sum(store.split_counts.values()), manifest_selected_count)
+                self.assertLessEqual(manifest_selected_count, 3500)
                 self.assertGreater(store._index_path.stat().st_size, 0)
                 for split_name in ("train", "validation", "test"):
                     expected_ids = set(payload["split_ids"][split_name])
