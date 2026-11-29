@@ -71,6 +71,8 @@ The JSONL v1 row seed is a dataset-level seed repeated on every row and required
 
 For a reproducible replay, retain the original seed, exact ordered topic list, count, generator version, and source commit. The sidecar currently records the first four except source commit/runtime fingerprint; those missing environment fields are an explicit metadata limitation, not assumed facts. A generator algorithm or canonical identity change requires a generator-version change and new regression fixtures. Do not claim cross-Python-version byte reproducibility without an explicit compatibility test.
 
+The writer and verifier now share the canonical `_iter_generated_examples` stream. The writer compares each supplied `MathExample` to the next replayed row before accepting it; the verifier independently replays the manifest's seed, count, and ordered topic list and compares every parsed row, including its index, provenance text, and position. This rejects manually composed or altered rows even when their exact answer, row identity, and enclosing dataset SHA-256 are otherwise valid. Replay remains streaming: one expected row is held at a time.
+
 The provenance string is descriptive metadata, not an authenticated signature. SHA-256 detects accidental changes and binds bytes; it does not establish author identity or prove that a validator is trustworthy.
 
 ## 5. Mathematical and structural validation
@@ -87,6 +89,7 @@ write_dataset rejects empty/non-MathExample inputs, duplicate IDs and row indice
 - per-topic exact-answer recomputation;
 - reconstructed content-derived example ID;
 - final byte count, row count, file metadata stability and SHA-256.
+- exact row-by-row deterministic replay from the manifest seed, example count, and ordered topic sequence.
 
 The current exact validator covers only the topics in the SUPPORTED_TOPICS list in ultron_core/data_generation.py. Do not extrapolate its correctness to unsupported topics or broader mathematical reasoning. The separate university generator families use their own replay/independent validators and are not automatically accepted by this JSONL dataset schema.
 
@@ -118,7 +121,7 @@ Split IDs are represented as JSON arrays today. The parser enforces a 32 MiB def
 
 The generator accepts the shared DatasetResourceLimits policy: row count, total JSONL bytes, row-line bytes, sidecar manifest bytes and the combined temporary JSONL-plus-sidecar output bytes are enforced on write; the same input limits can be applied during read. It still keeps bounded in-memory sets of IDs and indices (maximum 100,000 by default), so writer metadata is O(N), not constant-memory. The generator returns a tuple and is itself bounded by the configured row cap.
 
-The current v1 sidecar does not record Python implementation/version, source commit, per-generator parameter schema versions, or a signed provenance identity. The JSONL row does not carry a standalone schema version. The manifest's ID arrays remain O(N) memory. These limitations are recorded explicitly and are not silently promoted to production-ready guarantees.
+The current v1 sidecar does not record Python implementation/version, source commit, per-generator parameter schema versions, or a signed provenance identity. The JSONL row does not carry a standalone schema version. Deterministic replay proves that each accepted row is reconstructible from the current ULTRON generator implementation; it is not a cryptographic signature and does not authenticate who ran the generator. The current Python `random.Random` implementation/runtime remains part of the replay contract, so cross-version byte reproducibility must not be assumed. The manifest's ID arrays remain O(N) memory. These limitations are recorded explicitly and are not silently promoted to production-ready guarantees.
 
 A future format should introduce explicit row schema metadata and generation-runtime fingerprints using a new manifest version, preserve read-only migration for v1, and independently verify that replays reproduce byte-identical output before changing the accepted generator version.
 
