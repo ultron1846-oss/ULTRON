@@ -57,9 +57,15 @@ PR [#230](https://github.com/ultron1846-oss/ULTRON/pull/230) merged to `main` as
 - This is a narrow synthetic exercise family, not generalized CRT or general number-theory competence. Composite moduli, non-coprime systems, inconsistent systems, and arbitrary symbolic inputs remain out of scope.
 
 No production dataset was generated or downloaded. No ULTRON weights were trained or updated; no optimizer step or remote training job was run. See [the Phase 5 CRT design note](docs/PHASE5_CRT_GENERATOR.md).
-### Phase 5 — bounded permutations and combinations (candidate)
+### Phase 5 — bounded permutations and combinations (PR #231; merged)
 
-The `permutations_and_combinations` family adds exact ordered selections (`nPr`) and unordered selections (`nCr`), with `2 ≤ n ≤ min(20, 4d + 4)` and `0 ≤ r ≤ n`. The verifier recomputes counts via multiplicative recurrences independent of the generator's factorial path; dedicated tests cover 500 deterministic seeds, factorial cross-checks, direct enumeration for small populations, empty/full selection boundaries, invalid types, and tamper rejection. It remains separate from the multiplication-principle `counting_principles` topic and does not claim broad combinatorics competence. Exact-head CI is pending; see [the design note](docs/PHASE5_PERMUTATIONS_COMBINATIONS.md).
+PR [#231](https://github.com/ultron1846-oss/ULTRON/pull/231) merged to `main` as `a82efcaf0183c374a184433ca408f3d039ef8a8d`. Exact tested head: `483c7c073b8ff1daa795cb685c0c93893e6ef364`.
+
+- Added exact ordered selections (`nPr`) and unordered selections (`nCr`) with `2 ≤ n ≤ min(20, 4d + 4)` and `0 ≤ r ≤ n`. The verifier uses multiplicative recurrences separate from the generator's factorial path.
+- Added 500 deterministic seeded samples, independent factorial cross-checks, direct enumeration for small populations, empty/full selection coverage, negative/extreme seed replay, and malformed/tamper rejection. The family remains separate from the multiplication-principle `counting_principles` topic.
+- Exact-head CI passed Node Tests #1041 (`46240263393`), Python AI Core #992 (`46240263485`; **837 tests in 86.083 seconds**, non-training architecture ablation and CPU forward/backward smoke), Level 1 Math Tooling #509 (`46240263420`; 5,000 randomized cases), and Security/dependency #143 (`46240263397`).
+- After merge, university coverage is **73/218 generator-available** (145 not implemented); combined coverage is **126/271 generator-available**, **75 independently validated**. Benchmarks and mastered topics remain 0; the topic is `generator_available_not_mastered`, `not_benchmarked`, and `not_mastered`.
+- See [the design note](docs/PHASE5_PERMUTATIONS_COMBINATIONS.md).
 
 Phase 5 remains in progress: independent exact validators are required for each further generator family; production-corpus acceptance still needs an existing owner-supplied dataset and a read-only audit; semantic-equivalence candidates, prerequisite/concept binding, and rejected-input/adversarial review remain open. See [the generation contract](docs/DATASET_GENERATION_CONTRACT.md), [the quality protocol](docs/DATASET_QUALITY_PROTOCOL.md), and [the pre-training readiness checklist](docs/PRETRAINING_READINESS.md).
 
