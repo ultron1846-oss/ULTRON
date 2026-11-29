@@ -753,7 +753,8 @@
       "topic": "permutations_and_combinations",
       "title": "permutations and combinations",
       "field": "Discrete mathematics and combinatorics",
-      "status": "catalogued_not_implemented"
+      "status": "generator_available_not_mastered",
+      "generator_topic": "permutations_and_combinations"
     },
     {
       "topic": "pigeonhole_principle",
