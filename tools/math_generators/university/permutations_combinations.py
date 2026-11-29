@@ -6,7 +6,7 @@ import random
 from typing import Any
 
 TOPIC = "permutations_and_combinations"
-VERIFIER = "independent_factorial_permutation_combination_check"
+VERIFIER = "independent_multiplicative_recurrence_permutation_combination_check"
 
 
 def _maximum_population(difficulty: int) -> int:
