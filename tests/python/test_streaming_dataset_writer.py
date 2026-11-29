@@ -176,7 +176,7 @@ class StreamingDatasetWriterTests(unittest.TestCase):
             rows[0]["provenance"] = "externally generated and relabelled"
             self.assertEqual(rows[0]["example_id"], original_id)
             content = "".join(
-                json.dumps(row, sort_keys=True, ensure_ascii=False, separators=(",", ":")) + "\\n"
+                json.dumps(row, sort_keys=True, ensure_ascii=False, separators=(",", ":")) + "\n"
                 for row in rows
             ).encode("utf-8")
             path.write_bytes(content)
