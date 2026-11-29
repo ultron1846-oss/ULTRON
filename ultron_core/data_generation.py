@@ -419,6 +419,24 @@ def _make_one(rng: random.Random, seed: int, index: int, topic: str) -> MathExam
     )
 
 
+def _iter_generated_examples(seed: int, count: int, topics: tuple[str, ...]):
+    """Yield the canonical deterministic ULTRON dataset stream one row at a time.
+
+    This is shared by generation, writing, and verification so a dataset can be
+    accepted only when every row is reproducible from its manifest parameters.
+    """
+    rng = random.Random(seed)
+    for index in range(count):
+        topic = topics[rng.randrange(len(topics))]
+        example = _make_one(rng, seed, index, topic)
+        if (example.validation_status != "semantically_checked"
+                or not validate_generated_math_sample(example.to_dict())):
+            raise ArithmeticError(
+                "generated example failed independent generation-parameter validation"
+            )
+        yield example
+
+
 def generate_examples(
     seed: int,
     count: int,
@@ -437,18 +455,7 @@ def generate_examples(
     topics = tuple(topics)
     if not topics or any(topic not in SUPPORTED_TOPICS for topic in topics):
         raise ValueError("topics must be a non-empty subset of supported topics")
-    rng = random.Random(seed)
-    result = []
-    for index in range(count):
-        topic = topics[rng.randrange(len(topics))]
-        result.append(_make_one(rng, seed, index, topic))
-    if any(
-        example.validation_status != "semantically_checked"
-        or not validate_generated_math_sample(example.to_dict())
-        for example in result
-    ):
-        raise ArithmeticError("generated example failed independent generation-parameter validation")
-    return tuple(result)
+    return tuple(_iter_generated_examples(seed, count, topics))
 
 
 
@@ -627,6 +634,7 @@ def write_dataset(
     digest = hashlib.sha256()
     examples_seen = 0
     bytes_seen = 0
+    replay = _iter_generated_examples(seed, resource_limits.max_rows, topics)
     try:
         with os.fdopen(dataset_fd, "wb") as stream:
             for item in examples:
@@ -650,6 +658,11 @@ def write_dataset(
                     raise ValueError("dataset example ID does not match its canonical content")
                 if not validate_generated_math_sample(row):
                     raise ValueError("dataset example failed independent generation-parameter validation")
+                expected_row = next(replay).to_dict()
+                if row != expected_row:
+                    raise ValueError(
+                        "dataset row does not match deterministic ULTRON generator replay"
+                    )
                 row_bytes = (
                     json.dumps(
                         row,
@@ -861,6 +874,7 @@ def verify_dataset(
                     "generation_parameters", "validation_status", "provenance"}
     rows_seen = 0
     bytes_seen = 0
+    replay = _iter_generated_examples(manifest["seed"], count, tuple(topics))
     try:
         with target.open("rb") as stream:
             while True:
@@ -926,6 +940,11 @@ def verify_dataset(
                 expected_id = _example_identity_digest(row)
                 if not hmac.compare_digest(row["example_id"], expected_id):
                     raise ValueError("dataset row example_id does not match its content")
+                expected_row = next(replay, None)
+                if expected_row is None or row != expected_row.to_dict():
+                    raise ValueError(
+                        "dataset row does not match deterministic ULTRON generator replay"
+                    )
                 counts[row["topic"]] += 1
     except OSError as exc:
         raise ValueError("dataset could not be read during streaming verification") from exc
