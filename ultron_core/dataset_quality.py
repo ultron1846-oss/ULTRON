@@ -369,14 +369,36 @@ def audit_dataset_quality(dataset_path, split_manifest_path, *, resource_limits=
                 prompt_duplicate_rows,
                 int(connection.execute("SELECT COALESCE(SUM(row_count - 1), 0) FROM prompt_groups").fetchone()[0]),
             )
-            semantic_groups = connection.execute(
-                "SELECT value_hash, canonicalization, COUNT(DISTINCT prompt_hash), "
-                "COUNT(DISTINCT split_name) FROM semantic_task_values "
-                "GROUP BY value_hash, canonicalization HAVING COUNT(DISTINCT prompt_hash) > 1"
-            ).fetchall()
-            semantic_cross_split_groups = sum(1 for item in semantic_groups if item[3] > 1)
-            semantic_candidate_prompt_count = sum(int(item[2]) for item in semantic_groups)
-            semantic_candidate_groups_by_rule = Counter(item[1] for item in semantic_groups)
+            semantic_group_query = (
+                "SELECT value_hash, canonicalization, "
+                "COUNT(DISTINCT prompt_hash) AS prompt_count, "
+                "COUNT(DISTINCT split_name) AS split_count "
+                "FROM semantic_task_values GROUP BY value_hash, canonicalization "
+                "HAVING COUNT(DISTINCT prompt_hash) > 1"
+            )
+            # Aggregate in SQLite instead of materializing a candidate-sized
+            # Python list; candidate count may scale with the input corpus.
+            semantic_candidate_group_count = int(connection.execute(
+                f"SELECT COUNT(*) FROM ({semantic_group_query})"
+            ).fetchone()[0])
+            semantic_candidate_prompt_count = int(connection.execute(
+                "SELECT COALESCE(SUM(prompt_count), 0) FROM ("
+                + semantic_group_query + ")"
+            ).fetchone()[0])
+            semantic_cross_split_groups = int(connection.execute(
+                "SELECT COUNT(*) FROM (" 
+                "SELECT value_hash, canonicalization FROM semantic_task_values "
+                "GROUP BY value_hash, canonicalization "
+                "HAVING COUNT(DISTINCT prompt_hash) > 1 "
+                "AND COUNT(DISTINCT split_name) > 1)"
+            ).fetchone()[0])
+            semantic_candidate_groups_by_rule = dict(connection.execute(
+                "SELECT canonicalization, COUNT(*) FROM ("
+                "SELECT value_hash, canonicalization FROM semantic_task_values "
+                "GROUP BY value_hash, canonicalization "
+                "HAVING COUNT(DISTINCT prompt_hash) > 1) "
+                "GROUP BY canonicalization ORDER BY canonicalization"
+            ).fetchall())
         except sqlite3.OperationalError as exc:
             connection.rollback()
             message = str(exc).lower()
@@ -494,7 +516,7 @@ def audit_dataset_quality(dataset_path, split_manifest_path, *, resource_limits=
             "method": "Conservative, exact topic-specific canonicalization over independently reconstructed schema-v1 rows; this is not fuzzy semantic similarity or a general symbolic equivalence checker.",
             "rows_with_supported_canonicalization": sum(semantic_rows_by_split.values()),
             "supported_canonicalization_rules": dict(sorted(semantic_rule_counts.items())),
-            "candidate_groups_with_multiple_distinct_prompts": len(semantic_groups),
+            "candidate_groups_with_multiple_distinct_prompts": semantic_candidate_group_count,
             "distinct_prompts_in_candidate_groups": semantic_candidate_prompt_count,
             "candidate_groups_shared_across_splits": semantic_cross_split_groups,
             "candidate_groups_by_rule": dict(sorted(semantic_candidate_groups_by_rule.items())),
