@@ -1,5 +1,5 @@
 """Manifest-bound split tests use temporary synthetic fixtures only."""
-import tempfile,unittest
+import json,tempfile,unittest
 from pathlib import Path
 from ultron_core.data_generation import generate_examples,write_dataset
 from ultron_core.dataset_split_manifest import prepare_dataset_split_manifest,validate_dataset_split_manifest
