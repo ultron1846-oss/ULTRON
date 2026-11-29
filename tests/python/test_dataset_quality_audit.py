@@ -173,7 +173,7 @@ class DatasetQualityAuditTests(unittest.TestCase):
                 original_rows[0] = (
                     json.dumps(
                         first_row, sort_keys=True, ensure_ascii=False, separators=(",", ":")
-                    ).encode("utf-8") + b"\\n"
+                    ).encode("utf-8") + b"\n"
                 )
                 dataset.write_bytes(b"".join(original_rows))
                 return verified
