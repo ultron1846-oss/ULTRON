@@ -1316,6 +1316,7 @@
       "title": "Chinese remainder theorem",
       "field": "Number theory",
       "status": "generator_available_not_mastered",
+      "generator_topic": "Chinese_remainder_theorem",
       "catalog_id": "university:Chinese_remainder_theorem",
       "grade_band": "University",
       "includes_word_problems": false,
