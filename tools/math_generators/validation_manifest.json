@@ -518,6 +518,13 @@
         "test": "test_independent_crt_invariants_and_boundaries",
         "validator": "Independent CRT reconstruction from moduli and residues, with pairwise-coprimality, bounded representative, brute-force uniqueness, and tamper checks"
       }
+    ],
+    "university:permutations_and_combinations": [
+      {
+        "path": "tests/python/test_permutations_combinations.py",
+        "test": "test_500_seeded_cases_match_independent_factorial_and_enumeration",
+        "validator": "Independent factorial formulas with direct itertools permutation/combination enumeration for bounded small populations; boundary and tamper rejection"
+      }
     ]
   },
   "benchmarked": [],
