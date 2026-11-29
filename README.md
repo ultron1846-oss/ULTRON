@@ -67,6 +67,10 @@ PR [#231](https://github.com/ultron1846-oss/ULTRON/pull/231) merged to `main` as
 - After merge, university coverage is **73/218 generator-available** (145 not implemented); combined coverage is **126/271 generator-available**, **75 independently validated**. Benchmarks and mastered topics remain 0; the topic is `generator_available_not_mastered`, `not_benchmarked`, and `not_mastered`.
 - See [the design note](docs/PHASE5_PERMUTATIONS_COMBINATIONS.md).
 
+### Phase 5 — bounded Pigeonhole Principle (candidate)
+
+The `pigeonhole_principle` family generates bounded occupancy questions for `2 ≤ k ≤ min(12, 2d + 2)` boxes and `k < n ≤ min(120, 18d + 24)` objects. Its verifier calculates `ceil(n/k)` independently using quotient/remainder, checks the sharp inequality `k(q−1) < n ≤ kq`, and validates the full canonical item. Tests cover 500 seeded items, the exhaustive bounded integer domain, boundary values, extreme seeds, invalid types, and tampering. The existing prerequisite from `counting_principles` remains intact. This is a narrow template, not general combinatorics competence; exact-head CI is pending. See [the design note](docs/PHASE5_PIGEONHOLE_PRINCIPLE.md).
+
 Phase 5 remains in progress: independent exact validators are required for each further generator family; production-corpus acceptance still needs an existing owner-supplied dataset and a read-only audit; semantic-equivalence candidates, prerequisite/concept binding, and rejected-input/adversarial review remain open. See [the generation contract](docs/DATASET_GENERATION_CONTRACT.md), [the quality protocol](docs/DATASET_QUALITY_PROTOCOL.md), and [the pre-training readiness checklist](docs/PRETRAINING_READINESS.md).
 
 ### Phase 3 quality-audit follow-up (PR #227; merged)
