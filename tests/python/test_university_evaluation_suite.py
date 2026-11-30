@@ -19,17 +19,14 @@ class UniversityEvaluationSuiteTests(unittest.TestCase):
         validated = independently_validated_university_topics()
         self.assertEqual(len(validated), 67)
         self.assertTrue(set(validated).issubset(set(university_catalog_topics())))
-        self.assertTrue(set(item["generator_topic"] for item in (
-            build_independently_validated_university_suite(
-                seed=20261130, benchmark_revision=REVISION, difficulty=2
-            )["examples"]
-        )).issubset(set(TOPICS)))
-
         first = build_independently_validated_university_suite(
             seed=20261130,
             benchmark_revision=REVISION,
             examples_per_topic=1,
             difficulty=2,
+        )
+        self.assertTrue(
+            {item["generator_topic"] for item in first["examples"]}.issubset(set(TOPICS))
         )
         second = build_independently_validated_university_suite(
             seed=20261130,
