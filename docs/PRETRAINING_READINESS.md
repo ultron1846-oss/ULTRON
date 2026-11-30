@@ -252,6 +252,28 @@ For transfer between sessions, copy the current checkpoint, `.sha256`, and `.met
 - [x] Merge PR #196 read-only indexed dataset benchmark as `faa4b8ea31415598355afa36414092482b1a8e00`; exact-head CI and post-merge Node, Python AI Core, Level 1, and Pages build/deploy passed. The synthetic fixture is not a production memory benchmark; owner-supplied production dataset measurements remain pending.
 
 
+## Phase 8 — training/evaluation separation and evaluation infrastructure
+
+**Implementation candidate:** PR #239 on `phase8/evaluation-separation-benchmark-2026-11-30`, based on the Phase 7 recovery/safety branch. This is an engineering framework only; no learned-model evaluation or training was performed.
+
+- [x] Enforce disjoint train/validation/test IDs and normalized prompt groups in the dataset split manifest.
+- [x] Make a split-manifest output path create-once and digest-bound; changed split content requires a new versioned path.
+- [x] Freeze train/validation/evaluation metadata with a commit-hash revision, SHA-256 fingerprint, and no raw prompts/reference answers.
+- [x] Detect cross-split duplicate generator ingredients and reused generator seeds.
+- [x] Reject validation/test/evaluation-tagged loaders in the verified training path; require a train-tagged loader and matching split digest for split-bound preflight.
+- [x] Store dataset and split-manifest digests in the resumable cursor and checkpoint payload/metadata sidecar; split mismatch is rejected before restore mutates model/optimizer/RNG state.
+- [x] Add deterministic always-abstain, constant-zero, and seeded-random answer baselines that do not inspect references.
+- [x] Add topic- and difficulty-level exact/accepted-answer metrics, sample/exclusion/unsupported counts, and 95% Wilson score intervals.
+- [x] Explicitly report partial-credit, calibration, reasoning-trace, and proof-checking metrics as unsupported/not scored.
+- [ ] Complete independent review and exact-head CI for PR #239 before accepting the phase.
+- [ ] Curate an owner-reviewed frozen benchmark and complete semantic near-duplicate review across splits.
+- [ ] Independently verify curator labels and reference answers for the final held-out benchmark.
+- [ ] Evaluate a compatible trained checkpoint only after separate training authorization; report baseline comparisons and environment/checkpoint/manifest hashes.
+
+**Important limitations:** the synthetic tests exercise framework integrity, not learned capability. Exact prompt normalization and generator seed/ingredient hashes do not discover all semantic paraphrases. The random baseline is an intentionally naive sanity comparator, not a calibrated chance model. Partial credit, formal proof checking, confidence calibration, and reasoning-trace scoring are not implemented.
+
+See [PHASE8_EVALUATION_SEPARATION.md](PHASE8_EVALUATION_SEPARATION.md) and [FROZEN_EVALUATION_PROTOCOL.md](FROZEN_EVALUATION_PROTOCOL.md).
+
 ## Prompt 3 — training recovery and evaluation audit (2026-11-27)
 
 Implementation is submitted in [PR #204](https://github.com/ultron1846-oss/ULTRON/pull/204); exact-head CI passed, and review/merge is pending. Detailed findings are in [TRAINING_RECOVERY_EVALUATION_AUDIT_2026-11-27.md](TRAINING_RECOVERY_EVALUATION_AUDIT_2026-11-27.md), with the frozen benchmark contract in [FROZEN_EVALUATION_PROTOCOL.md](FROZEN_EVALUATION_PROTOCOL.md).
