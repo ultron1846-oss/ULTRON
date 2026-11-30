@@ -113,3 +113,12 @@ The frozen evaluation builder requires disjoint train/validation/final-evaluatio
 ## Prompt 3 validation — PR #204 (2026-11-27)
 
 The engineering changes in [PR #204](https://github.com/ultron1846-oss/ULTRON/pull/204) passed exact-head CI: Python AI Core run `46015892965` (696 tests and CPU forward/backward smoke), Node Tests run `46015892752`, and Level 1 Math Tooling run `46015892856` (5/5 tests). These checks exercise synthetic checkpoint/evaluation fixtures only. They do not perform an optimizer step, train ULTRON, or evaluate a trained checkpoint. PR review/merge is still pending.
+
+
+## Training-engine safety audit and numerical contract — 2026-11-30
+
+See [the Prompt 7 controller/recovery audit](TRAINING_ENGINE_SAFETY_AUDIT_2026-11-30.md) and [the optimizer/numerical contract](OPTIMIZER_CONTRACT.md).
+
+The new synthetic regression compares an uninterrupted four-step CPU fixture run with a two-step checkpoint plus fresh-object restore/resume. It uses a one-parameter synthetic module, its own AdamW and StepLR instances, Python/Torch RNG, a temporary local checkpoint bundle and a dataset-bound sampler. It does not instantiate `NeuroSparseModel` or update ULTRON weights. The accompanying gradient-accumulation test verifies the equal-valid-token-count case; unequal microbatch token counts use equal microbatch-mean weighting and are not claimed equivalent to one token-weighted batch.
+
+The website remains status-only, the runtime config remains non-authorizing, and the owner notebook remains preflight-only. Prompt 7 audit evidence is an engineering guardrail review—not a training run or a training-readiness approval.
