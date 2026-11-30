@@ -1,5 +1,27 @@
 # ULTRON — Mathematics Intelligence Workspace
 
+## Current handoff — 2026-11-30 (Phase 9)
+
+**Phase 9 branch:** `phase9/inference-cancellation-resource-bounds-2026-11-30`  
+**Current implementation/report commit:** `70e8e664e47c9afd404a827540eb48e6077d2b85`  
+**Base:** `main` at `1ac8c6f69cf2011fd2d6e77b2c5c8694adaade87`  
+**PR:** to be opened after this README update; exact-head CI pending.
+
+Phase 9 already had verified checkpoint-backed greedy inference and a versioned, hash-checked compression artifact pipeline. This follow-up adds cooperative cancellation between forward calls, a 16,384-character prompt cap, truthful model-invocation metadata, and regression tests for cancellation and EOS. See [the Phase 9 audit](docs/PHASE9_INFERENCE_COMPRESSION_AUDIT_2026-11-30.md) and [inference contract](docs/INFERENCE.md).
+
+**Important limits:** cancellation cannot interrupt a forward call; prompt/token/context caps do not enforce physical RSS/VRAM. Int8 remains floating-point dequantization simulation, not packed-int8 storage/execution. No trained checkpoint or frozen trained evaluation was used; trained-quality and compression-quality claims remain unavailable. CI and the inference-only long-context benchmark are pending.
+
+**Live prerequisite PRs (rechecked 2026-11-30):** #238 and #239 are open; exact latest heads passed 7/7 and 6/6 checks respectively. Neither has an independent review or review threads. #239 is based on #238's branch and includes checkpoint/training safety changes. Do not merge either until independent review and current-base diff review are completed.
+
+**Phase 10 owner acceptance:** automated responsive/static contracts and runtime-config file handoff exist; actual iPad Safari acceptance remains pending. Verify Pages deployment commit and live-site behavior before claiming deployment acceptance.
+
+**Phase 11 owner/security follow-up:** security review is documented, but full Git-history secret scan, full transitive license/SBOM review, immutable Action SHA pinning, GitHub secret-scanning/push-protection settings, and listed Supabase owner actions remain outstanding. See [docs/SECURITY.md](docs/SECURITY.md).
+
+No training, optimizer weight update, production data generation/download, remote training, external AI API, or model-weight publication was performed.
+
+---
+
+
 ## Phase 7 bounded answer equivalence — PR #237
 
 The university evaluation scorer now has an opt-in `equivalence_mode="bounded"` in addition to its unchanged exact-string default. Bounded mode supports exact rational-value comparison and polynomial normalization through ULTRON's typed MathParser/Polynomial IR, with strict source, token, nesting, degree, term, exponent, and coefficient limits. Equation normalization is supported up to a non-zero rational scalar.
