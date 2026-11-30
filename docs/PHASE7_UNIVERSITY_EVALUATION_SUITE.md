@@ -21,7 +21,7 @@ Use `tools.math_generators.university.evaluation_suite`:
 - `verify_independently_validated_university_suite(suite, benchmark_revision=...)` regenerates the examples and compares their canonical content and manifest fingerprint.
 - `score_university_predictions(examples, predictions)` scores a caller-supplied prediction map with exact canonical answer-string matching.
 
-Use a 40- or 64-character lowercase SHA revision for `benchmark_revision`; do not use a mutable branch name. The manifest binds the registry and validation-manifest digests, per-example IDs, topic/seed/difficulty, exact-answer and problem hashes, and the committed validation-evidence references. Raw prompts and answers are returned only in the in-memory examples, not embedded in the manifest.
+Catalog topic IDs can differ from generator topic names (for example, `Bayes_theorem` maps to `probability_theory`). Each returned envelope retains both names and receives a unique evaluation ID, preventing catalog/generator alias collisions.\n\nUse a 40- or 64-character lowercase SHA revision for `benchmark_revision`; do not use a mutable branch name. The manifest binds the registry and validation-manifest digests, per-example IDs, topic/seed/difficulty, exact-answer and problem hashes, and the committed validation-evidence references. Raw prompts and answers are returned only in the in-memory examples, not embedded in the manifest.
 
 ## Validation and limits
 
