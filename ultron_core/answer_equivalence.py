@@ -138,7 +138,12 @@ def compare_answer_equivalence(
         prediction_polynomial, prediction_is_equation = _parse_polynomial(prediction)
     except OverflowError:
         return _unverifiable("polynomial_resource_limit")
-    except MathParseError:
+    except MathParseError as exc:
+        message = str(exc)
+        if "maximum token count" in message:
+            return _unverifiable("token_limit")
+        if "maximum" in message:
+            return _unverifiable("parser_resource_limit")
         return _unverifiable("parser_rejected")
     except TokenLimitExceeded:
         return _unverifiable("token_limit")
