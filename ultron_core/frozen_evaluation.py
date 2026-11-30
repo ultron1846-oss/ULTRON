@@ -298,10 +298,11 @@ def write_frozen_evaluation_manifest(path, manifest: Mapping) -> dict:
             created = True
         except FileExistsError:
             try:
-                existing = target.read_bytes()
+                with target.open("rb") as stream:
+                    existing = stream.read(_MAX_MANIFEST_BYTES + 1)
             except OSError as exc:
                 raise ValueError("existing frozen manifest could not be read") from exc
-            if existing != encoded:
+            if len(existing) > _MAX_MANIFEST_BYTES or existing != encoded:
                 raise FileExistsError(
                     "frozen manifest path is immutable; use a new versioned path for changed splits"
                 )
