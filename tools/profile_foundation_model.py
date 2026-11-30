@@ -10,7 +10,10 @@ import argparse
 import json
 import os
 import platform
-import resource
+try:
+    import resource
+except ImportError:  # pragma: no cover - Windows compatibility
+    resource = None
 import statistics
 import subprocess
 import sys
@@ -39,6 +42,8 @@ def _rss_bytes() -> int | None:
 
 
 def _peak_rss_bytes() -> int | None:
+    if resource is None:
+        return None
     try:
         value = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     except (AttributeError, OSError):
@@ -63,6 +68,15 @@ def _timing(function, *, warmup: int = 1, repetitions: int = 3) -> dict:
         "mean_seconds": statistics.mean(samples),
         "p95_seconds": sorted(samples)[max(0, int(0.95 * len(samples) + 0.999) - 1)],
     }
+
+
+def _parameter_fingerprint(model: NeuroSparseModel) -> str:
+    import hashlib
+    digest = hashlib.sha256()
+    for name, parameter in model.named_parameters():
+        digest.update(name.encode("utf-8"))
+        digest.update(parameter.detach().cpu().contiguous().view(torch.uint8).numpy().tobytes())
+    return digest.hexdigest()
 
 
 def _model_and_counts():
@@ -206,6 +220,7 @@ def _worker_checkpoint() -> dict:
     if (actual_total, actual_trainable) != (formula_total, formula_trainable):
         raise AssertionError("checkpoint profile module count disagrees with formula")
     parameter_bytes = sum(parameter.numel() * parameter.element_size() for parameter in model.parameters())
+    fingerprint_before = _parameter_fingerprint(model)
     with tempfile.TemporaryDirectory(prefix="ultron-foundation-profile-") as directory:
         path = Path(directory) / "foundation-inference-only.pt"
         save_start = time.perf_counter()
@@ -217,6 +232,9 @@ def _worker_checkpoint() -> dict:
         load_seconds = time.perf_counter() - load_start
         if metadata["config"]["tokenizer_version"] != config.tokenizer_version:
             raise AssertionError("checkpoint tokenizer version was not preserved")
+        fingerprint_after = _parameter_fingerprint(model)
+        if fingerprint_after != fingerprint_before:
+            raise AssertionError("checkpoint round-trip changed parameter values")
         return {
             "initialization_seconds": init_seconds,
             "checkpoint_save_seconds": save_seconds,
@@ -224,6 +242,7 @@ def _worker_checkpoint() -> dict:
             "checkpoint_bytes": checkpoint_bytes,
             "parameter_memory_bytes": parameter_bytes,
             "checkpoint_sha256": saved["sha256"],
+            "parameter_fingerprint_before_and_after_matches": True,
             "restored_step": metadata["step"],
             "optimizer_state_present": metadata["optimizer_state_present"],
             "memory_observations": {
