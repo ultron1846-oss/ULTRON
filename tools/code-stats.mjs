@@ -107,7 +107,7 @@ export function aggregateSourceFiles(files) {
     file_count++;
     for (const key of Object.keys(total)) total[key] += counts[key];
     if (!languages.has(language)) {
-      languages.set(language, { language, files: 0, ...counts });
+      languages.set(language, { language, files: 0, total_lines: 0, code_lines: 0, comment_lines: 0, blank_lines: 0 });
     }
     const entry = languages.get(language);
     entry.files++;
