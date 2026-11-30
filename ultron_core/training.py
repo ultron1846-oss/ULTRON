@@ -252,6 +252,10 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
             or preflight_report.get("remote_execution_enabled") is not False):
         raise ValueError("preflight report must be non-authorizing and local-only")
 
+    dataset_hash = preflight_report.get("dataset_manifest_sha256")
+    if not isinstance(dataset_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", dataset_hash):
+        raise ValueError("training requires a verified dataset manifest SHA-256 in preflight")
+
     split_manifest_sha256 = preflight_report.get("split_manifest_sha256")
     if split_manifest_sha256 is not None and not re.fullmatch(r"[0-9a-f]{64}", split_manifest_sha256 if isinstance(split_manifest_sha256, str) else ""):
         raise ValueError("preflight split manifest SHA-256 is invalid")
