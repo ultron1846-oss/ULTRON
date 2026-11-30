@@ -4,9 +4,9 @@
 
 **Phase 9 branch:** `phase9/inference-cancellation-resource-bounds-2026-11-30`  
 **PR:** [#240 — bounded inference cancellation and compression limits](https://github.com/ultron1846-oss/ULTRON/pull/240)  
-**Current PR head before this README refresh:** `1b0a75e86393f80d84ff5c24c1db1a90a0c4afa6`  
+**Current branch head:** updated by this README/statistics refresh; see the PR for the exact live SHA.  
 **Base:** `main` at `1ac8c6f69cf2011fd2d6e77b2c5c8694adaade87`  
-Exact-head CI was queued/running at the time of this handoff; no local test run is claimed.
+The refreshed code-statistics snapshot came from the CI artifact for PR #240; this README commit triggers a new exact-head validation cycle. No local test run is claimed.
 
 Phase 9 already had verified checkpoint-backed greedy inference and a versioned, hash-checked compression artifact pipeline. This follow-up adds cooperative cancellation between forward calls, a 16,384-character prompt cap, truthful model-invocation metadata, and regression tests for cancellation and EOS. See [the Phase 9 audit](docs/PHASE9_INFERENCE_COMPRESSION_AUDIT_2026-11-30.md) and [inference contract](docs/INFERENCE.md).
 
@@ -43,9 +43,9 @@ See [the Phase 7 suite report](docs/PHASE7_UNIVERSITY_EVALUATION_SUITE.md). Rema
 
 ## Website Code Statistics — 2026-11-30
 
-The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **40,126 source lines across 236 tracked source files**: **35,804 code lines**, **252 full-line comments**, and **4,070 blank lines**.
+The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **40,241 source lines across 236 tracked source files**: **35,904 code lines**, **252 full-line comments**, and **4,085 blank lines**.
 
-Language totals: Python **36,315**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Python breakdown: **32,292 code**, **223 comments**, **3,800 blank** lines. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
+Language totals: Python **36,430**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Python breakdown: **32,392 code**, **223 comments**, **3,815 blank** lines. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
 
 The page loads the same-origin `code-stats.json` file; it does not call GitHub's API, require an account, or access account-specific data. See [docs/CODE_STATISTICS.md](docs/CODE_STATISTICS.md) for inclusion/exclusion and counting rules.
 
