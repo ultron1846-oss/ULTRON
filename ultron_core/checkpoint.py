@@ -170,6 +170,12 @@ def _validate_checkpoint_data_state_contract(
         return None
     if not isinstance(data_state, dict):
         raise TypeError("data_state must be a dictionary or None")
+    split_hash = data_state.get("split_manifest_sha256")
+    if split_hash is not None and (
+        not isinstance(split_hash, str) or len(split_hash) != 64
+        or any(char not in "0123456789abcdef" for char in split_hash)
+    ):
+        raise ValueError("data_state split manifest hash is malformed")
     sampler_state = data_state.get("sampler_state")
     if sampler_state is None or "batch_size" not in data_state:
         return copy.deepcopy(data_state)
@@ -182,12 +188,15 @@ def _validate_checkpoint_data_state_contract(
         batch_size=data_state.get("batch_size"),
         seed=data_state.get("seed"),
         gradient_accumulation_steps=data_state.get("gradient_accumulation_steps"),
+        split_manifest_sha256=split_hash,
     )
 
 
 
 def save_checkpoint(path, model: torch.nn.Module, config: NeuroSparseConfig,
-                   optimizer=None, step: int = 0, scheduler=None, data_state=None, dataset_manifest_sha256=None, training_settings=None):
+                   optimizer=None, step: int = 0, scheduler=None, data_state=None,
+                   dataset_manifest_sha256=None, training_settings=None,
+                   split_manifest_sha256=None):
     if not isinstance(config, NeuroSparseConfig):
         raise TypeError("config must be a NeuroSparseConfig")
     if isinstance(step, bool) or not isinstance(step, int) or step < 0:
@@ -202,6 +211,20 @@ def save_checkpoint(path, model: torch.nn.Module, config: NeuroSparseConfig,
     cursor_training_settings = (
         data_state.get("training_settings") if isinstance(data_state, dict) else None
     )
+    cursor_split_hash = (
+        data_state.get("split_manifest_sha256") if isinstance(data_state, dict) else None
+    )
+    if split_manifest_sha256 is None:
+        split_manifest_sha256 = cursor_split_hash
+    if split_manifest_sha256 is not None and (
+        not isinstance(split_manifest_sha256, str) or len(split_manifest_sha256) != 64
+        or any(char not in "0123456789abcdef" for char in split_manifest_sha256)
+    ):
+        raise ValueError("split_manifest_sha256 must be a lowercase SHA-256 hex digest")
+    if cursor_split_hash is not None and cursor_split_hash != split_manifest_sha256:
+        raise ValueError("top-level and data_state split manifest hashes must match")
+    if split_manifest_sha256 is not None and data_state is not None and cursor_split_hash != split_manifest_sha256:
+        raise ValueError("split-bound checkpoint data_state must include split_manifest_sha256")
     if training_settings is None:
         training_settings = cursor_training_settings
     training_settings = _validate_training_settings(training_settings)
@@ -235,6 +258,7 @@ def save_checkpoint(path, model: torch.nn.Module, config: NeuroSparseConfig,
         "scheduler": scheduler.state_dict() if scheduler is not None else None,
         "rng": _capture_rng(), "data_state": data_state,
         "dataset_manifest_sha256": dataset_manifest_sha256,
+        "split_manifest_sha256": split_manifest_sha256,
         "training_settings": training_settings,
     }
     fd, name = tempfile.mkstemp(prefix="." + target.name + ".", suffix=".tmp", dir=target.parent)
@@ -261,6 +285,7 @@ def save_checkpoint(path, model: torch.nn.Module, config: NeuroSparseConfig,
             "step": step,
             "config": config.to_dict(),
             "dataset_manifest_sha256": dataset_manifest_sha256,
+            "split_manifest_sha256": split_manifest_sha256,
             "data_state": data_state,
             "training_settings": training_settings,
             "optimizer_state_present": optimizer is not None,
@@ -283,6 +308,7 @@ def inspect_checkpoint_resume_metadata(
     expected_seed: int,
     expected_gradient_accumulation_steps: int,
     expected_config: dict | None = None,
+    expected_split_manifest_sha256: str | None = None,
 ) -> dict:
     """Return a metadata-only resume compatibility report without torch.load.
 
@@ -315,6 +341,19 @@ def inspect_checkpoint_resume_metadata(
         blockers.append("checkpoint or integrity manifest is missing")
     if metadata.get("dataset_manifest_sha256") != expected_dataset_manifest_sha256:
         blockers.append("checkpoint dataset hash does not match expected dataset")
+    saved_split_hash = metadata.get("split_manifest_sha256")
+    if saved_split_hash is None and isinstance(metadata.get("data_state"), dict):
+        saved_split_hash = metadata["data_state"].get("split_manifest_sha256")
+    if expected_split_manifest_sha256 is not None and (
+        not isinstance(expected_split_manifest_sha256, str)
+        or len(expected_split_manifest_sha256) != 64
+        or any(char not in "0123456789abcdef" for char in expected_split_manifest_sha256)
+    ):
+        blockers.append("expected split manifest hash is malformed")
+    if saved_split_hash is not None and expected_split_manifest_sha256 is None:
+        blockers.append("expected split manifest hash is required for this checkpoint")
+    elif expected_split_manifest_sha256 is not None and saved_split_hash != expected_split_manifest_sha256:
+        blockers.append("checkpoint split manifest hash does not match expected split")
     try:
         saved_config = _normalize_saved_config(metadata.get("config", {}))
     except ValueError:
@@ -342,6 +381,7 @@ def inspect_checkpoint_resume_metadata(
             batch_size=expected_batch_size,
             seed=expected_seed,
             gradient_accumulation_steps=expected_gradient_accumulation_steps,
+            split_manifest_sha256=expected_split_manifest_sha256,
         )
     except (TypeError, ValueError) as exc:
         blockers.append("checkpoint data cursor is incompatible: " + str(exc))
@@ -357,6 +397,11 @@ def inspect_checkpoint_resume_metadata(
         "step": metadata.get("step"),
         "format_version": metadata.get("format_version"),
         "dataset_manifest_sha256": metadata.get("dataset_manifest_sha256"),
+        "split_manifest_sha256": saved_split_hash,
+        "split_manifest_hash_verified": (
+            expected_split_manifest_sha256 is not None
+            and saved_split_hash == expected_split_manifest_sha256
+        ),
         "metadata_only": True,
         "checkpoint_deserialized": False,
         "weights_loaded": False,
@@ -365,7 +410,9 @@ def inspect_checkpoint_resume_metadata(
 
 
 def load_checkpoint(path, model: torch.nn.Module, optimizer=None, map_location="cpu",
-                   scheduler=None, restore_rng: bool = True, expected_dataset_manifest_sha256=None):
+                   scheduler=None, restore_rng: bool = True,
+                   expected_dataset_manifest_sha256=None,
+                   expected_split_manifest_sha256=None):
     target = Path(path)
     manifest = _manifest(target)
     backup_path, backup_manifest = _backup(target), _backup(_manifest(target))
@@ -423,6 +470,31 @@ def load_checkpoint(path, model: torch.nn.Module, optimizer=None, map_location="
         raise ValueError("checkpoint dataset manifest hash is malformed")
     _validate_data_state_hash_binding(data_state, dataset_hash)
     data_state = _validate_checkpoint_data_state_contract(data_state, dataset_hash)
+    split_hash = payload.get("split_manifest_sha256")
+    cursor_split_hash = (
+        data_state.get("split_manifest_sha256") if isinstance(data_state, dict) else None
+    )
+    if split_hash is None:
+        split_hash = cursor_split_hash
+    elif cursor_split_hash is not None and split_hash != cursor_split_hash:
+        raise ValueError("checkpoint split manifest metadata is inconsistent")
+    if split_hash is not None and (
+        not isinstance(split_hash, str) or len(split_hash) != 64
+        or any(char not in "0123456789abcdef" for char in split_hash)
+    ):
+        raise ValueError("checkpoint split manifest hash is malformed")
+    if expected_split_manifest_sha256 is not None and (
+        not isinstance(expected_split_manifest_sha256, str)
+        or len(expected_split_manifest_sha256) != 64
+        or any(char not in "0123456789abcdef" for char in expected_split_manifest_sha256)
+    ):
+        raise ValueError("expected_split_manifest_sha256 must be a lowercase SHA-256 hex digest")
+    if split_hash is not None and expected_split_manifest_sha256 is None:
+        raise ValueError("expected split manifest hash is required to restore a split-bound checkpoint")
+    if expected_split_manifest_sha256 is not None:
+        if split_hash is None or not hmac.compare_digest(split_hash, expected_split_manifest_sha256):
+            raise ValueError("checkpoint split manifest hash does not match expected split")
+    split_manifest_hash_verified = expected_split_manifest_sha256 is not None and split_hash == expected_split_manifest_sha256
     if expected_dataset_manifest_sha256 is not None and (
             not isinstance(expected_dataset_manifest_sha256, str)
             or len(expected_dataset_manifest_sha256) != 64
@@ -463,7 +535,10 @@ def load_checkpoint(path, model: torch.nn.Module, optimizer=None, map_location="
         raise
     return {"step": step, "config": saved_config, "sha256": _digest(source),
             "source_path": str(source), "data_state": data_state,
-            "dataset_manifest_sha256": dataset_hash, "format_version": version,
+            "dataset_manifest_sha256": dataset_hash,
+            "split_manifest_sha256": split_hash,
+            "split_manifest_hash_verified": split_manifest_hash_verified,
+            "format_version": version,
             "rng_restored": bool(restore_rng and version >= 3),
             "dataset_hash_verified": dataset_hash_verified,
             "optimizer_state_present": opt_state is not None,
