@@ -26,6 +26,7 @@ Dependency/vendor folders, build output, coverage output, caches, virtual enviro
 - **Blank lines** contain only whitespace.
 - **Comment lines** are full-line comments recognized for the file's language (Python/Shell `#`, JavaScript `//` and `/* ... */`, HTML `<!-- ... -->`, CSS/SCSS `/* ... */`).
 - Lines containing code and an inline comment are counted as code, not split into two categories.
+- Classification is line-oriented, not a full language parser. Multiline strings/docstrings and embedded-language fragments can affect comment classification; the total logical-line count is exact for the included files.
 - Language totals sum to the repository totals; each included file is counted once.
 
 Regenerate after source changes with `npm run code:stats`. Verify the committed snapshot with `npm run code:stats:check`; `npm test` runs that verification as part of the test suite.
