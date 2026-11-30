@@ -22,25 +22,30 @@ class FoundationProfilerContractTests(unittest.TestCase):
         self.assertLessEqual(total, DEFAULT_MAX_PARAMETERS)
         self.assertGreaterEqual(trainable, 60_000_000)
 
-    def test_full_size_profile_requires_explicit_opt_in(self):
+    def test_full_size_profile_and_worker_modes_require_explicit_opt_in(self):
+        commands = [
+            ["--output", "profile.json"],
+            ["--worker-mode", "case", "--batch-size", "1", "--sequence-length", "8"],
+            ["--worker-mode", "checkpoint"],
+        ]
         with tempfile.TemporaryDirectory() as directory:
-            output_path = str(Path(directory) / "profile.json")
-            result = subprocess.run(
-                [
-                    sys.executable,
-                    "-m",
-                    "tools.profile_foundation_model",
-                    "--output",
-                    output_path,
-                ],
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=30,
-            )
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("--allow-full-size", result.stderr)
-        self.assertFalse(result.stdout.strip())
+            for extra_args in commands:
+                output_path = str(Path(directory) / "profile.json")
+                args = [sys.executable, "-m", "tools.profile_foundation_model"]
+                args += extra_args
+                if "--output" in extra_args:
+                    args[args.index("--output") + 1] = output_path
+                result = subprocess.run(
+                    args,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=30,
+                )
+                with self.subTest(args=extra_args):
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("--allow-full-size", result.stderr)
+                    self.assertFalse(result.stdout.strip())
 
 
 if __name__ == "__main__":
