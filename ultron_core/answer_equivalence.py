@@ -55,6 +55,15 @@ def _parse_rational(value: str) -> Fraction:
     return result
 
 
+def _check_coefficient_budget(polynomial: Polynomial) -> None:
+    for _, coefficient in polynomial.terms:
+        if (
+            abs(coefficient.numerator).bit_length() > MAX_RATIONAL_BITS
+            or coefficient.denominator.bit_length() > MAX_RATIONAL_BITS
+        ):
+            raise OverflowError("polynomial coefficient exceeds exact integer budget")
+
+
 def _parse_polynomial(value: str) -> tuple[Polynomial, bool]:
     if len(value) > MAX_SOURCE_CHARS:
         raise OverflowError("source exceeds character budget")
@@ -67,18 +76,24 @@ def _parse_polynomial(value: str) -> tuple[Polynomial, bool]:
     if expression.kind == ExprKind.EQUAL:
         left = Polynomial.from_expr(expression.args[0], limits=_POLYNOMIAL_LIMITS)
         right = Polynomial.from_expr(expression.args[1], limits=_POLYNOMIAL_LIMITS)
+        _check_coefficient_budget(left)
+        _check_coefficient_budget(right)
         difference = left.add(
             right.scale(-1, limits=_POLYNOMIAL_LIMITS),
             limits=_POLYNOMIAL_LIMITS,
         )
+        _check_coefficient_budget(difference)
         if difference.terms:
             leading_coefficient = difference.terms[-1][1]
             difference = difference.scale(
                 Fraction(1, 1) / leading_coefficient,
                 limits=_POLYNOMIAL_LIMITS,
             )
+            _check_coefficient_budget(difference)
         return difference, True
-    return Polynomial.from_expr(expression, limits=_POLYNOMIAL_LIMITS), False
+    polynomial = Polynomial.from_expr(expression, limits=_POLYNOMIAL_LIMITS)
+    _check_coefficient_budget(polynomial)
+    return polynomial, False
 
 
 def compare_answer_equivalence(
@@ -96,12 +111,12 @@ def compare_answer_equivalence(
     """
     if not isinstance(expected, str) or not isinstance(prediction, str):
         return _unverifiable("invalid_input_type")
+    if len(expected) > MAX_SOURCE_CHARS or len(prediction) > MAX_SOURCE_CHARS:
+        return _unverifiable("source_length_limit")
     if expected.strip() == prediction.strip():
         return AnswerEquivalenceResult("equivalent", "exact_string")
     if not isinstance(answer_type, str) or not answer_type:
         return _unverifiable("unsupported_answer_type")
-    if len(expected) > MAX_SOURCE_CHARS or len(prediction) > MAX_SOURCE_CHARS:
-        return _unverifiable("source_length_limit")
 
     if answer_type in _NUMERIC_TYPES:
         try:
