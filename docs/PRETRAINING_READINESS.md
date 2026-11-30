@@ -1,3 +1,9 @@
+## Latest status — Phase 7 university evaluation suite (2026-11-30)
+
+PR #235 adds a bounded, deterministic, evaluation-only suite for the **67 university generator topics** with committed independent-validation evidence. The suite binds registry/evidence hashes, verifies deterministic generation, and scores caller-supplied canonical answer strings only. It does not invoke a model, write a corpus, train, or mark topics benchmarked/mastered. See [Phase 7 suite documentation](PHASE7_UNIVERSITY_EVALUATION_SUITE.md).
+
+Phase 6 full-size architecture resource profiling is complete (run 46341089733; measurements and checkpoint integrity are recorded in the Phase 6 report). The target iPad/runtime and final training gate remain unverified.
+
 ## Latest status — Phase 6 full-size profile (2026-11-30)
 
 The 63,400,451-parameter foundation architecture was instantiated and profiled successfully on a GitHub-hosted CPU without training. Exact-head workflow [46341089733](https://github.com/ultron1846-oss/ULTRON/actions/runs/46341089733) passed, and the JSON artifact was inspected. Peak process RSS was 878.2 MB in the six inference/backward cases and 1,077.6 MB during checkpoint loading; estimated FP32 weights + gradients + AdamW moments total 995,514,380 bytes (optimizer state was not allocated). Checkpoint round-trip preserved the parameter fingerprint. See [the completed profile report](PHASE6_FOUNDATION_PROFILE_REPORT_2026-11-29.md).
@@ -67,7 +73,7 @@ The authenticated-role TRUNCATE privilege on six owner-linked tables was revoked
 - [x] Add independent runtime switches and a deterministic four-way, inference-only ablation for memory/refinement; verify empty-memory no-op, synthetic-memory sensitivity, and parameter/buffer immutability. Exact-head PR #228 merged as `f161f82c2a7cf2d1cc8a77400bb72b8bda260ce3`; Node, Python AI Core (829 tests + ablation + CPU smoke), Level 1 (5,000 randomized cases), and Security/dependency workflows passed. See [Phase 4 ablation report](PHASE4_ARCHITECTURE_ABLATION.md).
 - [x] Make a provisional architecture decision: retain both components as experimental in the candidate config; keep memory writes disabled by default. Removing refinement without replacement breaks the 60M trainable-parameter floor. Learned quality benefit remains unverified.
 - [x] Add a guarded, no-training full foundation profiler that independently enumerates actual module parameters, measures inference/backward/checkpoint behavior, records saved-tensor and process RSS observations, and estimates optimizer memory without allocating optimizer state. See [the Phase 6 profile report](PHASE6_FOUNDATION_PROFILE_REPORT_2026-11-29.md).
-- [ ] Complete exact-head full-size CI profile and record measurements; target iPad/owner hardware remains an untested owner action.
+- [x] Complete exact-head full-size CI profile and record measurements (successful profile run 46341089733; see Phase 6 report); target iPad/owner hardware remains an untested owner action.
 
 **Exit criteria:** architecture reviewed, count independently reproduced, vocabulary/task format frozen.
 
@@ -121,7 +127,7 @@ The authenticated-role TRUNCATE privilege on six owner-linked tables was revoked
 ## Phase 7 — Evaluation and benchmark protocol
 
 - [x] Add exact answer scoring for rational arithmetic, polynomial derivatives/integrals, 2x2 determinants, and 2x2 linear systems, including coverage/abstention and per-topic metrics.
-- [ ] Add broader independently verified mathematical task suites.
+- [x] Add a bounded deterministic university evaluation fixture suite for 67 independently validated generator topics (PR #235); this is not a model benchmark or mastery claim.
 - [ ] Keep validation and final test sets separate from training data.
 - [x] Report exact correctness, coverage, abstention, invalid output, and topic-level metrics for all eight generated topics.
 - [x] Add model-only inference with command tools unavailable to the model and separate model-only/tool-assisted metric reports.
