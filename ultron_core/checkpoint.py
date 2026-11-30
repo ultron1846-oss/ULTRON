@@ -476,6 +476,8 @@ def load_checkpoint(path, model: torch.nn.Module, optimizer=None, map_location="
     )
     if split_hash is None:
         split_hash = cursor_split_hash
+    elif data_state is not None and cursor_split_hash is None:
+        raise ValueError("checkpoint data_state split manifest hash is missing")
     elif cursor_split_hash is not None and split_hash != cursor_split_hash:
         raise ValueError("checkpoint split manifest metadata is inconsistent")
     if split_hash is not None and (
