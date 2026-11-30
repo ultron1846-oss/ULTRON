@@ -305,6 +305,7 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
             raise ValueError("verified training DataLoader contract is invalid")
         if sampler is not None and sampler is not loader_sampler:
             raise ValueError("explicit sampler does not match the verified DataLoader sampler")
+        sampler = loader_sampler
 
     count = preflight_report.get("trainable_parameter_count", preflight_report.get("parameter_count"))
     if (isinstance(count, bool) or not isinstance(count, int)
