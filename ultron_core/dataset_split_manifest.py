@@ -250,7 +250,15 @@ def prepare_dataset_split_manifest(dataset_path,output_path,*,split_seed=0,valid
     try:
         with os.fdopen(fd,"wb") as stream:
             stream.write(encoded); stream.flush(); os.fsync(stream.fileno())
-        os.replace(name,output)
+        try:
+            # A content-addressed manifest path is immutable. A changed split
+            # must be written to a new versioned path, never replace this file.
+            os.link(name, output)
+        except FileExistsError:
+            if output.read_bytes() != encoded:
+                raise FileExistsError(
+                    "split manifest path is immutable; use a new versioned path for changed splits"
+                )
     finally:
         if os.path.exists(name): os.unlink(name)
     return validate_dataset_split_manifest(dataset,output,resource_limits=resource_limits)

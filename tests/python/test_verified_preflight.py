@@ -14,7 +14,7 @@ from ultron_core.runtime_config import RuntimeConfig
 from ultron_core.config import NeuroSparseConfig
 from ultron_core.data_state import validate_training_data_state
 from ultron_core.verified_preflight import build_verified_training_preflight
-from ultron_core.verified_dataset import IndexedVerifiedMathDataset
+from ultron_core.verified_dataset import IndexedVerifiedMathDataset, build_verified_split_loader
 
 
 class VerifiedTrainingPreflightTests(unittest.TestCase):
@@ -75,6 +75,14 @@ class VerifiedTrainingPreflightTests(unittest.TestCase):
             result.close()
             with self.assertRaisesRegex(RuntimeError, "closed"):
                 result.train_loader.dataset[0]
+
+    def test_evaluation_split_is_not_available_from_verified_training_loader_factory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            dataset, split, _ = self.setup_data(Path(directory))
+            with self.assertRaisesRegex(ValueError, "invalid split_name"):
+                build_verified_split_loader(
+                    dataset, split, split_name="evaluation", batch_size=1, seed=0
+                )
 
     def test_generated_initial_cursor_satisfies_strict_data_state_contract(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -253,6 +253,65 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
             or preflight_report.get("remote_execution_enabled") is not False):
         raise ValueError("preflight report must be non-authorizing and local-only")
 
+    dataset_hash = preflight_report.get("dataset_manifest_sha256")
+    if not isinstance(dataset_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", dataset_hash):
+        raise ValueError("training requires a verified dataset manifest SHA-256 in preflight")
+
+    split_manifest_sha256 = preflight_report.get("split_manifest_sha256")
+    if split_manifest_sha256 is not None and not re.fullmatch(r"[0-9a-f]{64}", split_manifest_sha256 if isinstance(split_manifest_sha256, str) else ""):
+        raise ValueError("preflight split manifest SHA-256 is invalid")
+    loader_split_name = getattr(batches, "split_name", None)
+    loader_dataset = getattr(batches, "dataset", None)
+    dataset_split_name = getattr(loader_dataset, "split_name", None)
+    if any(name is not None and name != "train" for name in (loader_split_name, dataset_split_name)):
+        raise ValueError("training controller accepts only train split loaders")
+    if (loader_split_name is not None and dataset_split_name is not None
+            and loader_split_name != dataset_split_name):
+        raise ValueError("DataLoader and dataset split names do not match")
+    if split_manifest_sha256 is not None:
+        if loader_split_name != "train" or dataset_split_name != "train":
+            raise ValueError("verified preflight requires a loader tagged as the train split")
+        if (getattr(batches, "split_manifest_sha256", None) != split_manifest_sha256
+                or getattr(loader_dataset, "split_manifest_sha256", None) != split_manifest_sha256):
+            raise ValueError("training loader split manifest does not match preflight")
+
+        # A label alone is caller-controlled. Split-bound training accepts only
+        # the repository's verified indexed dataset and its bound sampler so
+        # benchmark references cannot enter through an arbitrary iterable.
+        from torch.utils.data import DataLoader
+        from .indexed_verified_dataset import VerifiedIndexedSplitStore
+        from .verified_dataset import (
+            IndexedVerifiedMathDataset,
+            collate_verified_math_batch,
+        )
+        if type(batches) is not DataLoader:
+            raise ValueError("split-bound training requires a standard verified DataLoader")
+        if type(loader_dataset) is not IndexedVerifiedMathDataset:
+            raise ValueError("split-bound training requires the verified indexed dataset adapter")
+        store = loader_dataset._store
+        if type(store) is not VerifiedIndexedSplitStore or store._closed:
+            raise ValueError("training loader must use an open verified indexed dataset snapshot")
+        if (loader_dataset.split_name != "train"
+                or store.split_counts.get("train") != len(loader_dataset)
+                or loader_dataset.dataset_manifest_sha256 != dataset_hash
+                or loader_dataset.split_manifest_sha256 != split_manifest_sha256
+                or store.dataset_manifest_sha256 != dataset_hash
+                or store.split_manifest_sha256 != split_manifest_sha256):
+            raise ValueError("verified training dataset snapshot does not match train split manifests")
+        loader_sampler = getattr(batches, "sampler", None)
+        if (type(loader_sampler) is not ResumableRandomSampler
+                or loader_sampler.data_source is not loader_dataset
+                or loader_sampler.dataset_manifest_sha256 != dataset_hash):
+            raise ValueError("verified training loader requires its dataset-bound resumable sampler")
+        if (batches.dataset is not loader_dataset
+                or batches.collate_fn is not collate_verified_math_batch
+                or batches.num_workers != 0
+                or batches.drop_last is not False):
+            raise ValueError("verified training DataLoader contract is invalid")
+        if sampler is not None and sampler is not loader_sampler:
+            raise ValueError("explicit sampler does not match the verified DataLoader sampler")
+        sampler = loader_sampler
+
     count = preflight_report.get("trainable_parameter_count", preflight_report.get("parameter_count"))
     if (isinstance(count, bool) or not isinstance(count, int)
             or count < MIN_FOUNDATION_TRAINABLE_PARAMETERS):
@@ -279,6 +338,9 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
     dataset_hash = preflight_report.get("dataset_manifest_sha256")
     if not isinstance(dataset_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", dataset_hash):
         raise ValueError("training requires a verified dataset manifest SHA-256 in preflight")
+    if (getattr(batches, "dataset_manifest_sha256", dataset_hash) != dataset_hash
+            or getattr(loader_dataset, "dataset_manifest_sha256", dataset_hash) != dataset_hash):
+        raise ValueError("training loader dataset manifest does not match preflight")
     split_counts = preflight_report.get("split_counts")
     if (not isinstance(split_counts, dict) or isinstance(split_counts.get("train"), bool)
             or not isinstance(split_counts.get("train"), int) or split_counts.get("train") <= 0):
@@ -311,6 +373,13 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
         resume_cursor = resume_metadata["data_state"]
         if "epoch" not in resume_cursor or "next_batch_index" not in resume_cursor:
             raise ValueError("resume checkpoint data_state must include epoch and next_batch_index")
+        if split_manifest_sha256 is not None:
+            if (resume_metadata.get("split_manifest_sha256") != split_manifest_sha256
+                    or resume_metadata.get("split_manifest_hash_verified") is not True
+                    or resume_cursor.get("split_manifest_sha256") != split_manifest_sha256):
+                raise ValueError("resume checkpoint split manifest hash was not verified")
+        elif resume_metadata.get("split_manifest_sha256") is not None or resume_cursor.get("split_manifest_sha256") is not None:
+            raise ValueError("resume requires a preflight bound to the checkpoint split manifest")
         if resume_metadata.get("dataset_manifest_sha256") != dataset_hash:
             raise ValueError("resume checkpoint dataset manifest does not match preflight")
         if resume_cursor.get("dataset_manifest_sha256") != dataset_hash:
@@ -364,6 +433,11 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
     cursor["next_batch_index"] = next_batch_index
     cursor["dataset_manifest_sha256"] = dataset_hash
     cursor["dataset_size"] = train_size
+    if split_manifest_sha256 is not None:
+        saved_split_hash = cursor.get("split_manifest_sha256")
+        if saved_split_hash is not None and saved_split_hash != split_manifest_sha256:
+            raise ValueError("data cursor split manifest hash does not match preflight")
+        cursor["split_manifest_sha256"] = split_manifest_sha256
 
     committed_sampler_state = None
     if (checkpoint_callback is not None or resume_metadata is not None) and sampler is None:
@@ -410,6 +484,7 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
             batch_size=planned_batch,
             seed=settings.seed,
             gradient_accumulation_steps=settings.gradient_accumulation_steps,
+            split_manifest_sha256=split_manifest_sha256,
         )
         epoch = cursor["epoch"]
         next_batch_index = cursor["next_batch_index"]
@@ -499,7 +574,6 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
     step_profile_started = None
     step_profile_tokens = 0
     profile_device = None
-    optimizer_step_in_progress = False
 
     def time_expired():
         return time.monotonic() - started >= settings.max_seconds
@@ -614,7 +688,6 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                         stop_reason = "disk_budget"
                         break
                 memory_monitor.check("before_optimizer_step", device=ids.device)
-                optimizer_step_in_progress = True
                 optimizer.step()
                 if scheduler is not None:
                     scheduler.step()
@@ -646,9 +719,6 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                 accumulated = 0
                 if sampler is not None:
                     committed_sampler_state = copy.deepcopy(sampler.state_dict())
-                # The step is now accounted and the sampler cursor matches
-                # it. Earlier failures still roll back to the previous cursor.
-                optimizer_step_in_progress = False
                 if checkpoint_callback is not None:
                     mean_loss = torch.stack(recent_losses).mean().item()
                     checkpoint_data_state = dict(cursor)
@@ -670,6 +740,8 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                         "gradient_accumulation_steps": settings.gradient_accumulation_steps,
                         "training_settings": checkpoint_training_settings,
                     })
+                    if split_manifest_sha256 is not None:
+                        checkpoint_data_state["split_manifest_sha256"] = split_manifest_sha256
                     if committed_sampler_state is not None:
                         checkpoint_data_state["next_sample_index"] = committed_sampler_state["next_index"]
                         checkpoint_data_state["sampler_state"] = copy.deepcopy(committed_sampler_state)
@@ -677,6 +749,7 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                         "mean_loss": mean_loss,
                         "data_state": checkpoint_data_state,
                         "dataset_manifest_sha256": dataset_hash,
+                        "split_manifest_sha256": split_manifest_sha256,
                         "training_settings": checkpoint_training_settings,
                     })
                     try:
@@ -696,15 +769,6 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                 if session_steps >= settings.max_steps:
                     stop_reason = "step_limit"
                     break
-    except (MemoryError, torch.cuda.OutOfMemoryError):
-        # Before an optimizer update, batches fetched for an incomplete step
-        # are replayable from the last committed sampler cursor. An OOM during
-        # optimizer.step()/scheduler.step() is ambiguous and must be recovered
-        # from the last verified checkpoint rather than rewinding in-memory data.
-        if not optimizer_step_in_progress and sampler is not None and committed_sampler_state is not None:
-            if sampler.state_dict() != committed_sampler_state:
-                sampler.load_state_dict(committed_sampler_state)
-        raise
     finally:
         reset_memory()
         optimizer.zero_grad(set_to_none=True)
@@ -734,6 +798,8 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
         "seed": settings.seed,
         "gradient_accumulation_steps": settings.gradient_accumulation_steps,
     })
+    if split_manifest_sha256 is not None:
+        final_data_state["split_manifest_sha256"] = split_manifest_sha256
     if final_sampler_state is not None:
         expected_final_sample_cursor = min(
             (next_batch_index + committed_microbatches) * planned_batch, train_size
@@ -751,6 +817,7 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
         "stop_reason": stop_reason,
         "data_state": final_data_state,
         "dataset_manifest_sha256": dataset_hash,
+        "split_manifest_sha256": split_manifest_sha256,
         "training_authorized": True,
         "remote_execution_enabled": False,
         "resource_monitoring": "process_rss_plus_cuda_reserved_at_controller_boundaries",

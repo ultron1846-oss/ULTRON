@@ -124,7 +124,7 @@ The authenticated-role TRUNCATE privilege on six owner-linked tables was revoked
 - [x] Require the loader's dataset_hash_verified flag at trainer resume; fail closed if a checkpoint data cursor is loaded without an expected manifest hash.
 - [ ] Restore sampler/data-loader cursor and verify exact reproducibility across a clean runtime restart.
 - [x] Add sampled process RSS + CUDA allocator-reserved budget enforcement at controller boundaries (merged PR #180; cannot interrupt an individual tensor operation; measurement sources and limitations documented in docs/RESOURCE_MONITORING.md).
-- [x] Add opt-in path-scoped filesystem free-space reserve monitoring; check at startup, before optimizer updates, and after checkpoint callbacks; stop before the next optimizer update on reserve breach; propagate disk-probe failures. Sampling cannot reserve blocks or preempt an in-progress write. Exact-head PR #238 checks passed; independent review remains pending.
+- [x] Add opt-in path-scoped disk free-space reserve monitoring; check before training, before optimizer updates, and after checkpoint callbacks; stop before the next update on reserve breach; fail closed on probe errors. It cannot reserve filesystem blocks or interrupt an in-progress write. PR #238 exact-head checks passed before its latest docs-only refresh.
 - [x] Add model-level reset for mutable memory and reject multi-example training writes; trainer must reset between independent examples.
 - [x] Reset mutable memory before and after each independent batch; memory writing defaults off.
 - [ ] Implement and test validation-set isolation and real-model trainer execution.
@@ -252,6 +252,30 @@ For transfer between sessions, copy the current checkpoint, `.sha256`, and `.met
 
 - [x] Merge PR #196 read-only indexed dataset benchmark as `faa4b8ea31415598355afa36414092482b1a8e00`; exact-head CI and post-merge Node, Python AI Core, Level 1, and Pages build/deploy passed. The synthetic fixture is not a production memory benchmark; owner-supplied production dataset measurements remain pending.
 
+
+## Phase 8 — training/evaluation separation and evaluation infrastructure
+
+**Implementation candidate:** PR #239 on `phase8/evaluation-separation-benchmark-2026-11-30`, reconciled with the latest Phase 7 recovery/safety head by a two-parent merge commit. Exact-head CI passed on implementation head `e45ddcbeb7ff4079af628d2f92287743e91cb49b` (six required checks; Python AI Core ran 890 tests, and Level 1 passed 5,000 randomized cases). This is an engineering framework only; no learned-model evaluation or training was performed.
+
+- [x] Enforce disjoint train/validation/test IDs and normalized prompt groups in the dataset split manifest.
+- [x] Make a split-manifest output path create-once and digest-bound; changed split content requires a new versioned path.
+- [x] Freeze train/validation/evaluation metadata with a commit-hash revision, SHA-256 fingerprint, and no raw prompts/reference answers.
+- [x] Detect cross-split duplicate generator ingredients and reused generator seeds.
+- [x] Reject validation/test/evaluation-tagged loaders in the verified training path; require the exact indexed verified dataset/store and dataset-bound resumable sampler with matching digests.
+- [x] Store dataset and split-manifest digests in the resumable cursor and checkpoint payload/metadata sidecar; split mismatch is rejected before restore mutates model/optimizer/RNG state.
+- [x] Add deterministic always-abstain, constant-zero, and seeded-random answer baselines that do not inspect references, with fixture-scored reports.
+- [x] Add same-frozen-manifest regression deltas by overall/topic/difficulty; reject cross-manifest comparisons.
+- [x] Add topic- and difficulty-level exact/accepted-answer metrics, sample/exclusion/unsupported counts, and 95% Wilson score intervals.
+- [x] Explicitly report partial-credit, calibration, reasoning-trace, and proof-checking metrics as unsupported/not scored.
+- [x] Complete exact-head CI for PR #239 (six required checks passed on `e45ddcbeb7ff4079af628d2f92287743e91cb49b`; Python core ran 890 tests plus non-training ablation and CPU forward/backward smoke).
+- [ ] Obtain independent review for PR #239 before accepting or merging the phase.
+- [ ] Curate an owner-reviewed frozen benchmark and complete semantic near-duplicate review across splits.
+- [ ] Independently verify curator labels and reference answers for the final held-out benchmark.
+- [ ] Evaluate a compatible trained checkpoint only after separate training authorization; report baseline comparisons and environment/checkpoint/manifest hashes.
+
+**Important limitations:** the synthetic tests exercise framework integrity, not learned capability. Exact prompt normalization and generator seed/ingredient hashes do not discover all semantic paraphrases. The random baseline is an intentionally naive sanity comparator, not a calibrated chance model. Partial credit, formal proof checking, confidence calibration, and reasoning-trace scoring are not implemented.
+
+See [PHASE8_EVALUATION_SEPARATION.md](PHASE8_EVALUATION_SEPARATION.md) and [FROZEN_EVALUATION_PROTOCOL.md](FROZEN_EVALUATION_PROTOCOL.md).
 
 ## Prompt 3 — training recovery and evaluation audit (2026-11-27)
 
