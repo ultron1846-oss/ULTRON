@@ -1,5 +1,11 @@
 # ULTRON — Mathematics Intelligence Workspace
 
+## Phase 7 bounded answer equivalence — PR #237
+
+The university evaluation scorer now has an opt-in `equivalence_mode="bounded"` in addition to its unchanged exact-string default. Bounded mode supports exact rational-value comparison and polynomial normalization through ULTRON's typed MathParser/Polynomial IR, with strict source, token, nesting, degree, term, exponent, and coefficient limits. Equation normalization is supported up to a non-zero rational scalar.
+
+Unsupported expressions are reported as unverifiable, not guessed incorrect. The implementation uses no `eval`/`exec`, external symbolic engine, model invocation, or training. Full symbolic equivalence and independent proof-checker acceptance remain pending. See [the answer-equivalence guide](docs/PHASE7_ANSWER_EQUIVALENCE.md).
+
 ## Phase 7 grade-band prerequisite graph — PR #236
 
 PR #236 adds a curated, acyclic prerequisite graph for **45 generator topics** across the Grade 1–4, Grade 5–8, and Grade 8–12 registries. Namespaced IDs preserve distinctions between repeated topic names; the graph is validated for exact coverage, unknown edges, self-edges, duplicates, and cycles. Use `load_grade_band_prerequisites()` and `prerequisite_closure(topic)`.
@@ -14,9 +20,9 @@ See [the Phase 7 suite report](docs/PHASE7_UNIVERSITY_EVALUATION_SUITE.md). Rema
 
 ## Website Code Statistics — 2026-11-30
 
-The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **39,794 source lines across 234 tracked source files**: **35,510 code lines**, **252 full-line comments**, and **4,032 blank lines**.
+The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **40,126 source lines across 236 tracked source files**: **35,804 code lines**, **252 full-line comments**, and **4,070 blank lines**.
 
-Language totals: Python **35,983**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Python breakdown: **31,998 code**, **223 comments**, **3,762 blank** lines. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
+Language totals: Python **36,315**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Python breakdown: **32,292 code**, **223 comments**, **3,800 blank** lines. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
 
 The page loads the same-origin `code-stats.json` file; it does not call GitHub's API, require an account, or access account-specific data. See [docs/CODE_STATISTICS.md](docs/CODE_STATISTICS.md) for inclusion/exclusion and counting rules.
 

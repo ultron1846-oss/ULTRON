@@ -13,6 +13,8 @@ from pathlib import Path
 import re
 from typing import Iterable, Mapping
 
+from ultron_core.answer_equivalence import compare_answer_equivalence
+
 from .generators import TOPICS, generate, verify
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -285,12 +287,17 @@ def verify_independently_validated_university_suite(
 def score_university_predictions(
     examples: Iterable[Mapping],
     predictions: Mapping[str, str | None],
+    *,
+    equivalence_mode: str = "exact",
 ) -> dict:
-    """Score caller-supplied canonical answer strings; never invoke a model.
+    """Score caller-supplied predictions without invoking a model.
 
-    Matching is exact after trimming outer whitespace. It does not perform
-    symbolic equivalence, proof checking, or natural-language interpretation.
+    The exact mode matches canonical strings only. Bounded mode additionally
+    accepts exact rational-value and polynomial-equivalence matches for
+    supported answer types. Unsupported forms are reported as unverifiable.
     """
+    if equivalence_mode not in {"exact", "bounded"}:
+        raise ValueError("equivalence_mode must be 'exact' or 'bounded'")
     items = tuple(examples)
     ids = [item.get("id") for item in items]
     if not items or any(not isinstance(item_id, str) or not item_id for item_id in ids):
@@ -307,11 +314,13 @@ def score_university_predictions(
         raise ValueError("prediction IDs not present in evaluation set: " + ", ".join(sorted(unknown_ids)))
 
     summary = Counter()
+    equivalence_methods = Counter()
     per_topic: dict[str, Counter] = {}
     for item in items:
         topic = item.get("catalog_topic")
         problem = item.get("problem")
         expected = problem.get("answer") if isinstance(problem, Mapping) else None
+        answer_type = problem.get("answer_type", "") if isinstance(problem, Mapping) else ""
         if not isinstance(topic, str) or not topic or not isinstance(expected, str):
             raise ValueError("each suite example must contain a catalog topic and canonical string answer")
         counts = per_topic.setdefault(topic, Counter())
@@ -330,40 +339,84 @@ def score_university_predictions(
             continue
         summary["valid_answers"] += 1
         counts["valid_answers"] += 1
-        if prediction.strip() == expected:
+
+        if prediction.strip() == expected.strip():
             summary["exact_correct"] += 1
+            summary["correct"] += 1
             counts["exact_correct"] += 1
-        else:
+            counts["correct"] += 1
+            equivalence_methods["exact_string"] += 1
+            continue
+
+        if equivalence_mode == "exact":
             summary["incorrect_answer"] += 1
             counts["incorrect_answer"] += 1
+            continue
+
+        result = compare_answer_equivalence(expected, prediction, answer_type)
+        if result.status == "equivalent":
+            summary["equivalent_correct"] += 1
+            summary["correct"] += 1
+            counts["equivalent_correct"] += 1
+            counts["correct"] += 1
+            equivalence_methods[result.method] += 1
+        elif result.status == "not_equivalent":
+            summary["incorrect_answer"] += 1
+            counts["incorrect_answer"] += 1
+        else:
+            summary["unverifiable_output"] += 1
+            counts["unverifiable_output"] += 1
+            reason_key = "unverifiable:" + (result.reason_code or "unknown")
+            summary[reason_key] += 1
 
     total = summary["total"]
     valid = summary["valid_answers"]
-    correct = summary["exact_correct"]
+    exact_correct = summary["exact_correct"]
+    correct = summary["correct"]
     return {
         "schema_version": 1,
-        "scoring_method": "canonical_exact_string_match",
+        "scoring_method": (
+            "canonical_exact_string_match"
+            if equivalence_mode == "exact"
+            else "bounded_exact_rational_and_polynomial_equivalence"
+        ),
+        "equivalence_mode": equivalence_mode,
         "total": total,
         "attempted": summary["attempted"],
         "valid_answers": valid,
-        "exact_correct": correct,
+        "correct": correct,
+        "exact_correct": exact_correct,
+        "equivalent_correct": summary["equivalent_correct"],
         "incorrect_answer": summary["incorrect_answer"],
+        "unverifiable_output": summary["unverifiable_output"],
+        "unverifiable_reason_counts": {
+            key.split(":", 1)[1]: value
+            for key, value in sorted(summary.items())
+            if key.startswith("unverifiable:")
+        },
         "malformed_output": summary["malformed_output"],
         "abstentions": summary["abstentions"],
         "coverage": summary["attempted"] / total,
         "valid_answer_rate": valid / total,
-        "exact_accuracy_all": correct / total,
-        "exact_accuracy_valid": correct / valid if valid else 0.0,
+        "exact_accuracy_all": exact_correct / total,
+        "accuracy_all": correct / total,
+        "exact_accuracy_valid": exact_correct / valid if valid else 0.0,
+        "accuracy_valid": correct / valid if valid else 0.0,
+        "equivalence_methods": dict(sorted(equivalence_methods.items())),
         "per_topic": {
             topic: {
                 "total": counts["total"],
                 "attempted": counts["attempted"],
                 "valid_answers": counts["valid_answers"],
+                "correct": counts["correct"],
                 "exact_correct": counts["exact_correct"],
+                "equivalent_correct": counts["equivalent_correct"],
                 "incorrect_answer": counts["incorrect_answer"],
+                "unverifiable_output": counts["unverifiable_output"],
                 "malformed_output": counts["malformed_output"],
                 "abstentions": counts["abstentions"],
                 "exact_accuracy_all": counts["exact_correct"] / counts["total"],
+                "accuracy_all": counts["correct"] / counts["total"],
             }
             for topic, counts in sorted(per_topic.items())
         },

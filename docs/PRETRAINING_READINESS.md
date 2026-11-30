@@ -1,3 +1,7 @@
+## Latest status — bounded answer equivalence (2026-11-30)
+
+PR #237 adds opt-in exact rational and bounded polynomial-equivalence scoring for supported answer types. Exact string scoring remains the default. Unsupported expressions are reported as unverifiable; no model is invoked and no training occurs. Full symbolic equivalence and independent proof-checker acceptance remain incomplete. See [bounded answer-equivalence documentation](PHASE7_ANSWER_EQUIVALENCE.md).
+
 ## Latest status — grade-band prerequisite graph (2026-11-30)
 
 PR #236 adds a curated, acyclic prerequisite map for all **45 generator topics** currently listed in the Grade 1–4, Grade 5–8, and Grade 8–12 registries. Namespaced catalog IDs disambiguate repeated topic names. This is a starting sequence, not an official course order or mastery claim; non-generator school topics remain unmapped. See [grade-band prerequisite documentation](GRADE_BAND_PREREQUISITES.md).
@@ -149,7 +153,7 @@ The authenticated-role TRUNCATE privilege on six owner-linked tables was revoked
 - [x] Count malformed non-string predictions as invalid outputs rather than aborting evaluation.
 - [x] Benchmark parameter report separates total, trainable, fixed, and structural expert-active estimates.
 - [x] Add exact semantic equivalence for the supported polynomial derivative grammar and rational/fraction equality for rational/integral answers; schema-v3 error classes.
-- [ ] Add general symbolic equivalence, independent proof-checker acceptance, and richer error classes for broader task families.
+- [ ] Complete general symbolic equivalence and independent proof-checker acceptance; bounded exact rational/polynomial equivalence and richer scoring error classes are implemented in PR #237.
 - [ ] Benchmark baseline and foundation configs only on an approved runtime.
 - [ ] Record actual latency, peak memory, profiler FLOPs where supported, and hardware/software metadata.
 - [ ] Do not infer mathematical capability from random-token smoke tests.
@@ -200,7 +204,7 @@ Training is **not approved**. It requires Phases 1–9 review, outstanding iPad 
 3. The split builder still retains parsed row objects and split-ID metadata in memory (hard cap 100,000 rows). This reduces duplicate memory copies but is not constant-memory DataLoader streaming; a future index/streaming row-selection design must preserve split integrity.
 4. Owner: test clean-process checkpoint transfer/restore in a separate free-cloud session with `num_workers=0`, and record device/quota/persistence limitations. This is owner acceptance, not a training run.
 5. Owner: complete iPad Safari acceptance, enable leaked-password protection in Supabase Auth, and validate the free-cloud runtime/session workflow.
-6. Curate and independently verify a frozen transfer benchmark with semantic near-duplicate review; continue topic-specific answer-equivalence and proof-checker metrics.
+6. Curate and independently verify a frozen transfer benchmark with semantic near-duplicate review; extend equivalence beyond bounded rational/polynomial forms and add independent proof-checker acceptance.
 7. Keep real-weight training, optimizer steps on ULTRON weights, and remote execution disabled until separate explicit authorization.
 
 ## Owner notebook setup scaffold — 2026-11-27
