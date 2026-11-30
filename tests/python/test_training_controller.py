@@ -5,7 +5,12 @@ import torch
 from ultron_core.config import (MIN_FOUNDATION_TRAINABLE_PARAMETERS, NeuroSparseConfig,
                                 count_parameters, count_total_parameters)
 from ultron_core.training import (TrainingSettings, run_training_steps, seed_training_rng, make_seeded_generator)
-from ultron_core.resource_monitor import MemoryUsage, RuntimeMemoryMonitor
+from ultron_core.resource_monitor import (
+    DiskUsage,
+    MemoryUsage,
+    RuntimeDiskMonitor,
+    RuntimeMemoryMonitor,
+)
 import random
 
 
@@ -1023,6 +1028,54 @@ class BoundedTrainingControllerTests(unittest.TestCase):
                 settings=self.settings, training_authorized=True, resume_metadata=base)
         self.assertEqual(self.optimizer.steps, 0)
 
+
+    def test_disk_reserve_stops_before_optimizer_step_and_rewinds_batches(self):
+        samples = []
+
+        def usage_provider(path):
+            samples.append(path)
+            if len(samples) == 1:
+                return DiskUsage(1000, 500, 500)
+            return DiskUsage(1000, 950, 50)
+
+        disk_monitor = RuntimeDiskMonitor(
+            100, path="synthetic-checkpoints", usage_provider=usage_provider
+        )
+        settings = TrainingSettings(
+            max_steps=1, gradient_accumulation_steps=2,
+            max_seconds=60, write_memory=False,
+        )
+        result = run_training_steps(
+            self.model, self.batches[:2], self.optimizer, self.report,
+            settings=settings, training_authorized=True,
+            disk_monitor=disk_monitor,
+        )
+        self.assertEqual(result["stop_reason"], "disk_budget")
+        self.assertEqual(result["steps_completed"], 0)
+        self.assertEqual(result["discarded_microbatches"], 2)
+        self.assertEqual(result["data_state"]["next_batch_index"], 0)
+        self.assertEqual(self.optimizer.steps, 0)
+        self.assertEqual(result["resource_disk"]["samples"], 2)
+
+    def test_disk_monitor_failure_aborts_before_consuming_batches(self):
+        consumed = []
+
+        def batches():
+            consumed.append(True)
+            yield self.batches[0]
+
+        def failed_probe(path):
+            raise OSError("simulated disk probe failure")
+
+        disk_monitor = RuntimeDiskMonitor(100, usage_provider=failed_probe)
+        with self.assertRaisesRegex(OSError, "simulated disk probe failure"):
+            run_training_steps(
+                self.model, batches(), self.optimizer, self.report,
+                settings=self.settings, training_authorized=True,
+                disk_monitor=disk_monitor,
+            )
+        self.assertEqual(consumed, [])
+        self.assertEqual(self.optimizer.steps, 0)
 
     def test_runtime_memory_guard_rejects_before_consuming_batches(self):
         budget = self.report["memory_budget_bytes"]
