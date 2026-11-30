@@ -260,9 +260,10 @@ For transfer between sessions, copy the current checkpoint, `.sha256`, and `.met
 - [x] Make a split-manifest output path create-once and digest-bound; changed split content requires a new versioned path.
 - [x] Freeze train/validation/evaluation metadata with a commit-hash revision, SHA-256 fingerprint, and no raw prompts/reference answers.
 - [x] Detect cross-split duplicate generator ingredients and reused generator seeds.
-- [x] Reject validation/test/evaluation-tagged loaders in the verified training path; require a train-tagged loader and matching split digest for split-bound preflight.
+- [x] Reject validation/test/evaluation-tagged loaders in the verified training path; require the exact indexed verified dataset/store and dataset-bound resumable sampler with matching digests.
 - [x] Store dataset and split-manifest digests in the resumable cursor and checkpoint payload/metadata sidecar; split mismatch is rejected before restore mutates model/optimizer/RNG state.
-- [x] Add deterministic always-abstain, constant-zero, and seeded-random answer baselines that do not inspect references.
+- [x] Add deterministic always-abstain, constant-zero, and seeded-random answer baselines that do not inspect references, with fixture-scored reports.
+- [x] Add same-frozen-manifest regression deltas by overall/topic/difficulty; reject cross-manifest comparisons.
 - [x] Add topic- and difficulty-level exact/accepted-answer metrics, sample/exclusion/unsupported counts, and 95% Wilson score intervals.
 - [x] Explicitly report partial-credit, calibration, reasoning-trace, and proof-checking metrics as unsupported/not scored.
 - [ ] Complete independent review and exact-head CI for PR #239 before accepting the phase.
