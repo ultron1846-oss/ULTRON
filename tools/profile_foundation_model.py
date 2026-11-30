@@ -75,7 +75,7 @@ def _parameter_fingerprint(model: NeuroSparseModel) -> str:
     digest = hashlib.sha256()
     for name, parameter in model.named_parameters():
         digest.update(name.encode("utf-8"))
-        digest.update(parameter.detach().cpu().contiguous().view(torch.uint8).numpy().tobytes())
+        digest.update(bytes(parameter.detach().cpu().contiguous().view(torch.uint8).untyped_storage()))
     return digest.hexdigest()
 
 
@@ -267,9 +267,15 @@ def _run_worker(mode: str, batch_size: int | None, sequence_length: int | None) 
         command += ["--batch-size", str(batch_size)]
     if sequence_length is not None:
         command += ["--sequence-length", str(sequence_length)]
-    result = subprocess.run(
-        command, check=True, capture_output=True, text=True, timeout=1800
-    )
+    try:
+        result = subprocess.run(
+            command, check=True, capture_output=True, text=True, timeout=1800
+        )
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(
+            f"foundation profile worker failed (exit {exc.returncode})\\n"
+            f"stdout:\\n{exc.stdout}\\nstderr:\\n{exc.stderr}"
+        ) from exc
     lines = [line for line in result.stdout.splitlines() if line.strip()]
     return json.loads(lines[-1])
 
