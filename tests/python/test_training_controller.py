@@ -103,6 +103,50 @@ class BoundedTrainingControllerTests(unittest.TestCase):
         self.assertEqual(consumed, [])
         self.assertEqual(self.optimizer.steps, 0)
 
+    def test_controller_rejects_validation_test_and_evaluation_loaders(self):
+        class TaggedLoader:
+            def __init__(self, split_name):
+                self.split_name = split_name
+                self.dataset = type("TaggedDataset", (), {"split_name": split_name})()
+
+            def __iter__(self):
+                raise AssertionError("non-training split loader must not be consumed")
+
+        for split_name in ("validation", "test", "evaluation"):
+            with self.subTest(split_name=split_name):
+                with self.assertRaisesRegex(ValueError, "only train split loaders"):
+                    run_training_steps(
+                        self.model, TaggedLoader(split_name), self.optimizer, self.report,
+                        settings=self.settings, training_authorized=True,
+                    )
+        self.assertEqual(self.optimizer.steps, 0)
+
+    def test_split_bound_preflight_requires_tagged_train_loader_and_matching_hash(self):
+        self.report["split_manifest_sha256"] = "b" * 64
+        with self.assertRaisesRegex(ValueError, "tagged as the train split"):
+            run_training_steps(
+                self.model, self.batches, self.optimizer, self.report,
+                settings=self.settings, training_authorized=True,
+            )
+
+        class TaggedDataset:
+            split_name = "train"
+            split_manifest_sha256 = "a" * 64
+            dataset_manifest_sha256 = "a" * 64
+
+        class TaggedLoader:
+            split_name = "train"
+            split_manifest_sha256 = "a" * 64
+            dataset_manifest_sha256 = "a" * 64
+            dataset = TaggedDataset()
+
+        with self.assertRaisesRegex(ValueError, "split manifest does not match"):
+            run_training_steps(
+                self.model, TaggedLoader(), self.optimizer, self.report,
+                settings=self.settings, training_authorized=True,
+            )
+        self.assertEqual(self.optimizer.steps, 0)
+
     def _assert_optimizer_rejected_before_batches(self, optimizer, message):
         consumed = []
 
