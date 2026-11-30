@@ -1,0 +1,475 @@
+{
+  "schema_version": 1,
+  "source_registry_paths": [
+    "tools/math_generators/grade1_4/registry.json",
+    "tools/math_generators/grade5_8/registry.json",
+    "tools/math_generators/grade8_12/registry.json"
+  ],
+  "source_topic_count": 45,
+  "coverage_fields": [
+    "G1-2",
+    "G10-12",
+    "G11-12",
+    "G3-4",
+    "G5-6",
+    "G5-8",
+    "G7-8",
+    "G8-10",
+    "G8-12",
+    "G8-9",
+    "G9-10",
+    "G9-12"
+  ],
+  "topics": [
+    {
+      "topic": "g10_12:combinatorics",
+      "field": "G10-12",
+      "catalog_id": "g10_12:combinatorics",
+      "catalog_topic": "combinatorics",
+      "grade_band": "G10-12",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g10_12:complex_numbers",
+      "field": "G10-12",
+      "catalog_id": "g10_12:complex_numbers",
+      "catalog_topic": "complex_numbers",
+      "grade_band": "G10-12",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g10_12:logarithms",
+      "field": "G10-12",
+      "catalog_id": "g10_12:logarithms",
+      "catalog_topic": "logarithms",
+      "grade_band": "G10-12",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g10_12:matrices",
+      "field": "G10-12",
+      "catalog_id": "g10_12:matrices",
+      "catalog_topic": "matrices",
+      "grade_band": "G10-12",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g10_12:trigonometry",
+      "field": "G10-12",
+      "catalog_id": "g10_12:trigonometry",
+      "catalog_topic": "trigonometry",
+      "grade_band": "G10-12",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g10_12:vectors",
+      "field": "G10-12",
+      "catalog_id": "g10_12:vectors",
+      "catalog_topic": "vectors",
+      "grade_band": "G10-12",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g11_12:definite_integrals",
+      "field": "G11-12",
+      "catalog_id": "g11_12:definite_integrals",
+      "catalog_topic": "definite_integrals",
+      "grade_band": "G11-12",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g11_12:derivatives",
+      "field": "G11-12",
+      "catalog_id": "g11_12:derivatives",
+      "catalog_topic": "derivatives",
+      "grade_band": "G11-12",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g11_12:limits",
+      "field": "G11-12",
+      "catalog_id": "g11_12:limits",
+      "catalog_topic": "limits",
+      "grade_band": "G11-12",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g1_2:addition",
+      "field": "G1-2",
+      "catalog_id": "g1_2:addition",
+      "catalog_topic": "addition",
+      "grade_band": "G1-2",
+      "batch": "Batch 1 - Grades 1-4",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade1_4/registry.json"
+    },
+    {
+      "topic": "g1_2:counting",
+      "field": "G1-2",
+      "catalog_id": "g1_2:counting",
+      "catalog_topic": "counting",
+      "grade_band": "G1-2",
+      "batch": "Batch 1 - Grades 1-4",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade1_4/registry.json"
+    },
+    {
+      "topic": "g1_2:place_value",
+      "field": "G1-2",
+      "catalog_id": "g1_2:place_value",
+      "catalog_topic": "place_value",
+      "grade_band": "G1-2",
+      "batch": "Batch 1 - Grades 1-4",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade1_4/registry.json"
+    },
+    {
+      "topic": "g1_2:subtraction",
+      "field": "G1-2",
+      "catalog_id": "g1_2:subtraction",
+      "catalog_topic": "subtraction",
+      "grade_band": "G1-2",
+      "batch": "Batch 1 - Grades 1-4",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade1_4/registry.json"
+    },
+    {
+      "topic": "g3_4:division",
+      "field": "G3-4",
+      "catalog_id": "g3_4:division",
+      "catalog_topic": "division",
+      "grade_band": "G3-4",
+      "batch": "Batch 1 - Grades 1-4",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade1_4/registry.json"
+    },
+    {
+      "topic": "g3_4:fractions_basics",
+      "field": "G3-4",
+      "catalog_id": "g3_4:fractions_basics",
+      "catalog_topic": "fractions_basics",
+      "grade_band": "G3-4",
+      "batch": "Batch 1 - Grades 1-4",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade1_4/registry.json"
+    },
+    {
+      "topic": "g3_4:multiplication",
+      "field": "G3-4",
+      "catalog_id": "g3_4:multiplication",
+      "catalog_topic": "multiplication",
+      "grade_band": "G3-4",
+      "batch": "Batch 1 - Grades 1-4",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade1_4/registry.json"
+    },
+    {
+      "topic": "g3_4:perimeter_and_area",
+      "field": "G3-4",
+      "catalog_id": "g3_4:perimeter_and_area",
+      "catalog_topic": "perimeter_and_area",
+      "grade_band": "G3-4",
+      "batch": "Batch 1 - Grades 1-4",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade1_4/registry.json"
+    },
+    {
+      "topic": "g3_4:simple_word_problems",
+      "field": "G3-4",
+      "catalog_id": "g3_4:simple_word_problems",
+      "catalog_topic": "simple_word_problems",
+      "grade_band": "G3-4",
+      "batch": "Batch 1 - Grades 1-4",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade1_4/registry.json"
+    },
+    {
+      "topic": "g3_4:time_and_money",
+      "field": "G3-4",
+      "catalog_id": "g3_4:time_and_money",
+      "catalog_topic": "time_and_money",
+      "grade_band": "G3-4",
+      "batch": "Batch 1 - Grades 1-4",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade1_4/registry.json"
+    },
+    {
+      "topic": "g5_6:decimal_operations",
+      "field": "G5-6",
+      "catalog_id": "g5_6:decimal_operations",
+      "catalog_topic": "decimal_operations",
+      "grade_band": "G5-6",
+      "batch": "Batch 2 - Grades 5-8",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade5_8/registry.json"
+    },
+    {
+      "topic": "g5_6:exponents",
+      "field": "G5-6",
+      "catalog_id": "g5_6:exponents",
+      "catalog_topic": "exponents",
+      "grade_band": "G5-6",
+      "batch": "Batch 2 - Grades 5-8",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade5_8/registry.json"
+    },
+    {
+      "topic": "g5_6:fraction_operations",
+      "field": "G5-6",
+      "catalog_id": "g5_6:fraction_operations",
+      "catalog_topic": "fraction_operations",
+      "grade_band": "G5-6",
+      "batch": "Batch 2 - Grades 5-8",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade5_8/registry.json"
+    },
+    {
+      "topic": "g5_6:integers",
+      "field": "G5-6",
+      "catalog_id": "g5_6:integers",
+      "catalog_topic": "integers",
+      "grade_band": "G5-6",
+      "batch": "Batch 2 - Grades 5-8",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade5_8/registry.json"
+    },
+    {
+      "topic": "g5_6:order_of_operations",
+      "field": "G5-6",
+      "catalog_id": "g5_6:order_of_operations",
+      "catalog_topic": "order_of_operations",
+      "grade_band": "G5-6",
+      "batch": "Batch 2 - Grades 5-8",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade5_8/registry.json"
+    },
+    {
+      "topic": "g5_6:percentages",
+      "field": "G5-6",
+      "catalog_id": "g5_6:percentages",
+      "catalog_topic": "percentages",
+      "grade_band": "G5-6",
+      "batch": "Batch 2 - Grades 5-8",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade5_8/registry.json"
+    },
+    {
+      "topic": "g5_6:ratios",
+      "field": "G5-6",
+      "catalog_id": "g5_6:ratios",
+      "catalog_topic": "ratios",
+      "grade_band": "G5-6",
+      "batch": "Batch 2 - Grades 5-8",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade5_8/registry.json"
+    },
+    {
+      "topic": "g5_8:angles",
+      "field": "G5-8",
+      "catalog_id": "g5_8:angles",
+      "catalog_topic": "angles",
+      "grade_band": "G5-8",
+      "batch": "Batch 2 - Grades 5-8",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade5_8/registry.json"
+    },
+    {
+      "topic": "g5_8:basic_geometry",
+      "field": "G5-8",
+      "catalog_id": "g5_8:basic_geometry",
+      "catalog_topic": "basic_geometry",
+      "grade_band": "G5-8",
+      "batch": "Batch 2 - Grades 5-8",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade5_8/registry.json"
+    },
+    {
+      "topic": "g5_8:simple_probability",
+      "field": "G5-8",
+      "catalog_id": "g5_8:simple_probability",
+      "catalog_topic": "simple_probability",
+      "grade_band": "G5-8",
+      "batch": "Batch 2 - Grades 5-8",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade5_8/registry.json"
+    },
+    {
+      "topic": "g5_8:statistics_basics",
+      "field": "G5-8",
+      "catalog_id": "g5_8:statistics_basics",
+      "catalog_topic": "statistics_basics",
+      "grade_band": "G5-8",
+      "batch": "Batch 2 - Grades 5-8",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade5_8/registry.json"
+    },
+    {
+      "topic": "g7_8:inequalities",
+      "field": "G7-8",
+      "catalog_id": "g7_8:inequalities",
+      "catalog_topic": "inequalities",
+      "grade_band": "G7-8",
+      "batch": "Batch 2 - Grades 5-8",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade5_8/registry.json"
+    },
+    {
+      "topic": "g7_8:linear_equations",
+      "field": "G7-8",
+      "catalog_id": "g7_8:linear_equations",
+      "catalog_topic": "linear_equations",
+      "grade_band": "G7-8",
+      "batch": "Batch 2 - Grades 5-8",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade5_8/registry.json"
+    },
+    {
+      "topic": "g8_10:coordinate_geometry",
+      "field": "G8-10",
+      "catalog_id": "g8_10:coordinate_geometry",
+      "catalog_topic": "coordinate_geometry",
+      "grade_band": "G8-10",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g8_10:functions",
+      "field": "G8-10",
+      "catalog_id": "g8_10:functions",
+      "catalog_topic": "functions",
+      "grade_band": "G8-10",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g8_10:systems_of_equations",
+      "field": "G8-10",
+      "catalog_id": "g8_10:systems_of_equations",
+      "catalog_topic": "systems_of_equations",
+      "grade_band": "G8-10",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g8_10:triangle_geometry",
+      "field": "G8-10",
+      "catalog_id": "g8_10:triangle_geometry",
+      "catalog_topic": "triangle_geometry",
+      "grade_band": "G8-10",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g8_12:number_theory",
+      "field": "G8-12",
+      "catalog_id": "g8_12:number_theory",
+      "catalog_topic": "number_theory",
+      "grade_band": "G8-12",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g8_12:proof_logic",
+      "field": "G8-12",
+      "catalog_id": "g8_12:proof_logic",
+      "catalog_topic": "proof_logic",
+      "grade_band": "G8-12",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g8_9:linear_equations",
+      "field": "G8-9",
+      "catalog_id": "g8_9:linear_equations",
+      "catalog_topic": "linear_equations",
+      "grade_band": "G8-9",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g9_10:polynomial_factoring",
+      "field": "G9-10",
+      "catalog_id": "g9_10:polynomial_factoring",
+      "catalog_topic": "polynomial_factoring",
+      "grade_band": "G9-10",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g9_10:polynomial_operations",
+      "field": "G9-10",
+      "catalog_id": "g9_10:polynomial_operations",
+      "catalog_topic": "polynomial_operations",
+      "grade_band": "G9-10",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g9_10:quadratic_equations",
+      "field": "G9-10",
+      "catalog_id": "g9_10:quadratic_equations",
+      "catalog_topic": "quadratic_equations",
+      "grade_band": "G9-10",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g9_12:probability",
+      "field": "G9-12",
+      "catalog_id": "g9_12:probability",
+      "catalog_topic": "probability",
+      "grade_band": "G9-12",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g9_12:sequences_series",
+      "field": "G9-12",
+      "catalog_id": "g9_12:sequences_series",
+      "catalog_topic": "sequences_series",
+      "grade_band": "G9-12",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g9_12:statistics",
+      "field": "G9-12",
+      "catalog_id": "g9_12:statistics",
+      "catalog_topic": "statistics",
+      "grade_band": "G9-12",
+      "batch": "Batch 3 - Grades 8-12",
+      "includes_word_problems": true,
+      "source_registry": "tools/math_generators/grade8_12/registry.json"
+    }
+  ]
+}

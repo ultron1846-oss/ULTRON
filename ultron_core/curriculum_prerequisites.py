@@ -11,6 +11,8 @@ from types import MappingProxyType
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 _DEFAULT_CURRICULUM = _REPOSITORY_ROOT / "tools/math_generators/university/curriculum.json"
 _DEFAULT_PREREQUISITES = _REPOSITORY_ROOT / "tools/math_generators/university/prerequisites.json"
+_DEFAULT_GRADE_BAND_CURRICULUM = _REPOSITORY_ROOT / "tools/math_generators/grade_band_curriculum.json"
+_DEFAULT_GRADE_BAND_PREREQUISITES = _REPOSITORY_ROOT / "tools/math_generators/grade_band_prerequisites.json"
 
 
 @dataclass(frozen=True)
@@ -30,6 +32,19 @@ class CurriculumPrerequisiteMap:
     def is_prerequisite(self, prerequisite: str, topic: str) -> bool:
         """Return whether prerequisite is a direct edge, not transitive closure."""
         return prerequisite in self.prerequisites_for(topic)
+
+    def prerequisite_closure(self, topic: str) -> tuple[str, ...]:
+        """Return all transitive prerequisites in validated topological order."""
+        direct = self.prerequisites_for(topic)
+        required: set[str] = set()
+        stack = list(direct)
+        while stack:
+            parent = stack.pop()
+            if parent in required:
+                continue
+            required.add(parent)
+            stack.extend(self.prerequisites[parent])
+        return tuple(node for node in self.topological_order if node in required)
 
 
 def _topological_order(prerequisites: Mapping[str, tuple[str, ...]]) -> tuple[str, ...]:
@@ -126,3 +141,15 @@ def load_curriculum_prerequisites(
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError("curriculum or prerequisite JSON is missing or malformed") from exc
     return validate_prerequisite_data(data, curriculum)
+
+
+def load_grade_band_prerequisites(
+    *,
+    curriculum_path: str | Path = _DEFAULT_GRADE_BAND_CURRICULUM,
+    prerequisites_path: str | Path = _DEFAULT_GRADE_BAND_PREREQUISITES,
+) -> CurriculumPrerequisiteMap:
+    """Load and validate the curated prerequisite graph for grade-band generators."""
+    return load_curriculum_prerequisites(
+        curriculum_path=curriculum_path,
+        prerequisites_path=prerequisites_path,
+    )
