@@ -1,5 +1,11 @@
 # ULTRON — Mathematics Intelligence Workspace
 
+## Phase 8 evaluation isolation and baselines — implementation in PR #239
+
+Phase 8 adds a create-once, SHA-256-bound frozen evaluation manifest (protocol v2), disjoint generator-seed checks across train/validation/evaluation, and explicit train-split enforcement for verified training loaders. Verified training cursors and checkpoint metadata now bind both the dataset and split manifest hashes; restore requires the expected split digest. The evaluation report schema is v5 with topic/difficulty metrics, 95% Wilson intervals, sample/exclusion counts, and explicit flags for unsupported scoring capabilities. Deterministic always-abstain, constant-zero, and seeded-random baselines use only example IDs and a fixed output vocabulary.
+
+Implementation is not a model result: no model was evaluated or trained, no production data was generated/downloaded, and no final owner-curated benchmark has been frozen. Semantic near-duplicate review, independent curator verification, partial-credit/proof checking/calibration, and a valid trained checkpoint remain outstanding. See [Phase 8 evaluation separation](docs/PHASE8_EVALUATION_SEPARATION.md).
+
 ## Phase 7 bounded answer equivalence — PR #237
 
 The university evaluation scorer now has an opt-in `equivalence_mode="bounded"` in addition to its unchanged exact-string default. Bounded mode supports exact rational-value comparison and polynomial normalization through ULTRON's typed MathParser/Polynomial IR, with strict source, token, nesting, degree, term, exponent, and coefficient limits. Equation normalization is supported up to a non-zero rational scalar.
