@@ -119,14 +119,86 @@ def _worker_case(batch_size: int, sequence_length: int) -> dict:
         generator=generator, dtype=torch.long,
     )
     model.eval()
+    route_snapshots = []
+    expert_rows = [[0 for _ in range(config.num_experts)] for _ in model.blocks]
+    route_hooks = []
+    expert_hooks = []
+    for block_index, block in enumerate(model.blocks):
+        def router_hook(module, inputs, output, current_block=block_index):
+            route_snapshots.append(
+                (current_block, output[1].detach().clone(), output[2].detach().clone())
+            )
+        route_hooks.append(block.router.register_forward_hook(router_hook))
+        for expert_index, expert in enumerate(block.experts):
+            def expert_hook(module, inputs, output, current_block=block_index,
+                            current_expert=expert_index):
+                expert_rows[current_block][current_expert] += int(inputs[0].shape[0])
+            expert_hooks.append(expert.register_forward_hook(expert_hook))
+
+    reference_routes = None
+    reference_logits = None
+    last_routing_metrics = None
 
     def infer():
+        nonlocal reference_routes, reference_logits, last_routing_metrics
+        snapshot_start = len(route_snapshots)
+        rows_before = [counts.copy() for counts in expert_rows]
         with torch.inference_mode():
             output = model(input_ids, write_memory=False)
-            if not torch.isfinite(output["logits"]).all():
+            logits = output["logits"]
+            if not torch.isfinite(logits).all():
                 raise AssertionError("non-finite inference logits")
+        current_routes = sorted(route_snapshots[snapshot_start:], key=lambda item: item[0])
+        if len(current_routes) != config.num_layers:
+            raise AssertionError("router hooks did not observe each model block")
+        if reference_routes is None:
+            reference_routes = [
+                (weights.clone(), indices.clone())
+                for _block_index, weights, indices in current_routes
+            ]
+            reference_logits = logits.detach().clone()
+        else:
+            if not torch.equal(logits, reference_logits):
+                raise AssertionError("repeated inference output is not deterministic")
+            for (_, weights, indices), (expected_weights, expected_indices) in zip(
+                current_routes, reference_routes
+            ):
+                if not torch.equal(indices, expected_indices) or not torch.equal(weights, expected_weights):
+                    raise AssertionError("repeated top-k routing is not deterministic")
+        block_metrics = []
+        for (block_index, weights, indices), previous_rows in zip(current_routes, rows_before):
+            counts = torch.bincount(indices.reshape(-1), minlength=config.num_experts)
+            observed_rows = [
+                expert_rows[block_index][expert_id] - previous_rows[expert_id]
+                for expert_id in range(config.num_experts)
+            ]
+            if observed_rows != counts.tolist():
+                raise AssertionError("expert MLP rows do not match top-k router assignments")
+            assignment_rows = batch_size * sequence_length * config.top_k
+            if sum(observed_rows) != assignment_rows:
+                raise AssertionError("router did not dispatch exactly top_k assignments per token")
+            block_metrics.append({
+                "block": block_index,
+                "active_experts": int((counts > 0).sum()),
+                "assignment_counts_per_expert": counts.tolist(),
+                "max_assignments_to_one_expert": int(counts.max()),
+                "expert_mlp_input_rows_observed": observed_rows,
+                "expected_topk_assignment_rows": assignment_rows,
+                "expert_dispatch_matches_topk": True,
+            })
+        last_routing_metrics = {
+            "deterministic_repeated_inference": True,
+            "top_k": config.top_k,
+            "expert_count": config.num_experts,
+            "selected_expert_row_fraction_vs_dense_all_experts": config.top_k / config.num_experts,
+            "capacity_policy": "none; every selected top-k assignment is processed, with no capacity factor or overflow/drop policy",
+            "load_balance_loss": float(output["load_balance_loss"].detach()),
+            "blocks": block_metrics,
+        }
 
     inference = _timing(infer)
+    for hook in route_hooks + expert_hooks:
+        hook.remove()
     rss_after_forward = _rss_bytes()
     peak_after_forward = _peak_rss_bytes()
 
@@ -160,6 +232,8 @@ def _worker_case(batch_size: int, sequence_length: int) -> dict:
         parameter = dict(model.named_parameters())[name]
         if parameter.grad is None or not torch.isfinite(parameter.grad).all():
             raise AssertionError(f"required parameter gradient missing or non-finite: {name}")
+    trainable_parameters = [(name, parameter) for name, parameter in model.named_parameters() if parameter.requires_grad]
+    trainable_gradients_missing = [name for name, parameter in trainable_parameters if parameter.grad is None]
     nonfinite_gradients = [
         name for name, parameter in model.named_parameters()
         if parameter.grad is not None and not torch.isfinite(parameter.grad).all()
@@ -180,6 +254,13 @@ def _worker_case(batch_size: int, sequence_length: int) -> dict:
             batch_size * sequence_length / inference["median_seconds"]
         ),
         "backward_validation_seconds": backward_seconds,
+        "routing": last_routing_metrics,
+        "gradient_coverage": {
+            "trainable_parameter_count": len(trainable_parameters),
+            "trainable_parameters_with_gradients": len(trainable_parameters) - len(trainable_gradients_missing),
+            "trainable_parameters_missing_gradients": trainable_gradients_missing,
+            "missing_gradients_may_be_due_to_unselected_sparse_experts": True,
+        },
         "autograd_saved_tensor_bytes_sum": saved_tensor_bytes,
         "largest_autograd_saved_tensor_bytes": largest_saved_tensor_bytes,
         "parameter_count": {
