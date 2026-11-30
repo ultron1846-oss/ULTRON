@@ -618,7 +618,6 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                 optimizer.step()
                 if scheduler is not None:
                     scheduler.step()
-                optimizer_step_in_progress = False
                 # AdamW may allocate moment tensors on its first step. If this
                 # sample exceeds budget, finish accounting and checkpoint the
                 # completed step before stopping; never lose its cursor silently.
@@ -647,6 +646,9 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                 accumulated = 0
                 if sampler is not None:
                     committed_sampler_state = copy.deepcopy(sampler.state_dict())
+                # The step is now accounted and the sampler cursor matches
+                # it. Earlier failures still roll back to the previous cursor.
+                optimizer_step_in_progress = False
                 if checkpoint_callback is not None:
                     mean_loss = torch.stack(recent_losses).mean().item()
                     checkpoint_data_state = dict(cursor)
