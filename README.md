@@ -1,10 +1,16 @@
 # ULTRON — Mathematics Intelligence Workspace
 
+## Phase 7 evaluation suite — 2026-11-30
+
+PR #235 adds an evaluation-only fixture suite for **67 of 218 university curriculum topics** with committed independent-validation evidence. It uses deterministic synthetic examples, a frozen revision hash, registry/evidence fingerprints, replay verification, and caller-supplied exact canonical answer scoring. The registry still reports **0 topics benchmarked and 0 mastered**; this is not a model capability result.
+
+See [the Phase 7 suite report](docs/PHASE7_UNIVERSITY_EVALUATION_SUITE.md). Remaining work includes owner-curated frozen splits, semantic near-duplicate review, topic-specific answer equivalence/proof checking, and approved-checkpoint model-only evaluation. Training remains disabled.
+
 ## Website Code Statistics — 2026-11-30
 
-The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **38,416 source lines across 228 tracked source files**: **34,262 code lines**, **252 full-line comments**, and **3,902 blank lines**.
+The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **39,561 source lines across 232 tracked source files**: **35,308 code lines**, **252 full-line comments**, and **4,001 blank lines**.
 
-Language totals: Python **34,605**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
+Language totals: Python **35,750**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Python breakdown: **31,796 code**, **223 comments**, **3,731 blank** lines. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
 
 The page loads the same-origin `code-stats.json` file; it does not call GitHub's API, require an account, or access account-specific data. See [docs/CODE_STATISTICS.md](docs/CODE_STATISTICS.md) for inclusion/exclusion and counting rules.
 
