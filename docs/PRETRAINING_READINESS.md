@@ -1,3 +1,7 @@
+## Latest status — grade-band prerequisite graph (2026-11-30)
+
+PR #236 adds a curated, acyclic prerequisite map for all **45 generator topics** currently listed in the Grade 1–4, Grade 5–8, and Grade 8–12 registries. Namespaced catalog IDs disambiguate repeated topic names. This is a starting sequence, not an official course order or mastery claim; non-generator school topics remain unmapped. See [grade-band prerequisite documentation](GRADE_BAND_PREREQUISITES.md).
+
 ## Latest status — Phase 7 university evaluation suite (2026-11-30)
 
 PR #235 adds a bounded, deterministic, evaluation-only suite for the **67 university generator topics** with committed independent-validation evidence. The suite binds registry/evidence hashes, verifies deterministic generation, and scores caller-supplied canonical answer strings only. It does not invoke a model, write a corpus, train, or mark topics benchmarked/mastered. See [Phase 7 suite documentation](PHASE7_UNIVERSITY_EVALUATION_SUITE.md).
@@ -139,7 +143,7 @@ The authenticated-role TRUNCATE privilege on six owner-linked tables was revoked
 - [x] Extend the graph to Topology, Discrete mathematics, Probability, and Statistics (44 additional topics; 133/197 total).
 - [x] Extend the graph to Differential equations, Optimization, and Numerical mathematics (34 additional topics; 167/197 total).
 - [x] Complete the prerequisite graph for all 197 university curriculum topics across 17 fields, with exact coverage and DAG validation.
-- [ ] Extend prerequisite mapping to relevant grade-band curricula.
+- [x] Extend prerequisite mapping to all 45 generator topics currently listed in the grade-band registries; non-generator curriculum topics remain unmapped.
 - [ ] Curate a frozen concept-transfer benchmark with semantic near-duplicate review and independent answer verification.
 - [x] Separate attempted-answer coverage from valid-answer rate so invalid outputs are not counted as abstentions.
 - [x] Count malformed non-string predictions as invalid outputs rather than aborting evaluation.
@@ -196,7 +200,7 @@ Training is **not approved**. It requires Phases 1–9 review, outstanding iPad 
 3. The split builder still retains parsed row objects and split-ID metadata in memory (hard cap 100,000 rows). This reduces duplicate memory copies but is not constant-memory DataLoader streaming; a future index/streaming row-selection design must preserve split integrity.
 4. Owner: test clean-process checkpoint transfer/restore in a separate free-cloud session with `num_workers=0`, and record device/quota/persistence limitations. This is owner acceptance, not a training run.
 5. Owner: complete iPad Safari acceptance, enable leaked-password protection in Supabase Auth, and validate the free-cloud runtime/session workflow.
-6. Extend prerequisite mapping to relevant grade-band curricula; curate and independently verify a frozen transfer benchmark with near-duplicate review; continue broader math/proof-checker metrics.
+6. Curate and independently verify a frozen transfer benchmark with semantic near-duplicate review; continue topic-specific answer-equivalence and proof-checker metrics.
 7. Keep real-weight training, optimizer steps on ULTRON weights, and remote execution disabled until separate explicit authorization.
 
 ## Owner notebook setup scaffold — 2026-11-27
