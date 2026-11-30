@@ -55,7 +55,7 @@ TOKENIZER_REPRESENTATION_FIXTURES = (
 )
 
 
-def _digit_group_candidate(tokens, *, chunk_size: int | None) -> tuple[int, list[str]]:
+def _digit_group_candidate(tokens, *, chunk_size: int | None) -> tuple[int, list[str], list[str]]:
     """Count fixed-width digit chunks without changing the source string."""
     count = 0
     numeric_chunks = []
