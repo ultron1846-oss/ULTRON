@@ -35,9 +35,9 @@ See [the Phase 7 suite report](docs/PHASE7_UNIVERSITY_EVALUATION_SUITE.md). Rema
 
 ## Website Code Statistics — 2026-11-30
 
-The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **41,683 source lines across 237 tracked source files**: **37,199 code lines**, **276 full-line comments**, and **4,208 blank lines**.
+The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **41,721 source lines across 237 tracked source files**: **37,230 code lines**, **278 full-line comments**, and **4,213 blank lines**.
 
-Language totals: Python **37,872**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Python breakdown: **33,687 code**, **247 comments**, **3,938 blank** lines. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
+Language totals: Python **37,910**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Python breakdown: **33,718 code**, **249 comments**, **3,943 blank** lines. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
 
 The page loads the same-origin `code-stats.json` file; it does not call GitHub's API, require an account, or access account-specific data. See [docs/CODE_STATISTICS.md](docs/CODE_STATISTICS.md) for inclusion/exclusion and counting rules.
 
@@ -916,5 +916,5 @@ Training remains disabled until the separate final authorization gate is satisfi
 - PR #239 implementation head `300abd9b979012f47da5e32063ac81cd343efec2`: 6/6 checks passed (Python core, Node, frontend, Level 1, Python dependencies, statistics verification). Python core ran 889 regression tests, the deterministic non-training component ablation, and a CPU forward/backward smoke; no optimizer step or training run occurred.
 - PR #239 was reconciled to the latest Phase 7 base and GitHub reports it mergeable/clean.
 - Both PRs remain open because no independent review is recorded. Do not self-approve or merge without an independent review.
-- Latest source snapshot: 41,683 total lines; 37,199 code; 276 full-line comments; 4,208 blank lines. Python: 37,872 total / 33,687 code / 247 comments / 3,938 blank.
+- Latest source snapshot: 41,721 total lines; 37,230 code; 278 full-line comments; 4,213 blank lines. Python: 37,910 total / 33,718 code / 249 comments / 3,943 blank.
 - Remaining acceptance work: owner-reviewed semantic near-duplicate/answer curation; final frozen held-out benchmark; manual iPad Safari acceptance; free-runtime quota/persistence verification; Supabase security owner settings; final architecture/security review; explicit separate training authorization.
