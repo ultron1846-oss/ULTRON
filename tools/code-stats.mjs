@@ -36,7 +36,7 @@ export function shouldIncludeSource(path) {
   const parts = normalized.split('/');
   if (parts.some(part => EXCLUDED_DIRS.has(part))) return false;
   const base = parts.at(-1).toLowerCase();
-  if (
+  if (normalized === 'math-engine.js' ||
     base.endsWith('.min.js') || base.endsWith('.min.css') ||
     base.endsWith('.generated.py') || base.endsWith('_generated.js') ||
     base.endsWith('_generated.py') || base.endsWith('.bundle.js') ||
