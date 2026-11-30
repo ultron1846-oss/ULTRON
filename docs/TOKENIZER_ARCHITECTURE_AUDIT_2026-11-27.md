@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-11-27  
 **Work areas:** Prompt 2, work areas 3–4  
-**Status (refreshed 2026-11-29):** The tokenizer/model-audit implementation is present in `main` through the integrated full-system readiness work (PR #207). This follow-up branch hardens vocabulary immutability and strict special-token flags, adds a deterministic numeric-representation experiment. Exact-head CI passed (Python AI Core: 840 tests; Node, Level 1 with 5,000 randomized cases, Security/dependency, and Phase 1 benchmark all passed).  
+**Status (refreshed 2026-11-29):** The tokenizer/model-audit implementation is present in `main` through the integrated full-system readiness work (PR #207). PR #232 merged as `53bf640bcdcb83231ae93612f4fa46160cc972da`, hardening vocabulary immutability and strict special-token flags and adding a deterministic numeric-representation experiment. Exact-head CI passed (Python AI Core: 840 tests; Node, Level 1 with 5,000 randomized cases, Security/dependency, and Phase 1 benchmark all passed).  
 **Training status:** Not authorized and not performed.
 
 ## Executive findings
@@ -20,7 +20,7 @@ The router-balance and predictive-refinement auxiliary metrics also previously i
 
 ## Follow-up status — 2026-11-29
 
-The current tokenizer v1 contract remains unchanged. Runtime vocabulary mutation and truthy non-boolean special-token flags were identified as API-contract risks and are covered by the focused follow-up. A 16-fixture representation experiment compares digit-level v1 with fixed two-digit chunks and whole-literal tokens; structured AST input remains unbenchmarked because no canonical parser/serializer contract exists. See [the Phase 5 representation report](PHASE5_TOKENIZER_REPRESENTATION_REPORT_2026-11-29.md). Exact-head benchmark measurements will be recorded after CI.
+The current tokenizer v1 contract remains unchanged. Runtime vocabulary mutation and truthy non-boolean special-token flags were identified as API-contract risks and are covered by the focused follow-up. A 16-fixture representation experiment compares digit-level v1 with fixed two-digit chunks and whole-literal tokens; structured AST input remains unbenchmarked because no canonical parser/serializer contract exists. See [the Phase 5 representation report](PHASE5_TOKENIZER_REPRESENTATION_REPORT_2026-11-29.md). Exact-head measurements: 16 fixtures, 387 characters, v1 355 tokens versus fixed two-digit chunks 282 tokens (20.56% fewer; hypothetical vocabulary size 340). Trie/reference median was 0.119 ms / 0.900 ms (7.55× on the hosted CPU fixture). See the linked Phase 5 report.
 
 ## Work area 3 — tokenizer and representation
 
