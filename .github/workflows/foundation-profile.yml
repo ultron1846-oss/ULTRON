@@ -1,0 +1,52 @@
+name: ULTRON full foundation resource profile (no training)
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "ultron_core/config.py"
+      - "ultron_core/model.py"
+      - "ultron_core/routing.py"
+      - "ultron_core/memory.py"
+      - "ultron_core/predictive.py"
+      - "ultron_core/checkpoint.py"
+      - "tools/profile_foundation_model.py"
+      - "tests/python/test_foundation_profiler_contract.py"
+      - "docs/FOUNDATION_MODEL_SPEC.md"
+      - "docs/NEUROSPARSE_IMPLEMENTATION.md"
+      - ".github/workflows/foundation-profile.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  foundation-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch>=2.2,<3.0'
+      - name: Install pinned test dependencies
+        run: python -m pip install -r requirements-test.txt
+      - name: Profile the 60M+ foundation model without training
+        run: |
+          python -m tools.profile_foundation_model \
+            --allow-full-size \
+            --max-parameters 65000000 \
+            --batch-sizes 1 2 \
+            --sequence-lengths 8 16 32 \
+            --output artifacts/foundation-profile.json
+      - name: Upload full-size profile report
+        uses: actions/upload-artifact@v7
+        with:
+          name: ultron-foundation-no-training-profile
+          path: artifacts/foundation-profile.json
+          if-no-files-found: error
+          retention-days: 14

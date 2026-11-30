@@ -1,3 +1,9 @@
+## Latest status — Phase 6 full-size profile (2026-11-30)
+
+The 63,400,451-parameter foundation architecture was instantiated and profiled successfully on a GitHub-hosted CPU without training. Exact-head workflow [46341089733](https://github.com/ultron1846-oss/ULTRON/actions/runs/46341089733) passed, and the JSON artifact was inspected. Peak process RSS was 878.2 MB in the six inference/backward cases and 1,077.6 MB during checkpoint loading; estimated FP32 weights + gradients + AdamW moments total 995,514,380 bytes (optimizer state was not allocated). Checkpoint round-trip preserved the parameter fingerprint. See [the completed profile report](PHASE6_FOUNDATION_PROFILE_REPORT_2026-11-29.md).
+
+**Status distinction:** full-size architecture instantiation/resource profiling is now complete. Training, optimizer updates, production-corpus acceptance, trained-model evaluation, target-device/iPad profiling, free-tier capacity/persistence, and owner security/license acceptance remain unverified or gated. The profile does not establish training readiness or mathematical capability.
+
 # ULTRON pre-training readiness plan
 
 **Status:** phased readiness checklist; not a training authorization.
@@ -60,6 +66,8 @@ The authenticated-role TRUNCATE privilege on six owner-linked tables was revoked
 - [x] Freeze and validate canonical task serialization schema v1 for problem, derivation, answer, and scoped verifier receipt in [PR #174](https://github.com/ultron1846-oss/ULTRON/pull/174). Code/test revision `e5f1f86a7852e2422a89828774728d27d66fc6a9` passed Node, Python AI Core, and Level 1 Math Tooling CI; see [TASK_SERIALIZATION.md](TASK_SERIALIZATION.md).
 - [x] Add independent runtime switches and a deterministic four-way, inference-only ablation for memory/refinement; verify empty-memory no-op, synthetic-memory sensitivity, and parameter/buffer immutability. Exact-head PR #228 merged as `f161f82c2a7cf2d1cc8a77400bb72b8bda260ce3`; Node, Python AI Core (829 tests + ablation + CPU smoke), Level 1 (5,000 randomized cases), and Security/dependency workflows passed. See [Phase 4 ablation report](PHASE4_ARCHITECTURE_ABLATION.md).
 - [x] Make a provisional architecture decision: retain both components as experimental in the candidate config; keep memory writes disabled by default. Removing refinement without replacement breaks the 60M trainable-parameter floor. Learned quality benefit remains unverified.
+- [x] Add a guarded, no-training full foundation profiler that independently enumerates actual module parameters, measures inference/backward/checkpoint behavior, records saved-tensor and process RSS observations, and estimates optimizer memory without allocating optimizer state. See [the Phase 6 profile report](PHASE6_FOUNDATION_PROFILE_REPORT_2026-11-29.md).
+- [ ] Complete exact-head full-size CI profile and record measurements; target iPad/owner hardware remains an untested owner action.
 
 **Exit criteria:** architecture reviewed, count independently reproduced, vocabulary/task format frozen.
 
