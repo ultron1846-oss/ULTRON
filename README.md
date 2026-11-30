@@ -2,6 +2,11 @@
 
 **Status snapshot: 2026-11-29**
 
+## Latest tokenizer follow-up — 2026-11-29
+
+**Branch:** `phase5/tokenizer-contract-representation-2026-11-29` (PR and exact-head CI pending at this handoff). The canonical tokenizer remains v1 / 240 entries; no existing token IDs or checkpoint format were changed. The follow-up makes the vocabulary read-only, rejects non-boolean special-token flags, and adds a deterministic 16-fixture numeric representation comparison to the Phase 1 benchmark artifact. See [the tokenizer representation report](docs/PHASE5_TOKENIZER_REPRESENTATION_REPORT_2026-11-29.md). No training or optimizer step was performed.
+
+
 ULTRON is an independent mathematics-learning and reasoning project. Its deterministic tools, generators, and model architecture are development infrastructure—not evidence of a trained general-purpose mathematics model.
 
 ## Current engineering handoff — 2026-11-29: Phase 4 architecture ablation
