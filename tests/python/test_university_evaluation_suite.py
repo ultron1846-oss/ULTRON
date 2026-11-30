@@ -5,6 +5,7 @@ from tools.math_generators.university.evaluation_suite import (
     build_independently_validated_university_suite,
     independently_validated_university_topics,
     score_university_predictions,
+    university_catalog_topics,
     verify_independently_validated_university_suite,
 )
 from tools.math_generators.university.generators import TOPICS
@@ -17,7 +18,12 @@ class UniversityEvaluationSuiteTests(unittest.TestCase):
     def test_suite_covers_all_independently_validated_university_topics(self):
         validated = independently_validated_university_topics()
         self.assertEqual(len(validated), 67)
-        self.assertTrue(set(validated).issubset(set(TOPICS)))
+        self.assertTrue(set(validated).issubset(set(university_catalog_topics())))
+        self.assertTrue(set(item["generator_topic"] for item in (
+            build_independently_validated_university_suite(
+                seed=20261130, benchmark_revision=REVISION, difficulty=2
+            )["examples"]
+        )).issubset(set(TOPICS)))
 
         first = build_independently_validated_university_suite(
             seed=20261130,
@@ -51,6 +57,28 @@ class UniversityEvaluationSuiteTests(unittest.TestCase):
         self.assertTrue(verified["valid"])
         self.assertEqual(verified["example_count"], 67)
 
+    def test_catalog_aliases_have_distinct_evaluation_ids(self):
+        suite = build_independently_validated_university_suite(
+            seed=7400,
+            benchmark_revision=REVISION,
+            topics=("Bayes_theorem", "conditional_probability"),
+        )
+        examples = suite["examples"]
+        self.assertEqual(len({item["id"] for item in examples}), 2)
+        self.assertEqual(
+            examples[0]["problem"]["id"],
+            examples[1]["problem"]["id"],
+        )
+        self.assertEqual(
+            {item["catalog_topic"] for item in examples},
+            {"Bayes_theorem", "conditional_probability"},
+        )
+        self.assertTrue(
+            verify_independently_validated_university_suite(
+                suite, benchmark_revision=REVISION
+            )["valid"]
+        )
+
     def test_exact_canonical_predictions_are_scored_without_model_invocation(self):
         suite = build_independently_validated_university_suite(
             seed=7100,
@@ -59,7 +87,7 @@ class UniversityEvaluationSuiteTests(unittest.TestCase):
             difficulty=1,
         )
         examples = suite["examples"]
-        predictions = {item["id"]: item["answer"] for item in examples}
+        predictions = {item["id"]: item["problem"]["answer"] for item in examples}
         report = score_university_predictions(examples, predictions)
         self.assertEqual(report["total"], 67)
         self.assertEqual(report["exact_correct"], 67)
@@ -72,19 +100,20 @@ class UniversityEvaluationSuiteTests(unittest.TestCase):
         self.assertFalse(report["training_performed"])
 
     def test_error_classes_and_unknown_prediction_ids_are_handled(self):
+        topics = independently_validated_university_topics()[:4]
         suite = build_independently_validated_university_suite(
             seed=7200,
             benchmark_revision=REVISION,
             examples_per_topic=1,
             difficulty=1,
-            topics=independently_validated_university_topics()[:4],
+            topics=topics,
         )
         examples = suite["examples"]
         predictions = {
             examples[0]["id"]: None,
             examples[1]["id"]: 17,
             examples[2]["id"]: "wrong answer",
-            examples[3]["id"]: examples[3]["answer"],
+            examples[3]["id"]: examples[3]["problem"]["answer"],
         }
         report = score_university_predictions(examples, predictions)
         self.assertEqual(report["abstentions"], 1)
@@ -98,7 +127,10 @@ class UniversityEvaluationSuiteTests(unittest.TestCase):
             score_university_predictions(examples, {"unknown-id": "x"})
 
     def test_unvalidated_topics_and_unbounded_requests_are_rejected(self):
-        unvalidated = next(topic for topic in TOPICS if topic not in set(independently_validated_university_topics()))
+        unvalidated = next(
+            topic for topic in university_catalog_topics()
+            if topic not in set(independently_validated_university_topics())
+        )
         with self.assertRaisesRegex(ValueError, "independent-validation evidence"):
             build_independently_validated_university_suite(
                 seed=1, benchmark_revision=REVISION, topics=(unvalidated,)
@@ -126,7 +158,8 @@ class UniversityEvaluationSuiteTests(unittest.TestCase):
         )
         examples = list(suite["examples"])
         examples[0] = dict(examples[0])
-        examples[0]["answer"] = "tampered"
+        examples[0]["problem"] = dict(examples[0]["problem"])
+        examples[0]["problem"]["answer"] = "tampered"
         tampered = {**suite, "examples": tuple(examples)}
         self.assertFalse(
             verify_independently_validated_university_suite(
