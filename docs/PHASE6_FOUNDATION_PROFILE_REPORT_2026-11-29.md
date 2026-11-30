@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-29  
 **Branch:** `phase6/foundation-profile-no-training-2026-11-29`  
-**Status:** profiler and CI workflow implemented; exact-head full-size profile pending.  
+**Status:** full-size profiler and exact-head CI completed successfully; measurements reviewed from the uploaded artifact.  
 **Scope:** 63.4M-parameter CPU instantiation, inference, backward-only validation, and checkpoint save/load. No optimizer or training.
 
 ## Independent parameter-count check
@@ -54,3 +54,26 @@ RSS is a process high-water measurement, not per-module allocation. Autograd sav
 - No mathematical capability or trained-model quality claim.
 
 Exact-head measurements and CI run IDs will be added after the workflow completes.
+
+
+## Final exact-head profile results — 2026-11-30
+
+**Workflow:** [full foundation profile run 46341089733](https://github.com/ultron1846-oss/ULTRON/actions/runs/46341089733)  
+**Profile artifact:** `ultron-foundation-no-training-profile` (artifact ID `15343465344`; JSON schema v1)  
+**Exact head:** `3c9a1320087fc3dff72cdc76b48753392abd1290`  
+**Conclusion:** success. All seven exact-head check runs succeeded, including the full-size profile and artifact upload.
+
+Measured model:
+- Total parameters: **63,400,451**; trainable: **61,826,048**; frozen: **1,574,403**.
+- Actual module enumeration exactly matched the config formulas.
+- Six inference/backward cases completed: batch sizes 1 and 2; sequence lengths 8, 16, and 32.
+- Median inference latency ranged from **28.3 ms** (batch 1, sequence 8) to **71.0 ms** (batch 2, sequence 32) on this GitHub-hosted CPU runner. These are short-run CI timings, not target-device benchmarks.
+- Peak process RSS after backward ranged from **845.6 MB to 878.2 MB** across the six cases. The separate checkpoint load case reached a process high-water RSS of **1,077.6 MB**. RSS is process-wide/high-water and not a device-specific memory guarantee.
+- FP32 parameter storage was **253,601,804 bytes**. Arithmetic estimate for weights + trainable gradients + two AdamW moments was **995,514,380 bytes**; optimizer state was estimated only, not allocated.
+- Checkpoint: **257,608,979 bytes**; save **0.650 s**; load **0.682 s**; parameter fingerprint matched before/after load; restored step was 0; no optimizer state was present.
+- In some short sparse-routing cases, gradients were absent for experts not selected by top-k. All 154 trainable parameter tensors received gradients in the batch-1/sequence-16, batch-1/sequence-32, and batch-2/sequence-16/32 cases. The profile verifies selected-path backward validity, not guaranteed gradient coverage for every sparse expert on every input.
+- Artifact safety fields confirm random initialization, synthetic token IDs only, no dataset, no optimizer, zero optimizer steps, no parameter updates, and no training.
+
+The workflow took approximately **19 minutes** from start to completion. It used a GitHub-hosted CPU with Python 3.11.18, PyTorch 2.15.0+cpu, four logical CPUs, and one Torch CPU thread.
+
+This closes the full-size *architecture resource-profile* implementation milestone only. It does not establish trained mathematics capability, production dataset acceptance, iPad/browser training feasibility, free-cloud training availability, or training readiness.
