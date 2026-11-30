@@ -219,6 +219,36 @@ class InferencePipelineTests(unittest.TestCase):
         self.assertTrue(result["model_invoked"])
         engine.close()
 
+    def test_eos_stops_greedy_generation_without_emitting_eos(self):
+        tokenizer = MathTokenizer()
+        config = tiny_config()
+
+        class EosModel(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.config = config
+                self.anchor = torch.nn.Parameter(torch.zeros(()))
+                self.calls = 0
+
+            def forward(self, input_ids):
+                self.calls += 1
+                logits = torch.zeros(
+                    (1, input_ids.shape[1], len(tokenizer.vocabulary)),
+                    device=input_ids.device,
+                )
+                logits[0, -1, tokenizer.vocabulary.token_id("<EOS>")] = 1.0
+                return {"logits": logits}
+
+        model = EosModel().eval()
+        engine = ULTRONInferenceEngine(model, tokenizer)
+        result = engine.generate("2+2=", max_new_tokens=5)
+        self.assertEqual(model.calls, 1)
+        self.assertEqual(result["finish_reason"], "eos")
+        self.assertEqual(result["token_ids"], [])
+        self.assertEqual(result["generated_token_count"], 0)
+        self.assertTrue(result["model_invoked"])
+        engine.close()
+
     def test_inference_failure_restores_mode_and_resets_runtime_memory(self):
         tokenizer = MathTokenizer()
         config = tiny_config()
