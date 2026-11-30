@@ -207,7 +207,7 @@ class MathTokenizerContractTests(unittest.TestCase):
             vocab._ids["x"] = 999
         with self.assertRaises(AttributeError):
             tokenizer.vocabulary = MathVocabulary.default()
-        self.assertEqual(tokenizer.encode(r"\\subseteq"), [vocab.token_id(r"\\subseteq")])
+        self.assertEqual(tokenizer.encode(r"\subseteq"), [vocab.token_id(r"\subseteq")])
 
     def test_special_token_flags_require_actual_booleans(self):
         tokenizer = MathTokenizer()
