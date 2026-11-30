@@ -35,6 +35,119 @@ TOKENIZER_INPUTS = (
     "∫₀¹ x² dx = 1/3",
     r"\lim_{x\to0}\frac{x^2}{x}=0",
 )
+TOKENIZER_REPRESENTATION_FIXTURES = (
+    "12345 + 67890 = 80235",
+    r"\\frac{123456789}{987654321} = \\frac{13717421}{109739369}",
+    r"\\lim_{x\\to0}\\frac{x^2}{x}=0",
+    "∀n∈ℕ: n²+n = 2k",
+    "∫₀¹ x² dx = 1/3",
+    "a_1+a_2+...+a_100 = 5050",
+    r"\\sum_{i=1}^{100} i = 5050",
+    "0.000125 × 8000 = 1",
+    "999999999999999999 + 1 = 1000000000000000000",
+    r"\\frac{2x+15}{100} = \\frac{1}{4}",
+    "x^10 + x^11 + x^12 = x^10(1+x+x²)",
+    "20261129 mod 97 = 29",
+    "3.141592653589793 ≈ 3.14",
+    "2x=2*x=2×x",
+    r"\\sqrt{144}=12",
+    "∀x∈ℝ: x²≥0",
+)
+
+
+def _digit_group_candidate(tokens, *, chunk_size: int | None) -> tuple[int, list[str]]:
+    """Count fixed-width digit chunks without changing the source string."""
+    count = 0
+    numeric_chunks = []
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        if token.value not in "0123456789":
+            count += 1
+            index += 1
+            continue
+        digits = [token.value]
+        index += 1
+        while index < len(tokens):
+            next_token = tokens[index]
+            if next_token.value not in "0123456789" or next_token.offset != tokens[index - 1].offset + 1:
+                break
+            digits.append(next_token.value)
+            index += 1
+        literal = "".join(digits)
+        if chunk_size is None:
+            chunks = [literal]
+        else:
+            chunks = [literal[pos:pos + chunk_size] for pos in range(0, len(literal), chunk_size)]
+        count += len(chunks)
+        numeric_chunks.extend(chunks)
+    return count, numeric_chunks
+
+
+def tokenizer_representation_report() -> dict:
+    """Compare token-length alternatives on fixed fixtures; no model or training."""
+    tokenizer = MathTokenizer()
+    baseline_total = 0
+    pair_total = 0
+    literal_total = 0
+    source_characters = 0
+    unique_literals = set()
+    pair_chunks = set()
+    max_baseline = 0
+    max_pair = 0
+    for source in TOKENIZER_REPRESENTATION_FIXTURES:
+        tokens = tokenizer.tokenize(source)
+        baseline = len(tokens)
+        pair_count, pair_chunks_for_source = _digit_group_candidate(tokens, chunk_size=2)
+        literal_count, literals_for_source = _digit_group_candidate(tokens, chunk_size=None)
+        if "".join(token.value for token in tokens) != source:
+            raise AssertionError("baseline tokenizer did not preserve source")
+        if baseline < pair_count or pair_count < literal_count:
+            raise AssertionError("numeric chunk candidates must not increase lexical token count")
+        baseline_total += baseline
+        pair_total += pair_count
+        literal_total += literal_count
+        source_characters += len(source)
+        unique_literals.update(literals_for_source)
+        pair_chunks.update(pair_chunks_for_source)
+        max_baseline = max(max_baseline, baseline)
+        max_pair = max(max_pair, pair_count)
+    reduction = 0.0 if baseline_total == 0 else 100.0 * (baseline_total - pair_total) / baseline_total
+    return {
+        "fixture_count": len(TOKENIZER_REPRESENTATION_FIXTURES),
+        "source_characters": source_characters,
+        "current_v1": {
+            "vocabulary_size": len(tokenizer.vocabulary),
+            "total_tokens": baseline_total,
+            "max_fixture_tokens": max_baseline,
+            "numeric_policy": "one token per decimal digit; fixed vocabulary",
+        },
+        "fixed_two_digit_chunks": {
+            "candidate_version": 2,
+            "vocabulary_additions": 100,
+            "candidate_vocabulary_size": len(tokenizer.vocabulary) + 100,
+            "total_tokens": pair_total,
+            "max_fixture_tokens": max_pair,
+            "token_reduction_percent": reduction,
+            "unique_numeric_chunks_observed": len(pair_chunks),
+            "round_trip": "exact by concatenating source-preserving chunks",
+            "status": "benchmark_only_not_adopted",
+        },
+        "whole_numeric_literal_tokens": {
+            "total_tokens": literal_total,
+            "unique_literals_observed": len(unique_literals),
+            "vocabulary_policy": "unbounded if every literal receives a unique token",
+            "status": "rejected_as_canonical_vocab_without_a_bounded_numeric_encoding",
+        },
+        "structured_expression_input": {
+            "status": "not_benchmarked",
+            "reason": "No canonical parser/AST serializer currently defines a semantics-preserving structured input contract.",
+        },
+        "training_performed": False,
+        "model_invoked": False,
+    }
+
+
 FRONTEND_ASSETS = (
     "index.html", "styles.css", "app.js", "preferences.js", "graph-tool.js",
     "math-engine.js", "math-tools.js", "memory-store.js", "provider-directory.js",
@@ -113,6 +226,7 @@ def tokenizer_report() -> dict:
         "reference_full_vocabulary_scan": old,
         "current_trie_tokenizer": new,
         "token_ids_equivalent": True,
+        "representation_alternatives": tokenizer_representation_report(),
         "median_speedup_ratio_reference_over_trie": (
             old["median_seconds"] / new["median_seconds"]
         ),
