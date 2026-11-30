@@ -1,8 +1,8 @@
 # ULTRON — Mathematics Intelligence Workspace
 
-## Phase 8 evaluation isolation and baselines — PR #239 (reconciled; CI pending)
+## Phase 8 evaluation isolation and baselines — PR #239 (exact-head CI passed on implementation head)
 
-Phase 8 is an implementation candidate on `phase8/evaluation-separation-benchmark-2026-11-30`. Its history has now been reconciled with the latest Phase 7 safety/recovery head using a two-parent merge commit; exact-head validation is pending. Verified training accepts only the exact indexed verified train dataset/store and its dataset-bound resumable sampler; normal loader construction cannot open an `evaluation` split, and the controller rejects validation/test/evaluation loaders. Training cursors and checkpoints bind both dataset and split-manifest digests.
+Phase 8 is an implementation candidate on `phase8/evaluation-separation-benchmark-2026-11-30`. Its history was reconciled with the latest Phase 7 safety/recovery head using two-parent merge commit `b107cd2e10047ea4b0ca345d5e05111795f34423`. Implementation head `300abd9b979012f47da5e32063ac81cd343efec2` passed all six required checks: Python core (889 regression tests, deterministic ablation, CPU forward/backward smoke), Level 1 (5,000 randomized cases), Node, frontend, dependencies, and statistics. Verified training accepts only the exact indexed verified train dataset/store and its dataset-bound resumable sampler; normal loader construction cannot open an `evaluation` split, and the controller rejects validation/test/evaluation loaders. Training cursors and checkpoints bind both dataset and split-manifest digests.
 
 Frozen evaluation manifest protocol v2 requires an immutable commit SHA, checks cross-split IDs/prompts/generator ingredients/seeds, stores only hashes/metadata, and uses create-once persistence. Scoring schema v5 includes a scoring version, optional benchmark digest, topic/difficulty accuracy, Wilson intervals, sample counts, and explicit unsupported partial-credit/proof/calibration flags. Deterministic always-abstain, constant-zero, and seeded-random baselines return fixture-scored reports. Same-frozen-manifest regression comparisons report overall/topic/difficulty deltas and reject incompatible benchmark hashes or sample groups.
 
@@ -13,7 +13,7 @@ The bounded training controller now also handles a pre-update `MemoryError` or C
 
 ## Disk-space guard follow-up — Phase 7 candidate
 
-The Phase 7 branch adds an opt-in, path-scoped `RuntimeDiskMonitor`. It samples filesystem free bytes at startup, immediately before optimizer updates, and after checkpoint callbacks; a reserve breach stops before the next optimizer update and records the disk sample summary. PR #238's disk-monitor implementation passed its prior exact-head checks; the latest README/readiness documentation refresh is under CI. This remains sampled best-effort monitoring, not a disk reservation or a guarantee that an in-progress checkpoint write can be preempted. PR #238 is open pending independent review.
+The Phase 7 branch adds an opt-in, path-scoped `RuntimeDiskMonitor`. It samples filesystem free bytes at startup, immediately before optimizer updates, and after checkpoint callbacks; a reserve breach stops before the next optimizer update and records the disk sample summary. PR #238 exact head `c3a8332a2a4fabe8772173a0d36c60b7aab9a962` passed all seven required checks, including Phase 1 benchmarks and statistics verification. This remains sampled best-effort monitoring, not a disk reservation or a guarantee that an in-progress checkpoint write can be preempted. PR #238 is open pending independent review.
 
 ## Phase 7 bounded answer equivalence — PR #237
 
@@ -909,3 +909,12 @@ Training remains disabled until the separate final authorization gate is satisfi
 - Both PRs require independent review and all required exact-head checks before merge. No merge is authorized by this handoff.
 - Next: verify the reconciliation commit tree, check source-stat snapshot, inspect exact-head workflow failures, run focused tests through CI, then obtain independent review. Keep final benchmark curation, iPad Safari acceptance, target-runtime quota/persistence validation, and all training gates open.
 - Safety boundary: no ULTRON weight updates, production dataset generation/download, remote training, external AI API calls, or model publication.
+
+## CI and review handoff — 2026-11-30
+
+- PR #238 implementation head `c3a8332a2a4fabe8772173a0d36c60b7aab9a962`: 7/7 checks passed (Python core, Node, frontend, Level 1, Python dependencies, Phase 1 benchmarks, statistics verification).
+- PR #239 implementation head `300abd9b979012f47da5e32063ac81cd343efec2`: 6/6 checks passed (Python core, Node, frontend, Level 1, Python dependencies, statistics verification). Python core ran 889 regression tests, the deterministic non-training component ablation, and a CPU forward/backward smoke; no optimizer step or training run occurred.
+- PR #239 was reconciled to the latest Phase 7 base and GitHub reports it mergeable/clean.
+- Both PRs remain open because no independent review is recorded. Do not self-approve or merge without an independent review.
+- Latest source snapshot: 41,683 total lines; 37,199 code; 276 full-line comments; 4,208 blank lines. Python: 37,872 total / 33,687 code / 247 comments / 3,938 blank.
+- Remaining acceptance work: owner-reviewed semantic near-duplicate/answer curation; final frozen held-out benchmark; manual iPad Safari acceptance; free-runtime quota/persistence verification; Supabase security owner settings; final architecture/security review; explicit separate training authorization.
