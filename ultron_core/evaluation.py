@@ -96,6 +96,7 @@ def build_deterministic_evaluation_baselines(
     ids = [item.example_id for item in items]
     if len(ids) != len(set(ids)):
         raise ValueError("baseline examples contain duplicate IDs")
+    ids.sort()
     candidate_outputs = ("0", "1", "-1", "2", "1/2", "x", "x+1", "not-an-answer")
     rng = random.Random(seed)
     return {
