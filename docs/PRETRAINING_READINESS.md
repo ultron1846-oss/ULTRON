@@ -1,3 +1,9 @@
+## Latest status — Phase 6 full-size profile (2026-11-30)
+
+The 63,400,451-parameter foundation architecture was instantiated and profiled successfully on a GitHub-hosted CPU without training. Exact-head workflow [46341089733](https://github.com/ultron1846-oss/ULTRON/actions/runs/46341089733) passed, and the JSON artifact was inspected. Peak process RSS was 878.2 MB in the six inference/backward cases and 1,077.6 MB during checkpoint loading; estimated FP32 weights + gradients + AdamW moments total 995,514,380 bytes (optimizer state was not allocated). Checkpoint round-trip preserved the parameter fingerprint. See [the completed profile report](PHASE6_FOUNDATION_PROFILE_REPORT_2026-11-29.md).
+
+**Status distinction:** full-size architecture instantiation/resource profiling is now complete. Training, optimizer updates, production-corpus acceptance, trained-model evaluation, target-device/iPad profiling, free-tier capacity/persistence, and owner security/license acceptance remain unverified or gated. The profile does not establish training readiness or mathematical capability.
+
 # ULTRON pre-training readiness plan
 
 **Status:** phased readiness checklist; not a training authorization.
