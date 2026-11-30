@@ -12,6 +12,7 @@ from ultron_core.checkpoint import load_checkpoint, save_checkpoint, inspect_che
 from ultron_core.config import NeuroSparseConfig, count_parameters
 from ultron_core.math_tokenizer import MathTokenizer
 from ultron_core.model import NeuroSparseModel
+from ultron_core.routing import SparseRouter, load_balance_loss
 
 
 def small_config():
@@ -31,6 +32,46 @@ def small_config():
 
 
 class ModelArchitectureAuditTests(unittest.TestCase):
+    def test_router_topk_is_deterministic_distinct_and_normalized(self):
+        torch.manual_seed(20261129)
+        router = SparseRouter(hidden_size=16, num_experts=8, top_k=2).eval()
+        inputs = torch.randn(2, 5, 16)
+        logits_a, weights_a, indices_a = router(inputs)
+        logits_b, weights_b, indices_b = router(inputs)
+        self.assertEqual(logits_a.shape, (2, 5, 8))
+        self.assertEqual(weights_a.shape, (2, 5, 2))
+        self.assertEqual(indices_a.shape, (2, 5, 2))
+        self.assertTrue(torch.equal(logits_a, logits_b))
+        self.assertTrue(torch.equal(weights_a, weights_b))
+        self.assertTrue(torch.equal(indices_a, indices_b))
+        sorted_indices = indices_a.sort(dim=-1).values
+        self.assertTrue((sorted_indices[..., 0] != sorted_indices[..., 1]).all())
+        torch.testing.assert_close(weights_a.sum(dim=-1), torch.ones((2, 5)))
+
+    def test_router_empty_token_batch_and_masked_balance_are_safe(self):
+        router = SparseRouter(hidden_size=8, num_experts=4, top_k=2)
+        logits, weights, indices = router(torch.empty((0, 8)))
+        self.assertEqual(logits.shape, (0, 4))
+        self.assertEqual(weights.shape, (0, 2))
+        self.assertEqual(indices.shape, (0, 2))
+
+        all_logits = torch.tensor([
+            [2.0, 1.0, 0.0, -1.0],
+            [1.0, 2.0, 0.0, -1.0],
+            [100.0, -100.0, 50.0, -50.0],
+            [-100.0, 100.0, -50.0, 50.0],
+        ])
+        all_indices = torch.tensor([[0, 1], [1, 2], [0, 2], [1, 3]])
+        mask = torch.tensor([True, True, False, False])
+        masked_loss = load_balance_loss(all_logits, all_indices, valid_mask=mask)
+        valid_only_loss = load_balance_loss(all_logits[:2], all_indices[:2])
+        torch.testing.assert_close(masked_loss, valid_only_loss)
+        empty_loss = load_balance_loss(
+            all_logits, all_indices, valid_mask=torch.zeros(4, dtype=torch.bool)
+        )
+        self.assertTrue(torch.isfinite(empty_loss))
+        self.assertEqual(float(empty_loss), 0.0)
+
     def test_forward_shapes_auxiliary_metrics_and_finiteness(self):
         torch.manual_seed(2026)
         model = NeuroSparseModel(small_config()).eval()
