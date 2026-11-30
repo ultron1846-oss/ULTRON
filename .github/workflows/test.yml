@@ -20,5 +20,7 @@ jobs:
           node-version: 22
       - name: Install locked frontend dependencies
         run: npm ci
+      - name: Regenerate tracked-source statistics
+        run: npm run code:stats
       - name: Build typed math engine and run tests
         run: npm test
