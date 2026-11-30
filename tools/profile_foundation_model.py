@@ -372,6 +372,7 @@ def _run_worker(mode: str, batch_size: int | None, sequence_length: int | None) 
     command = [
         sys.executable, "-m", "tools.profile_foundation_model",
         "--worker-mode", mode,
+        "--allow-full-size",
     ]
     if batch_size is not None:
         command += ["--batch-size", str(batch_size)]
@@ -467,6 +468,8 @@ def main() -> int:
     parser.add_argument("--sequence-length", type=int)
     args = parser.parse_args()
 
+    if args.worker_mode in ("case", "checkpoint") and not args.allow_full_size:
+        raise SystemExit("full foundation worker allocation requires --allow-full-size")
     if args.worker_mode == "case":
         if args.batch_size not in (1, 2) or args.sequence_length not in (8, 16, 32):
             raise SystemExit("worker case requires bounded batch/sequence arguments")
