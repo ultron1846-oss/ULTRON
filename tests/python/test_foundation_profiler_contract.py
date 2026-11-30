@@ -1,7 +1,9 @@
 """Safety and formula contracts for the opt-in foundation profiler."""
 import subprocess
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from ultron_core.config import count_parameters, count_total_parameters
 from tools.profile_foundation_model import (
@@ -21,19 +23,21 @@ class FoundationProfilerContractTests(unittest.TestCase):
         self.assertGreaterEqual(trainable, 60_000_000)
 
     def test_full_size_profile_requires_explicit_opt_in(self):
-        result = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "tools.profile_foundation_model",
-                "--output",
-                "/tmp/ultron-profiler-guard-test.json",
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=30,
-        )
+        with tempfile.TemporaryDirectory() as directory:
+            output_path = str(Path(directory) / "profile.json")
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "tools.profile_foundation_model",
+                    "--output",
+                    output_path,
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=30,
+            )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("--allow-full-size", result.stderr)
         self.assertFalse(result.stdout.strip())
