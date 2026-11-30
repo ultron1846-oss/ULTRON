@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-11-27  
 **Work areas:** Prompt 2, work areas 3–4  
-**Status (refreshed 2026-11-29):** The tokenizer/model-audit implementation is present in `main` through the integrated full-system readiness work (PR #207). This follow-up branch hardens vocabulary immutability and strict special-token flags, adds a deterministic numeric-representation experiment, and awaits exact-head CI.  
+**Status (refreshed 2026-11-29):** The tokenizer/model-audit implementation is present in `main` through the integrated full-system readiness work (PR #207). This follow-up branch hardens vocabulary immutability and strict special-token flags, adds a deterministic numeric-representation experiment. Exact-head CI passed (Python AI Core: 840 tests; Node, Level 1 with 5,000 randomized cases, Security/dependency, and Phase 1 benchmark all passed).  
 **Training status:** Not authorized and not performed.
 
 ## Executive findings
