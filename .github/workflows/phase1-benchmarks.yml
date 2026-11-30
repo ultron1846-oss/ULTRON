@@ -3,6 +3,7 @@ name: ULTRON Phase 1 performance benchmarks
 on:
   pull_request:
     branches:
+      - main
       - full-system-readiness-batch-7-2026-11-28
 
 permissions:
