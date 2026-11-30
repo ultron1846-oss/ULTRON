@@ -38,15 +38,15 @@ def build_grade_band_curriculum() -> dict:
         batch = registry.get("batch")
         topics = registry.get("topics")
         if not isinstance(batch, str) or not isinstance(topics, list):
-            raise ValueError(f"grade-band registry schema is invalid: {relative_path")
+            raise ValueError(f"grade-band registry schema is invalid: {relative_path}")
         for item in topics:
             if not isinstance(item, dict):
-                raise ValueError(f"registry topic must be an object: {relative_path")
+                raise ValueError(f"registry topic must be an object: {relative_path}")
             catalog_id = item.get("catalog_id")
             topic = item.get("topic")
             grade_band = item.get("grade_band")
             if not all(isinstance(value, str) and value for value in (catalog_id, topic, grade_band)):
-                raise ValueError(f"registry topic identifiers are invalid: {relative_path")
+                raise ValueError(f"registry topic identifiers are invalid: {relative_path}")
             rows.append(
                 {
                     "topic": catalog_id,
