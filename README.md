@@ -29,9 +29,9 @@ See [the Phase 7 suite report](docs/PHASE7_UNIVERSITY_EVALUATION_SUITE.md). Rema
 
 ## Website Code Statistics — 2026-11-30
 
-The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **41,133 source lines across 237 tracked source files**: **36,697 code lines**, **271 full-line comments**, and **4,165 blank lines**.
+The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **41,403 source lines across 237 tracked source files**: **36,951 code lines**, **276 full-line comments**, and **4,176 blank lines**.
 
-Language totals: Python **37,322**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Python breakdown: **33,185 code**, **242 comments**, **3,895 blank** lines. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
+Language totals: Python **37,592**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Python breakdown: **33,439 code**, **247 comments**, **3,906 blank** lines. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
 
 The page loads the same-origin `code-stats.json` file; it does not call GitHub's API, require an account, or access account-specific data. See [docs/CODE_STATISTICS.md](docs/CODE_STATISTICS.md) for inclusion/exclusion and counting rules.
 
