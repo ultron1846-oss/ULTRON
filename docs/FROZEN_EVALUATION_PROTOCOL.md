@@ -1,4 +1,4 @@
-# Frozen math evaluation protocol v3
+# Frozen math evaluation protocol v2
 
 **Scope:** deterministic evaluation fixtures, immutable leakage-checked manifests, and scoring infrastructure only. This document describes engineering evidence, not model results.
 
@@ -30,18 +30,20 @@ The initial/resumable data cursor stores `dataset_manifest_sha256` and `split_ma
 
 ## 4. Answer-independent baselines
 
-Use `build_deterministic_evaluation_baselines(examples, seed=...)` to create:
+Use `build_deterministic_evaluation_baselines(examples, seed=..., benchmark_manifest_sha256=...)` to create:
 - `always_abstain`;
 - `constant_zero`;
 - `seeded_random_output`, selected from a fixed small output vocabulary.
 
-Baseline generation reads example IDs only. It does not inspect prompts, reference answers, generator outputs, or model weights. The random-output baseline is a deliberately naive sanity comparator, not a calibrated probability model. Score baseline predictions with `evaluate_predictions` using the same scoring rules as any future model predictions.
+Prediction generation reads sorted example IDs only. It does not inspect prompts, reference answers, generator outputs, or model weights. The helper then scores each prediction map through the standard reference validator and returns those reports under `reports`; pass the frozen manifest's SHA-256 to bind every report to the benchmark. The random-output baseline is a deliberately naive sanity comparator, not a calibrated probability model.
 
 ## 5. Scoring report schema v5
 
-`evaluate_predictions` returns topic- and difficulty-level counts and scores, including attempted/answered/abstained/invalid/incorrect cases, exact correctness, opt-in numeric tolerance, and per-topic/per-difficulty accuracy. It reports 95% Wilson score intervals when the denominator is non-zero and explicit total/excluded/unsupported sample counts.
+`evaluate_predictions` returns scoring version `ultron_exact_answer_scoring_v5`, the optional frozen benchmark SHA-256, and topic- and difficulty-level counts and scores, including attempted/answered/abstained/invalid/incorrect cases, exact correctness, opt-in numeric tolerance, and per-topic/per-difficulty accuracy. It reports 95% Wilson score intervals when the denominator is non-zero and explicit total/excluded/unsupported sample counts.
 
 Exact correctness remains distinct from tolerance-accepted correctness. Tolerances remain opt-in. The report explicitly states that no model was evaluated and training was not performed.
+
+`compare_evaluation_reports(reference, candidate)` computes overall/topic/difficulty metric deltas and flags exact/accepted accuracy regressions. It refuses to compare reports with different benchmark hashes, scoring versions, sample totals, topic/difficulty groups, or tolerance settings. This is a reproducibility guard, not a significance test.
 
 Current scorer limitations are explicit:
 - no partial-credit or derivation scoring;
