@@ -127,6 +127,8 @@ def build_deterministic_evaluation_baselines(
         "predictions": predictions,
         "reports": reports,
         "benchmark_manifest_sha256": benchmark_manifest_sha256,
+        "uses_reference_answers": False,
+        "uses_prompt_text": False,
         "prediction_generation_uses_reference_answers": False,
         "prediction_generation_uses_prompt_text": False,
         "model_invoked": False,
@@ -485,12 +487,28 @@ def compare_evaluation_reports(reference: Mapping, candidate: Mapping) -> dict:
             raise ValueError(f"{label} report must be bound to a frozen benchmark manifest")
     if reference["benchmark_manifest_sha256"] != candidate["benchmark_manifest_sha256"]:
         raise ValueError("cannot compare reports from different benchmark manifests")
-    for field in (
-        "total_examples", "sample_counts", "per_topic", "per_difficulty",
-        "absolute_tolerance", "relative_tolerance",
-    ):
-        if reference.get(field) != candidate.get(field):
-            raise ValueError(f"evaluation reports have incompatible {field}")
+    if reference.get("total_examples") != candidate.get("total_examples"):
+        raise ValueError("evaluation reports have incompatible total_examples")
+    if reference.get("absolute_tolerance") != candidate.get("absolute_tolerance"):
+        raise ValueError("evaluation reports have incompatible absolute_tolerance")
+    if reference.get("relative_tolerance") != candidate.get("relative_tolerance"):
+        raise ValueError("evaluation reports have incompatible relative_tolerance")
+    reference_counts = reference.get("sample_counts")
+    candidate_counts = candidate.get("sample_counts")
+    if not isinstance(reference_counts, dict) or not isinstance(candidate_counts, dict):
+        raise ValueError("evaluation reports must contain sample_counts")
+    for key in ("total", "excluded", "unsupported"):
+        if reference_counts.get(key) != candidate_counts.get(key):
+            raise ValueError(f"evaluation reports have incompatible sample_counts.{key}")
+    for scope in ("per_topic", "per_difficulty"):
+        before_groups, after_groups = reference.get(scope), candidate.get(scope)
+        if not isinstance(before_groups, dict) or not isinstance(after_groups, dict):
+            raise ValueError(f"evaluation reports must contain {scope}")
+        if set(before_groups) != set(after_groups):
+            raise ValueError(f"evaluation reports have incompatible {scope} labels")
+        for label in before_groups:
+            if before_groups[label].get("total") != after_groups[label].get("total"):
+                raise ValueError(f"evaluation reports have incompatible {scope}.{label}.total")
 
     metric_names = (
         "exact_accuracy_all", "accepted_accuracy_all",
