@@ -193,7 +193,7 @@
     "g9_12:probability": [
       "g5_8:simple_probability",
       "g5_6:percentages",
-      "g10_12:combinatorics"
+      "g5_6:ratios"
     ],
     "g9_12:sequences_series": [
       "g5_6:exponents",
