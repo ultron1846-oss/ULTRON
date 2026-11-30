@@ -499,6 +499,7 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
     step_profile_started = None
     step_profile_tokens = 0
     profile_device = None
+    optimizer_step_in_progress = False
 
     def time_expired():
         return time.monotonic() - started >= settings.max_seconds
@@ -613,9 +614,11 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                         stop_reason = "disk_budget"
                         break
                 memory_monitor.check("before_optimizer_step", device=ids.device)
+                optimizer_step_in_progress = True
                 optimizer.step()
                 if scheduler is not None:
                     scheduler.step()
+                optimizer_step_in_progress = False
                 # AdamW may allocate moment tensors on its first step. If this
                 # sample exceeds budget, finish accounting and checkpoint the
                 # completed step before stopping; never lose its cursor silently.
@@ -691,6 +694,15 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                 if session_steps >= settings.max_steps:
                     stop_reason = "step_limit"
                     break
+    except (MemoryError, torch.cuda.OutOfMemoryError):
+        # Before an optimizer update, batches fetched for an incomplete step
+        # are replayable from the last committed sampler cursor. An OOM during
+        # optimizer.step()/scheduler.step() is ambiguous and must be recovered
+        # from the last verified checkpoint rather than rewinding in-memory data.
+        if not optimizer_step_in_progress and sampler is not None and committed_sampler_state is not None:
+            if sampler.state_dict() != committed_sampler_state:
+                sampler.load_state_dict(committed_sampler_state)
+        raise
     finally:
         reset_memory()
         optimizer.zero_grad(set_to_none=True)
