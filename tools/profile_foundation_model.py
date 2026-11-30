@@ -121,18 +121,33 @@ def _worker_case(batch_size: int, sequence_length: int) -> dict:
     model.eval()
     route_snapshots = []
     expert_rows = [[0 for _ in range(config.num_experts)] for _ in model.blocks]
+    router_elapsed = [0.0 for _ in model.blocks]
+    expert_elapsed = [[0.0 for _ in range(config.num_experts)] for _ in model.blocks]
+    router_started = {}
+    expert_started = {}
     route_hooks = []
     expert_hooks = []
     for block_index, block in enumerate(model.blocks):
+        def router_pre_hook(module, inputs, current_block=block_index):
+            router_started[current_block] = time.perf_counter()
         def router_hook(module, inputs, output, current_block=block_index):
+            router_elapsed[current_block] += time.perf_counter() - router_started.pop(current_block)
             route_snapshots.append(
                 (current_block, output[1].detach().clone(), output[2].detach().clone())
             )
+        route_hooks.append(block.router.register_forward_pre_hook(router_pre_hook))
         route_hooks.append(block.router.register_forward_hook(router_hook))
         for expert_index, expert in enumerate(block.experts):
+            def expert_pre_hook(module, inputs, current_block=block_index,
+                                current_expert=expert_index):
+                expert_started[(current_block, current_expert)] = time.perf_counter()
             def expert_hook(module, inputs, output, current_block=block_index,
                             current_expert=expert_index):
+                expert_elapsed[current_block][current_expert] += (
+                    time.perf_counter() - expert_started.pop((current_block, current_expert))
+                )
                 expert_rows[current_block][current_expert] += int(inputs[0].shape[0])
+            expert_hooks.append(expert.register_forward_pre_hook(expert_pre_hook))
             expert_hooks.append(expert.register_forward_hook(expert_hook))
 
     reference_routes = None
@@ -143,6 +158,8 @@ def _worker_case(batch_size: int, sequence_length: int) -> dict:
         nonlocal reference_routes, reference_logits, last_routing_metrics
         snapshot_start = len(route_snapshots)
         rows_before = [counts.copy() for counts in expert_rows]
+        router_before = router_elapsed.copy()
+        expert_time_before = [counts.copy() for counts in expert_elapsed]
         with torch.inference_mode():
             output = model(input_ids, write_memory=False)
             logits = output["logits"]
@@ -185,6 +202,11 @@ def _worker_case(batch_size: int, sequence_length: int) -> dict:
                 "expert_mlp_input_rows_observed": observed_rows,
                 "expected_topk_assignment_rows": assignment_rows,
                 "expert_dispatch_matches_topk": True,
+                "router_module_forward_seconds": router_elapsed[block_index] - router_before[block_index],
+                "expert_module_forward_seconds": sum(
+                    expert_elapsed[block_index][expert_id] - expert_time_before[block_index][expert_id]
+                    for expert_id in range(config.num_experts)
+                ),
             })
         last_routing_metrics = {
             "deterministic_repeated_inference": True,
@@ -193,6 +215,13 @@ def _worker_case(batch_size: int, sequence_length: int) -> dict:
             "selected_expert_row_fraction_vs_dense_all_experts": config.top_k / config.num_experts,
             "capacity_policy": "none; every selected top-k assignment is processed, with no capacity factor or overflow/drop policy",
             "load_balance_loss": float(output["load_balance_loss"].detach()),
+            "measured_router_module_seconds": sum(item["router_module_forward_seconds"] for item in block_metrics),
+            "measured_expert_module_seconds": sum(item["expert_module_forward_seconds"] for item in block_metrics),
+            "router_module_fraction_of_router_plus_expert_module_time": (
+                sum(item["router_module_forward_seconds"] for item in block_metrics)
+                / max(1e-12, sum(item["router_module_forward_seconds"] + item["expert_module_forward_seconds"] for item in block_metrics))
+            ),
+            "timing_scope": "module forward hooks only; excludes Python dispatch and attention/memory/refinement overhead",
             "blocks": block_metrics,
         }
 
