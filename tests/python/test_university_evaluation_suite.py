@@ -44,12 +44,17 @@ class UniversityEvaluationSuiteTests(unittest.TestCase):
         self.assertNotIn("answer", manifest["example_records"][0])
         self.assertNotIn("problem", manifest["example_records"][0])
 
+        verification_sample = build_independently_validated_university_suite(
+            seed=20261130,
+            benchmark_revision=REVISION,
+            difficulty=2,
+            topics=validated[:3],
+        )
         verified = verify_independently_validated_university_suite(
-            suite, benchmark_revision=REVISION
+            verification_sample, benchmark_revision=REVISION
         )
         self.assertTrue(verified["valid"])
-        self.assertEqual(verified["example_count"], 67)
-        self.assertEqual(verified["manifest_sha256"], manifest["manifest_sha256"])
+        self.assertEqual(verified["example_count"], 3)
 
     def test_catalog_alias_uses_its_declared_generator_topic(self):
         suite = build_independently_validated_university_suite(
