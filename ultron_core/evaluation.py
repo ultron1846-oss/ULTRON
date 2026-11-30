@@ -82,6 +82,7 @@ def build_deterministic_evaluation_baselines(
     examples: Iterable[MathExample],
     *,
     seed: int,
+    benchmark_manifest_sha256: str | None = None,
 ) -> dict:
     """Build answer-independent trivial and seeded-random prediction baselines.
 
@@ -93,25 +94,41 @@ def build_deterministic_evaluation_baselines(
     items = tuple(examples)
     if not items or any(not isinstance(item, MathExample) for item in items):
         raise ValueError("examples must contain at least one MathExample")
+    if benchmark_manifest_sha256 is not None and (
+        not isinstance(benchmark_manifest_sha256, str)
+        or not re.fullmatch(r"[0-9a-f]{64}", benchmark_manifest_sha256)
+    ):
+        raise ValueError("benchmark_manifest_sha256 must be a lowercase SHA-256 digest")
     ids = [item.example_id for item in items]
     if len(ids) != len(set(ids)):
         raise ValueError("baseline examples contain duplicate IDs")
     ids.sort()
     candidate_outputs = ("0", "1", "-1", "2", "1/2", "x", "x+1", "not-an-answer")
     rng = random.Random(seed)
+    predictions = {
+        "always_abstain": {example_id: None for example_id in ids},
+        "constant_zero": {example_id: "0" for example_id in ids},
+        "seeded_random_output": {
+            example_id: rng.choice(candidate_outputs) for example_id in ids
+        },
+    }
+    # Prediction generation depends only on sorted IDs and the fixed
+    # vocabulary. Scoring is a separate pass through the reference validator.
+    reports = {
+        name: evaluate_predictions(
+            items, values, benchmark_manifest_sha256=benchmark_manifest_sha256
+        )
+        for name, values in predictions.items()
+    }
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "seed": seed,
         "candidate_outputs": list(candidate_outputs),
-        "predictions": {
-            "always_abstain": {example_id: None for example_id in ids},
-            "constant_zero": {example_id: "0" for example_id in ids},
-            "seeded_random_output": {
-                example_id: rng.choice(candidate_outputs) for example_id in ids
-            },
-        },
-        "uses_reference_answers": False,
-        "uses_prompt_text": False,
+        "predictions": predictions,
+        "reports": reports,
+        "benchmark_manifest_sha256": benchmark_manifest_sha256,
+        "prediction_generation_uses_reference_answers": False,
+        "prediction_generation_uses_prompt_text": False,
         "model_invoked": False,
         "training_performed": False,
     }
@@ -192,6 +209,7 @@ def evaluate_predictions(
     *,
     absolute_tolerance: float = 0.0,
     relative_tolerance: float = 0.0,
+    benchmark_manifest_sha256: str | None = None,
 ) -> dict:
     """Score exact answers and opt-in scalar numeric tolerance; no model is run.
 
@@ -201,6 +219,11 @@ def evaluate_predictions(
     """
     absolute = _validate_tolerance("absolute_tolerance", absolute_tolerance)
     relative = _validate_tolerance("relative_tolerance", relative_tolerance)
+    if benchmark_manifest_sha256 is not None and (
+        not isinstance(benchmark_manifest_sha256, str)
+        or not re.fullmatch(r"[0-9a-f]{64}", benchmark_manifest_sha256)
+    ):
+        raise ValueError("benchmark_manifest_sha256 must be a lowercase SHA-256 digest")
     if not isinstance(predictions, Mapping):
         raise TypeError("predictions must map example IDs to strings or None")
     items = tuple(examples)
@@ -389,6 +412,8 @@ def evaluate_predictions(
         }
     return {
         "schema_version": 5,
+        "scoring_version": "ultron_exact_answer_scoring_v5",
+        "benchmark_manifest_sha256": benchmark_manifest_sha256,
         "evaluation_kind": "exact_answer_with_opt_in_numeric_tolerance",
         "total_examples": total,
         "attempted": attempted,
@@ -445,3 +470,75 @@ def evaluate_predictions(
             "No broad calculus, university-level coverage, or formula discovery is measured.",
         ],
     }
+
+def compare_evaluation_reports(reference: Mapping, candidate: Mapping) -> dict:
+    """Compare two reports only when benchmark, scoring and sample contracts match."""
+    if not isinstance(reference, Mapping) or not isinstance(candidate, Mapping):
+        raise TypeError("reference and candidate reports must be mappings")
+    for label, report in (("reference", reference), ("candidate", candidate)):
+        if report.get("schema_version") != 5:
+            raise ValueError(f"{label} report schema version must be 5")
+        if report.get("scoring_version") != "ultron_exact_answer_scoring_v5":
+            raise ValueError(f"{label} report scoring version is unsupported")
+        digest = report.get("benchmark_manifest_sha256")
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError(f"{label} report must be bound to a frozen benchmark manifest")
+    if reference["benchmark_manifest_sha256"] != candidate["benchmark_manifest_sha256"]:
+        raise ValueError("cannot compare reports from different benchmark manifests")
+    for field in (
+        "total_examples", "sample_counts", "per_topic", "per_difficulty",
+        "absolute_tolerance", "relative_tolerance",
+    ):
+        if reference.get(field) != candidate.get(field):
+            raise ValueError(f"evaluation reports have incompatible {field}")
+
+    metric_names = (
+        "exact_accuracy_all", "accepted_accuracy_all",
+        "exact_accuracy_answered", "accepted_accuracy_answered",
+        "coverage", "valid_answer_rate",
+    )
+    deltas = {}
+    regressions = []
+    for metric in metric_names:
+        before, after = reference.get(metric), candidate.get(metric)
+        delta = None if before is None or after is None else after - before
+        deltas[metric] = delta
+        if metric in ("exact_accuracy_all", "accepted_accuracy_all") and delta is not None and delta < 0:
+            regressions.append({"scope": "overall", "metric": metric, "delta": delta})
+
+    per_scope = {}
+    for scope in ("per_topic", "per_difficulty"):
+        per_scope[scope] = {}
+        for label in sorted(reference[scope], key=str):
+            before_report = reference[scope][label]
+            after_report = candidate[scope][label]
+            row = {}
+            for metric in ("exact_accuracy_all", "accepted_accuracy_all", "coverage", "valid_answer_rate"):
+                before, after = before_report.get(metric), after_report.get(metric)
+                delta = None if before is None or after is None else after - before
+                row[metric] = delta
+                if metric in ("exact_accuracy_all", "accepted_accuracy_all") and delta is not None and delta < 0:
+                    regressions.append({
+                        "scope": scope, "label": label, "metric": metric, "delta": delta
+                    })
+            per_scope[scope][label] = row
+
+    return {
+        "schema_version": 1,
+        "comparison_kind": "same_frozen_benchmark_evaluation_regression",
+        "benchmark_manifest_sha256": reference["benchmark_manifest_sha256"],
+        "scoring_version": reference["scoring_version"],
+        "reference_sample_counts": reference["sample_counts"],
+        "candidate_sample_counts": candidate["sample_counts"],
+        "metric_deltas": deltas,
+        "per_scope_deltas": per_scope,
+        "regressions": regressions,
+        "regression_detected": bool(regressions),
+        "model_evaluated": bool(reference.get("model_evaluated") or candidate.get("model_evaluated")),
+        "training_performed": False,
+        "limitations": [
+            "This compares aggregate reports and does not establish statistical significance.",
+            "Final evaluation must not be used to tune checkpoints, thresholds, or prompts.",
+        ],
+    }
+
