@@ -80,6 +80,17 @@ class RuntimeMemoryMonitorTests(unittest.TestCase):
         with self.assertRaisesRegex(TypeError, "must return"):
             monitor.check("sample")
 
+    def test_usage_provider_failure_propagates_without_fabricating_a_sample(self):
+        def failed_probe(device):
+            raise OSError("simulated memory probe failure")
+
+        monitor = RuntimeMemoryMonitor(100, usage_provider=failed_probe)
+        with self.assertRaisesRegex(OSError, "simulated memory probe failure"):
+            monitor.check("before-training")
+        self.assertEqual(monitor.samples, 0)
+        self.assertIsNone(monitor.last_usage)
+        self.assertIsNone(monitor.last_stage)
+
     def test_summary_reports_measurement_and_boundary_limitation(self):
         monitor = RuntimeMemoryMonitor(
             1000, usage_provider=lambda device: MemoryUsage(100, 0)
