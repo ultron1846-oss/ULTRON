@@ -217,7 +217,9 @@ class DiskUsage:
         ):
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise ValueError(f"{name} must be a non-negative integer")
-        if self.total_bytes <= 0 or self.used_bytes > self.total_bytes or self.free_bytes > self.total_bytes:
+        if (self.total_bytes <= 0 or self.used_bytes > self.total_bytes
+                or self.free_bytes > self.total_bytes
+                or self.used_bytes + self.free_bytes > self.total_bytes):
             raise ValueError("disk usage values are inconsistent")
 
     def as_dict(self) -> dict[str, int]:
