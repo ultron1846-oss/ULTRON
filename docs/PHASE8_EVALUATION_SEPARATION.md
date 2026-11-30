@@ -11,17 +11,19 @@
 - Resumable cursor and checkpoint payload/JSON sidecar bind the dataset and split-manifest hashes. A caller must supply both expected hashes when restoring a split-bound checkpoint; mismatches fail before mutable training state is restored.
 - Dataset split manifests are create-once at a path. Identical recreation is idempotent; changed split content requires a new versioned filename.
 - Frozen evaluation manifest v2 requires a full immutable commit hash, detects ID/prompt/ingredient/seed reuse across train/validation/evaluation, and persists only hashes/metadata rather than raw question/answer text.
-- Evaluation report schema v5 adds difficulty-level metrics, Wilson intervals, and explicit sample/exclusion/unsupported counts.
+- Evaluation report schema v5 records scoring version and optional frozen-manifest hash, adds topic/difficulty metrics, Wilson intervals, and explicit sample/exclusion/unsupported counts. `compare_evaluation_reports` performs same-manifest regression comparisons.
+- Baseline construction now returns both answer-independent prediction maps and fixture-scored reports for always-abstain, constant-zero, and seeded-random outputs.
 - Deterministic always-abstain, constant-zero, and seeded-random baselines are generated without reading prompts or references.
 
 ## Validation evidence intended for CI
 
 Focused regression coverage:
-- validation/test/evaluation loader rejection and split-hash mismatch;
+- validation/test/evaluation loader rejection, rejection of a real verified test loader without sampler advancement, acceptance of a real verified train loader with its own bound sampler, and split-hash mismatch;
 - immutable split-manifest path behavior;
 - checkpoint split-hash round-trip and mismatch rejection before state mutation;
 - frozen evaluation manifest revision, seed leakage, persistence, and tamper tests;
-- deterministic, reference-independent baselines;
+- deterministic, reference-independent baseline predictions and baseline reports;
+- same-frozen-manifest regression comparison and mismatch rejection;
 - topic/difficulty metrics and confidence-interval output.
 
 CI is still the source of pass/fail evidence. No tests are represented as passed until the current exact PR head completes.
