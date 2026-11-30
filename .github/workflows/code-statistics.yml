@@ -1,0 +1,60 @@
+name: ULTRON Code Statistics
+
+on:
+  pull_request:
+    paths:
+      - "app.js"
+      - "index.html"
+      - "styles.css"
+      - "tools/code-stats.mjs"
+      - "tests/code-stats.test.js"
+      - "tests/app.test.js"
+      - "code-stats.json"
+      - "package.json"
+      - "package-lock.json"
+      - "docs/CODE_STATISTICS.md"
+      - ".github/workflows/code-statistics.yml"
+  push:
+    branches: [main]
+    paths:
+      - "**/*.py"
+      - "**/*.js"
+      - "**/*.mjs"
+      - "**/*.ts"
+      - "**/*.tsx"
+      - "**/*.jsx"
+      - "**/*.html"
+      - "**/*.css"
+      - "**/*.scss"
+      - "**/*.sh"
+      - "code-stats.json"
+      - "tools/code-stats.mjs"
+      - ".github/workflows/code-statistics.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-statistics:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Generate statistics from tracked source
+        run: npm run code:stats
+      - name: Run frontend tests and verify generated snapshot
+        run: npm test
+      - name: Upload generated statistics snapshot
+        uses: actions/upload-artifact@v7
+        with:
+          name: ultron-code-statistics
+          path: code-stats.json
+          if-no-files-found: error
+          retention-days: 7
