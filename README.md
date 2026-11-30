@@ -1,10 +1,13 @@
 # ULTRON — Mathematics Intelligence Workspace
 
-## Phase 8 evaluation isolation and baselines — implementation in PR #239
+## Phase 8 evaluation isolation and baselines — PR #239 (CI pending)
 
-Phase 8 adds a create-once, SHA-256-bound frozen evaluation manifest (protocol v2), disjoint generator-seed checks across train/validation/evaluation, and explicit train-split enforcement for verified training loaders. Verified training cursors and checkpoint metadata now bind both the dataset and split manifest hashes; restore requires the expected split digest. The evaluation report schema is v5 with topic/difficulty metrics, 95% Wilson intervals, sample/exclusion counts, and explicit flags for unsupported scoring capabilities. Deterministic always-abstain, constant-zero, and seeded-random baselines use only example IDs and a fixed output vocabulary.
+Phase 8 is an implementation candidate on `phase8/evaluation-separation-benchmark-2026-11-30`, currently based on the Phase 7 safety/recovery branch. Verified training accepts only the exact indexed verified train dataset/store and its dataset-bound resumable sampler; normal loader construction cannot open an `evaluation` split, and the controller rejects validation/test/evaluation loaders. Training cursors and checkpoints bind both dataset and split-manifest digests.
 
-Implementation is not a model result: no model was evaluated or trained, no production data was generated/downloaded, and no final owner-curated benchmark has been frozen. Semantic near-duplicate review, independent curator verification, partial-credit/proof checking/calibration, and a valid trained checkpoint remain outstanding. See [Phase 8 evaluation separation](docs/PHASE8_EVALUATION_SEPARATION.md).
+Frozen evaluation manifest protocol v2 requires an immutable commit SHA, checks cross-split IDs/prompts/generator ingredients/seeds, stores only hashes/metadata, and uses create-once persistence. Scoring schema v5 includes a scoring version, optional benchmark digest, topic/difficulty accuracy, Wilson intervals, sample counts, and explicit unsupported partial-credit/proof/calibration flags. Deterministic always-abstain, constant-zero, and seeded-random baselines return fixture-scored reports. Same-frozen-manifest regression comparisons report overall/topic/difficulty deltas and reject incompatible benchmark hashes or sample groups.
+
+Implementation is not a model result: no model was evaluated or trained, no production data was generated/downloaded, and no final owner-curated benchmark has been frozen. Semantic near-duplicate review and independent curator verification remain required. See [Phase 8 evaluation separation](docs/PHASE8_EVALUATION_SEPARATION.md) and [the frozen evaluation protocol](docs/FROZEN_EVALUATION_PROTOCOL.md).
+
 
 ## Phase 7 bounded answer equivalence — PR #237
 
@@ -26,9 +29,9 @@ See [the Phase 7 suite report](docs/PHASE7_UNIVERSITY_EVALUATION_SUITE.md). Rema
 
 ## Website Code Statistics — 2026-11-30
 
-The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **40,534 source lines across 237 tracked source files**: **36,143 code lines**, **271 full-line comments**, and **4,165 blank lines**.
+The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **41,133 source lines across 237 tracked source files**: **36,697 code lines**, **271 full-line comments**, and **4,165 blank lines**.
 
-Language totals: Python **36,723**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Python breakdown: **32,631 code**, **239 comments**, **3,853 blank** lines. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
+Language totals: Python **37,322**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Python breakdown: **33,185 code**, **242 comments**, **3,895 blank** lines. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
 
 The page loads the same-origin `code-stats.json` file; it does not call GitHub's API, require an account, or access account-specific data. See [docs/CODE_STATISTICS.md](docs/CODE_STATISTICS.md) for inclusion/exclusion and counting rules.
 
