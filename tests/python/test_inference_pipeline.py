@@ -12,6 +12,7 @@ from ultron_core.inference import (
     ULTRONInferenceEngine,
     load_compressed_inference_engine,
     load_inference_engine,
+    MAX_INFERENCE_PROMPT_CHARS,
 )
 from ultron_core.math_tokenizer import MathTokenizer, TokenLimitExceeded
 from ultron_core.model import NeuroSparseModel
@@ -159,6 +160,64 @@ class InferencePipelineTests(unittest.TestCase):
             Path(str(checkpoint) + ".metadata.json").unlink()
             with self.assertRaisesRegex(ValueError, "configuration is invalid"):
                 load_inference_engine(checkpoint, tokenizer=MathTokenizer())
+
+    def test_prompt_character_limit_and_cancel_event_contract(self):
+        engine = ULTRONInferenceEngine(NeuroSparseModel(tiny_config()).eval(), MathTokenizer())
+        with self.assertRaisesRegex(ValueError, "max character limit"):
+            engine.generate("2" * (MAX_INFERENCE_PROMPT_CHARS + 1))
+        with self.assertRaisesRegex(TypeError, "cancel_event must provide is_set"):
+            engine.generate("2+2=", cancel_event=True)
+        engine.close()
+
+    def test_pre_cancelled_request_does_not_invoke_model(self):
+        from threading import Event
+
+        event = Event()
+        event.set()
+        model = NeuroSparseModel(tiny_config()).eval()
+        engine = ULTRONInferenceEngine(model, MathTokenizer())
+        result = engine.generate("2+2=", max_new_tokens=3, cancel_event=event)
+        self.assertEqual(result["finish_reason"], "cancelled")
+        self.assertEqual(result["token_ids"], [])
+        self.assertFalse(result["model_invoked"])
+        self.assertFalse(result["training_performed")
+        engine.close()
+
+    def test_cancellation_is_cooperative_between_forward_steps(self):
+        from threading import Event
+
+        tokenizer = MathTokenizer()
+        config = tiny_config()
+        event = Event()
+
+        class CancelOnForward(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.config = config
+                self.anchor = torch.nn.Parameter(torch.zeros(()))
+                self.calls = 0
+
+            def reset_memory(self):
+                pass
+
+            def forward(self, input_ids):
+                self.calls += 1
+                event.set()
+                logits = torch.zeros(
+                    (1, input_ids.shape[1], len(tokenizer.vocabulary)),
+                    device=input_ids.device,
+                )
+                logits[0, -1, tokenizer.vocabulary.token_id("<PAD>")] = 1.0
+                return {"logits": logits}
+
+        model = CancelOnForward().eval()
+        engine = ULTRONInferenceEngine(model, tokenizer)
+        result = engine.generate("2+2=", max_new_tokens=4, cancel_event=event)
+        self.assertEqual(model.calls, 1)
+        self.assertEqual(result["finish_reason"], "cancelled")
+        self.assertEqual(result["generated_token_count"], 1)
+        self.assertTrue(result["model_invoked"])
+        engine.close()
 
     def test_inference_failure_restores_mode_and_resets_runtime_memory(self):
         tokenizer = MathTokenizer()
