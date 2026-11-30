@@ -26,7 +26,7 @@ Focused regression coverage:
 - same-frozen-manifest regression comparison and mismatch rejection;
 - topic/difficulty metrics and confidence-interval output.
 
-CI is still the source of pass/fail evidence. No tests are represented as passed until the current exact PR head completes.
+Exact-head evidence on implementation commit `300abd9b979012f47da5e32063ac81cd343efec2`: all six required PR checks passed. Python AI Core ran 889 regression tests, deterministic architecture ablation, and CPU forward/backward smoke. Level 1 ran 5,000 randomized cases. No optimizer step or training occurred. The subsequent README/readiness-only update starts a fresh CI cycle for the new PR head.
 
 ## Limitations and owner actions
 
@@ -39,4 +39,4 @@ CI is still the source of pass/fail evidence. No tests are represented as passed
 
 ## Next task
 
-Complete independent review and exact-head CI for Phase 7 PR #238 and this Phase 8 PR. Then complete owner-curated semantic near-duplicate/reference review. Keep the pre-training gate closed until the remaining iPad, security, runtime, and benchmark acceptance items are resolved.
+Obtain independent review for Phase 7 PR #238 and this Phase 8 PR; exact-head CI for both recorded implementation heads has passed. Then complete owner-curated semantic near-duplicate/reference review. Keep the pre-training gate closed until the remaining iPad, security, runtime, and benchmark acceptance items are resolved.
