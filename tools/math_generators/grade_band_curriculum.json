@@ -22,46 +22,6 @@
   ],
   "topics": [
     {
-      "topic": "g1_2:addition",
-      "field": "G1-2",
-      "catalog_id": "g1_2:addition",
-      "catalog_topic": "addition",
-      "grade_band": "G1-2",
-      "batch": "Batch 1 - Grades 1-4",
-      "includes_word_problems": false,
-      "source_registry": "tools/math_generators/grade1_4/registry.json"
-    },
-    {
-      "topic": "g1_2:counting",
-      "field": "G1-2",
-      "catalog_id": "g1_2:counting",
-      "catalog_topic": "counting",
-      "grade_band": "G1-2",
-      "batch": "Batch 1 - Grades 1-4",
-      "includes_word_problems": false,
-      "source_registry": "tools/math_generators/grade1_4/registry.json"
-    },
-    {
-      "topic": "g1_2:place_value",
-      "field": "G1-2",
-      "catalog_id": "g1_2:place_value",
-      "catalog_topic": "place_value",
-      "grade_band": "G1-2",
-      "batch": "Batch 1 - Grades 1-4",
-      "includes_word_problems": false,
-      "source_registry": "tools/math_generators/grade1_4/registry.json"
-    },
-    {
-      "topic": "g1_2:subtraction",
-      "field": "G1-2",
-      "catalog_id": "g1_2:subtraction",
-      "catalog_topic": "subtraction",
-      "grade_band": "G1-2",
-      "batch": "Batch 1 - Grades 1-4",
-      "includes_word_problems": false,
-      "source_registry": "tools/math_generators/grade1_4/registry.json"
-    },
-    {
       "topic": "g10_12:combinatorics",
       "field": "G10-12",
       "catalog_id": "g10_12:combinatorics",
@@ -150,6 +110,46 @@
       "batch": "Batch 3 - Grades 8-12",
       "includes_word_problems": false,
       "source_registry": "tools/math_generators/grade8_12/registry.json"
+    },
+    {
+      "topic": "g1_2:addition",
+      "field": "G1-2",
+      "catalog_id": "g1_2:addition",
+      "catalog_topic": "addition",
+      "grade_band": "G1-2",
+      "batch": "Batch 1 - Grades 1-4",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade1_4/registry.json"
+    },
+    {
+      "topic": "g1_2:counting",
+      "field": "G1-2",
+      "catalog_id": "g1_2:counting",
+      "catalog_topic": "counting",
+      "grade_band": "G1-2",
+      "batch": "Batch 1 - Grades 1-4",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade1_4/registry.json"
+    },
+    {
+      "topic": "g1_2:place_value",
+      "field": "G1-2",
+      "catalog_id": "g1_2:place_value",
+      "catalog_topic": "place_value",
+      "grade_band": "G1-2",
+      "batch": "Batch 1 - Grades 1-4",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade1_4/registry.json"
+    },
+    {
+      "topic": "g1_2:subtraction",
+      "field": "G1-2",
+      "catalog_id": "g1_2:subtraction",
+      "catalog_topic": "subtraction",
+      "grade_band": "G1-2",
+      "batch": "Batch 1 - Grades 1-4",
+      "includes_word_problems": false,
+      "source_registry": "tools/math_generators/grade1_4/registry.json"
     },
     {
       "topic": "g3_4:division",
