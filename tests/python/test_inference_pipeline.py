@@ -180,7 +180,7 @@ class InferencePipelineTests(unittest.TestCase):
         self.assertEqual(result["finish_reason"], "cancelled")
         self.assertEqual(result["token_ids"], [])
         self.assertFalse(result["model_invoked"])
-        self.assertFalse(result["training_performed")
+        self.assertFalse(result["training_performed"])
         engine.close()
 
     def test_cancellation_is_cooperative_between_forward_steps(self):
