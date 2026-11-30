@@ -9,6 +9,9 @@ from ultron_core.math_tokenizer import (
     MathTokenizer,
     MathVocabulary,
     SPECIAL_TOKENS,
+    PAD_TOKEN_ID,
+    BOS_TOKEN_ID,
+    EOS_TOKEN_ID,
     TokenLimitExceeded,
 )
 from ultron_core.config import NeuroSparseConfig
@@ -20,7 +23,7 @@ class MathTokenizerContractTests(unittest.TestCase):
         self.assertEqual(vocab.version, 1)
         self.assertEqual(len(vocab), 240)
         self.assertEqual(vocab.tokens[:3], SPECIAL_TOKENS)
-        self.assertEqual([vocab.token_id(token) for token in SPECIAL_TOKENS], [0, 1, 2])
+        self.assertEqual([vocab.token_id(token) for token in SPECIAL_TOKENS], [PAD_TOKEN_ID, BOS_TOKEN_ID, EOS_TOKEN_ID])
 
     def test_every_canonical_lexical_token_round_trips(self):
         tokenizer = MathTokenizer()
@@ -43,8 +46,8 @@ class MathTokenizerContractTests(unittest.TestCase):
     def test_bos_eos_and_special_token_decoding_contract(self):
         tokenizer = MathTokenizer()
         ids = tokenizer.encode("x+y", add_bos=True, add_eos=True)
-        self.assertEqual(ids[0], 1)
-        self.assertEqual(ids[-1], 2)
+        self.assertEqual(ids[0], BOS_TOKEN_ID)
+        self.assertEqual(ids[-1], EOS_TOKEN_ID)
         self.assertEqual(tokenizer.decode(ids), "x+y")
         self.assertEqual(tokenizer.decode(ids, skip_special_tokens=False), "<BOS>x+y<EOS>")
 
@@ -192,6 +195,28 @@ class MathTokenizerContractTests(unittest.TestCase):
         for invalid in (True, -1, 1.5):
             with self.subTest(invalid=invalid), self.assertRaises((TypeError, ValueError)):
                 tokenizer.encode("1", max_tokens=invalid)
+
+    def test_vocabulary_and_tokenizer_binding_are_immutable(self):
+        vocab = MathVocabulary.default()
+        tokenizer = MathTokenizer(vocab)
+        with self.assertRaisesRegex(AttributeError, "immutable"):
+            vocab.tokens = tuple(reversed(vocab.tokens))
+        with self.assertRaisesRegex(AttributeError, "immutable"):
+            vocab.version = 2
+        with self.assertRaises(TypeError):
+            vocab._ids["x"] = 999
+        with self.assertRaises(AttributeError):
+            tokenizer.vocabulary = MathVocabulary.default()
+        self.assertEqual(tokenizer.encode(r"\\subseteq"), [vocab.token_id(r"\\subseteq")])
+
+    def test_special_token_flags_require_actual_booleans(self):
+        tokenizer = MathTokenizer()
+        for keyword, invalid in (("add_bos", 1), ("add_bos", "yes"),
+                                 ("add_eos", 1), ("add_eos", None)):
+            with self.subTest(keyword=keyword, invalid=invalid), self.assertRaises(TypeError):
+                tokenizer.encode("x", **{keyword: invalid})
+        with self.assertRaisesRegex(TypeError, "skip_special_tokens"):
+            tokenizer.decode([BOS_TOKEN_ID], skip_special_tokens=0)
 
     def test_decode_rejects_boolean_and_out_of_range_token_ids(self):
         tokenizer = MathTokenizer()
