@@ -1,4 +1,6 @@
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 import torch
 
@@ -11,6 +13,9 @@ from ultron_core.resource_monitor import (
     RuntimeDiskMonitor,
     RuntimeMemoryMonitor,
 )
+from test_dataset_split_manifest import fixture
+from ultron_core.dataset_split_manifest import prepare_dataset_split_manifest
+from ultron_core.verified_dataset import build_verified_split_loader
 import random
 
 
@@ -1076,6 +1081,56 @@ class BoundedTrainingControllerTests(unittest.TestCase):
             )
         self.assertEqual(consumed, [])
         self.assertEqual(self.optimizer.steps, 0)
+
+    def test_pre_optimizer_oom_rewinds_verified_sampler_to_last_committed_cursor(self):
+        class SimulatedOOMModel(MockModel):
+            def forward(self, input_ids, write_memory=False, attention_mask=None):
+                raise MemoryError("simulated out of memory before optimizer update")
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            dataset_path = root / "dataset.jsonl"
+            split_path = root / "splits-v1.json"
+            fixture(dataset_path, 90, False)
+            contract = prepare_dataset_split_manifest(
+                dataset_path, split_path, split_seed=4
+            )
+            loader = build_verified_split_loader(
+                dataset_path, split_path, split_name="train",
+                batch_size=1, seed=0, max_sequence_length=256,
+            )
+            model = SimulatedOOMModel()
+            model.eval()
+            optimizer = MockOptimizer(
+                parameter for parameter in model.parameters() if parameter.requires_grad
+            )
+            report = dict(self.report)
+            report.update({
+                "dataset_manifest_sha256": contract.dataset_sha256,
+                "split_counts": contract.split_counts,
+                "batch_size": 1,
+                "sequence_length": 256,
+                "gradient_accumulation_steps": 2,
+                "memory_budget_bytes": 6 * 1024 ** 3,
+                "budget_covers_persistent_state": True,
+            })
+            try:
+                with self.assertRaisesRegex(MemoryError, "simulated out of memory"):
+                    run_training_steps(
+                        model, loader, optimizer, report,
+                        settings=TrainingSettings(
+                            max_steps=1, gradient_accumulation_steps=2,
+                            max_seconds=60, write_memory=False,
+                        ),
+                        training_authorized=True,
+                        sampler=loader.sampler,
+                    )
+                self.assertEqual(loader.sampler.state_dict()["next_index"], 0)
+                self.assertEqual(optimizer.steps, 0)
+                self.assertFalse(model.training)
+                self.assertGreaterEqual(model.reset_calls, 2)
+            finally:
+                loader.dataset.close()
 
     def test_runtime_memory_guard_rejects_before_consuming_batches(self):
         budget = self.report["memory_budget_bytes"]
