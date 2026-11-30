@@ -17,7 +17,7 @@ Tests and development tools are included. Markdown documentation, JSON datasets/
 
 ## Exclusions
 
-Dependency/vendor folders, build output, coverage output, caches, virtual environments, generated/artifact folders, minified/bundled files, and package lockfiles are excluded. Only files tracked by Git are considered.
+Dependency/vendor folders, build output, coverage output, caches, virtual environments, generated/artifact folders, minified/bundled files, package lockfiles, and the tracked TypeScript compiler output `math-engine.js` are excluded. Only files tracked by Git are considered.
 
 ## Counting rules
 
