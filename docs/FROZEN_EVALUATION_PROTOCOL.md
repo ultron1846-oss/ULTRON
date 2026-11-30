@@ -1,79 +1,65 @@
-# Frozen math evaluation protocol v2
+# Frozen math evaluation protocol v3
 
-**Scope:** Deterministic evaluation fixtures and leakage-safe metadata only. This document describes engineering infrastructure, not model results.
+**Scope:** deterministic evaluation fixtures, immutable leakage-checked manifests, and scoring infrastructure only. This document describes engineering evidence, not model results.
 
 ## 1. Deterministic task suite
 
-Use `build_deterministic_math_task_suite(seed=..., examples_per_topic=...)` to create a bounded in-memory test suite from existing generators. The default suite covers the eight currently supported exact generator topics. `examples_per_topic` is bounded from 1 to 100, so a single call returns no more than 800 examples.
+Use `build_deterministic_math_task_suite(seed=..., examples_per_topic=...)` to build a bounded in-memory fixture suite from existing ULTRON generators. The default suite covers the eight currently supported exact generator topics. `examples_per_topic` is bounded from 1 to 100, so a single call returns no more than 800 examples.
 
-The suite:
-- is reproducible from seed, topic list, generator version and per-topic count;
-- validates each exact reference with the separate `validate_example_text` path;
-- returns a manifest containing the sorted example IDs, topic coverage and SHA-256 fingerprint;
-- writes no JSONL dataset, corpus or training split;
-- is marked `evaluation_only`, with `training_performed=false` and `corpus_written=false`.
+The suite binds sorted example IDs, topic coverage, generator versions, seed, and per-topic count into a SHA-256 manifest. Each reference is independently checked by the documented exact validator. The suite writes no corpus and does not add examples to a training split.
 
-These are synthetic exact-answer regression fixtures. Their availability does not imply a trained model's ability.
+## 2. Immutable train/validation/final-evaluation manifest
 
-## 2. Freeze three disjoint splits
+Use `build_frozen_evaluation_manifest(train_examples, validation_examples, evaluation_examples, ...)` before model-quality evaluation.
 
-Before any model evaluation, supply three reviewed sets to `build_frozen_evaluation_manifest`:
+- Require non-empty, semantically checked examples in all three splits.
+- Require an immutable 40- or 64-character commit SHA as `benchmark_revision`; mutable branch names are rejected.
+- Reject reused example IDs, normalized prompts, exact generator ingredients, and generator stream seeds across splits. The ingredient hash binds generator version, topic, difficulty, seed, index, and generation parameters; the seed hash additionally detects a shared generator stream even when row indices differ.
+- Require exactly one curator-supplied transfer category for each final evaluation example. Unseen-concept claims are checked against train plus validation.
+- Fingerprint the source revision, example IDs, topic/difficulty, reference-answer hashes, generation hashes, concept annotations, categories, and concept-registry digest. Raw prompts and reference answers are not copied into the manifest.
 
-- `train_examples`: records permitted for training;
-- `validation_examples`: records permitted for model selection and validation only;
-- `evaluation_examples`: final held-out records, never used for optimizer training, model selection or threshold tuning.
+Persist with `write_frozen_evaluation_manifest(path, manifest)` and load with `load_frozen_evaluation_manifest(path)`. The path is create-once: repeating identical bytes is idempotent; changed content is rejected and requires a new versioned path. The loader checks the canonical SHA-256. Use `verify_frozen_evaluation_manifest` with the original source examples to verify that the saved manifest corresponds to the supplied source collections.
 
-The builder requires a non-empty set for every split and re-validates every reference answer. It rejects cross-split overlap in:
+**Limits:** hash isolation detects exact prompt and generation provenance reuse, not every semantic paraphrase. Human/independent near-duplicate review and curator label review remain mandatory. A digest binds content; it does not prove that curators were correct.
 
-1. example IDs;
-2. whitespace-normalized and case-folded prompt hashes;
-3. hashes of generator ingredients (generator version, topic, difficulty, seed, index and generation parameters).
+## 3. Training sampler and checkpoint isolation
 
-The final evaluation split receives one explicit curator-supplied category for every example. The transfer-category contract is checked against the **union of train and validation**, not training alone. An example cannot be labelled as an unseen concept when that concept appears in validation.
+The verified dataset loader tags train, validation, and test loaders separately. The training controller rejects non-train tags. When using verified preflight, both the loader and its dataset must be tagged `train`, and their dataset and split-manifest hashes must match the preflight report.
 
-A non-empty `benchmark_revision` is required and is included in the manifest. Use an immutable source commit or frozen curation revision, not a mutable branch name.
+The initial/resumable data cursor stores `dataset_manifest_sha256` and `split_manifest_sha256`. Checkpoint payloads and metadata sidecars preserve both values. Use `load_checkpoint(..., expected_dataset_manifest_sha256=..., expected_split_manifest_sha256=...)`; a missing or mismatched split digest is rejected before model, optimizer, scheduler, or RNG state is restored. Legacy checkpoints without a split digest cannot resume against a split-bound preflight.
 
-## 3. Manifest contents and verification
+## 4. Answer-independent baselines
 
-The returned manifest fingerprints sorted per-example records, exact reference-answer hashes, topic/generator metadata, concept annotations, category labels, benchmark revision and the current concept-registry digest. Prompt text and answer text are not embedded in the manifest.
+Use `build_deterministic_evaluation_baselines(examples, seed=...)` to create:
+- `always_abstain`;
+- `constant_zero`;
+- `seeded_random_output`, selected from a fixed small output vocabulary.
 
-Use `verify_frozen_evaluation_manifest` to rebuild the manifest from the same three source collections and compare the complete content and SHA-256 digest. This is a deterministic integrity check; it does not establish that human curation was correct.
+Baseline generation reads example IDs only. It does not inspect prompts, reference answers, generator outputs, or model weights. The random-output baseline is a deliberately naive sanity comparator, not a calibrated probability model. Score baseline predictions with `evaluate_predictions` using the same scoring rules as any future model predictions.
 
-## 4. Transfer categories
+## 5. Scoring report schema v5
 
-Supported evaluation categories are:
+`evaluate_predictions` returns topic- and difficulty-level counts and scores, including attempted/answered/abstained/invalid/incorrect cases, exact correctness, opt-in numeric tolerance, and per-topic/per-difficulty accuracy. It reports 95% Wilson score intervals when the denominator is non-zero and explicit total/excluded/unsupported sample counts.
 
-- `unseen_surface_form`: a reviewed change of wording/representation for a supported task concept;
-- `unseen_numeric_values`: numeric values not present in train or validation prompts;
-- `multi_concept_composition`: at least two explicit concept IDs;
-- `prerequisite_sensitive`: a task whose concept has documented prerequisites;
-- `unseen_concept`: a concept absent from both train and validation.
+Exact correctness remains distinct from tolerance-accepted correctness. Tolerances remain opt-in. The report explicitly states that no model was evaluated and training was not performed.
 
-The category labels are curated metadata. The validator checks the locally verifiable conditions, but it does not infer task semantics or discover all near-duplicates. Manual/independent review of semantic paraphrases and category labels remains mandatory.
+Current scorer limitations are explicit:
+- no partial-credit or derivation scoring;
+- no confidence calibration (prediction inputs provide no confidence values);
+- no formal proof checker or proof acceptance score;
+- no reasoning-trace scoring.
 
-## 5. Scoring
+Malformed and unsupported outputs are classified separately from correct answers. The evaluator rejects invalid reference examples instead of silently excluding them; within the supported fixture set, the report therefore records zero exclusions and zero unsupported examples.
 
-`evaluate_predictions` accepts caller-supplied prediction strings keyed by example ID. It does not invoke a model. Exact scoring remains the default (`absolute_tolerance=0`, `relative_tolerance=0`).
+## 6. Release requirements and claim discipline
 
-Optional numeric tolerances:
-- use exact rational arithmetic over the decimal/rational strings rather than floating-point epsilon comparisons;
-- apply only to supported scalar numeric topics;
-- are counted separately as `within_numeric_tolerance`;
-- never overwrite `exact_correct` or `exact_accuracy`.
-
-Schema-v4 reports include coverage, valid-answer rate, exact accuracy, accepted accuracy, and per-topic answer-level error classes. Detailed classes are abstention, malformed output, domain-invalid output, mathematically incorrect answer, exact correct answer and tolerance-accepted answer.
-
-The report explicitly states `reasoning_trace_scored=false`, `proof_verified=false`, `model_evaluated=false` and `training_performed=false`. A well-formed incorrect final answer cannot identify the actual cause of a reasoning failure. No derivation or formal-proof validation is implied.
-
-## 6. Release requirements
-
-Before using the benchmark to report model performance:
-- provide a valid, independently verified checkpoint;
+Before reporting learned-model performance:
+- provide a compatible trained checkpoint and preserve its checkpoint hash;
 - freeze the model/tokenizer/task contract and benchmark revision;
-- verify the three-way manifest and preserve it with the run;
-- complete semantic near-duplicate review and independent reference verification;
-- run model-only evaluation with tool access disabled and report any tool-assisted results separately;
-- keep final evaluation data out of training, model selection and threshold tuning;
-- record environment, hardware, runtime, checkpoint hash and benchmark manifest hash.
+- verify the three-way manifest and preserve its hash with the run;
+- complete semantic near-duplicate review and independent reference/category review;
+- keep final evaluation data out of training, model selection, and threshold tuning;
+- run model-only evaluation with tool access disabled; report tool-assisted metrics separately;
+- report baselines, topic/difficulty metrics, confidence intervals, exclusions, unsupported cases, hardware, runtime, and software versions.
 
-No valid trained checkpoint or owner-curated frozen final benchmark is currently available. Do not report accuracy, generalization, mathematics mastery or reasoning capability from synthetic fixture tests or caller-supplied answer maps.
+No valid trained checkpoint or owner-curated final benchmark is currently available. Synthetic fixtures, baselines, preflight checks, and caller-supplied answer maps do not establish model accuracy, generalization, mathematical mastery, or reasoning capability.
