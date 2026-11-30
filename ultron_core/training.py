@@ -270,6 +270,42 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                 or getattr(loader_dataset, "split_manifest_sha256", None) != split_manifest_sha256):
             raise ValueError("training loader split manifest does not match preflight")
 
+        # A label alone is caller-controlled. Split-bound training accepts only
+        # the repository's verified indexed dataset and its bound sampler so
+        # benchmark references cannot enter through an arbitrary iterable.
+        from torch.utils.data import DataLoader
+        from .indexed_verified_dataset import VerifiedIndexedSplitStore
+        from .verified_dataset import (
+            IndexedVerifiedMathDataset,
+            collate_verified_math_batch,
+        )
+        if type(batches) is not DataLoader:
+            raise ValueError("split-bound training requires a standard verified DataLoader")
+        if type(loader_dataset) is not IndexedVerifiedMathDataset:
+            raise ValueError("split-bound training requires the verified indexed dataset adapter")
+        store = loader_dataset._store
+        if type(store) is not VerifiedIndexedSplitStore or store._closed:
+            raise ValueError("training loader must use an open verified indexed dataset snapshot")
+        if (loader_dataset.split_name != "train"
+                or store.split_counts.get("train") != len(loader_dataset)
+                or loader_dataset.dataset_manifest_sha256 != dataset_hash
+                or loader_dataset.split_manifest_sha256 != split_manifest_sha256
+                or store.dataset_manifest_sha256 != dataset_hash
+                or store.split_manifest_sha256 != split_manifest_sha256):
+            raise ValueError("verified training dataset snapshot does not match train split manifests")
+        loader_sampler = getattr(batches, "sampler", None)
+        if (type(loader_sampler) is not ResumableRandomSampler
+                or loader_sampler.data_source is not loader_dataset
+                or loader_sampler.dataset_manifest_sha256 != dataset_hash):
+            raise ValueError("verified training loader requires its dataset-bound resumable sampler")
+        if (batches.dataset is not loader_dataset
+                or batches.collate_fn is not collate_verified_math_batch
+                or batches.num_workers != 0
+                or batches.drop_last is not False):
+            raise ValueError("verified training DataLoader contract is invalid")
+        if sampler is not None and sampler is not loader_sampler:
+            raise ValueError("explicit sampler does not match the verified DataLoader sampler")
+
     count = preflight_report.get("trainable_parameter_count", preflight_report.get("parameter_count"))
     if (isinstance(count, bool) or not isinstance(count, int)
             or count < MIN_FOUNDATION_TRAINABLE_PARAMETERS):
