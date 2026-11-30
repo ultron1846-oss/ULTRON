@@ -33,3 +33,15 @@ jobs:
           --warmup 2 --iterations 8 --num-threads 1
       - name: Run CPU forward/backward smoke
         run: python -m ultron_core.smoke --device cpu --batch 2 --sequence 8
+      - name: Run inference latency and context benchmark (random fixture, no training)
+        run: >-
+          python -m ultron_core.inference_benchmark
+          --output /tmp/ultron-inference-benchmark.json
+          --warmup 2 --iterations 8 --num-threads 1
+      - name: Upload inference benchmark report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ultron-inference-benchmark
+          path: /tmp/ultron-inference-benchmark.json
+          if-no-files-found: ignore
