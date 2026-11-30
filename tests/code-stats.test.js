@@ -41,7 +41,7 @@ test('includes source files and excludes dependency, generated and build paths',
   for (const path of [
     'node_modules/pkg/index.js', 'dist/app.js', 'vendor/lib.js',
     'ultron_core/__pycache__/model.py', 'assets/app.min.js',
-    'package-lock.json', 'docs/readme.md'
+    'package-lock.json', 'docs/readme.md', 'math-engine.js'
   ]) assert.equal(shouldIncludeSource(path), false, path);
   assert.equal(languageForPath('src/math.ts'), 'TypeScript');
   assert.equal(languageForPath('README.md'), null);
