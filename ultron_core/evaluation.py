@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import random
+import re
 from typing import Iterable, Mapping
 
 from .data_generation import (
