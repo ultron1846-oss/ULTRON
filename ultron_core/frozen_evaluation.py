@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import tempfile
 from pathlib import Path
 from collections.abc import Mapping, Sequence
 from typing import Iterable
@@ -283,22 +284,31 @@ def write_frozen_evaluation_manifest(path, manifest: Mapping) -> dict:
         raise ValueError("frozen evaluation manifest exceeds the metadata size limit")
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{target.name}.", suffix=".tmp", dir=target.parent
+    )
     try:
-        with target.open("xb") as stream:
+        with os.fdopen(descriptor, "wb") as stream:
             stream.write(encoded)
             stream.flush()
             os.fsync(stream.fileno())
-        created = True
-    except FileExistsError:
         try:
-            existing = target.read_bytes()
-        except OSError as exc:
-            raise ValueError("existing frozen manifest could not be read") from exc
-        if existing != encoded:
-            raise FileExistsError(
-                "frozen manifest path is immutable; use a new versioned path for changed splits"
-            )
-        created = False
+            # Hard-link publication is atomic and cannot replace an existing version.
+            os.link(temporary_name, target)
+            created = True
+        except FileExistsError:
+            try:
+                existing = target.read_bytes()
+            except OSError as exc:
+                raise ValueError("existing frozen manifest could not be read") from exc
+            if existing != encoded:
+                raise FileExistsError(
+                    "frozen manifest path is immutable; use a new versioned path for changed splits"
+                )
+            created = False
+    finally:
+        if os.path.exists(temporary_name):
+            os.unlink(temporary_name)
     return {
         "path": str(target),
         "manifest_sha256": digest,
@@ -310,7 +320,8 @@ def load_frozen_evaluation_manifest(path) -> dict:
     """Load a frozen metadata manifest and verify its canonical content digest."""
     target = Path(path)
     try:
-        raw = target.read_bytes()
+        with target.open("rb") as stream:
+            raw = stream.read(_MAX_MANIFEST_BYTES + 1)
     except OSError as exc:
         raise ValueError("frozen evaluation manifest could not be read") from exc
     if len(raw) > _MAX_MANIFEST_BYTES:
