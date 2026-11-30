@@ -6,6 +6,7 @@ controller boundaries. It cannot interrupt a single tensor/kernel operation.
 from __future__ import annotations
 
 import os
+import shutil
 import sys
 from dataclasses import dataclass
 from typing import Callable, Mapping
@@ -201,3 +202,116 @@ class RuntimeMemoryMonitor:
                 "high-water mark on platforms without a current-RSS source"
             ),
         }
+
+@dataclass(frozen=True)
+class DiskUsage:
+    total_bytes: int
+    used_bytes: int
+    free_bytes: int
+
+    def __post_init__(self):
+        for name, value in (
+            ("total_bytes", self.total_bytes),
+            ("used_bytes", self.used_bytes),
+            ("free_bytes", self.free_bytes),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(f"{name} must be a non-negative integer")
+        if self.total_bytes <= 0 or self.used_bytes > self.total_bytes or self.free_bytes > self.total_bytes:
+            raise ValueError("disk usage values are inconsistent")
+
+    def as_dict(self) -> dict[str, int]:
+        return {
+            "total_bytes": self.total_bytes,
+            "used_bytes": self.used_bytes,
+            "free_bytes": self.free_bytes,
+        }
+
+
+class DiskSpaceError(OSError):
+    """Raised when sampled free space is below the configured reserve."""
+
+
+def sample_disk_usage(path: str | os.PathLike = ".") -> DiskUsage:
+    """Sample filesystem capacity for the configured checkpoint/runtime path."""
+    usage = shutil.disk_usage(path)
+    return DiskUsage(
+        total_bytes=int(usage.total),
+        used_bytes=int(usage.used),
+        free_bytes=int(usage.free),
+    )
+
+
+class RuntimeDiskMonitor:
+    """Sample free bytes on one filesystem and enforce a minimum free-space reserve.
+
+    The monitor is opt-in and path-scoped. It cannot reserve blocks, predict an
+    individual checkpoint's final size, or interrupt a write already in progress.
+    """
+
+    def __init__(
+        self,
+        min_free_bytes: int,
+        *,
+        path: str | os.PathLike = ".",
+        usage_provider: Callable[[str | os.PathLike], DiskUsage | Mapping[str, int]] | None = None,
+    ):
+        if isinstance(min_free_bytes, bool) or not isinstance(min_free_bytes, int) or min_free_bytes <= 0:
+            raise ValueError("min_free_bytes must be a positive integer")
+        if not isinstance(path, (str, os.PathLike)) or not os.fspath(path):
+            raise TypeError("path must be a non-empty string or path-like value")
+        if usage_provider is not None and not callable(usage_provider):
+            raise TypeError("usage_provider must be callable or None")
+        self.min_free_bytes = min_free_bytes
+        self.path = os.fspath(path)
+        self.usage_provider = usage_provider or sample_disk_usage
+        self.samples = 0
+        self.minimum_sampled_free_bytes: int | None = None
+        self.last_usage: DiskUsage | None = None
+        self.last_stage: str | None = None
+
+    def check(self, stage: str) -> DiskUsage:
+        if not isinstance(stage, str) or not stage.strip():
+            raise ValueError("stage must be a non-empty string")
+        sampled = self.usage_provider(self.path)
+        if isinstance(sampled, DiskUsage):
+            usage = sampled
+        elif isinstance(sampled, Mapping):
+            usage = DiskUsage(
+                sampled.get("total_bytes"),
+                sampled.get("used_bytes"),
+                sampled.get("free_bytes"),
+            )
+        else:
+            raise TypeError("usage_provider must return DiskUsage or a mapping")
+
+        self.samples += 1
+        self.last_usage = usage
+        self.last_stage = stage
+        self.minimum_sampled_free_bytes = (
+            usage.free_bytes if self.minimum_sampled_free_bytes is None
+            else min(self.minimum_sampled_free_bytes, usage.free_bytes)
+        )
+        if usage.free_bytes < self.min_free_bytes:
+            raise DiskSpaceError(
+                "runtime disk reserve exceeded at "
+                f"{stage}: sampled {usage.free_bytes:,} free bytes, "
+                f"below {self.min_free_bytes:,} byte minimum"
+            )
+        return usage
+
+    def summary(self) -> dict[str, object]:
+        return {
+            "minimum_free_bytes": self.min_free_bytes,
+            "minimum_sampled_free_bytes": self.minimum_sampled_free_bytes,
+            "samples": self.samples,
+            "last_stage": self.last_stage,
+            "last_usage": None if self.last_usage is None else self.last_usage.as_dict(),
+            "path_configured": True,
+            "measurement": "filesystem free bytes at configured path",
+            "limitation": (
+                "sampled only at controller boundaries; does not reserve disk "
+                "blocks, predict checkpoint size, or interrupt an in-progress write"
+            ),
+        }
+

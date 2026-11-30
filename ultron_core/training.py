@@ -13,7 +13,7 @@ import torch
 from torch.nn import functional as F
 
 from .precision import training_autocast, validate_training_precision
-from .resource_monitor import RuntimeMemoryMonitor
+from .resource_monitor import DiskSpaceError, RuntimeDiskMonitor, RuntimeMemoryMonitor
 
 
 def causal_language_model_loss(logits: torch.Tensor, input_ids: torch.Tensor,
@@ -227,7 +227,8 @@ class TrainingSettings:
 def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                        training_authorized=False, scheduler=None,
                        checkpoint_callback=None, cancellation_check=None,
-                       resume_metadata=None, initial_data_state=None, sampler=None, memory_monitor=None):
+                       resume_metadata=None, initial_data_state=None, sampler=None,
+                       memory_monitor=None, disk_monitor=None):
     """Run bounded local training after explicit authorization.
 
     If a resumable sampler is supplied, it must be attached to a DataLoader
@@ -499,6 +500,8 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
         raise TypeError("memory_monitor must be RuntimeMemoryMonitor or None")
     elif memory_monitor.budget_bytes != budget:
         raise ValueError("runtime memory monitor budget must match preflight memory_budget_bytes")
+    if disk_monitor is not None and not isinstance(disk_monitor, RuntimeDiskMonitor):
+        raise TypeError("disk_monitor must be RuntimeDiskMonitor or None")
 
     config = getattr(model, "config", None)
     if isinstance(config, NeuroSparseConfig):
@@ -572,6 +575,8 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
 
     try:
         memory_monitor.check("before_training")
+        if disk_monitor is not None:
+            disk_monitor.check("before_training")
         for batch in batches:
             if cancellation_check is not None and cancellation_check():
                 stop_reason = "cancelled"
@@ -671,6 +676,12 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                 if time_expired():
                     stop_reason = "time_limit"
                     break
+                if disk_monitor is not None:
+                    try:
+                        disk_monitor.check("before_optimizer_step")
+                    except DiskSpaceError:
+                        stop_reason = "disk_budget"
+                        break
                 memory_monitor.check("before_optimizer_step", device=ids.device)
                 optimizer.step()
                 if scheduler is not None:
@@ -679,6 +690,7 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                 # sample exceeds budget, finish accounting and checkpoint the
                 # completed step before stopping; never lose its cursor silently.
                 memory_limit_reached = False
+                disk_limit_reached = False
                 try:
                     memory_monitor.check("after_optimizer_step", device=ids.device)
                 except MemoryError:
@@ -740,8 +752,14 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                     except MemoryError:
                         memory_limit_reached = True
                         stop_reason = "memory_budget"
+                    if disk_monitor is not None:
+                        try:
+                            disk_monitor.check("after_checkpoint")
+                        except DiskSpaceError:
+                            disk_limit_reached = True
+                            stop_reason = "disk_budget"
                 recent_losses.clear()
-                if memory_limit_reached:
+                if memory_limit_reached or disk_limit_reached:
                     break
                 if session_steps >= settings.max_steps:
                     stop_reason = "step_limit"
@@ -799,6 +817,7 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
         "remote_execution_enabled": False,
         "resource_monitoring": "process_rss_plus_cuda_reserved_at_controller_boundaries",
         "resource_memory": memory_monitor.summary(),
+        "resource_disk": None if disk_monitor is None else disk_monitor.summary(),
         "resumed_from_checkpoint": resume_metadata is not None,
         "performance": ({
             "profiled": True,

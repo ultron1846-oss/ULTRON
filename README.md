@@ -9,6 +9,12 @@ Frozen evaluation manifest protocol v2 requires an immutable commit SHA, checks 
 Implementation is not a model result: no model was evaluated or trained, no production data was generated/downloaded, and no final owner-curated benchmark has been frozen. Semantic near-duplicate review and independent curator verification remain required. See [Phase 8 evaluation separation](docs/PHASE8_EVALUATION_SEPARATION.md) and [the frozen evaluation protocol](docs/FROZEN_EVALUATION_PROTOCOL.md).
 
 
+
+## Disk-space guard follow-up — Phase 7
+
+The Phase 7 branch adds an opt-in, path-scoped `RuntimeDiskMonitor`. It samples filesystem free bytes at startup, before optimizer updates, and after checkpoint callbacks; it stops before an optimizer update when the configured reserve is breached and records the disk sample summary. This is sampled best-effort monitoring, not a disk reservation or a guarantee that an in-progress checkpoint write can be preempted. See the training safety audit and optimizer contract.
+
+
 ## Phase 7 bounded answer equivalence — PR #237
 
 The university evaluation scorer now has an opt-in `equivalence_mode="bounded"` in addition to its unchanged exact-string default. Bounded mode supports exact rational-value comparison and polynomial normalization through ULTRON's typed MathParser/Polynomial IR, with strict source, token, nesting, degree, term, exponent, and coefficient limits. Equation normalization is supported up to a non-zero rational scalar.

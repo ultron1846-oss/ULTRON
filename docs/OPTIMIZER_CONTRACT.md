@@ -36,6 +36,12 @@ Clipping occurs after accumulation and before the optimizer step. Non-finite los
 
 Mixed precision must be re-evaluated on the target runtime. A CPU/CUDA smoke test is not evidence of iPad, mobile browser, or free-cloud compatibility.
 
+## Disk-space guard
+
+The optional `RuntimeDiskMonitor` samples filesystem free bytes at a configured path and enforces a minimum free-space reserve. The controller checks it before training, before an optimizer update, and after a checkpoint callback. A reserve breach prevents the next optimizer update and is reported as `stop_reason=disk_budget`; the result includes the last disk summary. A disk probe failure propagates and aborts rather than being silently ignored.
+
+This is a sampled guard, not a filesystem reservation. It cannot guarantee that blocks remain available after the sample, predict the exact size of an atomic checkpoint replacement, or interrupt a checkpoint write already in progress. It is disabled unless explicitly supplied. It is separate from the RAM/CUDA memory monitor.
+
 ## Checkpoint state
 
 The checkpoint format stores:
