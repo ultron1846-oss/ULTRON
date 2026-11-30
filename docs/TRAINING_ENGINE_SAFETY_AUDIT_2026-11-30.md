@@ -33,7 +33,7 @@ The controller validates:
 - model memory reset before/after each independent batch and in final cleanup;
 - zeroing gradients and restoring prior train/eval and activation-checkpointing state on exit.
 
-An incomplete gradient-accumulation group is discarded and the sampler is rewound to the last committed optimizer step. A completed optimizer step is accounted and checkpointed even when the subsequent sampled memory check exceeds budget.
+An incomplete gradient-accumulation group is discarded and the sampler is rewound to the last committed optimizer step. A `MemoryError` or CUDA OOM before an optimizer update also rewinds a resumable sampler to the last committed cursor and then propagates after cleanup. An OOM during `optimizer.step()` or `scheduler.step()` is ambiguous; the controller deliberately does not rewind the sampler in memory, and recovery must use the last verified checkpoint. A completed optimizer step is accounted and checkpointed even when the subsequent sampled memory check exceeds budget.
 
 ## 3. Optimizer/numerical contract
 
