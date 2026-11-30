@@ -1,6 +1,8 @@
 # ULTRON — Mathematics Intelligence Workspace
 
 
+The bounded training controller now also handles a pre-update `MemoryError` or CUDA out-of-memory exception by restoring a resumable sampler to its last committed cursor before re-raising. An OOM while `optimizer.step()` or `scheduler.step()` is in progress is explicitly treated as ambiguous; the sampler is not rewound, and recovery must start from the last verified checkpoint. This distinction prevents replaying a batch against potentially partially updated weights.
+
 ## Disk-space guard follow-up — Phase 7 candidate
 
 The Phase 7 branch adds an opt-in, path-scoped `RuntimeDiskMonitor`. It samples filesystem free bytes at startup, before optimizer updates, and after checkpoint callbacks; it stops before an optimizer update when the configured reserve is breached and records the disk sample summary. This is sampled best-effort monitoring, not a disk reservation or a guarantee that an in-progress checkpoint write can be preempted. See the training safety audit and optimizer contract. Exact-head tests are pending.
@@ -25,7 +27,7 @@ See [the Phase 7 suite report](docs/PHASE7_UNIVERSITY_EVALUATION_SUITE.md). Rema
 
 ## Website Code Statistics — 2026-11-30
 
-The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **40,534 source lines across 237 tracked source files**: **36,143 code lines**, **268 full-line comments**, and **4,123 blank lines**.
+The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **40,534 source lines across 237 tracked source files**: **36,143 code lines**, **274 full-line comments**, and **4,123 blank lines**.
 
 Language totals: Python **36,723**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Python breakdown: **32,631 code**, **239 comments**, **3,853 blank** lines. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
 
