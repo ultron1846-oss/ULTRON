@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "source_curriculum": "tools/math_generators/grade_band_curriculum.json",
+  "source_topic_count": 45,
+  "mapped_topic_count": 45,
+  "coverage_fields": [
+    "G1-2",
+    "G10-12",
+    "G11-12",
+    "G3-4",
+    "G5-6",
+    "G5-8",
+    "G7-8",
+    "G8-10",
+    "G8-12",
+    "G8-9",
+    "G9-10",
+    "G9-12"
+  ],
+  "scope_note": "Curated starting sequence for the 45 generator topics across the three grade-band batches. Not a universal course order, mastery measure, or prerequisite claim for unlisted curriculum topics.",
+  "prerequisites": {
+    "g1_2:addition": [
+      "g1_2:counting",
+      "g1_2:place_value"
+    ],
+    "g1_2:counting": [],
+    "g1_2:place_value": [
+      "g1_2:counting"
+    ],
+    "g1_2:subtraction": [
+      "g1_2:counting",
+      "g1_2:place_value"
+    ],
+    "g10_12:combinatorics": [
+      "g5_6:fraction_operations",
+      "g5_8:simple_probability"
+    ],
+    "g10_12:complex_numbers": [
+      "g9_10:quadratic_equations",
+      "g5_6:exponents"
+    ],
+    "g10_12:logarithms": [
+      "g5_6:exponents",
+      "g8_10:functions"
+    ],
+    "g10_12:matrices": [
+      "g8_10:systems_of_equations"
+    ],
+    "g10_12:trigonometry": [
+      "g8_10:triangle_geometry",
+      "g5_8:angles",
+      "g8_10:functions"
+    ],
+    "g10_12:vectors": [
+      "g8_10:coordinate_geometry",
+      "g5_8:basic_geometry"
+    ],
+    "g11_12:definite_integrals": [
+      "g11_12:limits",
+      "g11_12:derivatives"
+    ],
+    "g11_12:derivatives": [
+      "g11_12:limits",
+      "g8_9:linear_equations"
+    ],
+    "g11_12:limits": [
+      "g8_10:functions",
+      "g9_12:sequences_series"
+    ],
+    "g3_4:division": [
+      "g3_4:multiplication",
+      "g1_2:subtraction"
+    ],
+    "g3_4:fractions_basics": [
+      "g3_4:division"
+    ],
+    "g3_4:multiplication": [
+      "g1_2:addition"
+    ],
+    "g3_4:perimeter_and_area": [
+      "g3_4:multiplication",
+      "g1_2:addition"
+    ],
+    "g3_4:simple_word_problems": [
+      "g1_2:addition",
+      "g1_2:subtraction",
+      "g3_4:multiplication",
+      "g3_4:division"
+    ],
+    "g3_4:time_and_money": [
+      "g1_2:addition",
+      "g1_2:subtraction",
+      "g1_2:place_value"
+    ],
+    "g5_6:decimal_operations": [
+      "g1_2:place_value",
+      "g1_2:addition",
+      "g1_2:subtraction",
+      "g3_4:multiplication",
+      "g3_4:division"
+    ],
+    "g5_6:exponents": [
+      "g3_4:multiplication"
+    ],
+    "g5_6:fraction_operations": [
+      "g3_4:fractions_basics",
+      "g3_4:multiplication",
+      "g3_4:division"
+    ],
+    "g5_6:integers": [
+      "g1_2:addition",
+      "g1_2:subtraction"
+    ],
+    "g5_6:order_of_operations": [
+      "g1_2:addition",
+      "g1_2:subtraction",
+      "g3_4:multiplication",
+      "g3_4:division",
+      "g5_6:exponents"
+    ],
+    "g5_6:percentages": [
+      "g5_6:ratios",
+      "g5_6:fraction_operations"
+    ],
+    "g5_6:ratios": [
+      "g5_6:fraction_operations",
+      "g3_4:multiplication",
+      "g3_4:division"
+    ],
+    "g5_8:angles": [
+      "g5_8:basic_geometry"
+    ],
+    "g5_8:basic_geometry": [
+      "g3_4:perimeter_and_area"
+    ],
+    "g5_8:simple_probability": [
+      "g5_6:fraction_operations",
+      "g5_6:ratios"
+    ],
+    "g5_8:statistics_basics": [
+      "g5_6:fraction_operations",
+      "g5_6:percentages"
+    ],
+    "g7_8:inequalities": [
+      "g7_8:linear_equations"
+    ],
+    "g7_8:linear_equations": [
+      "g5_6:integers",
+      "g5_6:fraction_operations",
+      "g5_6:order_of_operations"
+    ],
+    "g8_10:coordinate_geometry": [
+      "g5_8:basic_geometry",
+      "g5_8:angles",
+      "g8_9:linear_equations"
+    ],
+    "g8_10:functions": [
+      "g8_9:linear_equations"
+    ],
+    "g8_10:systems_of_equations": [
+      "g8_9:linear_equations"
+    ],
+    "g8_10:triangle_geometry": [
+      "g5_8:basic_geometry",
+      "g5_8:angles"
+    ],
+    "g8_12:number_theory": [
+      "g5_6:integers",
+      "g5_6:exponents",
+      "g8_12:proof_logic"
+    ],
+    "g8_12:proof_logic": [
+      "g7_8:linear_equations",
+      "g5_6:order_of_operations",
+      "g5_6:integers"
+    ],
+    "g8_9:linear_equations": [
+      "g7_8:linear_equations",
+      "g5_6:exponents"
+    ],
+    "g9_10:polynomial_factoring": [
+      "g9_10:polynomial_operations",
+      "g9_10:quadratic_equations"
+    ],
+    "g9_10:polynomial_operations": [
+      "g5_6:exponents",
+      "g5_6:order_of_operations"
+    ],
+    "g9_10:quadratic_equations": [
+      "g8_9:linear_equations",
+      "g5_6:exponents"
+    ],
+    "g9_12:probability": [
+      "g5_8:simple_probability",
+      "g5_6:percentages",
+      "g10_12:combinatorics"
+    ],
+    "g9_12:sequences_series": [
+      "g5_6:exponents",
+      "g5_6:order_of_operations"
+    ],
+    "g9_12:statistics": [
+      "g5_8:statistics_basics",
+      "g5_6:percentages",
+      "g9_12:probability"
+    ]
+  }
+}
