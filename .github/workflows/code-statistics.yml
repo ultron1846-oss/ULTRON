@@ -49,9 +49,12 @@ jobs:
         run: npm ci
       - name: Generate statistics from tracked source
         run: npm run code:stats
+      - name: Require committed snapshot to match generated source counts
+        run: git diff --exit-code -- code-stats.json
       - name: Run frontend tests and verify generated snapshot
         run: npm test
       - name: Upload generated statistics snapshot
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: ultron-code-statistics
