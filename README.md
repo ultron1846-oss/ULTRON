@@ -1,5 +1,11 @@
 # ULTRON — Mathematics Intelligence Workspace
 
+## Phase 7 grade-band prerequisite graph — PR #236
+
+PR #236 adds a curated, acyclic prerequisite graph for **45 generator topics** across the Grade 1–4, Grade 5–8, and Grade 8–12 registries. Namespaced IDs preserve distinctions between repeated topic names; the graph is validated for exact coverage, unknown edges, self-edges, duplicates, and cycles. Use `load_grade_band_prerequisites()` and `prerequisite_closure(topic)`.
+
+This is a starting curriculum sequence, not an official universal order or mastery result. The map covers current generator topics only; non-generator school topics remain unmapped. See [the grade-band prerequisite guide](docs/GRADE_BAND_PREREQUISITES.md).
+
 ## Phase 7 evaluation suite — 2026-11-30
 
 PR #235 adds an evaluation-only fixture suite for **67 of 218 university curriculum topics** with committed independent-validation evidence. It uses deterministic synthetic examples, a frozen revision hash, registry/evidence fingerprints, replay verification, and caller-supplied exact canonical answer scoring. The registry still reports **0 topics benchmarked and 0 mastered**; this is not a model capability result.
