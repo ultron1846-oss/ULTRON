@@ -1,5 +1,15 @@
 # ULTRON — Mathematics Intelligence Workspace
 
+## Website Code Statistics — 2026-11-30
+
+The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **38,416 source lines across 228 tracked source files**: **34,262 code lines**, **252 full-line comments**, and **3,902 blank lines**.
+
+Language totals: Python **34,605**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded.
+
+The page loads the same-origin `code-stats.json` file; it does not call GitHub's API, require an account, or access account-specific data. See [docs/CODE_STATISTICS.md](docs/CODE_STATISTICS.md) for inclusion/exclusion and counting rules.
+
+Regenerate after source changes with `npm run code:stats`; verify with `npm run code:stats:check`. `npm test` includes snapshot integrity validation.
+
 **Status snapshot: 2026-11-29**
 
 ## Latest tokenizer follow-up — 2026-11-29
@@ -821,10 +831,3 @@ Automated CI and static/mock contracts do not replace manual iPad Safari accepta
 2. Resolve any new Dependabot PRs only after reviewing their diffs and passing exact-head CI.
 3. Continue owner acceptance and remaining engineering gaps from [the full-system readiness report](docs/FULL_SYSTEM_READINESS_2026-11-28.md) and [the Phase 2 curriculum report](docs/PHASE2_MATH_CURRICULUM_COMPLETION_2026-11-28.md).
 4. Preserve the no-training authorization boundary.
-
-
-## Website Code Statistics — feature candidate (2026-11-30)
-
-A read-only **Code Statistics** navigation page is being added. It displays tracked source lines, code/comment/blank breakdowns, file count and language totals from `code-stats.json`. The page loads a same-origin static snapshot, not GitHub's API; no login, external AI API, or account-specific data is involved. The generator, exclusions and counting rules are documented in [docs/CODE_STATISTICS.md](docs/CODE_STATISTICS.md).
-
-Run `npm run code:stats` to regenerate the snapshot after source changes, and `npm run code:stats:check` to verify it. `npm test` includes the snapshot integrity check. This feature is in branch `feature/code-statistics-view-2026-11-30`; do not treat it as merged until the PR and exact-head checks pass.
