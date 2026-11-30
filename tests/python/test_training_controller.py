@@ -1,11 +1,21 @@
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 import torch
 
 from ultron_core.config import (MIN_FOUNDATION_TRAINABLE_PARAMETERS, NeuroSparseConfig,
                                 count_parameters, count_total_parameters)
 from ultron_core.training import (TrainingSettings, run_training_steps, seed_training_rng, make_seeded_generator)
-from ultron_core.resource_monitor import MemoryUsage, RuntimeMemoryMonitor
+from ultron_core.resource_monitor import (
+    DiskUsage,
+    MemoryUsage,
+    RuntimeDiskMonitor,
+    RuntimeMemoryMonitor,
+)
+from test_dataset_split_manifest import fixture
+from ultron_core.dataset_split_manifest import prepare_dataset_split_manifest
+from ultron_core.verified_dataset import build_verified_split_loader
 import random
 
 
@@ -1023,6 +1033,104 @@ class BoundedTrainingControllerTests(unittest.TestCase):
                 settings=self.settings, training_authorized=True, resume_metadata=base)
         self.assertEqual(self.optimizer.steps, 0)
 
+
+    def test_disk_reserve_stops_before_optimizer_step_and_rewinds_batches(self):
+        samples = []
+
+        def usage_provider(path):
+            samples.append(path)
+            if len(samples) == 1:
+                return DiskUsage(1000, 500, 500)
+            return DiskUsage(1000, 950, 50)
+
+        disk_monitor = RuntimeDiskMonitor(
+            100, path="synthetic-checkpoints", usage_provider=usage_provider
+        )
+        settings = TrainingSettings(
+            max_steps=1, gradient_accumulation_steps=2,
+            max_seconds=60, write_memory=False,
+        )
+        result = run_training_steps(
+            self.model, self.batches[:2], self.optimizer, self.report,
+            settings=settings, training_authorized=True,
+            disk_monitor=disk_monitor,
+        )
+        self.assertEqual(result["stop_reason"], "disk_budget")
+        self.assertEqual(result["steps_completed"], 0)
+        self.assertEqual(result["discarded_microbatches"], 2)
+        self.assertEqual(result["data_state"]["next_batch_index"], 0)
+        self.assertEqual(self.optimizer.steps, 0)
+        self.assertEqual(result["resource_disk"]["samples"], 2)
+
+    def test_disk_monitor_failure_aborts_before_consuming_batches(self):
+        consumed = []
+
+        def batches():
+            consumed.append(True)
+            yield self.batches[0]
+
+        def failed_probe(path):
+            raise OSError("simulated disk probe failure")
+
+        disk_monitor = RuntimeDiskMonitor(100, usage_provider=failed_probe)
+        with self.assertRaisesRegex(OSError, "simulated disk probe failure"):
+            run_training_steps(
+                self.model, batches(), self.optimizer, self.report,
+                settings=self.settings, training_authorized=True,
+                disk_monitor=disk_monitor,
+            )
+        self.assertEqual(consumed, [])
+        self.assertEqual(self.optimizer.steps, 0)
+
+    def test_pre_optimizer_oom_rewinds_verified_sampler_to_last_committed_cursor(self):
+        class SimulatedOOMModel(MockModel):
+            def forward(self, input_ids, write_memory=False, attention_mask=None):
+                raise MemoryError("simulated out of memory before optimizer update")
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            dataset_path = root / "dataset.jsonl"
+            split_path = root / "splits-v1.json"
+            fixture(dataset_path, 90, False)
+            contract = prepare_dataset_split_manifest(
+                dataset_path, split_path, split_seed=4
+            )
+            loader = build_verified_split_loader(
+                dataset_path, split_path, split_name="train",
+                batch_size=1, seed=0, max_sequence_length=256,
+            )
+            model = SimulatedOOMModel()
+            model.eval()
+            optimizer = MockOptimizer(
+                parameter for parameter in model.parameters() if parameter.requires_grad
+            )
+            report = dict(self.report)
+            report.update({
+                "dataset_manifest_sha256": contract.dataset_sha256,
+                "split_counts": contract.split_counts,
+                "batch_size": 1,
+                "sequence_length": 256,
+                "gradient_accumulation_steps": 2,
+                "memory_budget_bytes": 6 * 1024 ** 3,
+                "budget_covers_persistent_state": True,
+            })
+            try:
+                with self.assertRaisesRegex(MemoryError, "simulated out of memory"):
+                    run_training_steps(
+                        model, loader, optimizer, report,
+                        settings=TrainingSettings(
+                            max_steps=1, gradient_accumulation_steps=2,
+                            max_seconds=60, write_memory=False,
+                        ),
+                        training_authorized=True,
+                        sampler=loader.sampler,
+                    )
+                self.assertEqual(loader.sampler.state_dict()["next_index"], 0)
+                self.assertEqual(optimizer.steps, 0)
+                self.assertFalse(model.training)
+                self.assertGreaterEqual(model.reset_calls, 2)
+            finally:
+                loader.dataset.close()
 
     def test_runtime_memory_guard_rejects_before_consuming_batches(self):
         budget = self.report["memory_budget_bytes"]

@@ -124,6 +124,7 @@ The authenticated-role TRUNCATE privilege on six owner-linked tables was revoked
 - [x] Require the loader's dataset_hash_verified flag at trainer resume; fail closed if a checkpoint data cursor is loaded without an expected manifest hash.
 - [ ] Restore sampler/data-loader cursor and verify exact reproducibility across a clean runtime restart.
 - [x] Add sampled process RSS + CUDA allocator-reserved budget enforcement at controller boundaries (merged PR #180; cannot interrupt an individual tensor operation; measurement sources and limitations documented in docs/RESOURCE_MONITORING.md).
+- [x] Add opt-in path-scoped filesystem free-space reserve monitoring; check at startup, before optimizer updates, and after checkpoint callbacks; stop before the next optimizer update on reserve breach; propagate disk-probe failures. Sampling cannot reserve blocks or preempt an in-progress write. Exact-head PR #238 checks passed; independent review remains pending.
 - [x] Add model-level reset for mutable memory and reject multi-example training writes; trainer must reset between independent examples.
 - [x] Reset mutable memory before and after each independent batch; memory writing defaults off.
 - [ ] Implement and test validation-set isolation and real-model trainer execution.

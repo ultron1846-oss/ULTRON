@@ -25,3 +25,12 @@ The monitor cannot interrupt a single PyTorch operation, CUDA kernel, batch tran
 - The preflight persistent-state estimate remains necessary but is not sufficient for a workload to fit.
 - The website's RAM preference is a UI preference and does not allocate physical RAM or connect to a runtime.
 - No training run or real foundation-model optimizer step is implied by these tests.
+
+
+## Runtime disk-space reserve
+
+The optional `RuntimeDiskMonitor` samples filesystem capacity for a configured path using `shutil.disk_usage`. Configure a positive `min_free_bytes` reserve and pass the monitor explicitly to `run_training_steps`; it is disabled by default.
+
+Controller samples occur before training starts, immediately before each optimizer update, and after a checkpoint callback. A sample below the reserve sets `stop_reason="disk_budget"` and prevents the next optimizer update. A probe failure propagates and aborts rather than being treated as available space. The result includes `resource_disk` with the minimum sampled free bytes, sample count, last stage, and measurement limitation.
+
+This is a boundary-sampled guard only. It does not reserve blocks, predict a checkpoint's final size, guarantee the filesystem will remain above the reserve between checks, or interrupt a write already in progress. Keep checkpoint output and temporary-file overhead in the reserve chosen for the target runtime.
