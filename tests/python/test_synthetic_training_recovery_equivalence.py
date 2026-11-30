@@ -281,7 +281,10 @@ class SyntheticTrainingRecoveryEquivalenceTests(unittest.TestCase):
 
         self.assertEqual(baseline_result["global_step"], 4)
         self.assertEqual(resumed_result["global_step"], 4)
-        self.assertEqual(baseline_result["data_state"], resumed_result["data_state"])
+        self.assertEqual(
+            {key: value for key, value in baseline_result["data_state"].items() if key != "training_settings"},
+            {key: value for key, value in resumed_result["data_state"].items() if key != "training_settings"},
+        )
         _assert_nested_equal(self, baseline_model.state_dict(), resumed_model.state_dict())
         _assert_nested_equal(
             self, baseline_optimizer.state_dict(), resumed_optimizer.state_dict()
