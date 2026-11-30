@@ -18,6 +18,7 @@ from torch.utils.data import DataLoader, Dataset
 from ultron_core.checkpoint import load_checkpoint, save_checkpoint
 from ultron_core.config import NeuroSparseConfig
 from ultron_core.resumable_sampler import ResumableRandomSampler
+from ultron_core.resource_monitor import RuntimeMemoryMonitor
 from ultron_core.training import (
     TrainingSettings,
     run_training_steps,
@@ -342,6 +343,62 @@ class SyntheticTrainingRecoveryEquivalenceTests(unittest.TestCase):
                         settings=None,
                         training_authorized=authorization,
                     )
+
+
+    def test_monitor_failure_and_synthetic_oom_fail_closed_without_optimizer_step(self):
+        for failure_kind in ("monitor", "oom"):
+            with self.subTest(failure_kind=failure_kind):
+                model = _SyntheticRecoveryModel().eval()
+                optimizer = torch.optim.AdamW(model.parameters(), lr=0.01)
+                loader, sampler = _make_loader()
+                steps = {"count": 0}
+                original_step = optimizer.step
+
+                def counted_step(*args, **kwargs):
+                    steps["count"] += 1
+                    return original_step(*args, **kwargs)
+
+                optimizer.step = counted_step
+                monitor = None
+                if failure_kind == "monitor":
+                    def fail_sample(device):
+                        raise RuntimeError("synthetic monitor unavailable")
+                    monitor = RuntimeMemoryMonitor(
+                        _preflight_report()["memory_budget_bytes"],
+                        usage_provider=fail_sample,
+                    )
+                else:
+                    class _SyntheticOOMModel(_SyntheticRecoveryModel):
+                        def forward(self, input_ids, write_memory=False, attention_mask=None):
+                            raise torch.cuda.OutOfMemoryError("synthetic OOM fixture")
+                    model = _SyntheticOOMModel().eval()
+                    optimizer = torch.optim.AdamW(model.parameters(), lr=0.01)
+                    original_step = optimizer.step
+                    optimizer.step = counted_step
+
+                before_parameter = model.weight.detach().clone()
+                with patch("ultron_core.training.MIN_FOUNDATION_TRAINABLE_PARAMETERS", 1):
+                    if failure_kind == "monitor":
+                        with self.assertRaisesRegex(RuntimeError, "synthetic monitor unavailable"):
+                            run_training_steps(
+                                model, loader, optimizer, _preflight_report(),
+                                settings=_settings(1), training_authorized=True,
+                                sampler=sampler, memory_monitor=monitor,
+                            )
+                    else:
+                        with self.assertRaisesRegex(torch.cuda.OutOfMemoryError, "synthetic OOM"):
+                            run_training_steps(
+                                model, loader, optimizer, _preflight_report(),
+                                settings=_settings(1), training_authorized=True,
+                                sampler=sampler,
+                            )
+
+                self.assertEqual(steps["count"], 0)
+                self.assertTrue(torch.equal(model.weight.detach(), before_parameter))
+                self.assertFalse(model.training)
+                self.assertIsNone(model.weight.grad)
+
+
 
 
 if __name__ == "__main__":
