@@ -6,6 +6,8 @@ from fractions import Fraction
 import hashlib
 import json
 import math
+import random
+import re
 from typing import Iterable, Mapping
 
 from .data_generation import (
@@ -51,6 +53,88 @@ def _valid_numeric_tolerance(
         relative_tolerance * abs(expected_value),
     )
     return abs(actual_value - expected_value) <= allowed
+
+
+def _wilson_interval(successes: int, trials: int) -> dict | None:
+    """Return a two-sided 95% Wilson score interval for a binomial rate."""
+    if trials <= 0:
+        return None
+    z = 1.959963984540054
+    proportion = successes / trials
+    denominator = 1.0 + (z * z / trials)
+    center = (proportion + (z * z / (2.0 * trials))) / denominator
+    margin = (
+        z * math.sqrt(
+            proportion * (1.0 - proportion) / trials
+            + z * z / (4.0 * trials * trials)
+        ) / denominator
+    )
+    return {
+        "confidence_level": 0.95,
+        "method": "wilson_score",
+        "successes": successes,
+        "trials": trials,
+        "lower": max(0.0, center - margin),
+        "upper": min(1.0, center + margin),
+    }
+
+
+def build_deterministic_evaluation_baselines(
+    examples: Iterable[MathExample],
+    *,
+    seed: int,
+    benchmark_manifest_sha256: str | None = None,
+) -> dict:
+    """Build answer-independent trivial and seeded-random prediction baselines.
+
+    The baselines use only example IDs and a fixed output vocabulary. They do
+    not inspect prompts, reference answers, generator outputs, or model weights.
+    """
+    if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed < 2**63:
+        raise ValueError("seed must be an integer in [0, 2**63)")
+    items = tuple(examples)
+    if not items or any(not isinstance(item, MathExample) for item in items):
+        raise ValueError("examples must contain at least one MathExample")
+    if benchmark_manifest_sha256 is not None and (
+        not isinstance(benchmark_manifest_sha256, str)
+        or not re.fullmatch(r"[0-9a-f]{64}", benchmark_manifest_sha256)
+    ):
+        raise ValueError("benchmark_manifest_sha256 must be a lowercase SHA-256 digest")
+    ids = [item.example_id for item in items]
+    if len(ids) != len(set(ids)):
+        raise ValueError("baseline examples contain duplicate IDs")
+    ids.sort()
+    candidate_outputs = ("0", "1", "-1", "2", "1/2", "x", "x+1", "not-an-answer")
+    rng = random.Random(seed)
+    predictions = {
+        "always_abstain": {example_id: None for example_id in ids},
+        "constant_zero": {example_id: "0" for example_id in ids},
+        "seeded_random_output": {
+            example_id: rng.choice(candidate_outputs) for example_id in ids
+        },
+    }
+    # Prediction generation depends only on sorted IDs and the fixed
+    # vocabulary. Scoring is a separate pass through the reference validator.
+    reports = {
+        name: evaluate_predictions(
+            items, values, benchmark_manifest_sha256=benchmark_manifest_sha256
+        )
+        for name, values in predictions.items()
+    }
+    return {
+        "schema_version": 2,
+        "seed": seed,
+        "candidate_outputs": list(candidate_outputs),
+        "predictions": predictions,
+        "reports": reports,
+        "benchmark_manifest_sha256": benchmark_manifest_sha256,
+        "uses_reference_answers": False,
+        "uses_prompt_text": False,
+        "prediction_generation_uses_reference_answers": False,
+        "prediction_generation_uses_prompt_text": False,
+        "model_invoked": False,
+        "training_performed": False,
+    }
 
 
 def build_deterministic_math_task_suite(
@@ -128,6 +212,7 @@ def evaluate_predictions(
     *,
     absolute_tolerance: float = 0.0,
     relative_tolerance: float = 0.0,
+    benchmark_manifest_sha256: str | None = None,
 ) -> dict:
     """Score exact answers and opt-in scalar numeric tolerance; no model is run.
 
@@ -137,6 +222,11 @@ def evaluate_predictions(
     """
     absolute = _validate_tolerance("absolute_tolerance", absolute_tolerance)
     relative = _validate_tolerance("relative_tolerance", relative_tolerance)
+    if benchmark_manifest_sha256 is not None and (
+        not isinstance(benchmark_manifest_sha256, str)
+        or not re.fullmatch(r"[0-9a-f]{64}", benchmark_manifest_sha256)
+    ):
+        raise ValueError("benchmark_manifest_sha256 must be a lowercase SHA-256 digest")
     if not isinstance(predictions, Mapping):
         raise TypeError("predictions must map example IDs to strings or None")
     items = tuple(examples)
@@ -153,6 +243,13 @@ def evaluate_predictions(
     totals, attempts, answers, exact_right, accepted_right, invalid_by_topic = (
         Counter(), Counter(), Counter(), Counter(), Counter(), Counter()
     )
+    difficulty_totals = Counter()
+    difficulty_attempts = Counter()
+    difficulty_answers = Counter()
+    difficulty_exact = Counter()
+    difficulty_accepted = Counter()
+    difficulty_invalid = Counter()
+    difficulty_error_classes = {}
     error_classes = Counter()
     detailed_classes = Counter()
     topic_error_classes = {}
@@ -165,6 +262,9 @@ def evaluate_predictions(
         ):
             raise ValueError("evaluation contains an unverified reference example")
         totals[item.topic] += 1
+        difficulty_key = str(item.difficulty)
+        difficulty_totals[difficulty_key] += 1
+        difficulty_errors = difficulty_error_classes.setdefault(difficulty_key, Counter())
         topic_errors = topic_error_classes.setdefault(item.topic, Counter())
         topic_detailed = topic_detailed_classes.setdefault(item.topic, Counter())
         raw = predictions.get(item.example_id)
@@ -173,10 +273,12 @@ def evaluate_predictions(
             detailed_classes["abstention"] += 1
             topic_errors["abstention"] += 1
             topic_detailed["abstention"] += 1
+            difficulty_errors["abstention"] += 1
             continue
 
         attempted += 1
         attempts[item.topic] += 1
+        difficulty_attempts[difficulty_key] += 1
         if not isinstance(raw, str):
             invalid += 1
             invalid_by_topic[item.topic] += 1
@@ -184,6 +286,8 @@ def evaluate_predictions(
             detailed_classes["malformed_output"] += 1
             topic_errors["malformed_output"] += 1
             topic_detailed["malformed_output"] += 1
+            difficulty_invalid[difficulty_key] += 1
+            difficulty_errors["malformed_output"] += 1
             continue
 
         try:
@@ -202,6 +306,8 @@ def evaluate_predictions(
             detailed_classes["domain_invalid_output"] += 1
             topic_errors["malformed_output"] += 1
             topic_detailed["domain_invalid_output"] += 1
+            difficulty_invalid[difficulty_key] += 1
+            difficulty_errors["domain_invalid_output"] += 1
             continue
         except (ValueError, TypeError, OverflowError):
             invalid += 1
@@ -210,10 +316,13 @@ def evaluate_predictions(
             detailed_classes["malformed_output"] += 1
             topic_errors["malformed_output"] += 1
             topic_detailed["malformed_output"] += 1
+            difficulty_invalid[difficulty_key] += 1
+            difficulty_errors["malformed_output"] += 1
             continue
 
         answered += 1
         answers[item.topic] += 1
+        difficulty_answers[difficulty_key] += 1
         exact_match = validate_example_text(item.input_text, raw, item.topic)
         within_tolerance = (
             not exact_match
@@ -229,6 +338,9 @@ def evaluate_predictions(
             detailed_classes["exact_correct_answer"] += 1
             topic_errors["correct_answer"] += 1
             topic_detailed["exact_correct_answer"] += 1
+            difficulty_exact[difficulty_key] += 1
+            difficulty_accepted[difficulty_key] += 1
+            difficulty_errors["exact_correct_answer"] += 1
         elif within_tolerance:
             tolerance_correct += 1
             accepted_right[item.topic] += 1
@@ -236,11 +348,14 @@ def evaluate_predictions(
             detailed_classes["within_numeric_tolerance"] += 1
             topic_errors["within_numeric_tolerance"] += 1
             topic_detailed["within_numeric_tolerance"] += 1
+            difficulty_accepted[difficulty_key] += 1
+            difficulty_errors["within_numeric_tolerance"] += 1
         else:
             error_classes["incorrect_answer"] += 1
             detailed_classes["mathematically_incorrect_answer"] += 1
             topic_errors["incorrect_answer"] += 1
             topic_detailed["mathematically_incorrect_answer"] += 1
+            difficulty_errors["mathematically_incorrect_answer"] += 1
 
     accepted_correct = exact_correct + tolerance_correct
     per_topic = {}
@@ -264,11 +379,44 @@ def evaluate_predictions(
             "accepted_accuracy_all": n_accepted / count,
             "exact_accuracy_answered": n_exact / n_answered if n_answered else None,
             "accepted_accuracy_answered": n_accepted / n_answered if n_answered else None,
+            "confidence_intervals_95": {
+                "exact_accuracy_all": _wilson_interval(n_exact, count),
+                "accepted_accuracy_all": _wilson_interval(n_accepted, count),
+            },
             "error_class_counts": dict(sorted(topic_error_classes[topic].items())),
             "detailed_error_class_counts": dict(sorted(topic_detailed_classes[topic].items())),
         }
+    per_difficulty = {}
+    for difficulty, count in sorted(difficulty_totals.items(), key=lambda pair: int(pair[0])):
+        n_attempted = difficulty_attempts[difficulty]
+        n_answered = difficulty_answers[difficulty]
+        n_exact = difficulty_exact[difficulty]
+        n_accepted = difficulty_accepted[difficulty]
+        per_difficulty[difficulty] = {
+            "total": count,
+            "attempted": n_attempted,
+            "answered": n_answered,
+            "abstentions": count - n_attempted,
+            "invalid_predictions": difficulty_invalid[difficulty],
+            "incorrect_valid_predictions": n_answered - n_accepted,
+            "exact_correct": n_exact,
+            "within_numeric_tolerance": difficulty_error_classes[difficulty]["within_numeric_tolerance"],
+            "coverage": n_attempted / count,
+            "valid_answer_rate": n_answered / count,
+            "exact_accuracy_all": n_exact / count,
+            "accepted_accuracy_all": n_accepted / count,
+            "exact_accuracy_answered": n_exact / n_answered if n_answered else None,
+            "accepted_accuracy_answered": n_accepted / n_answered if n_answered else None,
+            "confidence_intervals_95": {
+                "exact_accuracy_all": _wilson_interval(n_exact, count),
+                "accepted_accuracy_all": _wilson_interval(n_accepted, count),
+            },
+            "error_class_counts": dict(sorted(difficulty_error_classes[difficulty].items())),
+        }
     return {
-        "schema_version": 4,
+        "schema_version": 5,
+        "scoring_version": "ultron_exact_answer_scoring_v5",
+        "benchmark_manifest_sha256": benchmark_manifest_sha256,
         "evaluation_kind": "exact_answer_with_opt_in_numeric_tolerance",
         "total_examples": total,
         "attempted": attempted,
@@ -285,12 +433,33 @@ def evaluate_predictions(
         "accepted_accuracy_all": accepted_correct / total,
         "exact_accuracy_answered": exact_correct / answered if answered else None,
         "accepted_accuracy_answered": accepted_correct / answered if answered else None,
+        "sample_counts": {
+            "total": total,
+            "attempted": attempted,
+            "answered": answered,
+            "excluded": 0,
+            "unsupported": 0,
+        },
+        "excluded_examples": 0,
+        "exclusion_counts": {},
+        "unsupported_examples": 0,
+        "confidence_intervals_95": {
+            "exact_accuracy_all": _wilson_interval(exact_correct, total),
+            "accepted_accuracy_all": _wilson_interval(accepted_correct, total),
+            "exact_accuracy_answered": _wilson_interval(exact_correct, answered),
+            "accepted_accuracy_answered": _wilson_interval(accepted_correct, answered),
+        },
         "absolute_tolerance": float(absolute),
         "relative_tolerance": float(relative),
         "per_topic": per_topic,
+        "per_difficulty": per_difficulty,
         "error_class_counts": dict(sorted(error_classes.items())),
         "detailed_error_class_counts": dict(sorted(detailed_classes.items())),
         "reasoning_trace_scored": False,
+        "partial_credit_scored": False,
+        "calibration_scored": False,
+        "calibration_reason": "prediction inputs contain no confidence values",
+        "proof_checking_scored": False,
         "proof_verified": False,
         "model_evaluated": False,
         "training_performed": False,
@@ -304,3 +473,91 @@ def evaluate_predictions(
             "No broad calculus, university-level coverage, or formula discovery is measured.",
         ],
     }
+
+def compare_evaluation_reports(reference: Mapping, candidate: Mapping) -> dict:
+    """Compare two reports only when benchmark, scoring and sample contracts match."""
+    if not isinstance(reference, Mapping) or not isinstance(candidate, Mapping):
+        raise TypeError("reference and candidate reports must be mappings")
+    for label, report in (("reference", reference), ("candidate", candidate)):
+        if report.get("schema_version") != 5:
+            raise ValueError(f"{label} report schema version must be 5")
+        if report.get("scoring_version") != "ultron_exact_answer_scoring_v5":
+            raise ValueError(f"{label} report scoring version is unsupported")
+        digest = report.get("benchmark_manifest_sha256")
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError(f"{label} report must be bound to a frozen benchmark manifest")
+    if reference["benchmark_manifest_sha256"] != candidate["benchmark_manifest_sha256"]:
+        raise ValueError("cannot compare reports from different benchmark manifests")
+    if reference.get("total_examples") != candidate.get("total_examples"):
+        raise ValueError("evaluation reports have incompatible total_examples")
+    if reference.get("absolute_tolerance") != candidate.get("absolute_tolerance"):
+        raise ValueError("evaluation reports have incompatible absolute_tolerance")
+    if reference.get("relative_tolerance") != candidate.get("relative_tolerance"):
+        raise ValueError("evaluation reports have incompatible relative_tolerance")
+    reference_counts = reference.get("sample_counts")
+    candidate_counts = candidate.get("sample_counts")
+    if not isinstance(reference_counts, dict) or not isinstance(candidate_counts, dict):
+        raise ValueError("evaluation reports must contain sample_counts")
+    for key in ("total", "excluded", "unsupported"):
+        if reference_counts.get(key) != candidate_counts.get(key):
+            raise ValueError(f"evaluation reports have incompatible sample_counts.{key}")
+    for scope in ("per_topic", "per_difficulty"):
+        before_groups, after_groups = reference.get(scope), candidate.get(scope)
+        if not isinstance(before_groups, dict) or not isinstance(after_groups, dict):
+            raise ValueError(f"evaluation reports must contain {scope}")
+        if set(before_groups) != set(after_groups):
+            raise ValueError(f"evaluation reports have incompatible {scope} labels")
+        for label in before_groups:
+            if before_groups[label].get("total") != after_groups[label].get("total"):
+                raise ValueError(f"evaluation reports have incompatible {scope}.{label}.total")
+
+    metric_names = (
+        "exact_accuracy_all", "accepted_accuracy_all",
+        "exact_accuracy_answered", "accepted_accuracy_answered",
+        "coverage", "valid_answer_rate",
+    )
+    deltas = {}
+    regressions = []
+    for metric in metric_names:
+        before, after = reference.get(metric), candidate.get(metric)
+        delta = None if before is None or after is None else after - before
+        deltas[metric] = delta
+        if metric in ("exact_accuracy_all", "accepted_accuracy_all") and delta is not None and delta < 0:
+            regressions.append({"scope": "overall", "metric": metric, "delta": delta})
+
+    per_scope = {}
+    for scope in ("per_topic", "per_difficulty"):
+        per_scope[scope] = {}
+        for label in sorted(reference[scope], key=str):
+            before_report = reference[scope][label]
+            after_report = candidate[scope][label]
+            row = {}
+            for metric in ("exact_accuracy_all", "accepted_accuracy_all", "coverage", "valid_answer_rate"):
+                before, after = before_report.get(metric), after_report.get(metric)
+                delta = None if before is None or after is None else after - before
+                row[metric] = delta
+                if metric in ("exact_accuracy_all", "accepted_accuracy_all") and delta is not None and delta < 0:
+                    regressions.append({
+                        "scope": scope, "label": label, "metric": metric, "delta": delta
+                    })
+            per_scope[scope][label] = row
+
+    return {
+        "schema_version": 1,
+        "comparison_kind": "same_frozen_benchmark_evaluation_regression",
+        "benchmark_manifest_sha256": reference["benchmark_manifest_sha256"],
+        "scoring_version": reference["scoring_version"],
+        "reference_sample_counts": reference["sample_counts"],
+        "candidate_sample_counts": candidate["sample_counts"],
+        "metric_deltas": deltas,
+        "per_scope_deltas": per_scope,
+        "regressions": regressions,
+        "regression_detected": bool(regressions),
+        "model_evaluated": bool(reference.get("model_evaluated") or candidate.get("model_evaluated")),
+        "training_performed": False,
+        "limitations": [
+            "This compares aggregate reports and does not establish statistical significance.",
+            "Final evaluation must not be used to tune checkpoints, thresholds, or prompts.",
+        ],
+    }
+

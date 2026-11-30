@@ -37,6 +37,26 @@ class DatasetSplitManifestTests(unittest.TestCase):
             dataset.write_bytes(dataset.read_bytes()+b" ")
             with self.assertRaises(ValueError): validate_dataset_split_manifest(dataset,split)
 
+    def test_manifest_path_is_immutable_and_changed_split_requires_new_path(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            dataset = root / "fixture.jsonl"
+            split = root / "splits-v1.json"
+            revised_split = root / "splits-v2.json"
+            fixture(dataset, duplicate=False)
+
+            first = prepare_dataset_split_manifest(dataset, split, split_seed=4)
+            original_bytes = split.read_bytes()
+            repeated = prepare_dataset_split_manifest(dataset, split, split_seed=4)
+            self.assertEqual(repeated.split_manifest_sha256, first.split_manifest_sha256)
+
+            with self.assertRaisesRegex(FileExistsError, "immutable"):
+                prepare_dataset_split_manifest(dataset, split, split_seed=5)
+            self.assertEqual(split.read_bytes(), original_bytes)
+
+            revised = prepare_dataset_split_manifest(dataset, revised_split, split_seed=5)
+            self.assertNotEqual(revised.split_manifest_sha256, first.split_manifest_sha256)
+
     def test_output_cannot_overwrite_dataset_or_sidecar(self):
         with tempfile.TemporaryDirectory() as d:
             dataset=Path(d)/"d.jsonl"; fixture(dataset,duplicate=False)

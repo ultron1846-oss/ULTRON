@@ -32,6 +32,7 @@ def validate_training_data_state(
     batch_size: int,
     seed: int,
     gradient_accumulation_steps: int,
+    split_manifest_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Validate and return a detached copy of a complete resumable data cursor.
 
@@ -87,6 +88,17 @@ def validate_training_data_state(
         raise ValueError("data_state dataset manifest hash is malformed")
     if saved_hash != dataset_manifest_sha256:
         raise ValueError("data_state dataset manifest hash does not match")
+
+    saved_split_hash = data_state.get("split_manifest_sha256")
+    if saved_split_hash is not None and (
+        not isinstance(saved_split_hash, str) or not _SHA256_RE.fullmatch(saved_split_hash)
+    ):
+        raise ValueError("data_state split manifest hash is malformed")
+    if split_manifest_sha256 is not None:
+        if not isinstance(split_manifest_sha256, str) or not _SHA256_RE.fullmatch(split_manifest_sha256):
+            raise ValueError("split_manifest_sha256 must be a lowercase SHA-256 hex digest")
+        if saved_split_hash != split_manifest_sha256:
+            raise ValueError("data_state split manifest hash does not match")
 
     saved_size = _integer(
         data_state["dataset_size"], name="data_state dataset_size", minimum=1

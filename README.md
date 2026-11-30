@@ -1,11 +1,19 @@
 # ULTRON — Mathematics Intelligence Workspace
 
+## Phase 8 evaluation isolation and baselines — PR #239 (reconciled; CI pending)
+
+Phase 8 is an implementation candidate on `phase8/evaluation-separation-benchmark-2026-11-30`. Its history has now been reconciled with the latest Phase 7 safety/recovery head using a two-parent merge commit; exact-head validation is pending. Verified training accepts only the exact indexed verified train dataset/store and its dataset-bound resumable sampler; normal loader construction cannot open an `evaluation` split, and the controller rejects validation/test/evaluation loaders. Training cursors and checkpoints bind both dataset and split-manifest digests.
+
+Frozen evaluation manifest protocol v2 requires an immutable commit SHA, checks cross-split IDs/prompts/generator ingredients/seeds, stores only hashes/metadata, and uses create-once persistence. Scoring schema v5 includes a scoring version, optional benchmark digest, topic/difficulty accuracy, Wilson intervals, sample counts, and explicit unsupported partial-credit/proof/calibration flags. Deterministic always-abstain, constant-zero, and seeded-random baselines return fixture-scored reports. Same-frozen-manifest regression comparisons report overall/topic/difficulty deltas and reject incompatible benchmark hashes or sample groups.
+
+Implementation is not a model result: no model was evaluated or trained, no production data was generated/downloaded, and no final owner-curated benchmark has been frozen. Semantic near-duplicate review and independent curator verification remain required. See [Phase 8 evaluation separation](docs/PHASE8_EVALUATION_SEPARATION.md) and [the frozen evaluation protocol](docs/FROZEN_EVALUATION_PROTOCOL.md).
+
 
 The bounded training controller now also handles a pre-update `MemoryError` or CUDA out-of-memory exception by restoring a resumable sampler to its last committed cursor before re-raising. An OOM while `optimizer.step()` or `scheduler.step()` is in progress is explicitly treated as ambiguous; the sampler is not rewound, and recovery must start from the last verified checkpoint. This distinction prevents replaying a batch against potentially partially updated weights.
 
 ## Disk-space guard follow-up — Phase 7 candidate
 
-The Phase 7 branch adds an opt-in, path-scoped `RuntimeDiskMonitor`. It samples filesystem free bytes at startup, immediately before optimizer updates, and after checkpoint callbacks; a reserve breach stops before the next optimizer update and records the disk sample summary. Exact-head PR #238 checks passed on `f542d73d57f912449b143804c4b068b899c7d1dd`. This remains sampled best-effort monitoring, not a disk reservation or a guarantee that an in-progress checkpoint write can be preempted. PR #238 is still open pending independent review.
+The Phase 7 branch adds an opt-in, path-scoped `RuntimeDiskMonitor`. It samples filesystem free bytes at startup, immediately before optimizer updates, and after checkpoint callbacks; a reserve breach stops before the next optimizer update and records the disk sample summary. PR #238's disk-monitor implementation passed its prior exact-head checks; the latest README/readiness documentation refresh is under CI. This remains sampled best-effort monitoring, not a disk reservation or a guarantee that an in-progress checkpoint write can be preempted. PR #238 is open pending independent review.
 
 ## Phase 7 bounded answer equivalence — PR #237
 
@@ -27,9 +35,9 @@ See [the Phase 7 suite report](docs/PHASE7_UNIVERSITY_EVALUATION_SUITE.md). Rema
 
 ## Website Code Statistics — 2026-11-30
 
-The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **40,875 source lines across 237 tracked source files**: **36,445 code lines**, **274 full-line comments**, and **4,156 blank lines**.
+The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **41,666 source lines across 237 tracked source files**: **37,185 code lines**, **276 full-line comments**, and **4,205 blank lines**.
 
-Language totals: Python **37,064**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Python breakdown: **32,933 code**, **245 comments**, **3,886 blank** lines. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
+Language totals: Python **37,855**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Python breakdown: **33,673 code**, **247 comments**, **3,935 blank** lines. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
 
 The page loads the same-origin `code-stats.json` file; it does not call GitHub's API, require an account, or access account-specific data. See [docs/CODE_STATISTICS.md](docs/CODE_STATISTICS.md) for inclusion/exclusion and counting rules.
 
@@ -893,3 +901,11 @@ No ULTRON training or production data generation is authorized by this handoff.
 - Next task: reconcile Phase 8 PR #239 with the latest Phase 7 base, resolve its dirty merge state, then complete independent review and verify exact-head CI. PR #239 currently has seven green checks on `54fb88a1dada6cf0acf2dee589249a4f70a07d62`, but GitHub reports `mergeable_state=dirty` because its base branch advanced; it also has no independent review.
 
 Training remains disabled until the separate final authorization gate is satisfied. Current PR state as of 2026-11-30: #238 is open with green checks and no review; #239 is open, seven checks green, dirty against its advanced Phase 7 base, and no review.
+
+## Current handoff — 2026-11-30
+
+- Phase 7 PR #238: [training-engine safety and synthetic recovery](https://github.com/ultron1846-oss/ULTRON/pull/238), branch `phase7/training-engine-safety-recovery-2026-11-30`. Disk reserve monitoring is implemented and documented; exact-head checks passed before the latest docs refresh, whose checks are running. No independent review is recorded.
+- Phase 8 PR #239: [training/evaluation separation and baselines](https://github.com/ultron1846-oss/ULTRON/pull/239), branch `phase8/evaluation-separation-benchmark-2026-11-30`. The branch was 16 commits behind the updated Phase 7 base and GitHub marked it dirty. A reconciliation merge commit is being created with the latest Phase 7 tree as first parent and the Phase 8 head as second parent; CI must rerun on that exact merge head.
+- Both PRs require independent review and all required exact-head checks before merge. No merge is authorized by this handoff.
+- Next: verify the reconciliation commit tree, check source-stat snapshot, inspect exact-head workflow failures, run focused tests through CI, then obtain independent review. Keep final benchmark curation, iPad Safari acceptance, target-runtime quota/persistence validation, and all training gates open.
+- Safety boundary: no ULTRON weight updates, production dataset generation/download, remote training, external AI API calls, or model publication.

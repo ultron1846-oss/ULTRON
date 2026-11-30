@@ -138,6 +138,58 @@ class CheckpointTransferRecoveryTests(unittest.TestCase):
             self.assertEqual(restored_loader.num_workers, 0)
             self.assertEqual(remaining_indices, expected_order[2:])
 
+    def test_split_manifest_hash_is_bound_and_verified_before_state_restore(self):
+        split_hash = "b" * 64
+        source_model = _TinyModel(3.5)
+        optimizer = torch.optim.SGD(source_model.parameters(), lr=0.03)
+        cursor = _cursor(self.DATASET_HASH)
+        cursor["split_manifest_sha256"] = split_hash
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "split-bound.pt"
+            save_checkpoint(
+                path, source_model, source_model.config,
+                optimizer=optimizer, step=9, data_state=cursor,
+                dataset_manifest_sha256=self.DATASET_HASH,
+                split_manifest_sha256=split_hash,
+            )
+            sidecar = json.loads(Path(str(path) + ".metadata.json").read_text())
+            self.assertEqual(sidecar["split_manifest_sha256"], split_hash)
+
+            restored = _TinyModel(-2.0)
+            metadata = load_checkpoint(
+                path, restored,
+                expected_dataset_manifest_sha256=self.DATASET_HASH,
+                expected_split_manifest_sha256=split_hash,
+            )
+            self.assertTrue(metadata["split_manifest_hash_verified"])
+            self.assertEqual(metadata["split_manifest_sha256"], split_hash)
+            self.assertEqual(metadata["data_state"]["split_manifest_sha256"], split_hash)
+            self.assertEqual(float(restored.weight.detach().item()), 3.5)
+
+            rejected = _TinyModel(-7.0)
+            before = rejected.weight.detach().clone()
+            with self.assertRaisesRegex(ValueError, "split manifest hash"):
+                load_checkpoint(
+                    path, rejected,
+                    expected_dataset_manifest_sha256=self.DATASET_HASH,
+                    expected_split_manifest_sha256="c" * 64,
+                )
+            self.assertTrue(torch.equal(rejected.weight.detach(), before))
+
+            compatible = inspect_checkpoint_resume_metadata(
+                path,
+                expected_dataset_manifest_sha256=self.DATASET_HASH,
+                expected_dataset_size=5,
+                expected_batch_size=2,
+                expected_seed=19,
+                expected_gradient_accumulation_steps=1,
+                expected_config=source_model.config.to_dict(),
+                expected_split_manifest_sha256=split_hash,
+            )
+            self.assertTrue(compatible["compatible"], compatible["blockers"])
+            self.assertTrue(compatible["split_manifest_hash_verified"])
+
     def test_checkpoint_bundle_copies_and_restores_from_another_directory(self):
         source_model = _TinyModel(2.5)
         optimizer = torch.optim.SGD(source_model.parameters(), lr=0.04)
