@@ -269,6 +269,11 @@ def write_frozen_evaluation_manifest(path, manifest: Mapping) -> dict:
         raise TypeError("manifest must be a mapping")
     payload = dict(manifest)
     digest = payload.pop("manifest_sha256", None)
+    if payload.get("schema_version") != 2 or payload.get("protocol") != "ultron_frozen_evaluation_v2":
+        raise ValueError("unsupported frozen evaluation manifest protocol")
+    revision = payload.get("benchmark_revision")
+    if not isinstance(revision, str) or not _IMMUTABLE_REVISION.fullmatch(revision):
+        raise ValueError("frozen evaluation benchmark revision is not immutable")
     if not isinstance(digest, str) or not _SHA256.fullmatch(digest):
         raise ValueError("frozen manifest SHA-256 is malformed")
     if not hmac_compare_digest(_sha256(_canonical(payload)), digest):
@@ -316,6 +321,11 @@ def load_frozen_evaluation_manifest(path) -> dict:
         raise ValueError("frozen evaluation manifest is malformed") from exc
     if not isinstance(payload, dict):
         raise ValueError("frozen evaluation manifest must be an object")
+    if payload.get("schema_version") != 2 or payload.get("protocol") != "ultron_frozen_evaluation_v2":
+        raise ValueError("unsupported frozen evaluation manifest protocol")
+    revision = payload.get("benchmark_revision")
+    if not isinstance(revision, str) or not _IMMUTABLE_REVISION.fullmatch(revision):
+        raise ValueError("frozen evaluation benchmark revision is not immutable")
     digest = payload.get("manifest_sha256")
     unsigned = {key: value for key, value in payload.items() if key != "manifest_sha256"}
     if not isinstance(digest, str) or not _SHA256.fullmatch(digest):
