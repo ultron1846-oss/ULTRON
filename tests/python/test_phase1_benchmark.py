@@ -8,6 +8,7 @@ from tools.benchmark_phase1 import (
     measure,
     reference_scan,
     tokenizer_report,
+    tokenizer_representation_report,
     tiny_config,
     write_fixture,
 )
@@ -44,6 +45,23 @@ class Phase1BenchmarkTests(unittest.TestCase):
         self.assertEqual(report["current_trie_tokenizer"]["measured_iterations"], 12)
         self.assertGreater(report["reference_full_vocabulary_scan"]["median_seconds"], 0)
         self.assertGreater(report["current_trie_tokenizer"]["median_seconds"], 0)
+
+    def test_representation_report_compares_bounded_and_unbounded_numeric_candidates(self):
+        report = tokenizer_representation_report()
+        current = report["current_v1"]
+        pairs = report["fixed_two_digit_chunks"]
+        literals = report["whole_numeric_literal_tokens"]
+        self.assertEqual(report["fixture_count"], 16)
+        self.assertEqual(current["vocabulary_size"], 240)
+        self.assertEqual(pairs["candidate_version"], 2)
+        self.assertEqual(pairs["candidate_vocabulary_size"], 340)
+        self.assertLess(pairs["total_tokens"], current["total_tokens"])
+        self.assertGreater(pairs["token_reduction_percent"], 0)
+        self.assertEqual(pairs["status"], "benchmark_only_not_adopted")
+        self.assertIn("unbounded", literals["vocabulary_policy"])
+        self.assertFalse(report["training_performed"])
+        self.assertFalse(report["model_invoked"])
+        self.assertEqual(report["structured_expression_input"]["status"], "not_benchmarked")
 
     def test_fixture_writer_produces_manifest_verifiable_temporary_data(self):
         with tempfile.TemporaryDirectory() as directory:

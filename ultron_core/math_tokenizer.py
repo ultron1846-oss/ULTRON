@@ -9,9 +9,13 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 from typing import Iterable
+from types import MappingProxyType
 
 TOKENIZER_VERSION = 1
 SPECIAL_TOKENS = ("<PAD>", "<BOS>", "<EOS>")
+PAD_TOKEN_ID = 0
+BOS_TOKEN_ID = 1
+EOS_TOKEN_ID = 2
 
 # Longest-match operators are listed explicitly; their order is canonicalized below.
 MULTI_TOKENS = (
@@ -72,7 +76,14 @@ def _validate_max_tokens(max_tokens: int | None) -> None:
 
 
 class MathVocabulary:
-    """Versioned immutable token-to-ID mapping with strict JSON validation."""
+    """Immutable, versioned token-to-ID mapping with strict JSON validation."""
+
+    __slots__ = ("version", "tokens", "_ids", "_lexer_tokens", "_frozen")
+
+    def __setattr__(self, name, value):
+        if getattr(self, "_frozen", False):
+            raise AttributeError("MathVocabulary is immutable")
+        object.__setattr__(self, name, value)
 
     def __init__(self, tokens: Iterable[str] = CANONICAL_TOKENS, version: int = TOKENIZER_VERSION):
         tokens = tuple(tokens)
@@ -88,9 +99,10 @@ class MathVocabulary:
             raise ValueError("vocabulary tokens do not match the canonical version-1 order")
         self.version = version
         self.tokens = tokens
-        self._ids = {token: index for index, token in enumerate(tokens)}
+        self._ids = MappingProxyType({token: index for index, token in enumerate(tokens)})
         self._lexer_tokens = tuple(sorted(tokens[len(SPECIAL_TOKENS):],
                                            key=lambda item: (-len(item), item)))
+        self._frozen = True
 
     @classmethod
     def default(cls) -> "MathVocabulary":
@@ -139,9 +151,11 @@ class MathVocabulary:
 class MathTokenizer:
     """Longest-match lexer; whitespace and source spelling are preserved."""
 
+    __slots__ = ("_vocabulary", "_tokens", "_token_trie")
+
     def __init__(self, vocabulary: MathVocabulary | None = None):
-        self.vocabulary = vocabulary if vocabulary is not None else MathVocabulary.default()
-        self._tokens = self.vocabulary._lexer_tokens
+        self._vocabulary = vocabulary if vocabulary is not None else MathVocabulary.default()
+        self._tokens = self._vocabulary._lexer_tokens
 
         # A trie avoids scanning the complete vocabulary for every source
         # character. Terminal values are stored under the None key, which
@@ -156,6 +170,11 @@ class MathTokenizer:
                     node[character] = child
                 node = child
             node[None] = token
+
+    @property
+    def vocabulary(self) -> MathVocabulary:
+        """Return the immutable vocabulary used to build this tokenizer."""
+        return self._vocabulary
 
     @staticmethod
     def _kind(value: str) -> str:
@@ -233,7 +252,11 @@ class MathTokenizer:
         than first allocating a complete token-object tuple and ID list.
         """
         _validate_max_tokens(max_tokens)
-        reserved = int(bool(add_bos)) + int(bool(add_eos))
+        if not isinstance(add_bos, bool):
+            raise TypeError("add_bos must be a bool")
+        if not isinstance(add_eos, bool):
+            raise TypeError("add_eos must be a bool")
+        reserved = int(add_bos) + int(add_eos)
         if max_tokens is not None and max_tokens < reserved:
             raise ValueError("max_tokens is smaller than the requested special-token count")
         lexical_budget = None if max_tokens is None else max_tokens - reserved
@@ -248,6 +271,8 @@ class MathTokenizer:
         return ids
 
     def decode(self, token_ids: Iterable[int], *, skip_special_tokens: bool = True) -> str:
+        if not isinstance(skip_special_tokens, bool):
+            raise TypeError("skip_special_tokens must be a bool")
         pieces = []
         for token_id in token_ids:
             if isinstance(token_id, bool) or not isinstance(token_id, int):

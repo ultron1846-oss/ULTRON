@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-11-27  
 **Work areas:** Prompt 2, work areas 3–4  
-**Status:** Implementation and regression coverage added on `audit/tokenizer-model-architecture-v3-2026-11-27`; code/test validation passed on commit `a7f482f`; PR review/merge pending.  
+**Status (refreshed 2026-11-29):** The tokenizer/model-audit implementation is present in `main` through the integrated full-system readiness work (PR #207). This follow-up branch hardens vocabulary immutability and strict special-token flags, adds a deterministic numeric-representation experiment. Exact-head CI passed (Python AI Core: 840 tests; Node, Level 1 with 5,000 randomized cases, Security/dependency, and Phase 1 benchmark all passed).  
 **Training status:** Not authorized and not performed.
 
 ## Executive findings
@@ -17,6 +17,10 @@ Two padding-path correctness defects were identified and fixed in this branch:
 2. The main token loss ignored PAD target IDs, but it did not receive the batch attention mask. Left-padded batches could therefore train the model to predict the first real token from a PAD query position. The loss now accepts the boolean attention mask and only counts adjacent source/target positions that are both valid. The bounded trainer passes the same mask used by the model.
 
 The router-balance and predictive-refinement auxiliary metrics also previously included padded positions. The validity mask is now propagated into both components, so right-padding does not change their reported objectives. Regression tests compare valid logits and auxiliary metrics between padded and unpadded representations.
+
+## Follow-up status — 2026-11-29
+
+The current tokenizer v1 contract remains unchanged. Runtime vocabulary mutation and truthy non-boolean special-token flags were identified as API-contract risks and are covered by the focused follow-up. A 16-fixture representation experiment compares digit-level v1 with fixed two-digit chunks and whole-literal tokens; structured AST input remains unbenchmarked because no canonical parser/serializer contract exists. See [the Phase 5 representation report](PHASE5_TOKENIZER_REPRESENTATION_REPORT_2026-11-29.md). Exact-head benchmark measurements will be recorded after CI.
 
 ## Work area 3 — tokenizer and representation
 

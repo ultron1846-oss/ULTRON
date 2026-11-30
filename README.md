@@ -2,6 +2,20 @@
 
 **Status snapshot: 2026-11-29**
 
+## Latest tokenizer follow-up — 2026-11-29
+
+**PR:** [#232 — harden tokenizer contract and benchmark numeric representations](https://github.com/ultron1846-oss/ULTRON/pull/232)  
+**Code/test head validated:** `8feec99fb61a9974b636f7fc60359f4c80351922`  
+**Status:** implementation and all five required workflows passed on that code/test head; independent review is not yet recorded, so the PR remains open and unmerged.
+
+- Canonical tokenizer v1 remains 240 entries; IDs and existing checkpoint compatibility are unchanged.
+- Hardened vocabulary immutability, read-only tokenizer binding, and strict boolean BOS/EOS/decode flags.
+- Added 16-fixture representation experiment: 387 source characters; v1 = 355 tokens; fixed two-digit candidate = 282 tokens (**20.56% fewer**) with hypothetical 340-token v2 vocabulary. Whole-literal candidate = 225 tokens but unbounded by design; structured AST input remains unbenchmarked because no canonical parser/serializer exists.
+- Hosted CPU trie/reference benchmark: median 0.119 ms / 0.900 ms (**7.55×** for 112 characters / 91 tokens; 3 warmups, 12 repetitions). This is not an iPad/target-device benchmark or learned-quality result.
+- Exact code/test-head CI: Node #1046 (run `46339631294`); Python AI Core #997 (run `46339631283`, **840 tests in 113.652 s**, non-training ablation and CPU smoke); Level 1 #514 (run `46339631278`, 5,000 randomized cases); Security/dependency #148 (run `46339631279`); Phase 1 benchmark #13 (run `46339631303`, artifact `15342140182`).
+
+See [the tokenizer representation report](docs/PHASE5_TOKENIZER_REPRESENTATION_REPORT_2026-11-29.md). No model invocation, training, optimizer step, production corpus generation/download, or remote job occurred. Documentation updates on this branch require a fresh exact-head CI pass before any merge.
+
 ULTRON is an independent mathematics-learning and reasoning project. Its deterministic tools, generators, and model architecture are development infrastructure—not evidence of a trained general-purpose mathematics model.
 
 ## Current engineering handoff — 2026-11-29: Phase 4 architecture ablation
