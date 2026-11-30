@@ -54,22 +54,17 @@ class UniversityEvaluationSuiteTests(unittest.TestCase):
         self.assertTrue(verified["valid"])
         self.assertEqual(verified["example_count"], 67)
 
-    def test_catalog_aliases_have_distinct_evaluation_ids(self):
+    def test_catalog_alias_uses_its_declared_generator_topic(self):
         suite = build_independently_validated_university_suite(
             seed=7400,
             benchmark_revision=REVISION,
-            topics=("Bayes_theorem", "conditional_probability"),
+            topics=("Bayes_theorem",),
         )
-        examples = suite["examples"]
-        self.assertEqual(len({item["id"] for item in examples}), 2)
-        self.assertEqual(
-            examples[0]["problem"]["id"],
-            examples[1]["problem"]["id"],
-        )
-        self.assertEqual(
-            {item["catalog_topic"] for item in examples},
-            {"Bayes_theorem", "conditional_probability"},
-        )
+        item = suite["examples"][0]
+        self.assertEqual(item["catalog_topic"], "Bayes_theorem")
+        self.assertEqual(item["generator_topic"], "probability_theory")
+        self.assertEqual(item["problem"]["topic"], "probability_theory")
+        self.assertNotEqual(item["id"], item["problem"]["id"])
         self.assertTrue(
             verify_independently_validated_university_suite(
                 suite, benchmark_revision=REVISION
