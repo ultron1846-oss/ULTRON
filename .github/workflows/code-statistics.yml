@@ -3,6 +3,17 @@ name: ULTRON Code Statistics
 on:
   pull_request:
     paths:
+      - "**/*.py"
+      - "**/*.js"
+      - "**/*.mjs"
+      - "**/*.cjs"
+      - "**/*.ts"
+      - "**/*.tsx"
+      - "**/*.jsx"
+      - "**/*.html"
+      - "**/*.css"
+      - "**/*.scss"
+      - "**/*.sh"
       - "app.js"
       - "index.html"
       - "styles.css"
