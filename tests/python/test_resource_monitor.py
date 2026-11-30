@@ -110,6 +110,10 @@ class RuntimeDiskMonitorTests(unittest.TestCase):
         self.assertGreaterEqual(usage.free_bytes, 0)
         self.assertLessEqual(usage.free_bytes, usage.total_bytes)
 
+    def test_disk_usage_rejects_inconsistent_capacity_totals(self):
+        with self.assertRaisesRegex(ValueError, "inconsistent"):
+            DiskUsage(total_bytes=100, used_bytes=90, free_bytes=20)
+
     def test_check_accepts_usage_at_reserve_boundary(self):
         monitor = RuntimeDiskMonitor(
             200,
