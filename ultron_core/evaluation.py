@@ -6,6 +6,7 @@ from fractions import Fraction
 import hashlib
 import json
 import math
+import random
 from typing import Iterable, Mapping
 
 from .data_generation import (
@@ -51,6 +52,68 @@ def _valid_numeric_tolerance(
         relative_tolerance * abs(expected_value),
     )
     return abs(actual_value - expected_value) <= allowed
+
+
+def _wilson_interval(successes: int, trials: int) -> dict | None:
+    """Return a two-sided 95% Wilson score interval for a binomial rate."""
+    if trials <= 0:
+        return None
+    z = 1.959963984540054
+    proportion = successes / trials
+    denominator = 1.0 + (z * z / trials)
+    center = (proportion + (z * z / (2.0 * trials))) / denominator
+    margin = (
+        z * math.sqrt(
+            proportion * (1.0 - proportion) / trials
+            + z * z / (4.0 * trials * trials)
+        ) / denominator
+    )
+    return {
+        "confidence_level": 0.95,
+        "method": "wilson_score",
+        "successes": successes,
+        "trials": trials,
+        "lower": max(0.0, center - margin),
+        "upper": min(1.0, center + margin),
+    }
+
+
+def build_deterministic_evaluation_baselines(
+    examples: Iterable[MathExample],
+    *,
+    seed: int,
+) -> dict:
+    """Build answer-independent trivial and seeded-random prediction baselines.
+
+    The baselines use only example IDs and a fixed output vocabulary. They do
+    not inspect prompts, reference answers, generator outputs, or model weights.
+    """
+    if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed < 2**63:
+        raise ValueError("seed must be an integer in [0, 2**63)")
+    items = tuple(examples)
+    if not items or any(not isinstance(item, MathExample) for item in items):
+        raise ValueError("examples must contain at least one MathExample")
+    ids = [item.example_id for item in items]
+    if len(ids) != len(set(ids)):
+        raise ValueError("baseline examples contain duplicate IDs")
+    candidate_outputs = ("0", "1", "-1", "2", "1/2", "x", "x+1", "not-an-answer")
+    rng = random.Random(seed)
+    return {
+        "schema_version": 1,
+        "seed": seed,
+        "candidate_outputs": list(candidate_outputs),
+        "predictions": {
+            "always_abstain": {example_id: None for example_id in ids},
+            "constant_zero": {example_id: "0" for example_id in ids},
+            "seeded_random_output": {
+                example_id: rng.choice(candidate_outputs) for example_id in ids
+            },
+        },
+        "uses_reference_answers": False,
+        "uses_prompt_text": False,
+        "model_invoked": False,
+        "training_performed": False,
+    }
 
 
 def build_deterministic_math_task_suite(
@@ -153,6 +216,13 @@ def evaluate_predictions(
     totals, attempts, answers, exact_right, accepted_right, invalid_by_topic = (
         Counter(), Counter(), Counter(), Counter(), Counter(), Counter()
     )
+    difficulty_totals = Counter()
+    difficulty_attempts = Counter()
+    difficulty_answers = Counter()
+    difficulty_exact = Counter()
+    difficulty_accepted = Counter()
+    difficulty_invalid = Counter()
+    difficulty_error_classes = {}
     error_classes = Counter()
     detailed_classes = Counter()
     topic_error_classes = {}
@@ -165,6 +235,9 @@ def evaluate_predictions(
         ):
             raise ValueError("evaluation contains an unverified reference example")
         totals[item.topic] += 1
+        difficulty_key = str(item.difficulty)
+        difficulty_totals[difficulty_key] += 1
+        difficulty_errors = difficulty_error_classes.setdefault(difficulty_key, Counter())
         topic_errors = topic_error_classes.setdefault(item.topic, Counter())
         topic_detailed = topic_detailed_classes.setdefault(item.topic, Counter())
         raw = predictions.get(item.example_id)
@@ -173,10 +246,12 @@ def evaluate_predictions(
             detailed_classes["abstention"] += 1
             topic_errors["abstention"] += 1
             topic_detailed["abstention"] += 1
+            difficulty_errors["abstention"] += 1
             continue
 
         attempted += 1
         attempts[item.topic] += 1
+        difficulty_attempts[difficulty_key] += 1
         if not isinstance(raw, str):
             invalid += 1
             invalid_by_topic[item.topic] += 1
@@ -184,6 +259,8 @@ def evaluate_predictions(
             detailed_classes["malformed_output"] += 1
             topic_errors["malformed_output"] += 1
             topic_detailed["malformed_output"] += 1
+            difficulty_invalid[difficulty_key] += 1
+            difficulty_errors["malformed_output"] += 1
             continue
 
         try:
@@ -202,6 +279,8 @@ def evaluate_predictions(
             detailed_classes["domain_invalid_output"] += 1
             topic_errors["malformed_output"] += 1
             topic_detailed["domain_invalid_output"] += 1
+            difficulty_invalid[difficulty_key] += 1
+            difficulty_errors["domain_invalid_output"] += 1
             continue
         except (ValueError, TypeError, OverflowError):
             invalid += 1
@@ -210,10 +289,13 @@ def evaluate_predictions(
             detailed_classes["malformed_output"] += 1
             topic_errors["malformed_output"] += 1
             topic_detailed["malformed_output"] += 1
+            difficulty_invalid[difficulty_key] += 1
+            difficulty_errors["malformed_output"] += 1
             continue
 
         answered += 1
         answers[item.topic] += 1
+        difficulty_answers[difficulty_key] += 1
         exact_match = validate_example_text(item.input_text, raw, item.topic)
         within_tolerance = (
             not exact_match
@@ -229,6 +311,9 @@ def evaluate_predictions(
             detailed_classes["exact_correct_answer"] += 1
             topic_errors["correct_answer"] += 1
             topic_detailed["exact_correct_answer"] += 1
+            difficulty_exact[difficulty_key] += 1
+            difficulty_accepted[difficulty_key] += 1
+            difficulty_errors["exact_correct_answer"] += 1
         elif within_tolerance:
             tolerance_correct += 1
             accepted_right[item.topic] += 1
@@ -236,11 +321,14 @@ def evaluate_predictions(
             detailed_classes["within_numeric_tolerance"] += 1
             topic_errors["within_numeric_tolerance"] += 1
             topic_detailed["within_numeric_tolerance"] += 1
+            difficulty_accepted[difficulty_key] += 1
+            difficulty_errors["within_numeric_tolerance"] += 1
         else:
             error_classes["incorrect_answer"] += 1
             detailed_classes["mathematically_incorrect_answer"] += 1
             topic_errors["incorrect_answer"] += 1
             topic_detailed["mathematically_incorrect_answer"] += 1
+            difficulty_errors["mathematically_incorrect_answer"] += 1
 
     accepted_correct = exact_correct + tolerance_correct
     per_topic = {}
@@ -264,11 +352,42 @@ def evaluate_predictions(
             "accepted_accuracy_all": n_accepted / count,
             "exact_accuracy_answered": n_exact / n_answered if n_answered else None,
             "accepted_accuracy_answered": n_accepted / n_answered if n_answered else None,
+            "confidence_intervals_95": {
+                "exact_accuracy_all": _wilson_interval(n_exact, count),
+                "accepted_accuracy_all": _wilson_interval(n_accepted, count),
+            },
             "error_class_counts": dict(sorted(topic_error_classes[topic].items())),
             "detailed_error_class_counts": dict(sorted(topic_detailed_classes[topic].items())),
         }
+    per_difficulty = {}
+    for difficulty, count in sorted(difficulty_totals.items(), key=lambda pair: int(pair[0])):
+        n_attempted = difficulty_attempts[difficulty]
+        n_answered = difficulty_answers[difficulty]
+        n_exact = difficulty_exact[difficulty]
+        n_accepted = difficulty_accepted[difficulty]
+        per_difficulty[difficulty] = {
+            "total": count,
+            "attempted": n_attempted,
+            "answered": n_answered,
+            "abstentions": count - n_attempted,
+            "invalid_predictions": difficulty_invalid[difficulty],
+            "incorrect_valid_predictions": n_answered - n_accepted,
+            "exact_correct": n_exact,
+            "within_numeric_tolerance": difficulty_error_classes[difficulty]["within_numeric_tolerance"],
+            "coverage": n_attempted / count,
+            "valid_answer_rate": n_answered / count,
+            "exact_accuracy_all": n_exact / count,
+            "accepted_accuracy_all": n_accepted / count,
+            "exact_accuracy_answered": n_exact / n_answered if n_answered else None,
+            "accepted_accuracy_answered": n_accepted / n_answered if n_answered else None,
+            "confidence_intervals_95": {
+                "exact_accuracy_all": _wilson_interval(n_exact, count),
+                "accepted_accuracy_all": _wilson_interval(n_accepted, count),
+            },
+            "error_class_counts": dict(sorted(difficulty_error_classes[difficulty].items())),
+        }
     return {
-        "schema_version": 4,
+        "schema_version": 5,
         "evaluation_kind": "exact_answer_with_opt_in_numeric_tolerance",
         "total_examples": total,
         "attempted": attempted,
@@ -285,12 +404,33 @@ def evaluate_predictions(
         "accepted_accuracy_all": accepted_correct / total,
         "exact_accuracy_answered": exact_correct / answered if answered else None,
         "accepted_accuracy_answered": accepted_correct / answered if answered else None,
+        "sample_counts": {
+            "total": total,
+            "attempted": attempted,
+            "answered": answered,
+            "excluded": 0,
+            "unsupported": 0,
+        },
+        "excluded_examples": 0,
+        "exclusion_counts": {},
+        "unsupported_examples": 0,
+        "confidence_intervals_95": {
+            "exact_accuracy_all": _wilson_interval(exact_correct, total),
+            "accepted_accuracy_all": _wilson_interval(accepted_correct, total),
+            "exact_accuracy_answered": _wilson_interval(exact_correct, answered),
+            "accepted_accuracy_answered": _wilson_interval(accepted_correct, answered),
+        },
         "absolute_tolerance": float(absolute),
         "relative_tolerance": float(relative),
         "per_topic": per_topic,
+        "per_difficulty": per_difficulty,
         "error_class_counts": dict(sorted(error_classes.items())),
         "detailed_error_class_counts": dict(sorted(detailed_classes.items())),
         "reasoning_trace_scored": False,
+        "partial_credit_scored": False,
+        "calibration_scored": False,
+        "calibration_reason": "prediction inputs contain no confidence values",
+        "proof_checking_scored": False,
         "proof_verified": False,
         "model_evaluated": False,
         "training_performed": False,
