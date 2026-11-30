@@ -188,11 +188,11 @@ def build_frozen_evaluation_manifest(
                 )
             ingredient_owners[ingredient_hash] = split_name
             previous_seed = seed_owners.get(seed_hash)
-            if previous_seed is not None:
+            if previous_seed is not None and previous_seed != split_name:
                 raise ValueError(
                     f"generation seed leakage between {previous_seed} and {split_name}"
                 )
-            seed_owners[seed_hash] = split_name
+            seed_owners.setdefault(seed_hash, split_name)
 
     if len(all_ids) != len(set(all_ids)):
         raise ValueError("train/validation/evaluation example IDs overlap")
