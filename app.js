@@ -240,7 +240,52 @@ function renderMemory(){
  ${card('<div class="eyebrow">PRIVACY BOUNDARY</div><h2>Local memory vs. Supabase</h2><p class="muted">Supabase memory tables remain private and are not accessed by this static website. The vault uses IndexedDB locally; no account or cloud sync is required, and no public RLS policy has been weakened.</p><span class="status-pill">NO LOGIN · NO CLOUD SYNC</span>')}`;
 }
 
-function render(page){return ({overview:renderOverview,learning:renderLearning,agent:renderAgent,memory:renderMemory,servers:renderServers,training:renderTraining,backend:renderBackend,settings:renderSettings})[page]();}
+function renderCodeStats(){
+ return `${heading('PROJECT METRICS / SOURCE INVENTORY','Code Statistics','Measured source-code line counts from tracked project files. This page does not count model parameters or training data.')}
+ ${card('<div class="eyebrow">REPOSITORY SNAPSHOT</div><h2>Source inventory</h2><p class="muted" id="code-stats-status" role="status">Loading the committed statistics snapshot…</p><div class="status-grid code-stat-summary" id="code-stats-summary"><article class="panel status-card"><div class="mini-label">SOURCE LINES</div><strong class="status-value">—</strong></article></div>')}
+ ${card('<div class="eyebrow">LANGUAGE BREAKDOWN</div><h2>Lines by language</h2><div class="table-scroll"><table class="code-stats-table"><thead><tr><th scope="col">Language</th><th scope="col">Files</th><th scope="col">Code</th><th scope="col">Comments</th><th scope="col">Blank</th><th scope="col">Total</th></tr></thead><tbody id="code-stats-languages"><tr><td colspan="6">Waiting for statistics…</td></tr></tbody></table></div>')}
+ ${card('<div class="eyebrow">COUNTING METHOD</div><h2>What is included</h2><ul class="feature-list"><li>Tracked source files: Python, JavaScript, TypeScript, HTML, CSS/SCSS and Shell.</li><li>Includes tests and development tools.</li><li>Excludes dependency folders, generated/bundled files, caches and build output.</li><li>Comment counts include full-line comments only. Inline comments remain counted as code lines.</li><li>A terminal newline does not create an extra blank line.</li></ul><p class="muted small">These are source-line statistics, not a measure of project quality, model size, or trained capability.</p>')}
+async function loadCodeStats(){
+ const status=document.querySelector('#code-stats-status');
+ try{
+  const response=await fetch('./code-stats.json',{cache:'no-store'});
+  if(!response.ok)throw new Error('Statistics snapshot returned HTTP '+response.status);
+  const stats=await response.json();
+  const keys=['total_lines','code_lines','comment_lines','blank_lines','file_count'];
+  if(stats.schema_version!==1||keys.some(key=>!Number.isSafeInteger(stats[key])||stats[key]<0)||!Array.isArray(stats.languages))throw new Error('Statistics snapshot has an invalid schema.');
+  const format=value=>new Intl.NumberFormat().format(value);
+  const summary=document.querySelector('#code-stats-summary');
+  summary.replaceChildren();
+  for(const [label,key,description] of [
+   ['SOURCE LINES','total_lines','All included source lines'],
+   ['CODE LINES','code_lines','Nonblank, non-comment lines'],
+   ['COMMENT LINES','comment_lines','Full-line comments'],
+   ['BLANK LINES','blank_lines','Whitespace-only lines'],
+   ['SOURCE FILES','file_count','Included tracked files']
+  ]){
+   const article=document.createElement('article');article.className='panel status-card';
+   const mini=document.createElement('div');mini.className='mini-label';mini.textContent=label;
+   const value=document.createElement('strong');value.className='status-value';value.textContent=format(stats[key]);
+   const note=document.createElement('p');note.textContent=description;
+   article.append(mini,value,note);summary.append(article);
+  }
+  const tbody=document.querySelector('#code-stats-languages');tbody.replaceChildren();
+  for(const item of stats.languages){
+   if(!item||typeof item.language!=='string'||keys.slice(0,4).some(key=>!Number.isSafeInteger(item[key])||item[key]<0)||!Number.isSafeInteger(item.files)||item.files<0)throw new Error('Language entry has an invalid schema.');
+   const row=document.createElement('tr');
+   for(const value of [item.language,format(item.files),format(item.code_lines),format(item.comment_lines),format(item.blank_lines),format(item.total_lines)]){
+    const cell=document.createElement('td');cell.textContent=value;row.append(cell);
+   }
+   tbody.append(row);
+  }
+  status.textContent='Snapshot verified · '+format(stats.file_count)+' tracked source files included.';
+ }catch(error){
+  status.textContent='Statistics unavailable: '+(error?.message||String(error));
+  const tbody=document.querySelector('#code-stats-languages');tbody.replaceChildren();
+  const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=6;cell.textContent='The statistics snapshot could not be loaded. Refresh the page or report this error.';row.append(cell);tbody.append(row);
+ }
+}
+function render(page){return ({overview:renderOverview,learning:renderLearning,agent:renderAgent,memory:renderMemory,servers:renderServers,training:renderTraining,backend:renderBackend,'code-stats':renderCodeStats,settings:renderSettings})[page]();}
 function addChat(role,text,extra=''){const node=document.createElement('div');node.className='chat-message '+(role==='user'?'user-message':'system-message');const label=document.createElement('b');label.textContent=role==='user'?'YOU':'ULTRON';const body=document.createElement('p');body.textContent=text;node.append(label,body);if(extra){const detail=document.createElement('small');detail.textContent=extra;node.append(detail);}const log=document.querySelector('#chat-log');log.append(node);log.scrollTop=log.scrollHeight;return node;}
 function attachSaveButton(node,prompt,answer,explanation){const button=document.createElement('button');button.type='button';button.className='outline-button memory-save-button';button.textContent='Save to memory';button.addEventListener('click',async()=>{button.disabled=true;button.textContent='Saving…';try{await saveExperience({prompt,answer,correct:true,topic:'Math Agent',explanation});button.textContent='Saved locally';button.title='Saved in this browser’s ULTRON Memory Vault';}catch(error){button.disabled=false;button.textContent='Retry save';button.title=error.message||'Local memory save failed';}});node.append(button);}
 
@@ -368,6 +413,7 @@ async function loadServers(){
 }
 function bind(page){
   if(page==='learning')bindLearning();
+ if(page==='code-stats')loadCodeStats();
  if(page==='memory')loadMemoryPage();
  content.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click',()=>navigate(el.dataset.page)));
  if(page==='agent'){
