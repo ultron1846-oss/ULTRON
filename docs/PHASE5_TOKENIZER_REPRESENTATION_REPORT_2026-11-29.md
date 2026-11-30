@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-29  
 **Branch:** `phase5/tokenizer-contract-representation-2026-11-29`  
-**Status:** contract hardening implemented; exact-head CI and benchmark artifact pending.  
+**Status:** contract hardening implemented; exact-head CI passed on head `8feec99fb61a9974b636f7fc60359f4c80351922`. The benchmark artifact is from Phase 1 benchmark run [#46339631303](https://github.com/ultron1846-oss/ULTRON/actions/runs/46339631303).  
 **Training:** not performed or authorized by this work.
 
 ## Canonical v1 contract
@@ -35,11 +35,13 @@ The benchmark adds 16 fixed mathematical fixtures covering long integer literals
 3. **Whole numeric literal tokens:** one token per complete decimal run. This reduces sequence length further on the fixture but creates an unbounded literal vocabulary unless a separate bounded numeric encoding is designed; it is not eligible as a canonical vocabulary in this form.
 4. **Structured expression input:** not benchmarked. The repository does not yet define a canonical parser/AST serializer with a semantics-preserving interface, so a token-count comparison would not be meaningful or reproducible.
 
-The Phase 1 benchmark workflow emits the exact fixture counts and token reductions in its JSON artifact. These are **sequence-length measurements only**; they do not demonstrate training convergence, mathematical quality, latency improvement, or a reason to migrate checkpoints. The pair-token candidate remains benchmark-only and is not adopted.
+The exact CI artifact measured 16 fixtures / 387 source characters: v1 used **355 tokens** (maximum fixture 48); fixed two-digit chunks used **282 tokens** (maximum 32), a **20.56% token-count reduction**, with 42 distinct pair/single-digit chunks observed. The hypothetical v2 vocabulary would be 340 entries (240 existing + 100 pair tokens). Whole-literal tokenization used 225 tokens with 28 distinct numeric literals in this fixture set, but the one-token-per-literal policy is unbounded and not an eligible canonical vocabulary.
+
+These are **sequence-length measurements only**; they do not demonstrate training convergence, mathematical quality, latency improvement, or a reason to migrate checkpoints. The pair-token candidate remains benchmark-only and is not adopted.
 
 ## Performance measurement
 
-The existing Phase 1 benchmark compares the trie tokenizer against a reference full-vocabulary longest-match scanner using the same curated inputs, deterministic seed, warmups, and repeated timing. It checks token-ID equivalence before reporting timing. Exact-head CI artifact values will be added after the workflow completes; no local timing or target-device performance is claimed.
+The exact-head CI benchmark used GitHub-hosted CPU (AMD EPYC 7763 64-Core, Python 3.11.18, PyTorch 2.15.0+cpu, one Torch thread), seed `20261128`, 3 warmups and 12 measured iterations on 112 characters / 91 tokens. The reference full-vocabulary scanner median was **0.900 ms**; the trie median was **0.119 ms**, a measured **7.55× ratio** for this small fixture set. The trie processed approximately **763,666 tokens/s** at the median. The result confirms token-ID equivalence and is a single hosted-run microbenchmark, not target-device performance. No local timing or iPad performance is claimed.
 
 ## Compatibility and adoption decision
 
