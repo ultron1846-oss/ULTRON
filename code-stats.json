@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "file_count": 229,
-  "total_lines": 38645,
-  "code_lines": 34480,
-  "comment_lines": 253,
-  "blank_lines": 3912,
+  "file_count": 228,
+  "total_lines": 38415,
+  "code_lines": 34261,
+  "comment_lines": 252,
+  "blank_lines": 3902,
   "languages": [
     {
       "language": "Python",
@@ -16,11 +16,11 @@
     },
     {
       "language": "JavaScript",
-      "files": 34,
-      "total_lines": 4136,
-      "code_lines": 3835,
-      "comment_lines": 24,
-      "blank_lines": 277
+      "files": 33,
+      "total_lines": 3906,
+      "code_lines": 3616,
+      "comment_lines": 23,
+      "blank_lines": 267
     },
     {
       "language": "TypeScript",
