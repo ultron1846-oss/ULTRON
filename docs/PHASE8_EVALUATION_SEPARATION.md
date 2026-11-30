@@ -26,7 +26,7 @@ Focused regression coverage:
 - same-frozen-manifest regression comparison and mismatch rejection;
 - topic/difficulty metrics and confidence-interval output.
 
-Exact-head evidence on implementation commit `300abd9b979012f47da5e32063ac81cd343efec2`: all six required PR checks passed. A further checkpoint-structure regression was then added on head `123d23dc5af25ddcd8a8a0a946003b6d70298793`; its exact-head validation is pending. Python AI Core ran 889 regression tests, deterministic architecture ablation, and CPU forward/backward smoke. Level 1 ran 5,000 randomized cases. No optimizer step or training occurred. The subsequent README/readiness-only update starts a fresh CI cycle for the new PR head.
+Exact-head evidence on implementation commit `e45ddcbeb7ff4079af628d2f92287743e91cb49b`: all six required PR checks passed. Python AI Core ran 890 regression tests, deterministic architecture ablation, and CPU forward/backward smoke. Level 1 ran 5,000 randomized cases. The new checkpoint regression verifies a split-bound checkpoint with a missing cursor split hash is rejected before model-state mutation. No optimizer step or training occurred. The subsequent README/readiness-only status refresh starts a fresh docs-only CI cycle.
 
 ## Limitations and owner actions
 
