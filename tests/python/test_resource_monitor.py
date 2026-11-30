@@ -133,7 +133,7 @@ class RuntimeDiskMonitorTests(unittest.TestCase):
         self.assertEqual(summary["minimum_sampled_free_bytes"], 300)
         self.assertEqual(summary["samples"], 1)
         self.assertTrue(summary["path_configured"])
-        self.assertIn("cannot", summary["limitation"])
+        self.assertIn("does not reserve disk", summary["limitation"])
 
     def test_monitor_failures_propagate_and_invalid_inputs_are_rejected(self):
         for value in (0, -1, True, 1.5):
@@ -148,10 +148,6 @@ class RuntimeDiskMonitorTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(OSError, "disk probe failed"):
             monitor.check("startup")
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 if __name__ == "__main__":
