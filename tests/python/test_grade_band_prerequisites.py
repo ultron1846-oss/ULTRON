@@ -7,7 +7,7 @@ from pathlib import Path
 from ultron_core.curriculum_prerequisites import load_grade_band_prerequisites
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class GradeBandPrerequisiteTests(unittest.TestCase):
