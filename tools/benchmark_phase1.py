@@ -59,11 +59,13 @@ def _digit_group_candidate(tokens, *, chunk_size: int | None) -> tuple[int, list
     """Count fixed-width digit chunks without changing the source string."""
     count = 0
     numeric_chunks = []
+    source_pieces = []
     index = 0
     while index < len(tokens):
         token = tokens[index]
         if token.value not in "0123456789":
             count += 1
+            source_pieces.append(token.value)
             index += 1
             continue
         digits = [token.value]
@@ -81,7 +83,8 @@ def _digit_group_candidate(tokens, *, chunk_size: int | None) -> tuple[int, list
             chunks = [literal[pos:pos + chunk_size] for pos in range(0, len(literal), chunk_size)]
         count += len(chunks)
         numeric_chunks.extend(chunks)
-    return count, numeric_chunks
+        source_pieces.extend(chunks)
+    return count, numeric_chunks, source_pieces
 
 
 def tokenizer_representation_report() -> dict:
@@ -98,12 +101,14 @@ def tokenizer_representation_report() -> dict:
     for source in TOKENIZER_REPRESENTATION_FIXTURES:
         tokens = tokenizer.tokenize(source)
         baseline = len(tokens)
-        pair_count, pair_chunks_for_source = _digit_group_candidate(tokens, chunk_size=2)
-        literal_count, literals_for_source = _digit_group_candidate(tokens, chunk_size=None)
+        pair_count, pair_chunks_for_source, pair_pieces = _digit_group_candidate(tokens, chunk_size=2)
+        literal_count, literals_for_source, literal_pieces = _digit_group_candidate(tokens, chunk_size=None)
         if "".join(token.value for token in tokens) != source:
             raise AssertionError("baseline tokenizer did not preserve source")
         if baseline < pair_count or pair_count < literal_count:
             raise AssertionError("numeric chunk candidates must not increase lexical token count")
+        if "".join(pair_pieces) != source or "".join(literal_pieces) != source:
+            raise AssertionError("numeric representation candidates must preserve exact source text")
         baseline_total += baseline
         pair_total += pair_count
         literal_total += literal_count
