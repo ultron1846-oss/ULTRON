@@ -821,3 +821,22 @@ Automated CI and static/mock contracts do not replace manual iPad Safari accepta
 2. Resolve any new Dependabot PRs only after reviewing their diffs and passing exact-head CI.
 3. Continue owner acceptance and remaining engineering gaps from [the full-system readiness report](docs/FULL_SYSTEM_READINESS_2026-11-28.md) and [the Phase 2 curriculum report](docs/PHASE2_MATH_CURRICULUM_COMPLETION_2026-11-28.md).
 4. Preserve the no-training authorization boundary.
+
+
+
+## Phase 6 completion and next task — 2026-11-30
+
+PR [#233 — full foundation resource profile without training](https://github.com/ultron1846-oss/ULTRON/pull/233) ran on exact head `3c9a1320087fc3dff72cdc76b48753392abd1290`. Full-size workflow [46341089733](https://github.com/ultron1846-oss/ULTRON/actions/runs/46341089733) succeeded, all seven exact-head checks passed, and the uploaded JSON artifact was reviewed.
+
+- Actual foundation model: **63,400,451 total / 61,826,048 trainable parameters** (formula and module enumeration match).
+- Six CPU inference/backward cases completed. Median latency: **28.3–71.0 ms**; peak RSS after backward: **845.6–878.2 MB**.
+- Checkpoint: **257,608,979 bytes**; save/load: **0.650/0.682 s**; parameter fingerprint preserved.
+- Estimated FP32 weights + gradients + AdamW moments: **995,514,380 bytes**; optimizer state was not allocated.
+- Random initialization and synthetic token IDs only; no dataset, optimizer, optimizer step, parameter update, or training. Sparse top-k means some unselected experts naturally had no gradient in certain cases.
+- Hosted CPU figures are not iPad/device, free-cloud, or trained-quality measurements.
+
+See [the detailed Phase 6 report](docs/PHASE6_FOUNDATION_PROFILE_REPORT_2026-11-29.md) and [pretraining readiness](docs/PRETRAINING_READINESS.md).
+
+**Next requested feature:** add a read-only **Code Statistics** view to the website. Generate counts in CI from tracked source files, report total/code/comment/blank lines and per-language totals, exclude dependencies/generated/build/cache files, include counting-method documentation and tests, ensure iPad-responsive UI, update README, then open and merge the feature PR only after exact-head checks pass.
+
+No ULTRON training or production data generation is authorized by this handoff.
