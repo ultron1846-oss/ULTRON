@@ -3,9 +3,10 @@
 ## Current handoff — 2026-11-30 (Phase 9)
 
 **Phase 9 branch:** `phase9/inference-cancellation-resource-bounds-2026-11-30`  
-**Current implementation/report commit:** `70e8e664e47c9afd404a827540eb48e6077d2b85`  
+**PR:** [#240 — bounded inference cancellation and compression limits](https://github.com/ultron1846-oss/ULTRON/pull/240)  
+**Current PR head before this README refresh:** `1b0a75e86393f80d84ff5c24c1db1a90a0c4afa6`  
 **Base:** `main` at `1ac8c6f69cf2011fd2d6e77b2c5c8694adaade87`  
-**PR:** to be opened after this README update; exact-head CI pending.
+Exact-head CI was queued/running at the time of this handoff; no local test run is claimed.
 
 Phase 9 already had verified checkpoint-backed greedy inference and a versioned, hash-checked compression artifact pipeline. This follow-up adds cooperative cancellation between forward calls, a 16,384-character prompt cap, truthful model-invocation metadata, and regression tests for cancellation and EOS. See [the Phase 9 audit](docs/PHASE9_INFERENCE_COMPRESSION_AUDIT_2026-11-30.md) and [inference contract](docs/INFERENCE.md).
 
