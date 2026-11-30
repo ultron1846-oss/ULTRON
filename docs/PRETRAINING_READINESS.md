@@ -255,7 +255,7 @@ For transfer between sessions, copy the current checkpoint, `.sha256`, and `.met
 
 ## Phase 8 — training/evaluation separation and evaluation infrastructure
 
-**Implementation candidate:** PR #239 on `phase8/evaluation-separation-benchmark-2026-11-30`, reconciled with the latest Phase 7 recovery/safety head by a two-parent merge commit. Exact-head CI is pending. This is an engineering framework only; no learned-model evaluation or training was performed.
+**Implementation candidate:** PR #239 on `phase8/evaluation-separation-benchmark-2026-11-30`, reconciled with the latest Phase 7 recovery/safety head by a two-parent merge commit. Exact-head CI passed on implementation head `300abd9b979012f47da5e32063ac81cd343efec2` (six required checks). This is an engineering framework only; no learned-model evaluation or training was performed.
 
 - [x] Enforce disjoint train/validation/test IDs and normalized prompt groups in the dataset split manifest.
 - [x] Make a split-manifest output path create-once and digest-bound; changed split content requires a new versioned path.
@@ -267,7 +267,8 @@ For transfer between sessions, copy the current checkpoint, `.sha256`, and `.met
 - [x] Add same-frozen-manifest regression deltas by overall/topic/difficulty; reject cross-manifest comparisons.
 - [x] Add topic- and difficulty-level exact/accepted-answer metrics, sample/exclusion/unsupported counts, and 95% Wilson score intervals.
 - [x] Explicitly report partial-credit, calibration, reasoning-trace, and proof-checking metrics as unsupported/not scored.
-- [ ] Complete independent review and exact-head CI for PR #239 before accepting the phase.
+- [x] Complete exact-head CI for PR #239 (six required checks passed; Python core ran 889 tests plus non-training ablation and CPU forward/backward smoke).
+- [ ] Obtain independent review for PR #239 before accepting or merging the phase.
 - [ ] Curate an owner-reviewed frozen benchmark and complete semantic near-duplicate review across splits.
 - [ ] Independently verify curator labels and reference answers for the final held-out benchmark.
 - [ ] Evaluate a compatible trained checkpoint only after separate training authorization; report baseline comparisons and environment/checkpoint/manifest hashes.
