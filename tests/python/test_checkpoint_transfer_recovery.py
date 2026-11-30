@@ -190,6 +190,42 @@ class CheckpointTransferRecoveryTests(unittest.TestCase):
             self.assertTrue(compatible["compatible"], compatible["blockers"])
             self.assertTrue(compatible["split_manifest_hash_verified"])
 
+    def test_split_bound_checkpoint_rejects_cursor_missing_split_hash_before_restore(self):
+        split_hash = "b" * 64
+        source_model = _TinyModel(3.5)
+        cursor = _cursor(self.DATASET_HASH)
+        cursor["split_manifest_sha256"] = split_hash
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "split-bound-missing-cursor-hash.pt"
+            save_checkpoint(
+                path, source_model, source_model.config,
+                step=10, data_state=cursor,
+                dataset_manifest_sha256=self.DATASET_HASH,
+                split_manifest_sha256=split_hash,
+            )
+
+            # Simulate a structurally corrupted payload with a valid file digest:
+            # the top-level hash remains, but the cursor binding is removed.
+            payload = torch.load(path, map_location="cpu", weights_only=False)
+            payload["data_state"].pop("split_manifest_sha256")
+            torch.save(payload, path)
+            digest = checkpoint_module._digest(path)
+            Path(str(path) + ".sha256").write_text(
+                digest + "  " + path.name + "\n", encoding="utf-8"
+            )
+
+            restored = _TinyModel(-9.0)
+            before = restored.weight.detach().clone()
+            with self.assertRaisesRegex(ValueError, "data_state split manifest hash is missing"):
+                load_checkpoint(
+                    path, restored,
+                    expected_dataset_manifest_sha256=self.DATASET_HASH,
+                    expected_split_manifest_sha256=split_hash,
+                )
+            self.assertTrue(torch.equal(restored.weight.detach(), before))
+
+
     def test_checkpoint_bundle_copies_and_restores_from_another_directory(self):
         source_model = _TinyModel(2.5)
         optimizer = torch.optim.SGD(source_model.parameters(), lr=0.04)
