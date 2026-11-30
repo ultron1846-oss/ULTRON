@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "file_count": 228,
+  "total_lines": 38416,
+  "code_lines": 34262,
+  "comment_lines": 252,
+  "blank_lines": 3902,
+  "languages": [
+    {
+      "language": "Python",
+      "files": 191,
+      "total_lines": 34605,
+      "code_lines": 30750,
+      "comment_lines": 223,
+      "blank_lines": 3632
+    },
+    {
+      "language": "JavaScript",
+      "files": 33,
+      "total_lines": 3450,
+      "code_lines": 3180,
+      "comment_lines": 20,
+      "blank_lines": 250
+    },
+    {
+      "language": "TypeScript",
+      "files": 1,
+      "total_lines": 255,
+      "code_lines": 239,
+      "comment_lines": 4,
+      "blank_lines": 12
+    },
+    {
+      "language": "HTML",
+      "files": 2,
+      "total_lines": 74,
+      "code_lines": 74,
+      "comment_lines": 0,
+      "blank_lines": 0
+    },
+    {
+      "language": "CSS",
+      "files": 1,
+      "total_lines": 32,
+      "code_lines": 19,
+      "comment_lines": 5,
+      "blank_lines": 8
+    }
+  ]
+}

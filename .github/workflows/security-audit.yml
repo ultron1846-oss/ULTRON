@@ -28,6 +28,8 @@ jobs:
         run: npm audit --audit-level=high
       - name: Run focused frontend source security scan
         run: npm run security:audit
+      - name: Regenerate tracked-source statistics
+        run: npm run code:stats
       - name: Run frontend regression tests
         run: npm test
 
