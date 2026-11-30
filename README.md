@@ -20,9 +20,9 @@ See [the Phase 7 suite report](docs/PHASE7_UNIVERSITY_EVALUATION_SUITE.md). Rema
 
 ## Website Code Statistics — 2026-11-30
 
-The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **40,126 source lines across 236 tracked source files**: **35,804 code lines**, **252 full-line comments**, and **4,070 blank lines**.
+The read-only **Code Statistics** page is implemented in PR [#234](https://github.com/ultron1846-oss/ULTRON/pull/234). Its committed, CI-verified snapshot reports **40,534 source lines across 237 tracked source files**: **36,143 code lines**, **268 full-line comments**, and **4,123 blank lines**.
 
-Language totals: Python **36,315**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Python breakdown: **32,292 code**, **223 comments**, **3,800 blank** lines. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
+Language totals: Python **36,723**; JavaScript **3,450**; TypeScript **255**; HTML **74**; CSS **32**. Python breakdown: **32,631 code**, **239 comments**, **3,853 blank** lines. Language subtotals sum to the repository total. The tracked TypeScript compiler output `math-engine.js` is excluded. Comment/code classification uses a line-oriented heuristic, not a full parser.
 
 The page loads the same-origin `code-stats.json` file; it does not call GitHub's API, require an account, or access account-specific data. See [docs/CODE_STATISTICS.md](docs/CODE_STATISTICS.md) for inclusion/exclusion and counting rules.
 
@@ -868,3 +868,21 @@ See [the detailed Phase 6 report](docs/PHASE6_FOUNDATION_PROFILE_REPORT_2026-11-
 **Next requested feature:** add a read-only **Code Statistics** view to the website. Generate counts in CI from tracked source files, report total/code/comment/blank lines and per-language totals, exclude dependencies/generated/build/cache files, include counting-method documentation and tests, ensure iPad-responsive UI, update README, then open and merge the feature PR only after exact-head checks pass.
 
 No ULTRON training or production data generation is authorized by this handoff.
+
+
+## Current engineering handoff — Prompt 7 training-engine safety and synthetic recovery
+
+- Repository: `ultron1846-oss/ULTRON`
+- Base: `main` at `1ac8c6f69cf2011fd2d6e77b2c5c8694adaade87`.
+- Branch: `phase7/training-engine-safety-recovery-2026-11-30`.
+- PR: [#238 — training safety and synthetic recovery validation](https://github.com/ultron1846-oss/ULTRON/pull/238).
+- Synthetic test implementation revision before the Code Statistics/doc snapshot: `b2e04f84295148a2608d0b2f23b02f7f02d86fd3`; code-stat snapshot commit: `80834a639e989b2eaed2f3a93232ec5d7d4e9549`.
+- Files added/updated in PR #238: `tests/python/test_synthetic_training_recovery_equivalence.py`, `docs/OPTIMIZER_CONTRACT.md`, `docs/TRAINING_ENGINE_SAFETY_AUDIT_2026-11-30.md`, `docs/TRAINING.md`, and `code-stats.json`.
+- Validation status: exact-head CI is running after the snapshot refresh. The initial Code Statistics run failed because the new test changed source totals; the generated artifact was inspected and its exact counts committed. Do not treat the earlier failed run as a final check.
+- Intended tests: exact interrupted-vs-uninterrupted four-step recovery with a synthetic one-parameter CPU model, AdamW, StepLR, restored Python/Torch RNG and sampler state; equal-token FP32 gradient-accumulation comparison; invalid authorization, synthetic OOM, and resource-monitor-failure cleanup. Existing controller/checkpoint/resource test suites remain part of CI.
+- No `NeuroSparseModel` or foundation weights are instantiated by the new synthetic test. No ULTRON optimizer step, training run, production data generation/download or remote job has been started.
+- Review/merge: requires independent review, all required checks on the exact latest head, and no unresolved blocking comments. The author cannot self-approve.
+- Limitations: wall-time and memory budgets are boundary-sampled; no hard interruption of an in-flight operation is promised. FP16/GradScaler and a checkpoint storage quota are not implemented. Exact resumed-vs-uninterrupted evidence is limited to the pinned CPU synthetic fixture; target-runtime/device and cross-cloud persistence remain owner actions.
+- Next task: Prompt 8 — harden training/evaluation split isolation, immutable evaluation references, leakage checks, benchmark versioning and baseline reporting.
+
+Training remains disabled until the separate final authorization gate is satisfied.
