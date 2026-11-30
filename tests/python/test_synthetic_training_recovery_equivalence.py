@@ -105,6 +105,9 @@ def _make_loader():
         sampler=sampler,
         num_workers=0,
         drop_last=False,
+        # Keep DataLoader iterator seeding separate from the Python/Torch RNG
+        # streams checkpointed by the controller; this fixture uses no workers.
+        generator=torch.Generator(device="cpu").manual_seed(90210),
     )
     loader.split_name = "train"
     loader.dataset_manifest_sha256 = _DATASET_SHA256
