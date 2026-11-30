@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections import Counter
 import hashlib
 import json
+from fractions import Fraction
 from pathlib import Path
 import re
 from typing import Iterable, Mapping
@@ -20,8 +21,16 @@ _MAX_EXAMPLES_PER_TOPIC = 10
 _REVISION_PATTERN = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 
 
+def _json_default(value: object):
+    if isinstance(value, Fraction):
+        return {"$fraction": [value.numerator, value.denominator]}
+    raise TypeError(f"unsupported canonical JSON value: {type(value).__name__}")
+
+
 def _canonical_json(value: object) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return json.dumps(
+        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=_json_default
+    )
 
 
 def _sha256_text(value: str) -> str:
