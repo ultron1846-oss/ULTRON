@@ -10,6 +10,7 @@ from ultron_core.data_generation import generate_examples
 from ultron_core.evaluation import (
     build_deterministic_evaluation_baselines,
     build_deterministic_math_task_suite,
+    compare_evaluation_reports,
     evaluate_predictions,
 )
 from ultron_core.frozen_evaluation import (
@@ -147,6 +148,11 @@ class NumericToleranceAndErrorTaxonomyTests(unittest.TestCase):
         self.assertEqual(first["predictions"], second["predictions"])
         self.assertFalse(first["uses_reference_answers"])
         self.assertFalse(first["model_invoked"])
+        self.assertEqual(first["schema_version"], 2)
+        self.assertEqual(first["benchmark_manifest_sha256"], None)
+        self.assertEqual(first["reports"]["always_abstain"]["exact_accuracy_all"], 0.0)
+        self.assertEqual(first["reports"]["always_abstain"]["coverage"], 0.0)
+        self.assertEqual(first["reports"]["constant_zero"]["total_examples"], len(examples))
         self.assertTrue(all(value is None for value in first["predictions"]["always_abstain"].values()))
         self.assertTrue(all(value == "0" for value in first["predictions"]["constant_zero"].values()))
         self.assertTrue(set(first["predictions"]["seeded_random_output"].values()).issubset(
@@ -179,6 +185,33 @@ class NumericToleranceAndErrorTaxonomyTests(unittest.TestCase):
         self.assertFalse(report["partial_credit_scored"])
         self.assertFalse(report["calibration_scored"])
         self.assertFalse(report["proof_checking_scored"])
+
+    def test_regression_comparison_requires_same_frozen_manifest_and_scores_deltas(self):
+        examples = generate_examples(20261130, 4, topics=("arithmetic",))
+        manifest_hash = "a" * 64
+        perfect = {
+            item.example_id: item.exact_answer for item in examples
+        }
+        incorrect = {
+            item.example_id: "987654321" for item in examples
+        }
+        reference = evaluate_predictions(
+            examples, perfect, benchmark_manifest_sha256=manifest_hash
+        )
+        candidate = evaluate_predictions(
+            examples, incorrect, benchmark_manifest_sha256=manifest_hash
+        )
+        comparison = compare_evaluation_reports(reference, candidate)
+        self.assertTrue(comparison["regression_detected"])
+        self.assertLess(comparison["metric_deltas"]["exact_accuracy_all"], 0)
+        self.assertEqual(comparison["benchmark_manifest_sha256"], manifest_hash)
+        self.assertFalse(comparison["training_performed"])
+
+        changed = evaluate_predictions(
+            examples, incorrect, benchmark_manifest_sha256="b" * 64
+        )
+        with self.assertRaisesRegex(ValueError, "different benchmark manifests"):
+            compare_evaluation_reports(reference, changed)
 
 class FrozenEvaluationManifestTests(unittest.TestCase):
     def setUp(self):
