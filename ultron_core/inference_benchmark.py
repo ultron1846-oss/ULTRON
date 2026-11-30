@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
 from datetime import datetime, timezone
 import json
 import math
@@ -103,9 +104,7 @@ def run_benchmark(*, warmup: int = 2, iterations: int = 8, num_threads: int = 1)
             "scope": "small benchmark fixture",
             "random_initialized": True,
             "parameter_count": sum(parameter.numel() for parameter in model.parameters()),
-            "config": config.to_dict() if callable(getattr(config, "to_dict", None)) else {
-                key: value for key, value in vars(config).items()
-            },
+            "config": asdict(config),
         },
         "training_performed": False,
         "optimizer_steps": 0,
