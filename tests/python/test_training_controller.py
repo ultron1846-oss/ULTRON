@@ -6,6 +6,9 @@ from ultron_core.config import (MIN_FOUNDATION_TRAINABLE_PARAMETERS, NeuroSparse
                                 count_parameters, count_total_parameters)
 from ultron_core.training import (TrainingSettings, run_training_steps, seed_training_rng, make_seeded_generator)
 from ultron_core.resource_monitor import MemoryUsage, RuntimeMemoryMonitor
+from test_dataset_split_manifest import fixture
+from ultron_core.dataset_split_manifest import prepare_dataset_split_manifest
+from ultron_core.verified_dataset import build_verified_split_loader
 import random
 
 
@@ -120,6 +123,33 @@ class BoundedTrainingControllerTests(unittest.TestCase):
                         settings=self.settings, training_authorized=True,
                     )
         self.assertEqual(self.optimizer.steps, 0)
+
+    def test_real_verified_test_loader_cannot_be_used_for_training(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            dataset_path = root / "dataset.jsonl"
+            split_path = root / "splits-v1.json"
+            fixture(dataset_path, 90, False)
+            contract = prepare_dataset_split_manifest(
+                dataset_path, split_path, split_seed=4
+            )
+            report = dict(self.report)
+            report["dataset_manifest_sha256"] = contract.dataset_sha256
+            report["split_manifest_sha256"] = contract.split_manifest_sha256
+            loader = build_verified_split_loader(
+                dataset_path, split_path, split_name="test",
+                batch_size=1, seed=7,
+            )
+            try:
+                with self.assertRaisesRegex(ValueError, "only train split loaders"):
+                    run_training_steps(
+                        self.model, loader, self.optimizer, report,
+                        settings=self.settings, training_authorized=True,
+                    )
+                self.assertEqual(loader.sampler.state_dict()["next_index"] if hasattr(loader.sampler, "state_dict") else 0, 0)
+                self.assertEqual(self.optimizer.steps, 0)
+            finally:
+                loader.dataset.close()
 
     def test_split_bound_preflight_requires_tagged_train_loader_and_matching_hash(self):
         self.report["split_manifest_sha256"] = "b" * 64
