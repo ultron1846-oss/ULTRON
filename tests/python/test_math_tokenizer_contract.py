@@ -209,6 +209,13 @@ class MathTokenizerContractTests(unittest.TestCase):
             tokenizer.vocabulary = MathVocabulary.default()
         self.assertEqual(tokenizer.encode(r"\subseteq"), [vocab.token_id(r"\subseteq")])
 
+    def test_vocabulary_freeze_cannot_be_disabled_through_instance_state(self):
+        vocab = MathVocabulary.default()
+        self.assertFalse(hasattr(vocab, "__dict__"))
+        with self.assertRaisesRegex(AttributeError, "immutable"):
+            vocab._frozen = False
+        self.assertEqual(vocab.to_json(), MathVocabulary.default().to_json())
+
     def test_special_token_flags_require_actual_booleans(self):
         tokenizer = MathTokenizer()
         for keyword, invalid in (("add_bos", 1), ("add_bos", "yes"),
