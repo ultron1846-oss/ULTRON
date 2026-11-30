@@ -433,6 +433,11 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
     cursor["next_batch_index"] = next_batch_index
     cursor["dataset_manifest_sha256"] = dataset_hash
     cursor["dataset_size"] = train_size
+    if split_manifest_sha256 is not None:
+        saved_split_hash = cursor.get("split_manifest_sha256")
+        if saved_split_hash is not None and saved_split_hash != split_manifest_sha256:
+            raise ValueError("data cursor split manifest hash does not match preflight")
+        cursor["split_manifest_sha256"] = split_manifest_sha256
 
     committed_sampler_state = None
     if (checkpoint_callback is not None or resume_metadata is not None) and sampler is None:
