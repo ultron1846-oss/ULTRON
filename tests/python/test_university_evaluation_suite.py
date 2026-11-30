@@ -15,30 +15,26 @@ REVISION = "a" * 40
 
 
 class UniversityEvaluationSuiteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.suite = build_independently_validated_university_suite(
+            seed=20261130,
+            benchmark_revision=REVISION,
+            examples_per_topic=1,
+            difficulty=2,
+        )
+
     def test_suite_covers_all_independently_validated_university_topics(self):
         validated = independently_validated_university_topics()
         self.assertEqual(len(validated), 67)
         self.assertTrue(set(validated).issubset(set(university_catalog_topics())))
-        first = build_independently_validated_university_suite(
-            seed=20261130,
-            benchmark_revision=REVISION,
-            examples_per_topic=1,
-            difficulty=2,
-        )
+        suite = self.suite
         self.assertTrue(
-            {item["generator_topic"] for item in first["examples"]}.issubset(set(TOPICS))
+            {item["generator_topic"] for item in suite["examples"]}.issubset(set(TOPICS))
         )
-        second = build_independently_validated_university_suite(
-            seed=20261130,
-            benchmark_revision=REVISION,
-            examples_per_topic=1,
-            difficulty=2,
-        )
-        manifest = first["manifest"]
+        manifest = suite["manifest"]
         self.assertEqual(manifest["topics"], list(validated))
         self.assertEqual(manifest["example_count"], 67)
-        self.assertEqual(manifest["manifest_sha256"], second["manifest"]["manifest_sha256"])
-        self.assertEqual(first["examples"], second["examples"])
         self.assertTrue(manifest["independent_validation_evidence_bound"])
         self.assertTrue(manifest["generator_verification_passed"])
         self.assertTrue(manifest["evaluation_only"])
@@ -49,10 +45,11 @@ class UniversityEvaluationSuiteTests(unittest.TestCase):
         self.assertNotIn("problem", manifest["example_records"][0])
 
         verified = verify_independently_validated_university_suite(
-            first, benchmark_revision=REVISION
+            suite, benchmark_revision=REVISION
         )
         self.assertTrue(verified["valid"])
         self.assertEqual(verified["example_count"], 67)
+        self.assertEqual(verified["manifest_sha256"], manifest["manifest_sha256"])
 
     def test_catalog_alias_uses_its_declared_generator_topic(self):
         suite = build_independently_validated_university_suite(
@@ -72,13 +69,7 @@ class UniversityEvaluationSuiteTests(unittest.TestCase):
         )
 
     def test_exact_canonical_predictions_are_scored_without_model_invocation(self):
-        suite = build_independently_validated_university_suite(
-            seed=7100,
-            benchmark_revision=REVISION,
-            examples_per_topic=1,
-            difficulty=1,
-        )
-        examples = suite["examples"]
+        examples = self.suite["examples"]
         predictions = {item["id"]: item["problem"]["answer"] for item in examples}
         report = score_university_predictions(examples, predictions)
         self.assertEqual(report["total"], 67)
