@@ -265,7 +265,7 @@ class FrozenEvaluationManifestTests(unittest.TestCase):
             self.assertTrue(revised["created"])
             self.assertNotEqual(revised["manifest_sha256"], created["manifest_sha256"])
 
-            path.write_bytes(path.read_bytes().replace(b"ultron_frozen_evaluation_v2", b"tampered_frozen_evaluation_v2"))
+            path.write_bytes(path.read_bytes().replace(b"a" * 40, b"b" * 40, 1))
             with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                 load_frozen_evaluation_manifest(path)
 
