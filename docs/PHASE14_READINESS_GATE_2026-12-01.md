@@ -53,6 +53,14 @@ No training, optimizer step on ULTRON weights, production-corpus generation/down
 
 **Training is not authorized.** A future training attempt requires a separate explicit user authorization after the owner acceptance items and compatible checkpoint/evaluation plan are reviewed. This report does not grant that authorization.
 
+## Phase 8 integration audit — required before Phase 15 evaluation work
+
+PR [#239](https://github.com/ultron1846-oss/ULTRON/pull/239) is marked merged, but its base branch is `phase7/training-engine-safety-recovery-2026-11-30`, not `main`. Its merge commit `94b44d70fd9c942ae869d4bb29f59f62e212aa5a` is therefore not integrated into the current mainline. A comparison of its head `76677afe9531f70f47b079a1e4a6e6de31b7e2d6` against main reported **76 commits ahead / 8 behind**, with merge base `c3a8332a2a4fabe8772173a0d36c60b7aab9a962`.
+
+The Phase 8 implementation covers split-bound checkpoint restore, frozen evaluation manifest v2, leakage checks, reference-independent baselines, and evaluation report schema v5. Treat these as branch-level implementation evidence only—not mainline-integrated functionality—until a clean integration PR is created, conflicts are resolved, independent review is completed, and exact-head CI passes. Do not merge the stale branch directly or infer that its historical CI validates the current mainline combination.
+
+**Next engineering chunk:** integrate the Phase 8 candidate onto current main in a dedicated PR after this readiness documentation is merged. Phase 15 learning-quality work should build on the integrated and verified split-isolation/baseline framework. This remains evaluation infrastructure only; no model evaluation or training is authorized.
+
 ## Phase 14 exit status
 
 **Readiness gate audit completed; readiness gate failed/blocked.** The blockers are explicit and assigned to owner acceptance or later evaluation work. Continue with bounded code/documentation work only. Phase 17 final tests remain deferred; Phase 18 has no defined objective and must not be inferred.
