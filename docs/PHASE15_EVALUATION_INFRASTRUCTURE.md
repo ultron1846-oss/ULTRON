@@ -35,9 +35,14 @@ Abstentions must carry `confidence=None` and are excluded from calibration, but 
 
 The length buckets are deliberately tokenizer-independent; they are not token counts and do not imply truncation coverage. Transfer labels are not inferred from prompts or answers. Tests cover label completeness/uniqueness, invalid manifest/provenance, subgroup totals, and bucket boundaries. No model is invoked.
 
+## Phase 15 chunk 3 — independently labeled quality fixtures
+
+`evaluate_quality_fixture_predictions` scores caller-supplied binary judgements for invalid-premise detection and explanation/final-answer consistency against a separately hashed fixture-label set. It reports confusion matrices, coverage/abstentions, accuracy with Wilson interval, precision, recall, specificity, and F1. Both benchmark and fixture-label digests are required; label provenance is recorded and independent review remains a gate.
+
+These are fixture metrics only. The function does not detect invalid premises or inspect explanations itself, and it does not validate formal proofs. No model is invoked.
+
 ## Remaining infrastructure gaps
 
-1. Add explicit tests for invalid-premise detection and explanation/final-answer agreement using independently labeled fixtures; keep proof verification separate.
 2. Add checkpoint-to-report provenance binding (checkpoint SHA, config/tokenizer/task-serialization digest, inference settings, runtime/device, and whether tools were disabled).
 3. Extend paired same-manifest regression comparisons to transfer-category strata and enforce checkpoint provenance compatibility.
 4. Require manual/independent review of semantic near-duplicates and all curator-supplied transfer labels before any final test is used.
