@@ -413,3 +413,8 @@ No ULTRON training, optimizer step, production corpus generation/download, remot
 ## Conflict-resolution integration update — 2026-11-28
 
 PR #207 was reconciled onto current `main` `0d62a59433398d254f947ef9a9f8a5cb48b08ff3` as commit `3b4cccd18f434ccb58b5f016e22c5101fc9427bc`, followed by a README-only handoff update. The tree merge preserved Phase 3 dataset work and combined six overlapping files rather than replacing current-main versions. Node, Level 1 Math Tooling and Security/dependency workflows passed on the conflict-resolved code commit; Python AI Core was still running. The final required check is the merge gate. No production corpus generation, training, optimizer step, or remote compute was started.
+
+
+## Phase 8 mainline integration — current work
+
+PR #249 is being rebuilt on current main rather than merging its stale, diverged history. The candidate integrates split-manifest digest binding, train-only verified loaders, frozen evaluation manifest v2, reference-independent deterministic baselines, and report schema v5. The Phase 7 pre-update OOM sampler rewind behavior and regression test must remain intact. No model evaluation or training is authorized; exact-head CI and review are pending.

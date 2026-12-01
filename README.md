@@ -928,3 +928,8 @@ No ULTRON training or production data generation is authorized by this handoff.
 - Next task: reconcile Phase 8 PR #239 with the latest Phase 7 base, resolve its dirty merge state, then complete independent review and verify exact-head CI. PR #239 currently has seven green checks on `54fb88a1dada6cf0acf2dee589249a4f70a07d62`, but GitHub reports `mergeable_state=dirty` because its base branch advanced; it also has no independent review.
 
 Training remains disabled until the separate final authorization gate is satisfied. Current PR state as of 2026-11-30: #238 is open with green checks and no review; #239 is open, seven checks green, dirty against its advanced Phase 7 base, and no review.
+
+
+## Phase 8 evaluation isolation — integration candidate
+
+PR #249 is being reconciled onto current main because its original branch was 9 commits behind and diverged. The Phase 8 implementation adds split-bound checkpoint/training safeguards, immutable frozen evaluation manifests, leakage checks, reference-independent baselines, and report schema v5. This is infrastructure only: no model evaluation or training is authorized. Exact-head CI and review are required before merge.
