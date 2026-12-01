@@ -956,3 +956,10 @@ No independent review has been submitted. Keep PR #250 open until independent re
 Phase 15 is limited to learning-quality evaluation infrastructure until an approved trained checkpoint exists. The candidate adds caller-supplied confidence calibration (Brier score, fixed-width ECE/reliability bins, answer coverage, Wilson interval, and high-confidence error rate) bound to a frozen benchmark digest. It invokes no model and performs no training. See [Phase 15 evaluation infrastructure](docs/PHASE15_EVALUATION_INFRASTRUCTURE.md).
 
 The Phase 15 branch is stacked on Phase 8 integration PR #250; it is not independently mergeable into `main` until #250 is reviewed and integrated. Exact-head CI is required. Phase 17 acceptance testing remains deferred to the user. Training, optimizer steps, model evaluation, production corpus generation, remote execution, external AI APIs, and Supabase mutations remain unauthorized.
+
+
+## Phase 15 chunk 2 — stratified evaluation infrastructure
+
+Branch `phase15/stratified-evaluation-2026-12-01` adds `evaluate_stratified_predictions` in `ultron_core/evaluation_stratification.py`. It reports caller-supplied predictions by externally curated transfer category and by fixed whitespace-delimited prompt word-count buckets (0–32, 33–128, 129+). Each subgroup is evaluated against the same frozen benchmark digest; transfer-label mapping has a separate digest and provenance field. Independent label review remains required. The buckets are not tokenizer sequence lengths.
+
+The added tests cover exact subgroup totals, missing/extra/empty transfer labels, invalid manifest/provenance, and bucket boundaries. No model invocation, training, optimizer step, production corpus generation, or remote execution occurred. This is a stacked Phase 15 infrastructure candidate; exact-head CI and independent review remain required. Phase 17 acceptance testing remains deferred.
