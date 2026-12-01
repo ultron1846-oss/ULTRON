@@ -285,5 +285,64 @@ class ConfidenceCalibrationTests(unittest.TestCase):
             )
 
 
+
+    def test_reasoning_quality_fixture_metrics_are_deterministic_and_digest_bound(self):
+        from ultron_core.evaluation import evaluate_reasoning_quality_fixtures
+
+        ids = ["r1", "r2", "r3", "r4", "r5"]
+        records = {
+            "r1": {"invalid_premise_expected": True, "invalid_premise_detected": True, "explanation_final_answer_agrees": True, "independently_reviewed": True},
+            "r2": {"invalid_premise_expected": False, "invalid_premise_detected": False, "explanation_final_answer_agrees": True, "independently_reviewed": True},
+            "r3": {"invalid_premise_expected": False, "invalid_premise_detected": True, "explanation_final_answer_agrees": False, "independently_reviewed": True},
+            "r4": {"invalid_premise_expected": True, "invalid_premise_detected": False, "explanation_final_answer_agrees": False, "independently_reviewed": True},
+            "r5": {"invalid_premise_expected": True, "invalid_premise_detected": None, "explanation_final_answer_agrees": None, "independently_reviewed": True},
+        }
+        digest = hashlib.sha256(
+            json.dumps(records, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        report = evaluate_reasoning_quality_fixtures(
+            ids,
+            records,
+            benchmark_manifest_sha256="d" * 64,
+            fixture_records_sha256=digest,
+        )
+        detection = report["invalid_premise_detection"]
+        self.assertEqual(detection["true_positive"], 1)
+        self.assertEqual(detection["true_negative"], 1)
+        self.assertEqual(detection["false_positive"], 1)
+        self.assertEqual(detection["false_negative"], 1)
+        self.assertEqual(detection["abstentions"], 1)
+        self.assertAlmostEqual(detection["coverage"], 4 / 5)
+        self.assertAlmostEqual(detection["precision"], 0.5)
+        self.assertAlmostEqual(detection["recall"], 0.5)
+        self.assertAlmostEqual(detection["f1"], 0.5)
+        self.assertAlmostEqual(report["explanation_final_answer_agreement"]["agreement_rate"], 0.5)
+        self.assertEqual(report["fixture_records_sha256"], digest)
+        self.assertFalse(report["model_invoked"])
+        self.assertFalse(report["training_performed"])
+
+    def test_reasoning_quality_fixture_evaluator_rejects_unreviewed_records(self):
+        from ultron_core.evaluation import evaluate_reasoning_quality_fixtures
+
+        records = {
+            "r1": {
+                "invalid_premise_expected": False,
+                "invalid_premise_detected": False,
+                "explanation_final_answer_agrees": True,
+                "independently_reviewed": False,
+            }
+        }
+        digest = hashlib.sha256(
+            json.dumps(records, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        with self.assertRaisesRegex(ValueError, "independently reviewed"):
+            evaluate_reasoning_quality_fixtures(
+                ["r1"],
+                records,
+                benchmark_manifest_sha256="e" * 64,
+                fixture_records_sha256=digest,
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
