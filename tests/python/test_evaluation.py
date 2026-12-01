@@ -227,10 +227,6 @@ class ConfidenceCalibrationTests(unittest.TestCase):
             )
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_stratified_calibration_reports_frozen_categories_and_character_buckets(self):
         from ultron_core.evaluation import evaluate_stratified_confidence_calibration
 
@@ -278,3 +274,7 @@ if __name__ == "__main__":
                 benchmark_manifest_sha256="b" * 64,
                 transfer_categories={examples[0].example_id: "category"},
             )
+
+
+if __name__ == "__main__":
+    unittest.main()
