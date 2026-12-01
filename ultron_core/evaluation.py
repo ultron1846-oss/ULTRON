@@ -693,3 +693,98 @@ def compare_evaluation_reports(reference: Mapping, candidate: Mapping) -> dict:
         ],
     }
 
+
+
+
+def evaluate_stratified_confidence_calibration(
+    examples: Iterable[MathExample],
+    predictions: Mapping[str, Mapping[str, object]],
+    *,
+    benchmark_manifest_sha256: str,
+    transfer_categories: Mapping[str, str],
+    character_length_edges: Iterable[int] = (128, 512, 2048),
+    bins: int = 10,
+) -> dict:
+    """Report calibration by frozen transfer category and input-character bucket.
+
+    Category labels are caller-supplied frozen-manifest metadata. Length buckets
+    use Python Unicode character counts, not tokenizer tokens; no tokenizer or
+    model is loaded. Each non-empty stratum is scored by the same strict
+    calibration contract and benchmark digest as the aggregate evaluator.
+    """
+    items = tuple(examples)
+    if not items or any(not isinstance(item, MathExample) for item in items):
+        raise ValueError("examples must contain at least one MathExample")
+    ids = {item.example_id for item in items}
+    if not isinstance(transfer_categories, Mapping):
+        raise TypeError("transfer_categories must map example IDs to frozen category labels")
+    if set(transfer_categories) != ids:
+        raise ValueError("transfer_categories must cover exactly the frozen evaluation IDs")
+    for label in transfer_categories.values():
+        if not isinstance(label, str) or not label.strip():
+            raise ValueError("transfer category labels must be non-empty strings")
+
+    edges = tuple(character_length_edges)
+    if any(isinstance(edge, bool) or not isinstance(edge, int) or edge <= 0 for edge in edges):
+        raise ValueError("character_length_edges must contain positive integers")
+    if tuple(sorted(set(edges))) != edges:
+        raise ValueError("character_length_edges must be strictly increasing and unique")
+
+    def bucket_for(item: MathExample) -> str:
+        length = len(item.input_text)
+        lower = 0
+        for upper in edges:
+            if length <= upper:
+                return f"{lower + 1}-{upper}"
+            lower = upper
+        return f"{lower + 1}+"
+
+    def summarize(groups: Mapping[str, list[MathExample]]) -> dict:
+        result = {}
+        for label, group in sorted(groups.items()):
+            if not group:
+                continue
+            group_predictions = {item.example_id: predictions[item.example_id] for item in group}
+            report = evaluate_confidence_calibration(
+                group,
+                group_predictions,
+                benchmark_manifest_sha256=benchmark_manifest_sha256,
+                bins=bins,
+            )
+            result[label] = report
+        return result
+
+    categories: dict[str, list[MathExample]] = {}
+    lengths: dict[str, list[MathExample]] = {}
+    for item in items:
+        category = transfer_categories[item.example_id]
+        categories.setdefault(category, []).append(item)
+        lengths.setdefault(bucket_for(item), []).append(item)
+
+    # Validate the full frozen prediction map once before generating strata.
+    aggregate = evaluate_confidence_calibration(
+        items,
+        predictions,
+        benchmark_manifest_sha256=benchmark_manifest_sha256,
+        bins=bins,
+    )
+    return {
+        "schema_version": 1,
+        "stratification_version": "transfer_category_and_input_character_length_v1",
+        "benchmark_manifest_sha256": benchmark_manifest_sha256,
+        "total_examples": len(items),
+        "aggregate": aggregate,
+        "by_transfer_category": summarize(categories),
+        "by_input_character_length": summarize(lengths),
+        "transfer_category_source": "caller_supplied_frozen_manifest_labels",
+        "length_measure": "unicode_character_count_not_token_count",
+        "character_length_edges": list(edges),
+        "model_invoked": False,
+        "training_performed": False,
+        "limitations": [
+            "Category labels must be independently reviewed and frozen before evaluation.",
+            "Character-count buckets are only a reproducible proxy for tokenizer sequence length.",
+            "Stratum metrics can be unstable for small sample counts; inspect counts and intervals.",
+            "This report does not authorize model evaluation or tuning against the final split.",
+        ],
+    }
