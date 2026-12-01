@@ -1,3 +1,16 @@
+# Current readiness gate — Phase 14 (2026-12-01)
+
+**Decision: NOT READY for training.** Phase 12 backend/owner audit and Phase 13 free-runtime research are merged, but owner acceptance is incomplete. The consolidated status and blockers are in [Phase 14 readiness gate](PHASE14_READINESS_GATE_2026-12-01.md).
+
+- Phase 12: audit report complete; owner-side Supabase decisions and cleanup remain pending.
+- Phase 13: provider research complete; Colab remains a conditional interactive candidate; no runtime has been launched or accepted.
+- Remaining owner gates: iPad Safari acceptance; actual runtime CPU/RAM/GPU/VRAM/disk and checkpoint fixture restore; no-billing verification; Supabase leaked-password protection and retired device/pairing cleanup decisions; GitHub secret scanning/push protection; project license/SBOM.
+- Model-quality evaluation remains unavailable until a separately authorized trained checkpoint and frozen held-out data exist.
+- Phase 8 PR #239 is merged into its phase7 base branch, not main; integrate it cleanly and validate exact-head CI before Phase 15 evaluation work.
+- Phase 17 final acceptance tests are deferred. Phase 18 is undefined and must not be inferred.
+
+No training, optimizer step, production-corpus generation/download, remote training, external AI API, Supabase mutation, runtime launch, or model-weight publication was performed. This document is a readiness checklist, not authorization.
+
 ## Latest status — bounded answer equivalence (2026-11-30)
 
 PR #237 adds opt-in exact rational and bounded polynomial-equivalence scoring for supported answer types. Exact string scoring remains the default. Unsupported expressions are reported as unverifiable; no model is invoked and no training occurs. Full symbolic equivalence and independent proof-checker acceptance remain incomplete. See [bounded answer-equivalence documentation](PHASE7_ANSWER_EQUIVALENCE.md).

@@ -1,6 +1,19 @@
 # ULTRON — Mathematics Intelligence Workspace
 
-## Phase 9–11 current handoff — 2026-12-01
+## Current handoff — Phase 14 readiness gate (2026-12-01)
+
+Phase 13 free-runtime feasibility documentation is merged in [PR #247](https://github.com/ultron1846-oss/ULTRON/pull/247) as `7e10fe32b11b5cb85b28024a8b20a98b56e08f3d`. All five workflow runs for exact tested head `80f948861a4b9aee61d14751a4c719b3aaf52be9` passed. Phase 12's read-only backend/owner audit is merged in [PR #246](https://github.com/ultron1846-oss/ULTRON/pull/246).
+
+**Phase 14 readiness decision: NOT READY for training or trained-model release.** The consolidated blocker list is in [the Phase 14 readiness gate report](docs/PHASE14_READINESS_GATE_2026-12-01.md).
+
+- Phase 12 audit and Phase 13 provider research are complete as repository deliverables; owner configuration/decommissioning and runtime acceptance are still pending.
+- Colab is only a conditional interactive-notebook candidate. No runtime was launched or tested by this work.
+- Actual iPad Safari acceptance, runtime resources/checkpoint restore/no-billing verification, Supabase owner decisions, secret scanning/push protection, license/SBOM review, and trained-checkpoint held-out evaluation remain incomplete.
+- Phase 8 PR #239 is merged only into its phase7 base branch, not main; Phase 15 must first integrate it cleanly with exact-head CI. See the Phase 14 report.
+- Phase 17 final acceptance tests are deferred by the owner. Phase 18 has no defined objective.
+- No ULTRON training, optimizer step, production corpus generation/download, remote training, external AI API, Supabase mutation, or model-weight publication occurred. Training requires separate explicit authorization.
+
+## Phase 9–11 validation record — 2026-12-01 (historical)
 
 Phase 9 inference cancellation/resource bounds were merged in PR [#241](https://github.com/ultron1846-oss/ULTRON/pull/241) as `a34c5905702a722cb8c5b70dd3ee7a7bf6d80f78`. All seven exact-head checks passed. The benchmark artifact is `ultron-inference-benchmark` (ID `15448119898`) and uses random-initialized CPU fixture weights; it is not trained-quality or iPad performance evidence. Cancellation cannot interrupt an in-flight forward call, and logical bounds do not enforce physical RSS/VRAM.
 
@@ -14,11 +27,11 @@ Phase 11 final validation was merged in PR [#244](https://github.com/ultron1846-
 
 The Phase 12 audit report is merged in [PR #246](https://github.com/ultron1846-oss/ULTRON/pull/246). The review found retired pairing infrastructure (the active `device-control` handler returns HTTP 410), three empty RLS-protected legacy tables, current Supabase advisor findings, and a legacy owner diagnostic action pointing to a missing workflow. No live backend mutation was made. Phase 12's audit deliverable is complete; owner-only cleanup and acceptance remain tracked in [the review](docs/PHASE12_BACKEND_OWNER_REVIEW_2026-12-01.md).
 
-## Phase 13 active — free-runtime feasibility
+## Phase 13 — free-runtime feasibility completed (research only)
 
-A fresh official-provider terms recheck is documented in [the Phase 13 runtime feasibility report](docs/PHASE13_RUNTIME_FEASIBILITY_2026-12-01.md). Colab remains the only plausible primary candidate under the current constraints, but free GPU access is dynamic, non-guaranteed, and interactive-notebook oriented. Hugging Face ZeroGPU is suitable only for brief auxiliary tests, not sustained training. No runtime was opened, connected, or launched; this phase is research/preflight only.
+The official-provider terms recheck is merged in [PR #247](https://github.com/ultron1846-oss/ULTRON/pull/247); see [the Phase 13 runtime feasibility report](docs/PHASE13_RUNTIME_FEASIBILITY_2026-12-01.md). Colab remains a conditional interactive-notebook candidate, and Hugging Face ZeroGPU is auxiliary only. No runtime was opened, connected, or launched.
 
-Training remains **not authorized**. The runtime must be tested by the owner, with actual RAM/VRAM/disk and checkpoint restore measured before any future authorization.
+Phase 14 readiness gate is active. Training remains **not authorized**; owner runtime acceptance and the other blockers in [the Phase 14 report](docs/PHASE14_READINESS_GATE_2026-12-01.md) must be resolved before any separate authorization.
 
 
 
