@@ -496,7 +496,7 @@ class ConfidenceCalibrationTests(unittest.TestCase):
     def test_paired_checkpoint_comparison_rejects_unbound_reports(self):
         from ultron_core.evaluation import compare_paired_checkpoint_reports
 
-        with self.assertRaisesRegex(ValueError, "schema_version 5"):
+        with self.assertRaisesRegex(ValueError, "schema version must be 5"):
             compare_paired_checkpoint_reports(
                 {},
                 {},
