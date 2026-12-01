@@ -482,6 +482,17 @@ class ConfidenceCalibrationTests(unittest.TestCase):
         self.assertFalse(result["comparison_invoked_model"])
         self.assertFalse(result["training_performed"])
 
+        zero_delta = compare_paired_checkpoint_reports(
+            reference_report,
+            reference_report,
+            provenance(reference_report, "1"),
+            provenance(reference_report, "2"),
+            reference_transfer,
+            reference_transfer,
+            minimum_regression=0.0,
+        )
+        self.assertFalse(zero_delta["regression_detected"])
+
     def test_paired_checkpoint_comparison_rejects_unbound_reports(self):
         from ultron_core.evaluation import compare_paired_checkpoint_reports
 
