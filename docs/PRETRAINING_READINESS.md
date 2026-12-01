@@ -418,3 +418,8 @@ PR #207 was reconciled onto current `main` `0d62a59433398d254f947ef9a9f8a5cb48b0
 ## Phase 8 mainline integration — current work
 
 PR #249 is being rebuilt on current main rather than merging its stale, diverged history. The candidate integrates split-manifest digest binding, train-only verified loaders, frozen evaluation manifest v2, reference-independent deterministic baselines, and report schema v5. The Phase 7 pre-update OOM sampler rewind behavior and regression test must remain intact. No model evaluation or training is authorized; exact-head CI and review are pending.
+
+
+## Phase 8 candidate source-statistics snapshot
+
+The integration candidate's updated `code-stats.json` reports 42,064 lines / 239 tracked source files (37,531 code, 283 full-line comments, 4,250 blank; Python 38,253 total). This is a calculated snapshot awaiting exact-head `ULTRON Code Statistics` verification; do not treat it as verified until that workflow passes.
