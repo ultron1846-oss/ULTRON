@@ -2,11 +2,18 @@
 
 ## Phase 9–11 current handoff — 2026-12-01
 
-Phase 9 inference cancellation/resource bounds were merged in PR [#241](https://github.com/ultron1846-oss/ULTRON/pull/241) as commit `a34c5905702a722cb8c5b70dd3ee7a7bf6d80f78`. All seven exact-head checks passed, including Python AI Core, Level 1 Math, source-statistics verification, dependency/security audit, and the inference fixture benchmark artifact. The benchmark uses random weights; it does not establish trained-model quality or physical RSS/VRAM enforcement. Cancellation cannot interrupt an in-flight forward call.
+Phase 9 inference cancellation/resource bounds were merged in PR [#241](https://github.com/ultron1846-oss/ULTRON/pull/241) as `a34c5905702a722cb8c5b70dd3ee7a7bf6d80f78`. All seven exact-head checks passed. The benchmark artifact is `ultron-inference-benchmark` (ID `15448119898`) and uses random-initialized CPU fixture weights; it is not trained-quality or iPad performance evidence. Cancellation cannot interrupt an in-flight forward call, and logical bounds do not enforce physical RSS/VRAM.
 
-Phase 10 system review and security-document correction were merged in PR [#242](https://github.com/ultron1846-oss/ULTRON/pull/242) as `797978e4284c4a674263cc7f881dacd07d7c583d`; all six exact-head checks passed. Owner-only acceptance items remain.
+Phase 10 system review/security-document correction was merged in PR [#242](https://github.com/ultron1846-oss/ULTRON/pull/242) as `797978e4284c4a674263cc7f881dacd07d7c583d`; all six exact-head checks passed. Owner acceptance items remain.
 
-Phase 11 final validation is recorded in `docs/PHASE11_FINAL_VALIDATION_2026-12-01.md` and is being updated in PR #244. Training readiness remains **not approved** until iPad/Supabase/license/security owner acceptance and trained-model evaluation requirements are addressed. No training, optimizer step, production corpus generation/download, remote training, external AI API, or model-weight publication occurred.
+Phase 11 final validation was merged in PR [#244](https://github.com/ultron1846-oss/ULTRON/pull/244) as `b59225bbe8f8259497704150e6244411e0647064`. All six exact-head workflows passed on tested head `1d702adf4a0d00b53e1e6931d484ab7fbbde6559`. The detailed evidence and current readiness decision are in [the Phase 11 final validation report](docs/PHASE11_FINAL_VALIDATION_2026-12-01.md).
+
+**Current decision: training is not approved.** Remaining owner actions include iPad Safari testing, live Supabase/provider review, project license and SBOM review, secret scanning/push protection, and trained-checkpoint held-out evaluation. No ULTRON training, optimizer step, production corpus generation/download, remote training, external AI API, Supabase mutation, or model-weight publication occurred in Phases 9–11.
+
+## Next phase — Phase 12
+
+Complete owner acceptance and deployment-readiness hardening. Training remains a separate authorization decision and must not begin without explicit approval and a compatible checkpoint/evaluation plan.
+
 
 
 
