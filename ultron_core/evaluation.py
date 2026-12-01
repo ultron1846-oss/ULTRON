@@ -910,3 +910,70 @@ def evaluate_reasoning_quality_fixtures(
             "Fixture and benchmark digests must be frozen before model selection and kept separate from the final test split.",
         ],
     }
+
+
+
+def bind_evaluation_report_provenance(
+    report: Mapping[str, object],
+    *,
+    checkpoint_sha256: str,
+    model_config_sha256: str,
+    tokenizer_sha256: str,
+    task_serialization_sha256: str,
+    inference_settings_sha256: str,
+    runtime: str,
+    device: str,
+    tools_enabled: bool = False,
+) -> dict:
+    """Create a deterministic provenance envelope for a completed model report.
+
+    This helper validates and hashes supplied report/metadata only. It does not
+    load a checkpoint, run inference, or modify model weights.
+    """
+    if not isinstance(report, Mapping) or report.get("schema_version") != 5:
+        raise ValueError("report must be an evaluation report with schema_version 5")
+    if report.get("model_evaluated") is not True:
+        raise ValueError("provenance binding requires a report marked model_evaluated")
+    benchmark_digest = report.get("benchmark_manifest_sha256")
+    if not isinstance(benchmark_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", benchmark_digest):
+        raise ValueError("report must be bound to a frozen benchmark SHA-256")
+    digest_fields = {
+        "checkpoint_sha256": checkpoint_sha256,
+        "model_config_sha256": model_config_sha256,
+        "tokenizer_sha256": tokenizer_sha256,
+        "task_serialization_sha256": task_serialization_sha256,
+        "inference_settings_sha256": inference_settings_sha256,
+    }
+    for name, digest in digest_fields.items():
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError(f"{name} must be a lowercase SHA-256 digest")
+    if not isinstance(runtime, str) or not runtime.strip():
+        raise ValueError("runtime must be a non-empty string")
+    if not isinstance(device, str) or not device.strip():
+        raise ValueError("device must be a non-empty string")
+    if not isinstance(tools_enabled, bool):
+        raise TypeError("tools_enabled must be bool")
+    if tools_enabled:
+        raise ValueError("model-only provenance must record tools_enabled=False")
+    try:
+        report_bytes = json.dumps(report, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise ValueError("report must be finite, JSON-serializable data") from exc
+    return {
+        "schema_version": 1,
+        "provenance_kind": "checkpoint_bound_model_evaluation_v1",
+        "evaluation_report_sha256": hashlib.sha256(report_bytes).hexdigest(),
+        "benchmark_manifest_sha256": benchmark_digest,
+        **digest_fields,
+        "runtime": runtime.strip(),
+        "device": device.strip(),
+        "tools_enabled": False,
+        "model_evaluated": True,
+        "provenance_binding_invoked_model": False,
+        "training_performed": False,
+        "limitations": [
+            "This envelope hashes caller-supplied metadata; it does not verify checkpoint contents or runtime execution logs.",
+            "Checkpoint/config/tokenizer/task/inference digests must be computed from the exact artifacts used by the run.",
+            "This helper does not execute inference or authorize a model evaluation.",
+        ],
+    }
