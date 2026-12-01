@@ -24,6 +24,9 @@ from .math_tokenizer import MathTokenizer, TokenLimitExceeded
 from .model import NeuroSparseModel
 
 
+MAX_INFERENCE_PROMPT_CHARS = 16_384
+
+
 def _verified_checkpoint_source(path: str | Path) -> Path:
     target = Path(path)
     if _valid_pair(target, _manifest(target)):
@@ -158,7 +161,13 @@ class ULTRONInferenceEngine:
     def closed(self) -> bool:
         return self._closed
 
-    def generate(self, prompt: str, *, max_new_tokens: int = 64) -> dict:
+    def generate(
+        self,
+        prompt: str,
+        *,
+        max_new_tokens: int = 64,
+        cancel_event: Any | None = None,
+    ) -> dict:
         """Return a bounded greedy completion and explicit execution metadata."""
         if self._closed or self._model is None:
             raise RuntimeError("inference engine is closed")
@@ -166,6 +175,12 @@ class ULTRONInferenceEngine:
             raise TypeError("prompt must be a string")
         if not prompt.strip():
             raise ValueError("prompt must not be empty")
+        if len(prompt) > MAX_INFERENCE_PROMPT_CHARS:
+            raise ValueError(
+                f"prompt exceeds max character limit ({MAX_INFERENCE_PROMPT_CHARS})"
+            )
+        if cancel_event is not None and not callable(getattr(cancel_event, "is_set", None)):
+            raise TypeError("cancel_event must provide is_set()")
         if (
             isinstance(max_new_tokens, bool)
             or not isinstance(max_new_tokens, int)
@@ -205,6 +220,7 @@ class ULTRONInferenceEngine:
         )
         sequence = list(encoded)
         generated: list[int] = []
+        model_invoked = False
         model = self._model
         try:
             parameter = next(model.parameters())
@@ -219,7 +235,11 @@ class ULTRONInferenceEngine:
                 reset_memory()
             with torch.inference_mode():
                 for _ in range(token_budget):
+                    if cancel_event is not None and cancel_event.is_set():
+                        finish_reason = "cancelled"
+                        break
                     input_ids = torch.tensor([sequence], dtype=torch.long, device=device)
+                    model_invoked = True
                     output = model(input_ids)
                     if not isinstance(output, Mapping) or "logits" not in output:
                         raise TypeError("model forward must return a mapping containing logits")
@@ -261,7 +281,13 @@ class ULTRONInferenceEngine:
             "finish_reason": finish_reason,
             "prompt_token_count": len(encoded) - 1,
             "generated_token_count": len(generated),
-            "model_invoked": True,
+            "model_invoked": model_invoked,
+            "resource_limits": {
+                "max_prompt_chars": MAX_INFERENCE_PROMPT_CHARS,
+                "max_new_tokens": 256,
+                "max_sequence_length": self._config.max_sequence_length,
+                "physical_memory_enforced": False,
+            },
             "tools_available_to_model": False,
             "external_ai_apis_used": False,
             "training_performed": False,

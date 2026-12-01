@@ -1,5 +1,14 @@
 # ULTRON — Mathematics Intelligence Workspace
 
+## Phase 9–11 current handoff — 2026-12-01
+
+Phase 9 inference hardening is being rebased onto current `main`: cooperative cancellation between forward calls, a 16,384-character prompt limit, explicit logical context bounds, and a small random-initialized CPU benchmark. The benchmark is not trained-model quality evidence. Cancellation cannot interrupt an in-flight forward call; logical limits do not enforce physical RSS/VRAM.
+
+Phase 10 is the full-system review and owner-acceptance pass: verify exact-head CI, audit inference/checkpoint/compression and runtime/security boundaries, review responsive/browser contracts, and identify manual iPad Safari and live-provider checks that CI cannot prove.
+
+Phase 11 is final validation and release-readiness documentation: verify current-main checks, test recovery/security/docs consistency, record remaining owner-only acceptance items, and publish an evidence-based readiness report. No training, optimizer step, production corpus generation/download, remote training, external AI API, or model-weight publication is authorized or performed in these phases.
+
+
 
 The bounded training controller now also handles a pre-update `MemoryError` or CUDA out-of-memory exception by restoring a resumable sampler to its last committed cursor before re-raising. An OOM while `optimizer.step()` or `scheduler.step()` is in progress is explicitly treated as ambiguous; the sampler is not rewound, and recovery must start from the last verified checkpoint. This distinction prevents replaying a batch against potentially partially updated weights.
 
