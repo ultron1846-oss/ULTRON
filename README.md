@@ -971,3 +971,8 @@ The candidate now includes a digest-bound, fixture-only evaluator for invalid-pr
 ## Phase 15 chunk 4 — evaluation provenance
 
 The Phase 15 candidate adds a deterministic provenance envelope that binds a completed schema-v5 evaluation report to checkpoint, config, tokenizer, task-serialization, inference-settings, benchmark, runtime, and device metadata. It validates and hashes supplied metadata only; it does not load weights or invoke ULTRON.
+
+
+## Phase 15 chunk 5 — paired regression reporting
+
+The Phase 15 candidate adds transfer-category exact-answer reports and a provenance-checked paired checkpoint comparison on the same frozen benchmark. It reports per-topic, per-difficulty, and per-transfer-category deltas and thresholded regression flags without loading checkpoints or running inference.
