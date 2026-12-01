@@ -41,9 +41,14 @@ The length buckets are deliberately tokenizer-independent; they are not token co
 
 These are fixture metrics only. The function does not detect invalid premises or inspect explanations itself, and it does not validate formal proofs. No model is invoked.
 
+## Phase 15 chunk 4 — evaluation report provenance binding
+
+`bind_evaluation_report_provenance` defines a strict metadata envelope for a future approved model-only evaluation. It requires a report using scoring schema v5, a frozen benchmark digest, an explicit model-evaluated flag, training false, checkpoint/config/tokenizer/task-serialization SHA-256 digests, canonical inference settings, runtime metadata, and tools disabled. It hashes the report and metadata fields to produce a reproducible binding.
+
+This is a report-contract utility, not a checkpoint loader. It explicitly marks checkpoint artifact bytes as not verified; a future loader must verify file integrity and compatibility before evaluation. The function does not invoke ULTRON or authorize a model run.
+
 ## Remaining infrastructure gaps
 
-2. Add checkpoint-to-report provenance binding (checkpoint SHA, config/tokenizer/task-serialization digest, inference settings, runtime/device, and whether tools were disabled).
 3. Extend paired same-manifest regression comparisons to transfer-category strata and enforce checkpoint provenance compatibility.
 4. Require manual/independent review of semantic near-duplicates and all curator-supplied transfer labels before any final test is used.
 5. Keep the final evaluation split out of model selection, prompt tuning, threshold tuning, and calibration fitting.
