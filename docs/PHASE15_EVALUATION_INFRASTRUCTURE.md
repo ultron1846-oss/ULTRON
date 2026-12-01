@@ -29,14 +29,19 @@ The report includes:
 
 Abstentions must carry `confidence=None` and are excluded from calibration, but remain in coverage. Every non-abstaining prediction must carry a finite confidence in [0, 1]. This is a metric contract only: it does not produce model confidence or invoke a model.
 
+## Phase 15 chunk 2 — stratified evaluation
+
+`evaluate_stratified_predictions` adds reports by caller-provided transfer category and by fixed whitespace-word-count buckets (0–32, 33–128, and 129+ words). Each subgroup uses the existing exact-answer evaluator and is bound to the same frozen benchmark SHA-256. The sorted example-ID/category mapping receives its own SHA-256 digest, and the report records label provenance plus an explicit independent-review requirement.
+
+The length buckets are deliberately tokenizer-independent; they are not token counts and do not imply truncation coverage. Transfer labels are not inferred from prompts or answers. Tests cover label completeness/uniqueness, invalid manifest/provenance, subgroup totals, and bucket boundaries. No model is invoked.
+
 ## Remaining infrastructure gaps
 
-1. Add stratified reporting by frozen transfer category and sequence-length bucket, while retaining the exact manifest binding.
-2. Add explicit tests for invalid-premise detection and explanation/final-answer agreement using independently labeled fixtures; keep proof verification separate.
-3. Add checkpoint-to-report provenance binding (checkpoint SHA, config/tokenizer/task-serialization digest, inference settings, runtime/device, and whether tools were disabled).
-4. Define a paired regression report that compares a candidate checkpoint against a previous checkpoint on the identical frozen manifest and flags per-topic, per-difficulty, and transfer-category regressions.
-5. Require manual/independent review of semantic near-duplicates and all curator-supplied transfer labels before any final test is used.
-6. Keep the final evaluation split out of model selection, prompt tuning, threshold tuning, and calibration fitting.
+1. Add explicit tests for invalid-premise detection and explanation/final-answer agreement using independently labeled fixtures; keep proof verification separate.
+2. Add checkpoint-to-report provenance binding (checkpoint SHA, config/tokenizer/task-serialization digest, inference settings, runtime/device, and whether tools were disabled).
+3. Extend paired same-manifest regression comparisons to transfer-category strata and enforce checkpoint provenance compatibility.
+4. Require manual/independent review of semantic near-duplicates and all curator-supplied transfer labels before any final test is used.
+5. Keep the final evaluation split out of model selection, prompt tuning, threshold tuning, and calibration fitting.
 
 ## Model evaluation gate
 
