@@ -1,0 +1,57 @@
+# Phase 11 — final validation and release-readiness decision
+
+**Assessment date:** 2026-12-01  
+**Base main SHA:** `33e13f4f3a8d5608c07ea66441289ae6f58f104e`  
+**Decision:** **Not release-ready for training.** Phase 9 and Phase 10 implementation PRs are open; final acceptance remains gated on exact-head CI, review, and owner-only acceptance.
+
+## Phase status
+
+### Phase 9 — inference cancellation/resource bounds
+
+Replacement PR [#241](https://github.com/ultron1846-oss/ULTRON/pull/241), head `39a0577fd06a3d250b7024d258f1154cd25c0afb`, is based directly on current main and has no base divergence.
+
+At the time of this report, these exact-head checks passed:
+- Node tests
+- Frontend
+- Python dependency/security audit
+- Source-statistics verification
+- Phase 1 benchmark workflow
+
+Python AI Core and Level 1 Math tests were still in progress. Do not mark Phase 9 complete until both conclude successfully and the final head remains unchanged. The benchmark is random-initialized CPU fixture-only; no trained model quality, iPad latency, or physical RSS/VRAM enforcement is established.
+
+The old dirty PR #240 is superseded by #241 and should be closed only after #241 is verified.
+
+### Phase 10 — system review
+
+PR [#242](https://github.com/ultron1846-oss/ULTRON/pull/242) updates stale security-review version references and records review findings. Its exact-head workflows were queued when this report was prepared. Phase 10 is not complete until the PR's checks pass and review feedback is resolved.
+
+## Acceptance checklist
+
+| Requirement | Status |
+|---|---|
+| Clean current-main base for Phase 9 | Verified for PR #241 |
+| Inference cancellation and prompt-limit regression tests | Added; Python suite pending at report time |
+| Benchmark and limitations documented | Added; benchmark workflow passed |
+| Code-statistics snapshot matches tracked source | Exact-head check passed for PR #241 |
+| Phase 10 security-document facts corrected | PR #242; CI pending |
+| Exact-head Python AI Core and Level 1 checks | Pending at report time |
+| Independent review / blocking comments resolved | Not yet recorded |
+| Actual iPad Safari portrait/landscape acceptance | Owner action required |
+| Supabase owner configuration and legacy-action decisions | Owner action required; no changes made |
+| Project license and transitive SBOM/license review | Owner action required |
+| GitHub secret-scanning/push-protection confirmation | Owner action required |
+| Trained checkpoint and frozen mathematical-quality evaluation | Not available |
+| Training authorization | **Not granted** |
+
+## Remaining release blockers
+
+1. Complete the exact-head CI matrix on PRs #241 and #242; rerun if either head changes.
+2. Review and resolve all review comments, conflicts, and mergeability state. Do not merge a dirty or failing PR.
+3. Record owner acceptance for iPad Safari and live Supabase/security settings.
+4. Choose a project license and complete the transitive license/SBOM review.
+5. Confirm GitHub secret scanning and push protection; consider full SHA pinning for Actions.
+6. Keep model quality claims absent until a compatible trained checkpoint and frozen held-out evaluation exist.
+
+## Safety and evidence boundary
+
+No ULTRON training, optimizer step, production corpus generation/download, remote training, external AI API, Supabase mutation, or model-weight publication was performed. A passing software test suite does not authorize training or demonstrate mathematical mastery.
