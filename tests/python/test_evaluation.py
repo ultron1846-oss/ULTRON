@@ -390,6 +390,7 @@ class ConfidenceCalibrationTests(unittest.TestCase):
             "schema_version": 5,
             "benchmark_manifest_sha256": "f" * 64,
             "model_evaluated": True,
+            "training_performed": False,
         }
         digests = {name: "a" * 64 for name in (
             "checkpoint_sha256",
