@@ -938,3 +938,14 @@ The stale PR #249 branch (81 commits ahead, 9 behind, diverged) was closed witho
 ## Source statistics refresh — Phase 8 integration candidate
 
 The candidate tree currently counts **42,064 source lines across 239 tracked source files**: **37,531 code lines**, **283 full-line comments**, and **4,250 blank lines**. Python: **38,253 total / 34,019 code / 254 comments / 3,980 blank**. The snapshot has been updated; exact-head code-statistics CI is still required to verify it. Historical counts elsewhere in this README refer to earlier commits.
+
+
+## Current handoff — 2026-12-01 — Phase 8 PR #250
+
+This section supersedes older handoff statements above that refer to PR #239 as the next integration target or describe Phase 8 CI as pending. PR #249 was closed without merging its diverged history; clean integration is [PR #250](https://github.com/ultron1846-oss/ULTRON/pull/250), based on current main at `8fc7fb9442056f4b309a458a15eed52f21a9b384` and currently 7 commits ahead / 0 behind.
+
+All eight exact-head checks passed at `68ba7018e8286a5cc4e1c45bc8e44b3ab6aac11d`: Node tests, Python AI Core (897 tests plus non-training smoke/benchmark), Level 1 Math Tooling (5,000 randomized cases), code statistics, frontend/security/dependency audit, Phase 1 benchmark, and full foundation resource profile. The profile confirmed 63,400,451 total / 61,826,048 trainable parameters; checkpoint size 257,609,043 bytes; tested peak RSS approximately 0.85–0.88 GB; and `training_performed: false`.
+
+The source statistics snapshot **42,064 lines / 239 tracked source files** (37,531 code, 283 full-line comments, 4,250 blank; Python 38,253 total) is now verified by exact-head code-statistics CI.
+
+No independent review has been submitted. Keep PR #250 open until independent review is complete; do not self-approve. No model evaluation, training, optimizer step, production corpus generation/download, remote training, external AI API, Supabase mutation, or weight publication was performed or authorized.
