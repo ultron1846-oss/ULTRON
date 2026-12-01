@@ -250,7 +250,7 @@ class ConfidenceCalibrationTests(unittest.TestCase):
             benchmark_manifest_sha256="a" * 64,
             transfer_categories=categories,
             transfer_categories_sha256=category_digest,
-            character_length_edges=(40, 80),
+            character_length_edges=(sorted(len(item.input_text) for item in examples)[len(examples) // 2],),
             bins=5,
         )
         self.assertEqual(report["total_examples"], 12)
@@ -259,6 +259,7 @@ class ConfidenceCalibrationTests(unittest.TestCase):
         self.assertEqual(set(report["by_transfer_category"]), {"transfer_seen", "transfer_unseen"})
         self.assertEqual(sum(x["total_examples"] for x in report["by_transfer_category"].values()), 12)
         self.assertEqual(sum(x["total_examples"] for x in report["by_input_character_length"].values()), 12)
+        self.assertGreaterEqual(len(report["by_input_character_length"]), 2)
         self.assertEqual(report["length_measure"], "unicode_character_count_not_token_count")
         self.assertFalse(report["model_invoked"])
         self.assertFalse(report["training_performed"])
