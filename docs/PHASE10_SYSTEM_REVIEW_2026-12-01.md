@@ -17,7 +17,7 @@
 | Finding | Severity / disposition |
 |---|---|
 | PR #240 was 39 commits behind current main and dirty; its README/statistics snapshot was stale. | Blocking for #240. Replaced with clean-base PR #241, based directly on main. |
-| Inference cancellation needed to be cooperative, with a prompt character cap and accurate `model_invoked` metadata. | Addressed in PR #241; exact-head Python checks are pending. |
+| Inference cancellation needed to be cooperative, with a prompt character cap and accurate `model_invoked` metadata. | Addressed in PR #241; all seven exact-head checks passed and the change was merged. |
 | Benchmark originally relied on Python's `resource` module, which is unavailable on some platforms. | Addressed in PR #241 by making RSS collection optional; benchmark labels unavailable when unsupported. |
 | Phase 9 benchmark uses random initialized weights and a CPU fixture. | Explicitly limited; no trained-quality or target-device claim. |
 | `docs/SECURITY.md` contained stale TypeScript and GitHub Actions versions. | Corrected in this Phase 10 branch; current package is TypeScript 7.0.2 and workflow actions use major-version v7 tags. |
@@ -27,7 +27,7 @@
 
 ## Phase 10 validation gate
 
-The complete exact-head workflow matrix must pass on PR #241 and this documentation branch. Review must include current-base diffs, Python regression tests, Node tests, Level 1 math tests, dependency/security audit, source-statistics verification, and the inference fixture benchmark.
+The complete exact-head workflow matrix passed on PR #241 before merge. PR #242 then passed its six exact-head workflows and was merged. Review included current-base diffs, Python regression tests, Node tests, Level 1 math tests, dependency/security audit, source-statistics verification, and the inference fixture benchmark.
 
 This report does not claim an independent third-party review or manual iPad acceptance. It does not authorize training.
 

@@ -2,7 +2,7 @@
 
 **Assessment date:** 2026-12-01  
 **Base main SHA:** `33e13f4f3a8d5608c07ea66441289ae6f58f104e`  
-**Decision:** **Not release-ready for training.** Phase 9 and Phase 10 implementation PRs are open; final acceptance remains gated on exact-head CI, review, and owner-only acceptance.
+**Decision:** **Not release-ready for training.** Phase 9 and Phase 10 are merged with passing exact-head CI. Phase 11 documentation update is pending; final acceptance remains gated on review and owner-only acceptance.
 
 ## Phase status
 
@@ -10,7 +10,7 @@
 
 Replacement PR [#241](https://github.com/ultron1846-oss/ULTRON/pull/241), head `39a0577fd06a3d250b7024d258f1154cd25c0afb`, is based directly on current main and has no base divergence.
 
-At the time of this report, these exact-head checks passed:
+The exact Phase 9 head passed all seven checks:
 - Node tests
 - Frontend
 - Python dependency/security audit
@@ -19,11 +19,11 @@ At the time of this report, these exact-head checks passed:
 
 Python AI Core and Level 1 Math tests were still in progress. Do not mark Phase 9 complete until both conclude successfully and the final head remains unchanged. The benchmark is random-initialized CPU fixture-only; no trained model quality, iPad latency, or physical RSS/VRAM enforcement is established.
 
-The old dirty PR #240 is superseded by #241 and should be closed only after #241 is verified.
+The old dirty PR #240 is closed as superseded by #241.
 
 ### Phase 10 — system review
 
-PR [#242](https://github.com/ultron1846-oss/ULTRON/pull/242) updates stale security-review version references and records review findings. Its exact-head workflows were queued when this report was prepared. Phase 10 is not complete until the PR's checks pass and review feedback is resolved.
+PR [#242](https://github.com/ultron1846-oss/ULTRON/pull/242) updates stale security-review version references and records review findings. It was squash-merged as `797978e4284c4a674263cc7f881dacd07d7c583d` after all six exact-head checks passed. Phase 10 repository review/documentation is complete; owner-only acceptance remains outstanding.
 
 ## Acceptance checklist
 
@@ -33,9 +33,9 @@ PR [#242](https://github.com/ultron1846-oss/ULTRON/pull/242) updates stale secur
 | Inference cancellation and prompt-limit regression tests | Added; Python suite pending at report time |
 | Benchmark and limitations documented | Added; benchmark workflow passed |
 | Code-statistics snapshot matches tracked source | Exact-head check passed for PR #241 |
-| Phase 10 security-document facts corrected | PR #242; CI pending |
+| Phase 10 security-document facts corrected | PR #242 merged; all six exact-head checks passed |
 | Exact-head Python AI Core and Level 1 checks | Pending at report time |
-| Independent review / blocking comments resolved | Not yet recorded |
+| Independent review / blocking comments resolved | No independent reviewer record; merged after passing checks per user preference |
 | Actual iPad Safari portrait/landscape acceptance | Owner action required |
 | Supabase owner configuration and legacy-action decisions | Owner action required; no changes made |
 | Project license and transitive SBOM/license review | Owner action required |
