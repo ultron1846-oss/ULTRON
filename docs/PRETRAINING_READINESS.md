@@ -417,7 +417,7 @@ PR #207 was reconciled onto current `main` `0d62a59433398d254f947ef9a9f8a5cb48b0
 
 ## Phase 8 mainline integration — current work
 
-PR #249 is being rebuilt on current main rather than merging its stale, diverged history. The candidate integrates split-manifest digest binding, train-only verified loaders, frozen evaluation manifest v2, reference-independent deterministic baselines, and report schema v5. The Phase 7 pre-update OOM sampler rewind behavior and regression test must remain intact. No model evaluation or training is authorized; exact-head CI and review are pending.
+PR #249 was closed without merging its stale, diverged history. The clean mainline integration is PR #250, built directly on current main. The candidate integrates split-manifest digest binding, train-only verified loaders, frozen evaluation manifest v2, reference-independent deterministic baselines, and report schema v5. The Phase 7 pre-update OOM sampler rewind behavior and regression test must remain intact. No model evaluation or training is authorized; exact-head CI and review are pending.
 
 
 ## Phase 8 candidate source-statistics snapshot
