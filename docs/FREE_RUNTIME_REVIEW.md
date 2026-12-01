@@ -56,6 +56,18 @@ This is an arithmetic floor, not a benchmark or guarantee that any free runtime 
 - [ ] Run environment and preflight checks only; no optimizer steps.
 - [ ] Recheck provider terms at the time of use.
 
+## Phase 13 provider recheck — 2026-12-01
+
+Official provider documentation was rechecked on 2026-12-01. See [the Phase 13 decision report](PHASE13_RUNTIME_FEASIBILITY_2026-12-01.md) for the source-by-source summary and operational restrictions.
+
+Current conclusion: Colab remains a conditional candidate for notebook-driven preflight and, only after a separate approval, bounded interactive experiments. Free resource availability, GPU type, limits, and VM lifetime are dynamic and not guaranteed; its free notebooks can run for at most 12 hours depending on availability and usage. The free tier uses standard system memory, not guaranteed high-memory VMs. Do not treat the 12-hour maximum as a promised session duration.
+
+The Colab FAQ also prohibits using free managed runtimes for remote control, distributed workers, or primarily bypassing the notebook UI with a web UI. ULTRON must not use Colab as an unattended web-backed training service or pool separate accounts/runtimes to bypass limits. Use notebook-native execution and resumable checkpointing only.
+
+Hugging Face ZeroGPU's current documentation lists 5 GPU-minutes/day for a free account, shared dynamically with queueing and account eligibility limits. It is Gradio-oriented and is not a practical long-running training host. Static Spaces provide no compute; dedicated GPU hardware is paid. Do not create or upgrade a compute Space or activate credits under the $0 constraint.
+
+No runtime/account was connected or launched during this recheck. The owner checklist remains pending: verify actual iPad access and verification prompts, hardware/resources, package installation, disk space, checkpoint transfer/restore, and absence of billing. No optimizer step or training was run.
+
 ## Phase 9 exit status
 
 **Research/documentation complete; operational acceptance incomplete.** No provider has been connected, no training job has been launched, and training is not approved.
