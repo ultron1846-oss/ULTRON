@@ -23,7 +23,7 @@ The old dirty PR #240 is closed as superseded by #241.
 
 ### Phase 10 — system review
 
-PR [#242](https://github.com/ultron1846-oss/ULTRON/pull/242) updates stale security-review version references and records review findings. Node/frontend, dependency audit, Level 1 and benchmark checks passed; Python AI Core was still running at the last check. Phase 10 is not complete until all exact-head checks pass and review feedback is resolved.
+PR [#242](https://github.com/ultron1846-oss/ULTRON/pull/242) was squash-merged as `797978e4284c4a674263cc7f881dacd07d7c583d`. All six exact-head checks passed: Node tests, frontend, Python AI Core, Python dependency audit, Level 1 Math, and Phase 1 benchmark. Phase 10's repository review/documentation work is complete; owner-only acceptance remains outstanding.
 
 ## Acceptance checklist
 
@@ -33,9 +33,9 @@ PR [#242](https://github.com/ultron1846-oss/ULTRON/pull/242) updates stale secur
 | Inference cancellation and prompt-limit regression tests | Added; Python suite pending at report time |
 | Benchmark and limitations documented | Added; benchmark workflow passed |
 | Code-statistics snapshot matches tracked source | Exact-head check passed for PR #241 |
-| Phase 10 security-document facts corrected | PR #242; CI pending |
+| Phase 10 security-document facts corrected | PR #242 merged; all six exact-head checks passed |
 | Exact-head Python AI Core and Level 1 checks | Pending at report time |
-| Independent review / blocking comments resolved | Not yet recorded |
+| Independent review / blocking comments resolved | No independent reviewer record; user-directed merge after passing checks |
 | Actual iPad Safari portrait/landscape acceptance | Owner action required |
 | Supabase owner configuration and legacy-action decisions | Owner action required; no changes made |
 | Project license and transitive SBOM/license review | Owner action required |
