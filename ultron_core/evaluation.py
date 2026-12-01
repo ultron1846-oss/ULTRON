@@ -934,6 +934,8 @@ def bind_evaluation_report_provenance(
         raise ValueError("report must be an evaluation report with schema_version 5")
     if report.get("model_evaluated") is not True:
         raise ValueError("provenance binding requires a report marked model_evaluated")
+    if report.get("training_performed") is not False:
+        raise ValueError("provenance binding requires training_performed=False")
     benchmark_digest = report.get("benchmark_manifest_sha256")
     if not isinstance(benchmark_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", benchmark_digest):
         raise ValueError("report must be bound to a frozen benchmark SHA-256")
