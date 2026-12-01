@@ -34,7 +34,12 @@ MATH_SOLVER_TOOL: dict[str, Any] = {
             },
             "variables": {
                 "type": "object",
-                "description": "Exact integer or rational-string bindings for evaluate.",
+                "description": (
+                    "Bounded exact integer, rational, decimal, or scientific-notation "
+                    "string bindings for evaluate: text at most 2048 characters, "
+                    "decimal exponent magnitude at most 1024, reduced "
+                    "numerator/denominator at most 4096 bits."
+                ),
                 "additionalProperties": {"type": ["integer", "string"]},
             },
             "variable": {
