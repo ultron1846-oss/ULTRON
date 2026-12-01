@@ -1143,7 +1143,7 @@ def compare_paired_checkpoint_reports(
             before_value, after_value = before.get(metric), after.get(metric)
             delta = None if before_value is None or after_value is None else after_value - before_value
             row[metric] = delta
-            if metric in ("exact_accuracy_all", "accepted_accuracy_all") and delta is not None and delta <= -minimum_regression:
+            if metric in ("exact_accuracy_all", "accepted_accuracy_all") and delta is not None and delta < 0 and delta <= -minimum_regression:
                 material_regressions.append({
                     "scope": "transfer_category",
                     "label": label,
@@ -1156,7 +1156,7 @@ def compare_paired_checkpoint_reports(
         for label, metrics in groups.items():
             for metric in ("exact_accuracy_all", "accepted_accuracy_all"):
                 delta = metrics.get(metric)
-                if delta is not None and delta <= -minimum_regression:
+                if delta is not None and delta < 0 and delta <= -minimum_regression:
                     material_regressions.append({
                         "scope": scope,
                         "label": label,
@@ -1165,7 +1165,7 @@ def compare_paired_checkpoint_reports(
                     })
     for metric in ("exact_accuracy_all", "accepted_accuracy_all"):
         delta = overall["metric_deltas"].get(metric)
-        if delta is not None and delta <= -minimum_regression:
+        if delta is not None and delta < 0 and delta <= -minimum_regression:
             material_regressions.append({"scope": "overall", "metric": metric, "delta": delta})
 
     return {
