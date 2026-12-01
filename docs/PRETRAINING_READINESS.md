@@ -6,6 +6,7 @@
 - Phase 13: provider research complete; Colab remains a conditional interactive candidate; no runtime has been launched or accepted.
 - Remaining owner gates: iPad Safari acceptance; actual runtime CPU/RAM/GPU/VRAM/disk and checkpoint fixture restore; no-billing verification; Supabase leaked-password protection and retired device/pairing cleanup decisions; GitHub secret scanning/push protection; project license/SBOM.
 - Model-quality evaluation remains unavailable until a separately authorized trained checkpoint and frozen held-out data exist.
+- Phase 8 PR #239 is merged into its phase7 base branch, not main; integrate it cleanly and validate exact-head CI before Phase 15 evaluation work.
 - Phase 17 final acceptance tests are deferred. Phase 18 is undefined and must not be inferred.
 
 No training, optimizer step, production-corpus generation/download, remote training, external AI API, Supabase mutation, runtime launch, or model-weight publication was performed. This document is a readiness checklist, not authorization.
