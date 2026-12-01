@@ -961,3 +961,8 @@ The Phase 15 branch is stacked on Phase 8 integration PR #250; it is not indepen
 ## Phase 15 chunk 2 — stratified calibration
 
 The current Phase 15 candidate adds caller-supplied frozen transfer-category and deterministic input-character-length calibration strata. Each stratum is bound to the same frozen benchmark SHA-256 and reports calibration/accuracy metrics. Category labels are independently frozen and verified against a caller-provided mapping SHA-256; length buckets are character counts, not tokenizer tokens. The implementation is infrastructure only: no model invocation, training, production corpus generation, or model-quality claim. See `docs/PHASE15_EVALUATION_INFRASTRUCTURE.md`.
+
+
+## Phase 15 chunk 3 — reviewed fixture metrics
+
+The candidate now includes a digest-bound, fixture-only evaluator for invalid-premise detection and explanation/final-answer agreement. It accepts only independently reviewed labels and caller-supplied detector outcomes; it does not inspect explanations or invoke ULTRON. No model evaluation or training is performed.
