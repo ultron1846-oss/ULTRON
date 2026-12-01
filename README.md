@@ -2,11 +2,11 @@
 
 ## Phase 9–11 current handoff — 2026-12-01
 
-Phase 9 inference hardening is being rebased onto current `main`: cooperative cancellation between forward calls, a 16,384-character prompt limit, explicit logical context bounds, and a small random-initialized CPU benchmark. The benchmark is not trained-model quality evidence. Cancellation cannot interrupt an in-flight forward call; logical limits do not enforce physical RSS/VRAM.
+Phase 9 inference cancellation/resource bounds were merged in PR [#241](https://github.com/ultron1846-oss/ULTRON/pull/241) as commit `a34c5905702a722cb8c5b70dd3ee7a7bf6d80f78`. All seven exact-head checks passed, including Python AI Core, Level 1 Math, source-statistics verification, dependency/security audit, and the inference fixture benchmark artifact. The benchmark uses random weights; it does not establish trained-model quality or physical RSS/VRAM enforcement. Cancellation cannot interrupt an in-flight forward call.
 
-Phase 10 is the full-system review and owner-acceptance pass: verify exact-head CI, audit inference/checkpoint/compression and runtime/security boundaries, review responsive/browser contracts, and identify manual iPad Safari and live-provider checks that CI cannot prove.
+Phase 10 system review is in PR [#242](https://github.com/ultron1846-oss/ULTRON/pull/242); its documentation changes and exact-head checks are pending completion.
 
-Phase 11 is final validation and release-readiness documentation: verify current-main checks, test recovery/security/docs consistency, record remaining owner-only acceptance items, and publish an evidence-based readiness report. No training, optimizer step, production corpus generation/download, remote training, external AI API, or model-weight publication is authorized or performed in these phases.
+Phase 11 final validation is recorded in `docs/PHASE11_FINAL_VALIDATION_2026-12-01.md`. Training readiness remains **not approved** until owner-only acceptance, independent review, and trained-model evaluation requirements are addressed. No training, optimizer step, production corpus generation/download, remote training, external AI API, or model-weight publication occurred.
 
 
 
