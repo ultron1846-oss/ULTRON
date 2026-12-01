@@ -41,7 +41,7 @@ class EvaluationProvenanceBindingTests(unittest.TestCase):
         self.assertTrue(binding["model_evaluated"])
         self.assertFalse(binding["tools_enabled"])
         self.assertFalse(binding["training_performed"])
-        self.assertFalse(binding["checkpoint_artifact_bytes_verified")
+        self.assertFalse(binding["checkpoint_artifact_bytes_verified"])
         self.assertEqual(len(binding["evaluation_report_sha256"]), 64)
         self.assertEqual(len(binding["inference_settings_sha256"]), 64)
         self.assertEqual(len(binding["runtime_sha256"]), 64)
