@@ -1,5 +1,17 @@
 # ULTRON — Mathematics Intelligence Workspace
 
+## Current handoff — Phase 14 readiness gate (2026-12-01)
+
+Phase 13 free-runtime feasibility documentation is merged in [PR #247](https://github.com/ultron1846-oss/ULTRON/pull/247) as `7e10fe32b11b5cb85b28024a8b20a98b56e08f3d`. All five workflow runs for exact tested head `80f948861a4b9aee61d14751a4c719b3aaf52be9` passed. Phase 12's read-only backend/owner audit is merged in [PR #246](https://github.com/ultron1846-oss/ULTRON/pull/246).
+
+**Phase 14 readiness decision: NOT READY for training or trained-model release.** The consolidated blocker list is in [the Phase 14 readiness gate report](docs/PHASE14_READINESS_GATE_2026-12-01.md).
+
+- Phase 12 audit and Phase 13 provider research are complete as repository deliverables; owner configuration/decommissioning and runtime acceptance are still pending.
+- Colab is only a conditional interactive-notebook candidate. No runtime was launched or tested by this work.
+- Actual iPad Safari acceptance, runtime resources/checkpoint restore/no-billing verification, Supabase owner decisions, secret scanning/push protection, license/SBOM review, and trained-checkpoint held-out evaluation remain incomplete.
+- Phase 17 final acceptance tests are deferred by the owner. Phase 18 has no defined objective.
+- No ULTRON training, optimizer step, production corpus generation/download, remote training, external AI API, Supabase mutation, or model-weight publication occurred. Training requires separate explicit authorization.
+
 ## Phase 9–11 current handoff — 2026-12-01
 
 Phase 9 inference cancellation/resource bounds were merged in PR [#241](https://github.com/ultron1846-oss/ULTRON/pull/241) as `a34c5905702a722cb8c5b70dd3ee7a7bf6d80f78`. All seven exact-head checks passed. The benchmark artifact is `ultron-inference-benchmark` (ID `15448119898`) and uses random-initialized CPU fixture weights; it is not trained-quality or iPad performance evidence. Cancellation cannot interrupt an in-flight forward call, and logical bounds do not enforce physical RSS/VRAM.
