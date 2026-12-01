@@ -999,3 +999,6 @@ Phase 15 now has six implementation chunks stacked in PRs **#251 → #252 → #2
 Exact-head CI is green for PRs #250–#254. PR #255's previous Python run found one test assertion-message mismatch; the assertion was corrected, and exact-head CI is being rerun on the corrected stack. PR #256 has just opened and its checks are pending. All seven PRs (#250–#256) remain open and have no independent review submission or inline review thread. Merge only after independent review and in stack order.
 
 No approved trained checkpoint exists. The six chunks are evaluation infrastructure and fixture contracts—not model-quality evidence. No model evaluation, training, optimizer step, production corpus generation/download, remote execution, external AI API, Supabase mutation, or weight publication was performed or authorized. The final evaluation split is reporting-only; Phase 17 acceptance remains user-deferred.
+
+
+Current tracked-source snapshot for this Phase 15 stack: **43,199 lines across 239 source files** (**38,581 code**, **284 full-line comments**, **4,334 blank**). Python: **39,388 total / 35,069 code / 255 comments / 4,064 blank**. This snapshot is generated from tracked files and verified by the code-statistics workflow; older counts above are historical.
