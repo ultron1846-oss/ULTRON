@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+import re
 
 from .evaluation import compare_evaluation_reports
 
@@ -17,7 +18,7 @@ def compare_stratified_evaluation_reports(reference: Mapping, candidate: Mapping
             raise ValueError(f"{name} report is not a supported stratified evaluation report")
         for field in ("benchmark_manifest_sha256", "transfer_label_sha256"):
             value = report.get(field)
-            if not isinstance(value, str) or len(value) != 64:
+            if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value):
                 raise ValueError(f"{name} report must contain {field}")
     if reference["benchmark_manifest_sha256"] != candidate["benchmark_manifest_sha256"]:
         raise ValueError("cannot compare reports from different benchmark manifests")
