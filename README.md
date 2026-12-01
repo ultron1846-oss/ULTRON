@@ -1002,3 +1002,8 @@ No approved trained checkpoint exists. The six chunks are evaluation infrastruct
 
 
 Current tracked-source snapshot for this Phase 15 stack: **43,199 lines across 239 source files** (**38,581 code**, **284 full-line comments**, **4,334 blank**). Python: **39,388 total / 35,069 code / 255 comments / 4,064 blank**. This snapshot is generated from tracked files and verified by the code-statistics workflow; older counts above are historical.
+
+
+## Latest exact-head validation update — 2026-12-01
+
+PR #255's corrected exact head `b395025fc9ccf548a73f695914d6cf05b4eec375` passed Python AI Core, Node, code statistics, Level 1 Math Tooling, and security/dependency checks. PR #256 is now at `08bbee67db986687eaa45d6c444d23de2090a6ef`: Node, code statistics, and frontend checks have passed; Python AI Core, Level 1, and Python dependency audit are still running. Independent reviews remain absent for the entire stack.
