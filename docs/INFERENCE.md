@@ -49,3 +49,31 @@ trained ULTRON evaluation. An initialized random model can generate tokens
 successfully while providing no demonstrated mathematical competence. No
 accuracy, reasoning, proof, generalization, speed, or deployment-memory claim
 follows from these tests.
+
+
+## Cooperative cancellation and request resource bounds (Phase 9 follow-up)
+
+
+`generate(..., cancel_event=event)` accepts an event-like object exposing
+`is_set()`. Cancellation is checked between autoregressive forward calls.
+A pre-cancelled request returns `finish_reason="cancelled"`, an empty token
+list, and `model_invoked=false`. If cancellation is requested while a model
+forward is already running, that forward cannot be interrupted; the engine
+finishes the current step and stops before the next forward. The normal
+per-request cleanup still resets model memory and restores the prior
+train/eval mode.
+
+Inference rejects prompts longer than **16,384 characters** before tokenization.
+Generation remains bounded by the existing 256-token request cap and the
+checkpoint's `max_sequence_length`. The result includes these logical
+limits and explicitly reports `physical_memory_enforced=false`.
+
+These are input/context bounds, not an operating-system RSS cap or a GPU
+VRAM reservation. PyTorch allocation and model-specific activation memory
+remain device/runtime dependent. Do not describe this API as enforcing a
+physical memory budget. A caller that needs hard process-memory isolation must
+run inference inside an externally resource-limited process/container.
+
+Cancellation and resource-bound tests use small initialized fixture models.
+They establish API behavior only; no trained checkpoint was available for
+trained-model inference, quality, target-device latency, or memory claims.
