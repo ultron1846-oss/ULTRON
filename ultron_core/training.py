@@ -574,6 +574,7 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
     step_profile_started = None
     step_profile_tokens = 0
     profile_device = None
+    optimizer_step_in_progress = False
 
     def time_expired():
         return time.monotonic() - started >= settings.max_seconds
@@ -688,6 +689,7 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                         stop_reason = "disk_budget"
                         break
                 memory_monitor.check("before_optimizer_step", device=ids.device)
+                optimizer_step_in_progress = True
                 optimizer.step()
                 if scheduler is not None:
                     scheduler.step()
@@ -719,6 +721,9 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                 accumulated = 0
                 if sampler is not None:
                     committed_sampler_state = copy.deepcopy(sampler.state_dict())
+                # The update and cursor are now committed. Earlier failures
+                # can safely rewind to the prior sampler position.
+                optimizer_step_in_progress = False
                 if checkpoint_callback is not None:
                     mean_loss = torch.stack(recent_losses).mean().item()
                     checkpoint_data_state = dict(cursor)
@@ -769,6 +774,14 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                 if session_steps >= settings.max_steps:
                     stop_reason = "step_limit"
                     break
+    except (MemoryError, torch.cuda.OutOfMemoryError):
+        # Before an optimizer update, fetched batches are replayable from the
+        # last committed cursor. An OOM during optimizer.step()/scheduler.step()
+        # is ambiguous; recover from the last verified checkpoint instead.
+        if not optimizer_step_in_progress and sampler is not None and committed_sampler_state is not None:
+            if sampler.state_dict() != committed_sampler_state:
+                sampler.load_state_dict(committed_sampler_state)
+        raise
     finally:
         reset_memory()
         optimizer.zero_grad(set_to_none=True)
