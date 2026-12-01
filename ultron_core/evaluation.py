@@ -988,6 +988,8 @@ def evaluate_predictions_by_transfer_category(
     *,
     benchmark_manifest_sha256: str,
     transfer_categories_sha256: str,
+    absolute_tolerance: float = 0.0,
+    relative_tolerance: float = 0.0,
 ) -> dict:
     """Score a complete caller-supplied prediction map by frozen transfer category."""
     items = tuple(examples)
@@ -1030,6 +1032,8 @@ def evaluate_predictions_by_transfer_category(
             group,
             group_predictions,
             benchmark_manifest_sha256=benchmark_manifest_sha256,
+            absolute_tolerance=absolute_tolerance,
+            relative_tolerance=relative_tolerance,
         )
     return {
         "schema_version": 1,
@@ -1038,6 +1042,8 @@ def evaluate_predictions_by_transfer_category(
         "transfer_categories_sha256": category_digest,
         "prediction_map_sha256": hashlib.sha256(prediction_bytes).hexdigest(),
         "total_examples": len(items),
+        "absolute_tolerance": float(_validate_tolerance("absolute_tolerance", absolute_tolerance)),
+        "relative_tolerance": float(_validate_tolerance("relative_tolerance", relative_tolerance)),
         "per_transfer_category": per_category,
         "model_evaluated": False,
         "training_performed": False,
@@ -1105,6 +1111,17 @@ def compare_paired_checkpoint_reports(
         categories = report.get("per_transfer_category")
         if not isinstance(categories, Mapping) or not categories:
             raise ValueError(f"{label}_transfer_report must contain per_transfer_category")
+        if report.get("total_examples") != main_report.get("total_examples"):
+            raise ValueError(f"{label}_transfer_report total_examples does not match main report")
+        if report.get("absolute_tolerance") != main_report.get("absolute_tolerance"):
+            raise ValueError(f"{label}_transfer_report absolute_tolerance does not match main report")
+        if report.get("relative_tolerance") != main_report.get("relative_tolerance"):
+            raise ValueError(f"{label}_transfer_report relative_tolerance does not match main report")
+        if sum(category.get("total_examples", 0) for category in categories.values()) != report.get("total_examples"):
+            raise ValueError(f"{label}_transfer_report category counts do not sum to total_examples")
+        for category in categories.values():
+            if category.get("benchmark_manifest_sha256") != report.get("benchmark_manifest_sha256"):
+                raise ValueError(f"{label}_transfer_report contains a category with a mismatched benchmark digest")
         return category_digest, categories
 
     ref_category_digest, ref_categories = validate_transfer(reference_transfer_report, reference_report, "reference")
