@@ -702,6 +702,7 @@ def evaluate_stratified_confidence_calibration(
     *,
     benchmark_manifest_sha256: str,
     transfer_categories: Mapping[str, str],
+    transfer_categories_sha256: str,
     character_length_edges: Iterable[int] = (128, 512, 2048),
     bins: int = 10,
 ) -> dict:
@@ -723,6 +724,14 @@ def evaluate_stratified_confidence_calibration(
     for label in transfer_categories.values():
         if not isinstance(label, str) or not label.strip():
             raise ValueError("transfer category labels must be non-empty strings")
+    if not isinstance(transfer_categories_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", transfer_categories_sha256):
+        raise ValueError("transfer_categories_sha256 must be a lowercase SHA-256 digest")
+    category_payload = {example_id: transfer_categories[example_id] for example_id in sorted(ids)}
+    computed_category_digest = hashlib.sha256(
+        json.dumps(category_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    if computed_category_digest != transfer_categories_sha256:
+        raise ValueError("transfer category mapping does not match its frozen SHA-256 digest")
 
     edges = tuple(character_length_edges)
     if any(isinstance(edge, bool) or not isinstance(edge, int) or edge <= 0 for edge in edges):
@@ -772,6 +781,7 @@ def evaluate_stratified_confidence_calibration(
         "schema_version": 1,
         "stratification_version": "transfer_category_and_input_character_length_v1",
         "benchmark_manifest_sha256": benchmark_manifest_sha256,
+        "transfer_categories_sha256": computed_category_digest,
         "total_examples": len(items),
         "aggregate": aggregate,
         "by_transfer_category": summarize(categories),
