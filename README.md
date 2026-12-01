@@ -10,9 +10,18 @@ Phase 11 final validation was merged in PR [#244](https://github.com/ultron1846-
 
 **Current decision: training is not approved.** Remaining owner actions include iPad Safari testing, live Supabase/provider review, project license and SBOM review, secret scanning/push protection, and trained-checkpoint held-out evaluation. No ULTRON training, optimizer step, production corpus generation/download, remote training, external AI API, Supabase mutation, or model-weight publication occurred in Phases 9–11.
 
-## Next phase — Phase 12
+## Phase 12 active work — 2026-12-01
 
-Complete owner acceptance and deployment-readiness hardening. Training remains a separate authorization decision and must not begin without explicit approval and a compatible checkpoint/evaluation plan.
+The Phase 12 read-only backend/owner review is underway. The connected Supabase project and deployed Edge Functions were inspected without changing settings, database objects, functions, secrets, or provider configuration. Findings and owner actions are recorded in [the Phase 12 backend/owner review](docs/PHASE12_BACKEND_OWNER_REVIEW_2026-12-01.md).
+
+Current verified status:
+- Supabase project `ultron-memory` is `ACTIVE_HEALTHY` in `ap-south-1`.
+- The deployed `device-control` function is active in metadata but its current handler always returns HTTP 410; pairing is retired. The stale function and three RLS-protected pairing tables remain as infrastructure and need owner decommissioning after dependency/backup review.
+- The live advisor reports leaked-password protection disabled (warning), 3 RLS-enabled/no-policy retired tables (informational), 9 unindexed foreign keys, and 4 unused indexes.
+- The owner-only `training-control` function references a CPU diagnostic workflow path absent from the current repository workflow directory. The public website does not call its owner actions.
+- No live Supabase mutation or remote workflow dispatch was performed.
+
+Phase 12 is **not closed**: owner decisions, manual iPad acceptance, licensing/SBOM review, and GitHub secret-scanning/push-protection confirmation remain outstanding. Training remains a separate authorization decision and must not begin without explicit approval and a compatible checkpoint/evaluation plan.
 
 
 
