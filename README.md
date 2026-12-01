@@ -956,3 +956,8 @@ No independent review has been submitted. Keep PR #250 open until independent re
 Phase 15 is limited to learning-quality evaluation infrastructure until an approved trained checkpoint exists. The candidate adds caller-supplied confidence calibration (Brier score, fixed-width ECE/reliability bins, answer coverage, Wilson interval, and high-confidence error rate) bound to a frozen benchmark digest. It invokes no model and performs no training. See [Phase 15 evaluation infrastructure](docs/PHASE15_EVALUATION_INFRASTRUCTURE.md).
 
 The Phase 15 branch is stacked on Phase 8 integration PR #250; it is not independently mergeable into `main` until #250 is reviewed and integrated. Exact-head CI is required. Phase 17 acceptance testing remains deferred to the user. Training, optimizer steps, model evaluation, production corpus generation, remote execution, external AI APIs, and Supabase mutations remain unauthorized.
+
+
+## Phase 15 chunk 2 — stratified calibration
+
+The current Phase 15 candidate adds caller-supplied frozen transfer-category and deterministic input-character-length calibration strata. Each stratum is bound to the same frozen benchmark SHA-256 and reports calibration/accuracy metrics; length buckets are character counts, not tokenizer tokens. The implementation is infrastructure only: no model invocation, training, production corpus generation, or model-quality claim. See `docs/PHASE15_EVALUATION_INFRASTRUCTURE.md`.
