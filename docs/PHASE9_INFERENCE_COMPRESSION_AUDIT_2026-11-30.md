@@ -29,7 +29,9 @@ Existing operations are copy-only and report their behavior: expert pruning, rep
 
 ## Results and limitations
 
-- This branch adds software-contract tests; exact-head CI is pending.
+- Exact-head CI passed on `39a0577fd06a3d250b7024d258f1154cd25c0afb`, later squash-merged as `a34c5905702a722cb8c5b70dd3ee7a7bf6d80f78`.
+- Node tests: run 46568828411; Python AI Core: 46568828406; Level 1 Math: 46568828438; dependency/security/frontend: 46568828443; source statistics: 46568828504; inference fixture benchmark: 46568828406 (artifact `ultron-inference-benchmark`, ID 15448119898).
+- All seven checks concluded successfully. The uploaded benchmark remains a random-initialized CPU fixture; it does not provide trained-quality evidence.
 - The existing Phase 6 foundation profile measured hosted CPU inference/backward smoke on random-initialized weights (see `docs/PHASE6_FOUNDATION_PROFILE_REPORT_2026-11-29.md`). It is not a trained-quality result or target-device measurement.
 - No compatible trained checkpoint or frozen trained-model evaluation was available/used. Mathematical quality and compression quality preservation are **unavailable**.
 - No target-device latency, long-sequence latency distribution, peak inference RSS/VRAM, or hard physical-memory cap is claimed. The new prompt/token/context caps bound logical work; they do not replace OS/container memory isolation.
