@@ -933,3 +933,8 @@ Training remains disabled until the separate final authorization gate is satisfi
 ## Phase 8 evaluation isolation — integration candidate
 
 PR #249 is being reconciled onto current main because its original branch was 9 commits behind and diverged. The Phase 8 implementation adds split-bound checkpoint/training safeguards, immutable frozen evaluation manifests, leakage checks, reference-independent baselines, and report schema v5. This is infrastructure only: no model evaluation or training is authorized. Exact-head CI and review are required before merge.
+
+
+## Source statistics refresh — Phase 8 integration candidate
+
+The candidate tree currently counts **42,064 source lines across 239 tracked source files**: **37,531 code lines**, **283 full-line comments**, and **4,250 blank lines**. Python: **38,253 total / 34,019 code / 254 comments / 3,980 blank**. The snapshot has been updated; exact-head code-statistics CI is still required to verify it. Historical counts elsewhere in this README refer to earlier commits.
