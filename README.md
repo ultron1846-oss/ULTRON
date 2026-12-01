@@ -976,3 +976,12 @@ The Phase 15 candidate adds a deterministic provenance envelope that binds a com
 ## Phase 15 chunk 5 — paired regression reporting
 
 The Phase 15 candidate adds transfer-category exact-answer reports and a provenance-checked paired checkpoint comparison on the same frozen benchmark. It reports per-topic, per-difficulty, and per-transfer-category deltas and thresholded regression flags without loading checkpoints or running inference.
+
+
+## Current Phase 15 handoff — 2026-12-01
+
+Phase 15 evaluation infrastructure is implemented in five reviewable chunks, currently stacked as PRs **#251 → #252 → #253 → #254 → #255**, with Phase 8 integration PR **#250** as the parent. The chunks cover caller-supplied confidence calibration, transfer/character-length strata, independently reviewed reasoning-quality fixtures, checkpoint/report provenance, and paired same-manifest regression reports across overall/topic/difficulty/transfer-category metrics.
+
+Exact-head CI is green for PRs #250–#254, including the 60M+ foundation resource profile on #250. PR #255's current exact head is undergoing CI. All six PRs remain open and have no independent review submission or inline review thread; do not merge until the independent-review gate is satisfied and the full stack is integrated in order.
+
+This is infrastructure, not model-quality evidence. There is no approved trained checkpoint; no model evaluation, training, optimizer step, production corpus generation/download, remote execution, external AI API, Supabase mutation, or weight publication was performed or authorized. Phase 17 acceptance remains deferred to the user. The final evaluation split must remain excluded from model selection and tuning.
