@@ -62,3 +62,10 @@ Small strata can have noisy estimates. These metrics are descriptive; do not use
 The evaluate_reasoning_quality_fixtures helper scores only independently reviewed fixture records. Each record provides the gold invalid-premise label, a caller-supplied detector outcome (or abstention), an independently reviewed explanation/final-answer agreement label (or unrated), and an explicit review flag. The full record mapping is canonicalized and verified against a required fixture SHA-256; the report is also bound to the benchmark manifest SHA-256.
 
 The report includes invalid-premise detection confusion counts, answered coverage, precision, recall, F1, and explanation/final-answer agreement rate. It does not inspect explanation text, run a detector, or establish mathematical correctness or proof validity. Fixture labels must be frozen and independently reviewed before any model selection; final evaluation remains separate.
+
+
+## Phase 15 chunk 4 — checkpoint-to-report provenance envelope
+
+The bind_evaluation_report_provenance helper accepts a completed schema-v5 report marked model_evaluated=true and training_performed=false, then returns a deterministic provenance envelope. It requires SHA-256 digests for the checkpoint, model configuration, tokenizer, task serialization, inference settings, and frozen benchmark; it also records runtime, device, and tools_enabled=false. It hashes the canonical JSON report.
+
+This helper does not load or verify checkpoint bytes, inspect runtime logs, or run inference. The artifact digests and runtime/device values must be collected from the actual approved run and independently checked. The helper itself performs no model invocation or training and does not authorize evaluation.
