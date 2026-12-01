@@ -1,6 +1,17 @@
 # ULTRON — Mathematics Intelligence Workspace
 
-## Phase 8 evaluation isolation and baselines — PR #239 (implementation CI passed; latest doc-only head rerunning)
+## Current mainline handoff — 2026-12-01
+
+Phase 14 readiness audit merged in [PR #248](https://github.com/ultron1846-oss/ULTRON/pull/248) as `8fc7fb9442056f4b309a458a15eed52f21a9b384`. The decision is **NOT READY for training or trained-model release**; see [the Phase 14 readiness gate](docs/PHASE14_READINESS_GATE_2026-12-01.md).
+
+Phase 8 evaluation isolation is being integrated into main in [PR #249](https://github.com/ultron1846-oss/ULTRON/pull/249). The merge of PR #239 was only into its Phase 7 branch, not main. During integration review, a regression was found: the branch had lost the pre-update OOM sampler-rewind handler and its regression test. PR #249 restores both. Exact-head CI and independent review are pending.
+
+The refreshed source snapshot reports **41,785 lines across 237 source files** (37,286 code; 283 full-line comments; 4,216 blank). Python: 37,974 total / 33,774 code / 254 comments / 3,946 blank.
+
+No model evaluation, training, optimizer step on ULTRON weights, production corpus generation/download, remote training, external AI API, Supabase mutation, provider runtime launch, or model-weight publication is authorized or performed. Phase 17 final acceptance is deferred; Phase 18 has no defined objective.
+
+
+## Phase 8 evaluation isolation and baselines — mainline integration PR #249 (CI pending)
 
 Phase 8 is an implementation candidate on `phase8/evaluation-separation-benchmark-2026-11-30`. Its history was reconciled with the latest Phase 7 safety/recovery head using two-parent merge commit `b107cd2e10047ea4b0ca345d5e05111795f34423`. Implementation head `e45ddcbeb7ff4079af628d2f92287743e91cb49b` passed all six required checks: Python core (890 regression tests, deterministic ablation, CPU forward/backward smoke), Level 1 (5,000 randomized cases), Node, frontend, dependencies, and statistics. The latest regression confirms a split-bound checkpoint with a missing cursor split digest is rejected before model-state restoration. Verified training accepts only the exact indexed verified train dataset/store and its dataset-bound resumable sampler; normal loader construction cannot open an `evaluation` split, and the controller rejects validation/test/evaluation loaders. Training cursors and checkpoints bind both dataset and split-manifest digests.
 
@@ -902,19 +913,14 @@ No ULTRON training or production data generation is authorized by this handoff.
 
 Training remains disabled until the separate final authorization gate is satisfied. Current PR state as of 2026-11-30: #238 is open with green checks and no review; #239 is open, seven checks green, dirty against its advanced Phase 7 base, and no review.
 
-## Current handoff — 2026-11-30
+## Current handoff — Phase 8 mainline integration (2026-12-01)
 
-- Phase 7 PR #238: [training-engine safety and synthetic recovery](https://github.com/ultron1846-oss/ULTRON/pull/238), branch `phase7/training-engine-safety-recovery-2026-11-30`. Disk reserve monitoring is implemented and documented. The latest Phase 7 head `c3a8332a2a4fabe8772173a0d36c60b7aab9a962` passed all seven exact-head checks (Python core, Node, frontend, Level 1, Python dependencies, Phase 1 benchmarks, and statistics verification). No independent review is recorded.
-- Phase 8 PR #239: [training/evaluation separation and baselines](https://github.com/ultron1846-oss/ULTRON/pull/239), branch `phase8/evaluation-separation-benchmark-2026-11-30`. The branch was 16 commits behind the updated Phase 7 base and GitHub marked it dirty. It is now reconciled in merge commit `b107cd2e10047ea4b0ca345d5e05111795f34423`, with latest Phase 7 as first parent and the previous Phase 8 head as second parent. The comparison reported zero commits behind the Phase 7 base; this README status commit restarts the six required checks, which must pass on PR #239's current head.
-- Both PRs require independent review and all required exact-head checks before merge. No merge is authorized by this handoff.
-- Next: verify the reconciliation commit tree, check source-stat snapshot, inspect exact-head workflow failures, run focused tests through CI, then obtain independent review. Keep final benchmark curation, iPad Safari acceptance, target-runtime quota/persistence validation, and all training gates open.
-- Safety boundary: no ULTRON weight updates, production dataset generation/download, remote training, external AI API calls, or model publication.
+- Phase 7 safety/recovery PR #238 is merged to main. Its pre-update OOM handler restores a resumable sampler to the last committed cursor before re-raising; an OOM during optimizer/scheduler update remains ambiguous and must recover from the last verified checkpoint.
+- Phase 8 PR #239 was merged into the Phase 7 branch, not main. PR #249 is the dedicated mainline integration PR.
+- Integration review found the Phase 8 branch had dropped the Phase 7 OOM sampler-rewind handler and its test. Both have been restored on the PR #249 branch; the code-stat snapshot was recalculated to 41,785 lines (37,286 code / 283 comments / 4,216 blank).
+- PR #249 exact-head CI must pass on its final head, including Node, Python AI Core, Level 1 Math Tooling, security/dependencies, source statistics, and applicable benchmarks. Historical PR #239 checks are not sufficient.
+- Review the merged tree and any conflicts before merging. Do not merge while checks are pending or failing.
+- Next: integrate and validate Phase 8 split isolation/baselines on main, then continue Phase 15 evaluation infrastructure. No model evaluation or training is authorized.
+- Owner acceptance remains open: iPad Safari, actual free-runtime resources/persistence/no-billing, Supabase decisions, GitHub secret scanning/push protection, project license/SBOM, and frozen held-out benchmark curation.
 
-## CI and review handoff — 2026-11-30
-
-- PR #238 implementation head `c3a8332a2a4fabe8772173a0d36c60b7aab9a962`: 7/7 checks passed (Python core, Node, frontend, Level 1, Python dependencies, Phase 1 benchmarks, statistics verification).
-- PR #239 implementation head `e45ddcbeb7ff4079af628d2f92287743e91cb49b`: 6/6 checks passed (Python core, Node, frontend, Level 1, Python dependencies, statistics verification). Python core ran 890 regression tests, the deterministic non-training component ablation, and a CPU forward/backward smoke; Level 1 ran 5,000 randomized cases. No optimizer step or training run occurred. This README/readiness correction itself triggers a new docs-only CI cycle.
-- PR #239 was reconciled to the latest Phase 7 base and GitHub reports it mergeable/clean.
-- Both PRs remain open because no independent review is recorded. Do not self-approve or merge without an independent review.
-- Latest source snapshot: 41,721 total lines; 37,230 code; 278 full-line comments; 4,213 blank lines. Python: 37,910 total / 33,718 code / 249 comments / 3,943 blank.
-- Remaining acceptance work: owner-reviewed semantic near-duplicate/answer curation; final frozen held-out benchmark; manual iPad Safari acceptance; free-runtime quota/persistence verification; Supabase security owner settings; final architecture/security review; explicit separate training authorization.
+Training remains disabled until a separate explicit authorization is granted after the readiness blockers and checkpoint/evaluation plan are reviewed.
