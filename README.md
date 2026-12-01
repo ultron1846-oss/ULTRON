@@ -990,3 +990,12 @@ This is infrastructure, not model-quality evidence. There is no approved trained
 ## Phase 15 chunk 6 — final evaluation split guard
 
 A final-split policy helper now requires declared independent semantic-duplicate/transfer-label review, leakage audit, a frozen manifest digest, and reporting-only use. It rejects declared training, checkpoint/model selection, prompt/threshold tuning, or calibration fitting on the final split. This is a metadata guard, not an external audit.
+
+
+## Current Phase 15 handoff — six chunks (2026-12-01)
+
+Phase 15 now has six implementation chunks stacked in PRs **#251 → #252 → #253 → #254 → #255 → #256**, with Phase 8 integration PR **#250** as the root. Chunk 6 adds the final-evaluation reporting-only/no-tuning metadata guard. This section supersedes the earlier five-chunk handoff immediately above.
+
+Exact-head CI is green for PRs #250–#254. PR #255's previous Python run found one test assertion-message mismatch; the assertion was corrected, and exact-head CI is being rerun on the corrected stack. PR #256 has just opened and its checks are pending. All seven PRs (#250–#256) remain open and have no independent review submission or inline review thread. Merge only after independent review and in stack order.
+
+No approved trained checkpoint exists. The six chunks are evaluation infrastructure and fixture contracts—not model-quality evidence. No model evaluation, training, optimizer step, production corpus generation/download, remote execution, external AI API, Supabase mutation, or weight publication was performed or authorized. The final evaluation split is reporting-only; Phase 17 acceptance remains user-deferred.
