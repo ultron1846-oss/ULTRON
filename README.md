@@ -963,3 +963,10 @@ The Phase 15 branch is stacked on Phase 8 integration PR #250; it is not indepen
 Branch `phase15/stratified-evaluation-2026-12-01` adds `evaluate_stratified_predictions` in `ultron_core/evaluation_stratification.py`. It reports caller-supplied predictions by externally curated transfer category and by fixed whitespace-delimited prompt word-count buckets (0–32, 33–128, 129+). Each subgroup is evaluated against the same frozen benchmark digest; transfer-label mapping has a separate digest and provenance field. Independent label review remains required. The buckets are not tokenizer sequence lengths.
 
 The added tests cover exact subgroup totals, missing/extra/empty transfer labels, invalid manifest/provenance, and bucket boundaries. No model invocation, training, optimizer step, production corpus generation, or remote execution occurred. This is a stacked Phase 15 infrastructure candidate; exact-head CI and independent review remain required. Phase 17 acceptance testing remains deferred.
+
+
+## Phase 15 chunk 3 — independently labeled quality fixtures
+
+The candidate adds `evaluate_quality_fixture_predictions` for fixture-scored invalid-premise detection and explanation/final-answer consistency. It reports confusion matrices, coverage and abstentions, accuracy/Wilson interval, precision, recall, specificity, and F1. The benchmark and fixture-label set have separate SHA-256 bindings, and label provenance is recorded.
+
+The function scores caller-supplied judgements only; it does not automatically identify invalid premises, inspect explanation semantics, or validate proofs. Independent fixture-label review remains required. No model invocation or training occurred. See `docs/PHASE15_EVALUATION_INFRASTRUCTURE.md`.
