@@ -229,3 +229,52 @@ class ConfidenceCalibrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_stratified_calibration_reports_frozen_categories_and_character_buckets(self):
+        from ultron_core.evaluation import evaluate_stratified_confidence_calibration
+
+        examples = generate_examples(2026, 12, topics=("arithmetic",))
+        predictions = {
+            item.example_id: {"prediction": item.exact_answer, "confidence": 0.8}
+            for item in examples
+        }
+        categories = {
+            item.example_id: ("transfer_seen" if index < 6 else "transfer_unseen")
+            for index, item in enumerate(examples)
+        }
+        report = evaluate_stratified_confidence_calibration(
+            examples,
+            predictions,
+            benchmark_manifest_sha256="a" * 64,
+            transfer_categories=categories,
+            character_length_edges=(40, 80),
+            bins=5,
+        )
+        self.assertEqual(report["total_examples"], 12)
+        self.assertEqual(report["benchmark_manifest_sha256"], "a" * 64)
+        self.assertEqual(set(report["by_transfer_category"]), {"transfer_seen", "transfer_unseen"})
+        self.assertEqual(sum(x["total_examples"] for x in report["by_transfer_category"].values()), 12)
+        self.assertEqual(sum(x["total_examples"] for x in report["by_input_character_length"].values()), 12)
+        self.assertEqual(report["length_measure"], "unicode_character_count_not_token_count")
+        self.assertFalse(report["model_invoked"])
+        self.assertFalse(report["training_performed"])
+        for stratum in list(report["by_transfer_category"].values()) + list(report["by_input_character_length"].values()):
+            self.assertEqual(stratum["benchmark_manifest_sha256"], "a" * 64)
+            self.assertEqual(stratum["calibration_sample_count"], stratum["answered"])
+
+    def test_stratified_calibration_rejects_category_mapping_not_bound_to_all_ids(self):
+        from ultron_core.evaluation import evaluate_stratified_confidence_calibration
+
+        examples = generate_examples(2027, 4, topics=("arithmetic",))
+        predictions = {
+            item.example_id: {"prediction": item.exact_answer, "confidence": 1.0}
+            for item in examples
+        }
+        with self.assertRaisesRegex(ValueError, "cover exactly"):
+            evaluate_stratified_confidence_calibration(
+                examples,
+                predictions,
+                benchmark_manifest_sha256="b" * 64,
+                transfer_categories={examples[0].example_id: "category"},
+            )
