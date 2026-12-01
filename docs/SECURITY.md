@@ -1,6 +1,6 @@
 # ULTRON focused website and runtime security review
 
-**Review date:** 2026-11-28  
+**Review date:** 2026-12-01  
 **Scope:** Static GitHub Pages frontend, browser runtime/configuration contract, public Supabase status integration, deployed Edge Function metadata/source available through the connected Supabase project, repository CI workflows, direct dependency declarations, and current tracked frontend source.
 
 This is a focused engineering review, not a penetration test, complete source-history secret scan, formal dependency-license inventory, or security certification.
@@ -55,13 +55,13 @@ The public status function is deployed with verify_jwt=false, but its public pub
 - Added a focused static scan for common token/private-key patterns, unsafe dynamic-code primitives, known AI-provider API hosts, remote CSS imports, and unexpected browser fetch surfaces. This scan checks selected current frontend source files only. It is heuristic and is not a substitute for GitHub secret scanning, full Git-history scanning, or incident response.
 - Current GitHub Actions workflows declare permissions: contents: read. The seed-data workflow is workflow_dispatch only, and its job requires both the explicit confirmation input and repository variable ULTRON_SEED_IMPORT_ENABLED == 'true'. It does not run on every push or pull request.
 - The frontend Node dependency is pinned and locked. Python runtime constraints remain range-based because PyTorch wheel selection varies by CPU/CUDA environment; CI-only test packages are pinned separately. Weekly Dependabot checks are enabled for npm, pip, and GitHub Actions.
-- GitHub Actions currently use version tags such as actions/checkout@v4 and actions/setup-python@v5, not full commit-SHA pins. Dependabot is enabled, but an action immutability/SHA-pinning pass remains a separate hardening item.
+- GitHub Actions workflows currently use major-version tags such as actions/checkout@v7, actions/setup-python@v7, actions/setup-node@v7, and actions/upload-artifact@v7, not full commit-SHA pins. Dependabot is enabled, but an action immutability/SHA-pinning pass remains a separate hardening item.
 
 ## Dependency and license review boundary
 
 | Group | Declared dependency treatment | Review status |
 |---|---|---|
-| Browser build | TypeScript 5.8.3, exact version in package.json and package-lock.json; npm audit workflow | Locked; TypeScript package metadata identifies Apache-2.0. |
+| Browser build | TypeScript 7.0.2, exact version in package.json and package-lock.json; npm audit workflow | Locked; TypeScript package metadata identifies Apache-2.0. |
 | Python runtime | torch>=2.2,<3.0 in requirements-ai.txt and pyproject.toml | Range-based, not a full hash lock. Wheel selection depends on target runtime. Audited by pip-audit in CI. |
 | Python tests | pytest==9.2.0, sympy==1.14.0 in requirements-test.txt | Exact CI pins; audited by pip-audit. |
 | Optional seed tooling | datasets>=5.0.1,<6, fsspec>=2026.6.0,<2027, huggingface_hub>=0.27,<2 | Minimums include fixes for PYSEC-2026-3716 and PYSEC-2026-4217 found on the first audit run; re-audited by pip-audit. No seed data is downloaded by the security workflow. |
@@ -91,6 +91,16 @@ The connected project was inspected read-only on 2026-11-28:
 
 No training job, optimizer step, corpus generation, Supabase mutation, production deployment, or external AI API call was performed for this review.
 
+
+## Phase 10 review addendum — 2026-12-01
+
+The repository's current workflow files and package manifest were rechecked against this review. The earlier review's action-version and TypeScript-version statements were stale and have been corrected above. The workflows now use major-version v7 tags for checkout/setup-node/setup-python/upload-artifact, but tags are mutable references and are not equivalent to immutable commit-SHA pins.
+
+The Phase 9 replacement PR adds an inference fixture benchmark and CI artifact. Its results are random-initialized CPU software-contract measurements only. The benchmark does not evaluate a trained checkpoint, model quality, hard physical-memory enforcement, or iPad performance.
+
+Remaining owner acceptance is unchanged: actual iPad Safari testing, live Supabase configuration decisions, project license and transitive SBOM/license review, secret-scanning/push-protection confirmation, and any runtime/provider acceptance must be recorded by the owner. Automated CI cannot complete these account/device actions.
+
+No production settings, Supabase resources, training, optimizer step, or corpus generation were changed by this documentation review.
 
 ## Automated validation evidence — PR #206 (2026-11-28)
 
