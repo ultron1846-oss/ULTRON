@@ -960,4 +960,4 @@ The Phase 15 branch is stacked on Phase 8 integration PR #250; it is not indepen
 
 ## Phase 15 chunk 2 — stratified calibration
 
-The current Phase 15 candidate adds caller-supplied frozen transfer-category and deterministic input-character-length calibration strata. Each stratum is bound to the same frozen benchmark SHA-256 and reports calibration/accuracy metrics; length buckets are character counts, not tokenizer tokens. The implementation is infrastructure only: no model invocation, training, production corpus generation, or model-quality claim. See `docs/PHASE15_EVALUATION_INFRASTRUCTURE.md`.
+The current Phase 15 candidate adds caller-supplied frozen transfer-category and deterministic input-character-length calibration strata. Each stratum is bound to the same frozen benchmark SHA-256 and reports calibration/accuracy metrics. Category labels are independently frozen and verified against a caller-provided mapping SHA-256; length buckets are character counts, not tokenizer tokens. The implementation is infrastructure only: no model invocation, training, production corpus generation, or model-quality claim. See `docs/PHASE15_EVALUATION_INFRASTRUCTURE.md`.
