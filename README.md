@@ -9,6 +9,7 @@ Phase 13 free-runtime feasibility documentation is merged in [PR #247](https://g
 - Phase 12 audit and Phase 13 provider research are complete as repository deliverables; owner configuration/decommissioning and runtime acceptance are still pending.
 - Colab is only a conditional interactive-notebook candidate. No runtime was launched or tested by this work.
 - Actual iPad Safari acceptance, runtime resources/checkpoint restore/no-billing verification, Supabase owner decisions, secret scanning/push protection, license/SBOM review, and trained-checkpoint held-out evaluation remain incomplete.
+- Phase 8 PR #239 is merged only into its phase7 base branch, not main; Phase 15 must first integrate it cleanly with exact-head CI. See the Phase 14 report.
 - Phase 17 final acceptance tests are deferred by the owner. Phase 18 has no defined objective.
 - No ULTRON training, optimizer step, production corpus generation/download, remote training, external AI API, Supabase mutation, or model-weight publication occurred. Training requires separate explicit authorization.
 
