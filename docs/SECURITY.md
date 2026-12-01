@@ -112,3 +112,16 @@ Exact tested branch head: `7a787e96c49e2a44bc30979779e449c823c219d2`.
 - Security and dependency audit run `46105870639`: passed. npm install lock validation, npm audit, focused static frontend source scan, and pip-audit against `requirements-ai.txt`, `requirements-test.txt`, and `requirements-seed.txt` all passed. pip-audit reported no known vulnerabilities in those declared dependency sets after the seed dependency minimums were raised to address `PYSEC-2026-3716` (`datasets`) and `PYSEC-2026-4217` (`fsspec`).
 
 These checks establish the software behavior and audited dependency versions on this commit. They do not establish the absence of unknown vulnerabilities, a complete transitive license inventory, protection against secrets in Git history, security certification, real-device iPad behavior, or owner-side Supabase hardening. PR #206 remains unmerged pending independent review.
+
+## Phase 12 live backend recheck — 2026-12-01
+
+A read-only connected-project recheck was performed after the earlier 2026-11-28 inspection. The project is `ACTIVE_HEALTHY`. Current Supabase advisor checks completed for security, performance, and health.
+
+- `auth_leaked_password_protection`: warning remains. The connected organization is on the Free plan; enabling this Supabase Auth feature may require a supported paid plan. This is an owner plan/security decision, not a repository code fix.
+- `rls_enabled_no_policy`: informational finding remains on `public.ultron_devices`, `public.ultron_pairing_challenges`, and `public.ultron_pairing_rate_limits`. Current table listing showed zero rows for these tables. RLS with no policies denies ordinary client-role access; retain this fail-closed posture until dependencies are checked and owner decides to remove the retired schema.
+- Performance advisor: 9 unindexed foreign-key constraints and 4 unused indexes were reported. These are advisory; do not drop or add indexes blindly. Validate query patterns and migration rollback before any owner-approved DDL.
+- Edge Function inventory: `training-control` version 8 and `device-control` version 4 are both marked ACTIVE with `verify_jwt=false`. Their handler behavior was inspected directly.
+- `device-control` always returns HTTP 410 and states device pairing is permanently retired. It does not issue pairing or heartbeat operations. Its CORS allow-origin still references the retired `shayaanfarsheed-cmd.github.io` site. Decommissioning is preferable to merely updating CORS if no supported client remains.
+- `training-control` exposes a generic public status branch. Non-public actions manually validate a bearer session against Supabase Auth and compare its user ID to the server-side owner ID. The owner-only `start` action attempts to dispatch `.github/workflows/cpu-diagnostic.yml`, which is absent from the current repository workflow tree; the website does not invoke this action. Decide whether to retire these legacy controls or restore a safe diagnostic adapter in a separately reviewed change.
+
+No function deployment, database migration, table/index change, secret read, Auth setting change, GitHub workflow dispatch, or Supabase mutation was performed.
