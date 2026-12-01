@@ -10,18 +10,15 @@ Phase 11 final validation was merged in PR [#244](https://github.com/ultron1846-
 
 **Current decision: training is not approved.** Remaining owner actions include iPad Safari testing, live Supabase/provider review, project license and SBOM review, secret scanning/push protection, and trained-checkpoint held-out evaluation. No ULTRON training, optimizer step, production corpus generation/download, remote training, external AI API, Supabase mutation, or model-weight publication occurred in Phases 9–11.
 
-## Phase 12 active work — 2026-12-01
+## Phase 12 — backend/owner audit completed (read-only)
 
-The Phase 12 read-only backend/owner review is underway. The connected Supabase project and deployed Edge Functions were inspected without changing settings, database objects, functions, secrets, or provider configuration. Findings and owner actions are recorded in [the Phase 12 backend/owner review](docs/PHASE12_BACKEND_OWNER_REVIEW_2026-12-01.md).
+The Phase 12 audit report is merged in [PR #246](https://github.com/ultron1846-oss/ULTRON/pull/246). The review found retired pairing infrastructure (the active `device-control` handler returns HTTP 410), three empty RLS-protected legacy tables, current Supabase advisor findings, and a legacy owner diagnostic action pointing to a missing workflow. No live backend mutation was made. Phase 12's audit deliverable is complete; owner-only cleanup and acceptance remain tracked in [the review](docs/PHASE12_BACKEND_OWNER_REVIEW_2026-12-01.md).
 
-Current verified status:
-- Supabase project `ultron-memory` is `ACTIVE_HEALTHY` in `ap-south-1`.
-- The deployed `device-control` function is active in metadata but its current handler always returns HTTP 410; pairing is retired. The stale function and three RLS-protected pairing tables remain as infrastructure and need owner decommissioning after dependency/backup review.
-- The live advisor reports leaked-password protection disabled (warning), 3 RLS-enabled/no-policy retired tables (informational), 9 unindexed foreign keys, and 4 unused indexes.
-- The owner-only `training-control` function references a CPU diagnostic workflow path absent from the current repository workflow directory. The public website does not call its owner actions.
-- No live Supabase mutation or remote workflow dispatch was performed.
+## Phase 13 active — free-runtime feasibility
 
-Phase 12 is **not closed**: owner decisions, manual iPad acceptance, licensing/SBOM review, and GitHub secret-scanning/push-protection confirmation remain outstanding. Training remains a separate authorization decision and must not begin without explicit approval and a compatible checkpoint/evaluation plan.
+A fresh official-provider terms recheck is documented in [the Phase 13 runtime feasibility report](docs/PHASE13_RUNTIME_FEASIBILITY_2026-12-01.md). Colab remains the only plausible primary candidate under the current constraints, but free GPU access is dynamic, non-guaranteed, and interactive-notebook oriented. Hugging Face ZeroGPU is suitable only for brief auxiliary tests, not sustained training. No runtime was opened, connected, or launched; this phase is research/preflight only.
+
+Training remains **not authorized**. The runtime must be tested by the owner, with actual RAM/VRAM/disk and checkpoint restore measured before any future authorization.
 
 
 
