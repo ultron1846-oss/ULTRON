@@ -1,3 +1,5 @@
+import hashlib
+import json
 import unittest
 from ultron_core.data_generation import generate_examples
 from ultron_core.evaluation import evaluate_confidence_calibration, evaluate_predictions
@@ -239,16 +241,21 @@ class ConfidenceCalibrationTests(unittest.TestCase):
             item.example_id: ("transfer_seen" if index < 6 else "transfer_unseen")
             for index, item in enumerate(examples)
         }
+        category_digest = hashlib.sha256(
+            json.dumps(categories, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
         report = evaluate_stratified_confidence_calibration(
             examples,
             predictions,
             benchmark_manifest_sha256="a" * 64,
             transfer_categories=categories,
+            transfer_categories_sha256=category_digest,
             character_length_edges=(40, 80),
             bins=5,
         )
         self.assertEqual(report["total_examples"], 12)
         self.assertEqual(report["benchmark_manifest_sha256"], "a" * 64)
+        self.assertEqual(report["transfer_categories_sha256"], category_digest)
         self.assertEqual(set(report["by_transfer_category"]), {"transfer_seen", "transfer_unseen"})
         self.assertEqual(sum(x["total_examples"] for x in report["by_transfer_category"].values()), 12)
         self.assertEqual(sum(x["total_examples"] for x in report["by_input_character_length"].values()), 12)
@@ -273,6 +280,7 @@ class ConfidenceCalibrationTests(unittest.TestCase):
                 predictions,
                 benchmark_manifest_sha256="b" * 64,
                 transfer_categories={examples[0].example_id: "category"},
+                transfer_categories_sha256="c" * 64,
             )
 
 
