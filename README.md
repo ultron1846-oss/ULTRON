@@ -932,7 +932,7 @@ Training remains disabled until the separate final authorization gate is satisfi
 
 ## Phase 8 evaluation isolation — integration candidate
 
-PR #249 is being reconciled onto current main because its original branch was 9 commits behind and diverged. The Phase 8 implementation adds split-bound checkpoint/training safeguards, immutable frozen evaluation manifests, leakage checks, reference-independent baselines, and report schema v5. This is infrastructure only: no model evaluation or training is authorized. Exact-head CI and review are required before merge.
+The stale PR #249 branch (81 commits ahead, 9 behind, diverged) was closed without merging. Clean mainline integration is in PR #250, based directly on current main. The Phase 8 implementation adds split-bound checkpoint/training safeguards, immutable frozen evaluation manifests, leakage checks, reference-independent baselines, and report schema v5. This is infrastructure only: no model evaluation or training is authorized. Exact-head CI and review are required before merge.
 
 
 ## Source statistics refresh — Phase 8 integration candidate
