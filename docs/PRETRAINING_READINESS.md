@@ -1,3 +1,11 @@
+# Current readiness decision — Phase 14 (2026-12-01)
+
+**NOT READY for training or trained-model release.** Phase 14 readiness report is merged in [PR #248](https://github.com/ultron1846-oss/ULTRON/pull/248) as `8fc7fb9442056f4b309a458a15eed52f21a9b384`. Owner acceptance, runtime verification, security/license decisions, and trained-checkpoint evaluation remain outstanding.
+
+**Phase 8 mainline integration:** PR #239 was merged into its Phase 7 branch, not main. PR #249 integrates its split-bound checkpoint/training contract and evaluation v2/v5 improvements into main. Integration review restored the Phase 7 pre-update OOM sampler rewind and its regression test after detecting that the stale branch had dropped them. Exact-head CI/review for PR #249 is pending. Do not mark these changes mainline-complete until PR #249 merges.
+
+No ULTRON training, optimizer step, model evaluation, production-corpus generation/download, remote training, external AI API, Supabase mutation, provider runtime launch, or model-weight publication occurred. Phase 17 final acceptance is deferred; Phase 18 is undefined.
+
 ## Latest status — bounded answer equivalence (2026-11-30)
 
 PR #237 adds opt-in exact rational and bounded polynomial-equivalence scoring for supported answer types. Exact string scoring remains the default. Unsupported expressions are reported as unverifiable; no model is invoked and no training occurs. Full symbolic equivalence and independent proof-checker acceptance remain incomplete. See [bounded answer-equivalence documentation](PHASE7_ANSWER_EQUIVALENCE.md).
