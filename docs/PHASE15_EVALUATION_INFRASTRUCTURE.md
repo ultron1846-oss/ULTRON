@@ -78,3 +78,10 @@ This helper does not load or verify checkpoint bytes, inspect runtime logs, or r
 `compare_paired_checkpoint_reports` compares two completed schema-v5 reports only when the frozen benchmark, scoring contract, and sample counts match. It verifies each report against its checkpoint provenance envelope, requires distinct checkpoint digests, and compares per-topic, per-difficulty, and per-transfer-category exact/accepted accuracy. A configurable minimum regression threshold (default 2 percentage points) flags material regressions; smaller negative deltas remain visible in the detailed comparison.
 
 This is report comparison only: no checkpoint is loaded, no inference is run, and no statistical significance is implied. The same final evaluation split must not be used for checkpoint selection or tuning. Phase 17 acceptance remains deferred to the user.
+
+
+## Phase 15 chunk 6 — final-split usage policy guard
+
+`validate_final_evaluation_usage_policy` validates declared manifest metadata for the final evaluation split: frozen manifest SHA-256, completed semantic-duplicate and transfer-label review, leakage audit, and at least one independent reviewer. It also requires a reporting-only usage record with training, model/checkpoint selection, prompt/threshold tuning, and calibration-fitting flags all false.
+
+This is a fail-closed metadata contract, not proof of reviewer identity or external behavior. Store the immutable manifest and usage record with the report. The final split remains for reporting only; do not use it for model selection or tuning.
