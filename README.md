@@ -985,3 +985,8 @@ Phase 15 evaluation infrastructure is implemented in five reviewable chunks, cur
 Exact-head CI is green for PRs #250–#254, including the 60M+ foundation resource profile on #250. PR #255's current exact head is undergoing CI. All six PRs remain open and have no independent review submission or inline review thread; do not merge until the independent-review gate is satisfied and the full stack is integrated in order.
 
 This is infrastructure, not model-quality evidence. There is no approved trained checkpoint; no model evaluation, training, optimizer step, production corpus generation/download, remote execution, external AI API, Supabase mutation, or weight publication was performed or authorized. Phase 17 acceptance remains deferred to the user. The final evaluation split must remain excluded from model selection and tuning.
+
+
+## Phase 15 chunk 6 — final evaluation split guard
+
+A final-split policy helper now requires declared independent semantic-duplicate/transfer-label review, leakage audit, a frozen manifest digest, and reporting-only use. It rejects declared training, checkpoint/model selection, prompt/threshold tuning, or calibration fitting on the final split. This is a metadata guard, not an external audit.
