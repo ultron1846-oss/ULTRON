@@ -66,7 +66,7 @@ The public status function is deployed with verify_jwt=false, but its public pub
 | Python tests | pytest==9.2.0, sympy==1.14.0 in requirements-test.txt | Exact CI pins; audited by pip-audit. |
 | Optional seed tooling | datasets>=5.0.1,<6, fsspec>=2026.6.0,<2027, huggingface_hub>=0.27,<2 | Minimums include fixes for PYSEC-2026-3716 and PYSEC-2026-4217 found on the first audit run; re-audited by pip-audit. No seed data is downloaded by the security workflow. |
 
-A top-level project LICENSE file was not found during this review. The transitive Python dependency license inventory has not been generated or reviewed in full. The project owner must choose the project’s distribution license and complete a transitive license/SBOM review before making a release or distribution claim.
+A top-level project LICENSE file was not found during this review. The transitive dependency license inventory is now generated at [docs/DEPENDENCY_LICENSES.md](DEPENDENCY_LICENSES.md) (regenerate with `python tools/dependency_licenses.py`); it has not yet received owner review. The project owner must choose the project’s distribution license and complete the license/SBOM review before making a release or distribution claim.
 
 ## Live Supabase findings — owner actions required
 
@@ -98,7 +98,7 @@ The repository's current workflow files and package manifest were rechecked agai
 
 The Phase 9 replacement PR adds an inference fixture benchmark and CI artifact. Its results are random-initialized CPU software-contract measurements only. The benchmark does not evaluate a trained checkpoint, model quality, hard physical-memory enforcement, or iPad performance.
 
-Remaining owner acceptance is unchanged: actual iPad Safari testing, live Supabase configuration decisions, project license and transitive SBOM/license review, secret-scanning/push-protection confirmation, and any runtime/provider acceptance must be recorded by the owner. Automated CI cannot complete these account/device actions.
+Remaining owner acceptance is unchanged: actual iPad Safari testing, live Supabase configuration decisions, project license and owner review of the generated transitive license inventory ([docs/DEPENDENCY_LICENSES.md](DEPENDENCY_LICENSES.md)), secret-scanning/push-protection confirmation, and any runtime/provider acceptance must be recorded by the owner. Automated CI cannot complete these account/device actions.
 
 No production settings, Supabase resources, training, optimizer step, or corpus generation were changed by this documentation review.
 
@@ -111,7 +111,7 @@ Exact tested branch head: `7a787e96c49e2a44bc30979779e449c823c219d2`.
 - Level 1 Math Tooling run `46105870635`: passed, 5/5 tests including 5,000 randomized cases.
 - Security and dependency audit run `46105870639`: passed. npm install lock validation, npm audit, focused static frontend source scan, and pip-audit against `requirements-ai.txt`, `requirements-test.txt`, and `requirements-seed.txt` all passed. pip-audit reported no known vulnerabilities in those declared dependency sets after the seed dependency minimums were raised to address `PYSEC-2026-3716` (`datasets`) and `PYSEC-2026-4217` (`fsspec`).
 
-These checks establish the software behavior and audited dependency versions on this commit. They do not establish the absence of unknown vulnerabilities, a complete transitive license inventory, protection against secrets in Git history, security certification, real-device iPad behavior, or owner-side Supabase hardening. PR #206 remains unmerged pending independent review.
+These checks establish the software behavior and audited dependency versions on this commit. They do not establish the absence of unknown vulnerabilities, a reviewed transitive license inventory, protection against secrets in Git history, security certification, real-device iPad behavior, or owner-side Supabase hardening. PR #206 was closed unmerged on 2026-11-28 after being superseded by integrated PR #207 (merged as `85412fd`); its website runtime-status and browser-security content is present in `main` through #207. Independent review of the merged tree remains pending.
 
 ## Phase 12 live backend recheck — 2026-12-01
 
