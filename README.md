@@ -525,7 +525,7 @@ No ULTRON training, optimizer steps, model weight updates, production corpus gen
 
 ## Phase 2 mathematics curriculum and Green's theorem
 
-**Status:** bounded Green's theorem family implemented; curriculum audit and evidence-backed registry updated; exact-head CI passed. PR #209 remains open and unmerged pending independent review and the upstream review gates.
+**Status:** bounded Green's theorem family implemented; curriculum audit and evidence-backed registry updated; exact-head CI passed. PR #209 was subsequently merged (2026-11-28) without independent review; independent review of the merged tree remains pending.
 
 ### Repository state
 
@@ -644,7 +644,7 @@ No training, optimizer step, production corpus generation/download, external AI 
 **Branch:** phase2/ode-scope-and-validator-2026-11-28  
 **Exact code/docs head validated before this README-only handoff commit:** d77c2148e9db43c197203c57062c2f50b5d113e3  
 **Base:** PR #209 branch at f4bd0f98a05ff72a956a02f80bfdaf20bdf92476  
-**State:** All required exact-head CI workflows passed. PR #210 remains open and unmerged because no independent review has been submitted.
+**State:** All required exact-head CI workflows passed. PR #210 was subsequently merged (2026-11-28) without independent review; independent review of the merged tree remains pending.
 
 ### Registry and curriculum counts
 
