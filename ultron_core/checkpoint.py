@@ -15,6 +15,25 @@ def _digest(path: Path) -> str:
             h.update(chunk)
     return h.hexdigest()
 
+def _fsync_directory(directory: Path) -> None:
+    """Persist a completed os.replace() rename across power loss (POSIX).
+
+    File contents are fsynced before rename; fsyncing the parent directory
+    makes the rename itself durable. Unsupported filesystems are tolerated.
+    """
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+    try:
+        fd = os.open(directory, flags)
+    except OSError:
+        return
+    try:
+        os.fsync(fd)
+    except OSError:
+        pass
+    finally:
+        os.close(fd)
+
+
 def _manifest(path: Path) -> Path:
     return path.with_suffix(path.suffix + ".sha256")
 
@@ -32,6 +51,7 @@ def _atomic_write_json(path: Path, payload: dict) -> None:
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temporary, path)
+        _fsync_directory(path.parent)
     finally:
         temporary.unlink(missing_ok=True)
 
@@ -56,6 +76,7 @@ def _atomic_copy(source: Path, destination: Path) -> None:
             dst.flush()
             os.fsync(dst.fileno())
         os.replace(temporary, destination)
+        _fsync_directory(destination.parent)
     finally:
         temporary.unlink(missing_ok=True)
 
@@ -246,6 +267,16 @@ def save_checkpoint(path, model: torch.nn.Module, config: NeuroSparseConfig,
     backup_path, backup_manifest = _backup(target), _backup(manifest)
     metadata_path = _metadata_path(target)
     backup_metadata = _backup(metadata_path)
+    # Remove temp residue left by a previous save that died before its
+    # finally-block ran (SIGKILL/OOM). Single-writer checkpointing: no other
+    # save of this path can be in flight here.
+    for pattern in (f".{target.name}.*.tmp", f".{manifest.name}.*.tmp",
+                    f".{metadata_path.name}.*.tmp"):
+        for stale in target.parent.glob(pattern):
+            try:
+                stale.unlink()
+            except OSError:
+                pass
     if _valid_pair(target, manifest):
         _atomic_copy(target, backup_path)
         _atomic_copy(manifest, backup_manifest)
@@ -271,6 +302,7 @@ def save_checkpoint(path, model: torch.nn.Module, config: NeuroSparseConfig,
             os.fsync(stream.fileno())
         digest = _digest(temporary)
         os.replace(temporary, target)
+        _fsync_directory(target.parent)
         manifest_fd, manifest_name = tempfile.mkstemp(prefix="." + manifest.name + ".", suffix=".tmp", dir=target.parent)
         manifest_temporary = Path(manifest_name)
         with os.fdopen(manifest_fd, "w", encoding="utf-8") as stream:
@@ -278,6 +310,7 @@ def save_checkpoint(path, model: torch.nn.Module, config: NeuroSparseConfig,
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(manifest_temporary, manifest)
+        _fsync_directory(target.parent)
         _atomic_write_json(metadata_path, {
             "schema_version": 1,
             "checkpoint_sha256": digest,
