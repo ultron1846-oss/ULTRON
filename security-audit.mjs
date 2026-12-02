@@ -81,12 +81,23 @@ const boundedParserContracts = [
     /abs\(int\(match\.group\(1\)\)\) > MAX_DECIMAL_EXPONENT/,
     /result\.numerator\.bit_length\(\) > MAX_RATIONAL_BITS/,
   ]],
-  ['ultron_core/evaluation.py', [/parse_fraction_text\(/]],
+  ['ultron_core/evaluation.py', [
+    /parse_fraction_text\(/,
+    /wilson interval requires 0 <= successes <= trials/,
+  ]],
   ['ultron_core/data_generation.py', [/check_rational_text_budgets\(/, /_MAX_VALIDATED_INPUT_CHARS/]],
   ['ultron_core/dataset_math_validation.py', [/parse_fraction_text\(/]],
   ['ultron_core/dataset_quality_extensions.py', [/parse_fraction_text\(/]],
   ['ultron_core/math_solver_tool.py', [/parse_bounded_rational\(/]],
-  ['ultron_core/answer_equivalence.py', [/bit_length\(\) > MAX_RATIONAL_BITS/]],
+  ['ultron_core/answer_equivalence.py', [
+    /bit_length\(\) > MAX_RATIONAL_BITS/,
+    /len\(value\) > MAX_SOURCE_CHARS/,
+  ]],
+  ['ultron_core/stage_c_steps.py', [
+    /_MAX_AST_NODES\s*=\s*128/,
+    /_MAX_TRACE_STEPS\s*=\s*256/,
+    /_MAX_LITERAL_CHARS\s*=\s*128/,
+  ]],
   ['tools/level1_math/ultron_level1/verifier.py', [/len\(value\) > _MAX_ANSWER_TEXT_CHARS/, /exponent exceeds 1024/]],
 ];
 for (const [path, required] of boundedParserContracts) {

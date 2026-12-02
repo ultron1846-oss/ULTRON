@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   import-seed-data:
     if: ${{ inputs.confirm_download == true && vars.ULTRON_SEED_IMPORT_ENABLED == 'true' }}
