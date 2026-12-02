@@ -9,6 +9,8 @@ from collections.abc import Mapping
 from fractions import Fraction
 import json
 
+from .exact_rational import parse_fraction_text
+
 
 def _integer(value: object, *, minimum: int, maximum: int) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
@@ -23,7 +25,7 @@ def _fraction_text(value: Fraction | int) -> str:
 def _fraction_parameter(value: object, *, max_abs_numerator: int, max_denominator: int) -> Fraction:
     if not isinstance(value, str):
         raise ValueError("rational generation parameter must be text")
-    parsed = Fraction(value)
+    parsed = parse_fraction_text(value)
     if str(parsed) != value or abs(parsed.numerator) > max_abs_numerator or parsed.denominator > max_denominator:
         raise ValueError("rational generation parameter is not canonical or is out of range")
     return parsed
