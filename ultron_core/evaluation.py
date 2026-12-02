@@ -798,3 +798,115 @@ def evaluate_stratified_confidence_calibration(
             "This report does not authorize model evaluation or tuning against the final split.",
         ],
     }
+
+
+
+def evaluate_reasoning_quality_fixtures(
+    example_ids: Iterable[str],
+    fixture_records: Mapping[str, Mapping[str, object]],
+    *,
+    benchmark_manifest_sha256: str,
+    fixture_records_sha256: str,
+) -> dict:
+    """Score independently reviewed invalid-premise and answer-agreement fixtures.
+
+    The function accepts only frozen reviewer labels/results; it does not parse
+    explanations, invoke a model, or infer whether a premise is invalid.
+    """
+    ids = tuple(example_ids)
+    if not ids or any(not isinstance(example_id, str) or not example_id for example_id in ids):
+        raise ValueError("example_ids must contain non-empty strings")
+    if len(ids) != len(set(ids)):
+        raise ValueError("example_ids must be unique")
+    if not isinstance(fixture_records, Mapping) or set(fixture_records) != set(ids):
+        raise ValueError("fixture_records must cover exactly the frozen example IDs")
+    for name, digest in (
+        ("benchmark_manifest_sha256", benchmark_manifest_sha256),
+        ("fixture_records_sha256", fixture_records_sha256),
+    ):
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError(f"{name} must be a lowercase SHA-256 digest")
+
+    canonical_records = {example_id: dict(fixture_records[example_id]) for example_id in sorted(ids)}
+    computed_digest = hashlib.sha256(
+        json.dumps(canonical_records, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    if computed_digest != fixture_records_sha256:
+        raise ValueError("fixture records do not match their frozen SHA-256 digest")
+
+    tp = tn = fp = fn = abstained = 0
+    agreement_total = agreement_yes = 0
+    for example_id in ids:
+        record = fixture_records[example_id]
+        expected_keys = {
+            "invalid_premise_expected",
+            "invalid_premise_detected",
+            "explanation_final_answer_agrees",
+            "independently_reviewed",
+        }
+        if not isinstance(record, Mapping) or set(record) != expected_keys:
+            raise ValueError("each fixture record must contain exactly the four documented fields")
+        if record["independently_reviewed"] is not True:
+            raise ValueError("all fixture records must be independently reviewed")
+        expected = record["invalid_premise_expected"]
+        detected = record["invalid_premise_detected"]
+        agrees = record["explanation_final_answer_agrees"]
+        if not isinstance(expected, bool):
+            raise TypeError("invalid_premise_expected must be bool")
+        if detected is not None and not isinstance(detected, bool):
+            raise TypeError("invalid_premise_detected must be bool or None")
+        if agrees is not None and not isinstance(agrees, bool):
+            raise TypeError("explanation_final_answer_agrees must be bool or None")
+        if detected is None:
+            abstained += 1
+        elif expected and detected:
+            tp += 1
+        elif expected and not detected:
+            fn += 1
+        elif not expected and detected:
+            fp += 1
+        else:
+            tn += 1
+        if agrees is not None:
+            agreement_total += 1
+            agreement_yes += int(agrees)
+
+    attempted = tp + tn + fp + fn
+    precision = tp / (tp + fp) if tp + fp else None
+    recall = tp / (tp + fn) if tp + fn else None
+    f1 = 2 * precision * recall / (precision + recall) if precision is not None and recall is not None and precision + recall else 0.0 if precision is not None and recall is not None else None
+    return {
+        "schema_version": 1,
+        "evaluation_kind": "independently_reviewed_reasoning_quality_fixtures",
+        "benchmark_manifest_sha256": benchmark_manifest_sha256,
+        "fixture_records_sha256": computed_digest,
+        "total_examples": len(ids),
+        "invalid_premise_detection": {
+            "attempted": attempted,
+            "abstentions": abstained,
+            "coverage": attempted / len(ids),
+            "true_positive": tp,
+            "true_negative": tn,
+            "false_positive": fp,
+            "false_negative": fn,
+            "accuracy_answered": (tp + tn) / attempted if attempted else None,
+            "precision": precision,
+            "recall": recall,
+            "f1": f1,
+        },
+        "explanation_final_answer_agreement": {
+            "reviewed_pairs": agreement_total,
+            "agreement_count": agreement_yes,
+            "agreement_rate": agreement_yes / agreement_total if agreement_total else None,
+            "unrated_pairs": len(ids) - agreement_total,
+        },
+        "labels_independently_reviewed": True,
+        "model_invoked": False,
+        "training_performed": False,
+        "limitations": [
+            "Metrics are only as reliable as the independently reviewed fixture labels.",
+            "This scores caller-supplied detector outcomes; it does not run an invalid-premise detector or inspect explanation text.",
+            "Agreement does not establish mathematical correctness, proof validity, or sound reasoning.",
+            "Fixture and benchmark digests must be frozen before model selection and kept separate from the final test split.",
+        ],
+    }

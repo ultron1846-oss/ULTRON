@@ -55,3 +55,10 @@ The new evaluate_stratified_confidence_calibration function adds two reporting d
 The function first validates the complete prediction map and benchmark digest through the aggregate calibration evaluator, verifies the category-map SHA-256, then emits aggregate, per-category, and per-character-length calibration reports. Every report includes the benchmark digest, and the stratified report includes the category-map digest. Each non-empty stratum retains the same benchmark SHA-256 and reports coverage, exact accuracy, Brier score, ECE/reliability bins, and high-confidence error rate. It records model_invoked=false and training_performed=false.
 
 Small strata can have noisy estimates. These metrics are descriptive; do not use the final evaluation split to select prompts, thresholds, calibration, or model checkpoints. The new fixture tests exercise complete category binding, digest propagation, and stratum count conservation.
+
+
+## Phase 15 chunk 3 — reviewed reasoning-quality fixtures
+
+The evaluate_reasoning_quality_fixtures helper scores only independently reviewed fixture records. Each record provides the gold invalid-premise label, a caller-supplied detector outcome (or abstention), an independently reviewed explanation/final-answer agreement label (or unrated), and an explicit review flag. The full record mapping is canonicalized and verified against a required fixture SHA-256; the report is also bound to the benchmark manifest SHA-256.
+
+The report includes invalid-premise detection confusion counts, answered coverage, precision, recall, F1, and explanation/final-answer agreement rate. It does not inspect explanation text, run a detector, or establish mathematical correctness or proof validity. Fixture labels must be frozen and independently reviewed before any model selection; final evaluation remains separate.
