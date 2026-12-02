@@ -344,5 +344,70 @@ class ConfidenceCalibrationTests(unittest.TestCase):
             )
 
 
+
+    def test_provenance_binding_hashes_report_and_frozen_metadata(self):
+        from ultron_core.evaluation import bind_evaluation_report_provenance
+
+        report = {
+            "schema_version": 5,
+            "benchmark_manifest_sha256": "f" * 64,
+            "model_evaluated": True,
+            "exact_accuracy_all": 0.75,
+            "training_performed": False,
+        }
+        digests = {
+            "checkpoint_sha256": "1" * 64,
+            "model_config_sha256": "2" * 64,
+            "tokenizer_sha256": "3" * 64,
+            "task_serialization_sha256": "4" * 64,
+            "inference_settings_sha256": "5" * 64,
+        }
+        first = bind_evaluation_report_provenance(
+            report,
+            **digests,
+            runtime="pinned-python",
+            device="cpu",
+            tools_enabled=False,
+        )
+        second = bind_evaluation_report_provenance(
+            report,
+            **digests,
+            runtime="pinned-python",
+            device="cpu",
+            tools_enabled=False,
+        )
+        self.assertEqual(first, second)
+        self.assertEqual(first["benchmark_manifest_sha256"], "f" * 64)
+        self.assertEqual(first["checkpoint_sha256"], "1" * 64)
+        self.assertEqual(len(first["evaluation_report_sha256"]), 64)
+        self.assertFalse(first["provenance_binding_invoked_model"])
+        self.assertFalse(first["training_performed"])
+
+    def test_provenance_binding_rejects_tool_enabled_model_only_report(self):
+        from ultron_core.evaluation import bind_evaluation_report_provenance
+
+        report = {
+            "schema_version": 5,
+            "benchmark_manifest_sha256": "f" * 64,
+            "model_evaluated": True,
+            "training_performed": False,
+        }
+        digests = {name: "a" * 64 for name in (
+            "checkpoint_sha256",
+            "model_config_sha256",
+            "tokenizer_sha256",
+            "task_serialization_sha256",
+            "inference_settings_sha256",
+        )}
+        with self.assertRaisesRegex(ValueError, "tools_enabled=False"):
+            bind_evaluation_report_provenance(
+                report,
+                **digests,
+                runtime="pinned-python",
+                device="cpu",
+                tools_enabled=True,
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
