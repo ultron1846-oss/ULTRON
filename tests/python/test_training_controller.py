@@ -113,6 +113,122 @@ class BoundedTrainingControllerTests(unittest.TestCase):
         self.assertEqual(consumed, [])
         self.assertEqual(self.optimizer.steps, 0)
 
+    def test_controller_rejects_validation_test_and_evaluation_loaders(self):
+        class TaggedLoader:
+            def __init__(self, split_name):
+                self.split_name = split_name
+                self.dataset = type("TaggedDataset", (), {"split_name": split_name})()
+
+            def __iter__(self):
+                raise AssertionError("non-training split loader must not be consumed")
+
+        for split_name in ("validation", "test", "evaluation"):
+            with self.subTest(split_name=split_name):
+                with self.assertRaisesRegex(ValueError, "only train split loaders"):
+                    run_training_steps(
+                        self.model, TaggedLoader(split_name), self.optimizer, self.report,
+                        settings=self.settings, training_authorized=True,
+                    )
+        self.assertEqual(self.optimizer.steps, 0)
+
+    def test_real_verified_train_loader_uses_its_bound_sampler_in_mock_controller(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            dataset_path = root / "dataset.jsonl"
+            split_path = root / "splits-v1.json"
+            fixture(dataset_path, 90, False)
+            contract = prepare_dataset_split_manifest(
+                dataset_path, split_path, split_seed=4
+            )
+            loader = build_verified_split_loader(
+                dataset_path, split_path, split_name="train",
+                batch_size=1, seed=0, max_sequence_length=256,
+            )
+            report = dict(self.report)
+            report.update({
+                "dataset_manifest_sha256": contract.dataset_sha256,
+                "split_manifest_sha256": contract.split_manifest_sha256,
+                "split_counts": contract.split_counts,
+                "batch_size": 1,
+                "sequence_length": 256,
+                "gradient_accumulation_steps": 2,
+                "memory_budget_bytes": 6 * 1024 ** 3,
+                "budget_covers_persistent_state": True,
+            })
+            settings = TrainingSettings(
+                max_steps=1, gradient_accumulation_steps=2,
+                max_seconds=60, write_memory=False,
+            )
+            try:
+                result = run_training_steps(
+                    self.model, loader, self.optimizer, report,
+                    settings=settings, training_authorized=True,
+                )
+                self.assertEqual(result["steps_completed"], 1)
+                self.assertEqual(self.optimizer.steps, 1)
+                self.assertEqual(
+                    result["data_state"]["split_manifest_sha256"],
+                    contract.split_manifest_sha256,
+                )
+                self.assertEqual(
+                    loader.sampler.state_dict()["next_index"], 2
+                )
+            finally:
+                loader.dataset.close()
+
+    def test_real_verified_test_loader_cannot_be_used_for_training(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            dataset_path = root / "dataset.jsonl"
+            split_path = root / "splits-v1.json"
+            fixture(dataset_path, 90, False)
+            contract = prepare_dataset_split_manifest(
+                dataset_path, split_path, split_seed=4
+            )
+            report = dict(self.report)
+            report["dataset_manifest_sha256"] = contract.dataset_sha256
+            report["split_manifest_sha256"] = contract.split_manifest_sha256
+            loader = build_verified_split_loader(
+                dataset_path, split_path, split_name="test",
+                batch_size=1, seed=7,
+            )
+            try:
+                with self.assertRaisesRegex(ValueError, "only train split loaders"):
+                    run_training_steps(
+                        self.model, loader, self.optimizer, report,
+                        settings=self.settings, training_authorized=True,
+                    )
+                self.assertEqual(loader.sampler.state_dict()["next_index"] if hasattr(loader.sampler, "state_dict") else 0, 0)
+                self.assertEqual(self.optimizer.steps, 0)
+            finally:
+                loader.dataset.close()
+
+    def test_split_bound_preflight_requires_tagged_train_loader_and_matching_hash(self):
+        self.report["split_manifest_sha256"] = "b" * 64
+        with self.assertRaisesRegex(ValueError, "tagged as the train split"):
+            run_training_steps(
+                self.model, self.batches, self.optimizer, self.report,
+                settings=self.settings, training_authorized=True,
+            )
+
+        class TaggedDataset:
+            split_name = "train"
+            split_manifest_sha256 = "a" * 64
+            dataset_manifest_sha256 = "a" * 64
+
+        class TaggedLoader:
+            split_name = "train"
+            split_manifest_sha256 = "a" * 64
+            dataset_manifest_sha256 = "a" * 64
+            dataset = TaggedDataset()
+
+        with self.assertRaisesRegex(ValueError, "split manifest does not match"):
+            run_training_steps(
+                self.model, TaggedLoader(), self.optimizer, self.report,
+                settings=self.settings, training_authorized=True,
+            )
+        self.assertEqual(self.optimizer.steps, 0)
+
     def _assert_optimizer_rejected_before_batches(self, optimizer, message):
         consumed = []
 
@@ -1131,6 +1247,7 @@ class BoundedTrainingControllerTests(unittest.TestCase):
                 self.assertGreaterEqual(model.reset_calls, 2)
             finally:
                 loader.dataset.close()
+
 
     def test_runtime_memory_guard_rejects_before_consuming_batches(self):
         budget = self.report["memory_budget_bytes"]

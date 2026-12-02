@@ -2,16 +2,22 @@
 import dataclasses
 import hashlib
 import re
+import tempfile
 import unittest
+from pathlib import Path
 
 from ultron_core.data_generation import generate_examples
 from ultron_core.evaluation import (
+    build_deterministic_evaluation_baselines,
     build_deterministic_math_task_suite,
+    compare_evaluation_reports,
     evaluate_predictions,
 )
 from ultron_core.frozen_evaluation import (
     build_frozen_evaluation_manifest,
+    load_frozen_evaluation_manifest,
     verify_frozen_evaluation_manifest,
+    write_frozen_evaluation_manifest,
 )
 
 
@@ -134,6 +140,79 @@ class NumericToleranceAndErrorTaxonomyTests(unittest.TestCase):
                 evaluate_predictions([example], {}, **{field: value})
 
 
+    def test_trivial_and_seeded_random_baselines_are_reproducible_and_reference_independent(self):
+        suite = build_deterministic_math_task_suite(seed=20261130, examples_per_topic=2)
+        examples = suite["examples"]
+        first = build_deterministic_evaluation_baselines(examples, seed=51)
+        second = build_deterministic_evaluation_baselines(reversed(examples), seed=51)
+        self.assertEqual(first["predictions"], second["predictions"])
+        self.assertFalse(first["uses_reference_answers"])
+        self.assertFalse(first["model_invoked"])
+        self.assertEqual(first["schema_version"], 2)
+        self.assertEqual(first["benchmark_manifest_sha256"], None)
+        self.assertEqual(first["reports"]["always_abstain"]["exact_accuracy_all"], 0.0)
+        self.assertEqual(first["reports"]["always_abstain"]["coverage"], 0.0)
+        self.assertEqual(first["reports"]["constant_zero"]["total_examples"], len(examples))
+        self.assertTrue(all(value is None for value in first["predictions"]["always_abstain"].values()))
+        self.assertTrue(all(value == "0" for value in first["predictions"]["constant_zero"].values()))
+        self.assertTrue(set(first["predictions"]["seeded_random_output"].values()).issubset(
+            set(first["candidate_outputs"])
+        ))
+
+        abstain_report = evaluate_predictions(
+            examples, first["predictions"]["always_abstain"]
+        )
+        self.assertEqual(abstain_report["coverage"], 0.0)
+        self.assertEqual(abstain_report["exact_accuracy_all"], 0.0)
+        self.assertEqual(abstain_report["confidence_intervals_95"]["exact_accuracy_all"]["successes"], 0)
+
+    def test_difficulty_metrics_and_wilson_intervals_are_reported(self):
+        examples = list(generate_examples(20261130, 2, topics=("arithmetic",)))
+        examples[0] = dataclasses.replace(examples[0], difficulty=1)
+        examples[1] = dataclasses.replace(examples[1], difficulty=2)
+        predictions = {
+            examples[0].example_id: examples[0].exact_answer,
+            examples[1].example_id: "987654321",
+        }
+        report = evaluate_predictions(examples, predictions)
+        self.assertEqual(report["schema_version"], 5)
+        self.assertEqual(set(report["per_difficulty"]), {"1", "2"})
+        self.assertEqual(report["sample_counts"]["excluded"], 0)
+        self.assertEqual(report["sample_counts"]["unsupported"], 0)
+        interval = report["confidence_intervals_95"]["exact_accuracy_all"]
+        self.assertEqual(interval["method"], "wilson_score")
+        self.assertLessEqual(interval["lower"], interval["upper"])
+        self.assertFalse(report["partial_credit_scored"])
+        self.assertFalse(report["calibration_scored"])
+        self.assertFalse(report["proof_checking_scored"])
+
+    def test_regression_comparison_requires_same_frozen_manifest_and_scores_deltas(self):
+        examples = generate_examples(20261130, 4, topics=("arithmetic",))
+        manifest_hash = "a" * 64
+        perfect = {
+            item.example_id: item.exact_answer for item in examples
+        }
+        incorrect = {
+            item.example_id: "987654321" for item in examples
+        }
+        reference = evaluate_predictions(
+            examples, perfect, benchmark_manifest_sha256=manifest_hash
+        )
+        candidate = evaluate_predictions(
+            examples, incorrect, benchmark_manifest_sha256=manifest_hash
+        )
+        comparison = compare_evaluation_reports(reference, candidate)
+        self.assertTrue(comparison["regression_detected"])
+        self.assertLess(comparison["metric_deltas"]["exact_accuracy_all"], 0)
+        self.assertEqual(comparison["benchmark_manifest_sha256"], manifest_hash)
+        self.assertFalse(comparison["training_performed"])
+
+        changed = evaluate_predictions(
+            examples, incorrect, benchmark_manifest_sha256="b" * 64
+        )
+        with self.assertRaisesRegex(ValueError, "different benchmark manifests"):
+            compare_evaluation_reports(reference, changed)
+
 class FrozenEvaluationManifestTests(unittest.TestCase):
     def setUp(self):
         self.train = generate_examples(7101, 3, topics=("arithmetic",))
@@ -187,6 +266,41 @@ class FrozenEvaluationManifestTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "invalid reference answer"):
             self.build(evaluation=changed_answer)
+
+    def test_generation_seed_cannot_be_reused_across_any_split(self):
+        same_stream = generate_examples(7101, 6, topics=("arithmetic",))
+        categories = {
+            item.example_id: "unseen_surface_form" for item in same_stream[3:]
+        }
+        with self.assertRaisesRegex(ValueError, "generation seed leakage"):
+            self.build(evaluation=same_stream[3:], categories=categories)
+
+    def test_mutable_benchmark_revision_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "full immutable"):
+            self.build(revision="main")
+
+    def test_persisted_manifest_is_immutable_and_digest_checked(self):
+        manifest = self.build()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "benchmark-v1.json"
+            created = write_frozen_evaluation_manifest(path, manifest)
+            repeated = write_frozen_evaluation_manifest(path, manifest)
+            self.assertTrue(created["created"])
+            self.assertFalse(repeated["created"])
+            self.assertEqual(load_frozen_evaluation_manifest(path), manifest)
+
+            changed = self.build(revision="b" * 40)
+            with self.assertRaisesRegex(FileExistsError, "immutable"):
+                write_frozen_evaluation_manifest(path, changed)
+
+            revised_path = Path(directory) / "benchmark-v2.json"
+            revised = write_frozen_evaluation_manifest(revised_path, changed)
+            self.assertTrue(revised["created"])
+            self.assertNotEqual(revised["manifest_sha256"], created["manifest_sha256"])
+
+            path.write_bytes(path.read_bytes().replace(b"a" * 40, b"b" * 40, 1))
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                load_frozen_evaluation_manifest(path)
 
     def test_rejects_prompt_leakage_between_training_and_validation(self):
         duplicate_validation = generate_examples(
