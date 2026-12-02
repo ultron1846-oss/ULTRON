@@ -32,4 +32,14 @@ PR #186 added a read-only tokenized dataset view and DataLoader contract. PR #18
 
 The split seed is independent from sampler seed. The default sampler seed is 0 and is part of `initial_data_state`; it must match `TrainingSettings.seed` if a separately authorized trainer run is configured.
 
-Next engineering stage: connect the preflight cursor and sampler state to the bounded trainer's checkpoint callback, then test checkpoint metadata round-tripping. Actual checkpoint restoration, batch consumption, optimizer steps, and clean-runtime equivalence remain separately gated.
+## Trainer wiring status (completed after this document's original draft)
+
+The preflight cursor is connected to the bounded trainer. `ultron_core/training.py` accepts `initial_data_state` plus a `ResumableRandomSampler`, validates resume `data_state` (it must include `epoch` and `next_batch_index`), requires `initial_data_state` to equal the checkpoint's resume cursor on resume, and restores sampler state before DataLoader iterator creation (see `docs/TRAINING.md`).
+
+Checkpoint metadata round-tripping is covered by regression tests:
+
+- `tests/python/test_checkpoint_cursor_contract.py` — a complete cursor is accepted as detached metadata; dataset-hash, batch/sample, and sampler-cursor mismatches are rejected; legacy metadata without `batch_size` is preserved.
+- `tests/python/test_synthetic_training_recovery_equivalence.py` — interrupted resume matches an uninterrupted synthetic CPU run exactly, and equal-token-count gradient accumulation matches the combined batch.
+- `tests/python/test_clean_process_checkpoint_replay.py` — fresh-process replay verifies checkpoint model state, RNG continuation, and the exact sampler tail.
+
+These tests use synthetic fixtures and do not run a ULTRON optimizer step. Actual authorized-run checkpoint restoration, real batch consumption, optimizer steps, and full-scale clean-runtime equivalence remain separately gated.
