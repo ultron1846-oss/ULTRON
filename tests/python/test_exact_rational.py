@@ -1,4 +1,5 @@
 import random
+import time
 import unittest
 from fractions import Fraction
 
@@ -133,6 +134,36 @@ class ExactRationalTests(unittest.TestCase):
             check_rational_text_budgets("z" * (MAX_RATIONAL_TEXT_CHARS + 1))
         with self.assertRaises(TypeError):
             check_rational_text_budgets(None)
+
+    def test_boundary_inputs_at_exact_budget_limits(self):
+        # Exactly-at-limit inputs are accepted; one past each limit fails.
+        check_rational_text_budgets("a" * MAX_RATIONAL_TEXT_CHARS)
+        with self.assertRaisesRegex(ValueError, "characters"):
+            check_rational_text_budgets("a" * (MAX_RATIONAL_TEXT_CHARS + 1))
+        self.assertEqual(parse_bounded_rational("1e1024"), Fraction(10) ** MAX_DECIMAL_EXPONENT)
+        self.assertEqual(parse_bounded_rational("1e-1024"), Fraction(1, 10 ** MAX_DECIMAL_EXPONENT))
+        # 1200 digits ≈ 3987 bits (under MAX_RATIONAL_BITS); 1300 ≈ 4317 (over).
+        under_cap = int("9" * 1200)
+        self.assertEqual(parse_fraction_text("9" * 1200), Fraction(under_cap))
+        self.assertEqual(parse_fraction_text("1/" + "9" * 1200), Fraction(1, under_cap))
+        with self.assertRaisesRegex(ValueError, "bits"):
+            parse_fraction_text("9" * 1300 + "/1")
+        with self.assertRaisesRegex(ValueError, "bits"):
+            parse_fraction_text("1/" + "9" * 1300)
+        # bytes must be rejected: int(b"5") would otherwise succeed.
+        with self.assertRaises(TypeError):
+            parse_bounded_rational(b"5")
+
+    def test_adversarial_inputs_terminate_within_time_bound(self):
+        # Fraction("1e999999999") does not terminate in reasonable time;
+        # every entry point must reject it before conversion, fast.
+        started = time.monotonic()
+        for attack in ("1e999999999", "1e-999999999", "9" * 1300):
+            with self.assertRaises(ValueError):
+                parse_fraction_text(attack)
+            with self.assertRaises(ValueError):
+                parse_bounded_rational(attack)
+        self.assertLess(time.monotonic() - started, 5.0)
 
 
 if __name__ == "__main__":
