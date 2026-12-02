@@ -409,5 +409,103 @@ class ConfidenceCalibrationTests(unittest.TestCase):
             )
 
 
+
+    def test_paired_checkpoint_comparison_flags_same_manifest_category_regression(self):
+        from ultron_core.evaluation import (
+            bind_evaluation_report_provenance,
+            compare_paired_checkpoint_reports,
+            evaluate_predictions_by_transfer_category,
+        )
+
+        examples = generate_examples(440, 20, topics=("arithmetic",))
+        ids = [item.example_id for item in examples]
+        categories = {
+            item.example_id: ("transfer_seen" if index < 10 else "transfer_unseen")
+            for index, item in enumerate(examples)
+        }
+        category_digest = hashlib.sha256(
+            json.dumps(categories, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        reference_predictions = {item.example_id: item.exact_answer for item in examples}
+        candidate_predictions = dict(reference_predictions)
+        for item in examples[:2]:
+            candidate_predictions[item.example_id] = "not a rational"
+
+        reference_report = evaluate_predictions(
+            examples, reference_predictions, benchmark_manifest_sha256="f" * 64
+        )
+        candidate_report = evaluate_predictions(
+            examples, candidate_predictions, benchmark_manifest_sha256="f" * 64
+        )
+        reference_report["model_evaluated"] = True
+        candidate_report["model_evaluated"] = True
+        reference_transfer = evaluate_predictions_by_transfer_category(
+            examples, reference_predictions, categories,
+            benchmark_manifest_sha256="f" * 64,
+            transfer_categories_sha256=category_digest,
+        )
+        candidate_transfer = evaluate_predictions_by_transfer_category(
+            examples, candidate_predictions, categories,
+            benchmark_manifest_sha256="f" * 64,
+            transfer_categories_sha256=category_digest,
+        )
+
+        def provenance(report, checkpoint):
+            return bind_evaluation_report_provenance(
+                report,
+                checkpoint_sha256=checkpoint * 64,
+                model_config_sha256="a" * 64,
+                tokenizer_sha256="b" * 64,
+                task_serialization_sha256="c" * 64,
+                inference_settings_sha256="d" * 64,
+                runtime="test-fixture",
+                device="cpu",
+                tools_enabled=False,
+            )
+
+        result = compare_paired_checkpoint_reports(
+            reference_report,
+            candidate_report,
+            provenance(reference_report, "1"),
+            provenance(candidate_report, "2"),
+            reference_transfer,
+            candidate_transfer,
+            minimum_regression=0.02,
+        )
+        self.assertTrue(result["regression_detected"])
+        self.assertNotEqual(result["reference_checkpoint_sha256"], result["candidate_checkpoint_sha256"])
+        self.assertLess(
+            result["per_transfer_category_deltas"]["transfer_seen"]["exact_accuracy_all"],
+            0,
+        )
+        self.assertEqual(result["benchmark_manifest_sha256"], "f" * 64)
+        self.assertFalse(result["comparison_invoked_model"])
+        self.assertFalse(result["training_performed"])
+
+        zero_delta = compare_paired_checkpoint_reports(
+            reference_report,
+            reference_report,
+            provenance(reference_report, "1"),
+            provenance(reference_report, "2"),
+            reference_transfer,
+            reference_transfer,
+            minimum_regression=0.0,
+        )
+        self.assertFalse(zero_delta["regression_detected"])
+
+    def test_paired_checkpoint_comparison_rejects_unbound_reports(self):
+        from ultron_core.evaluation import compare_paired_checkpoint_reports
+
+        with self.assertRaisesRegex(ValueError, "schema version must be 5"):
+            compare_paired_checkpoint_reports(
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+            )
+
+
 if __name__ == "__main__":
     unittest.main()

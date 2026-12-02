@@ -979,3 +979,215 @@ def bind_evaluation_report_provenance(
             "This helper does not execute inference or authorize a model evaluation.",
         ],
     }
+
+
+def evaluate_predictions_by_transfer_category(
+    examples: Iterable[MathExample],
+    predictions: Mapping[str, str | None],
+    transfer_categories: Mapping[str, str],
+    *,
+    benchmark_manifest_sha256: str,
+    transfer_categories_sha256: str,
+    absolute_tolerance: float = 0.0,
+    relative_tolerance: float = 0.0,
+) -> dict:
+    """Score a complete caller-supplied prediction map by frozen transfer category."""
+    items = tuple(examples)
+    if not items or any(not isinstance(item, MathExample) for item in items):
+        raise ValueError("examples must contain at least one MathExample")
+    ids = [item.example_id for item in items]
+    if len(ids) != len(set(ids)):
+        raise ValueError("transfer evaluation examples contain duplicate IDs")
+    id_set = set(ids)
+    if not isinstance(predictions, Mapping) or set(predictions) != id_set:
+        raise ValueError("predictions must cover exactly the frozen evaluation IDs")
+    if not isinstance(transfer_categories, Mapping) or set(transfer_categories) != id_set:
+        raise ValueError("transfer_categories must cover exactly the frozen evaluation IDs")
+    if any(not isinstance(label, str) or not label.strip() for label in transfer_categories.values()):
+        raise ValueError("transfer category labels must be non-empty strings")
+    for name, digest in (
+        ("benchmark_manifest_sha256", benchmark_manifest_sha256),
+        ("transfer_categories_sha256", transfer_categories_sha256),
+    ):
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError(f"{name} must be a lowercase SHA-256 digest")
+    canonical_categories = {example_id: transfer_categories[example_id] for example_id in sorted(id_set)}
+    category_digest = hashlib.sha256(
+        json.dumps(canonical_categories, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    if category_digest != transfer_categories_sha256:
+        raise ValueError("transfer category mapping does not match its frozen SHA-256 digest")
+    canonical_predictions = {example_id: predictions[example_id] for example_id in sorted(id_set)}
+    try:
+        prediction_bytes = json.dumps(canonical_predictions, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise ValueError("prediction map must contain only JSON-compatible values") from exc
+    groups: dict[str, list[MathExample]] = {}
+    for item in items:
+        groups.setdefault(transfer_categories[item.example_id], []).append(item)
+    per_category = {}
+    for label, group in sorted(groups.items()):
+        group_predictions = {item.example_id: predictions[item.example_id] for item in group}
+        per_category[label] = evaluate_predictions(
+            group,
+            group_predictions,
+            benchmark_manifest_sha256=benchmark_manifest_sha256,
+            absolute_tolerance=absolute_tolerance,
+            relative_tolerance=relative_tolerance,
+        )
+    return {
+        "schema_version": 1,
+        "evaluation_kind": "frozen_transfer_category_exact_answer_scoring",
+        "benchmark_manifest_sha256": benchmark_manifest_sha256,
+        "transfer_categories_sha256": category_digest,
+        "prediction_map_sha256": hashlib.sha256(prediction_bytes).hexdigest(),
+        "total_examples": len(items),
+        "absolute_tolerance": float(_validate_tolerance("absolute_tolerance", absolute_tolerance)),
+        "relative_tolerance": float(_validate_tolerance("relative_tolerance", relative_tolerance)),
+        "per_transfer_category": per_category,
+        "model_evaluated": False,
+        "training_performed": False,
+        "limitations": [
+            "Predictions are caller-supplied; no model is invoked.",
+            "Transfer labels must be independently reviewed and frozen with the category-map digest.",
+            "Category-level metrics may be noisy when strata are small.",
+        ],
+    }
+
+
+def compare_paired_checkpoint_reports(
+    reference_report: Mapping[str, object],
+    candidate_report: Mapping[str, object],
+    reference_provenance: Mapping[str, object],
+    candidate_provenance: Mapping[str, object],
+    reference_transfer_report: Mapping[str, object],
+    candidate_transfer_report: Mapping[str, object],
+    *,
+    minimum_regression: float = 0.02,
+) -> dict:
+    """Compare two completed checkpoint reports on identical frozen samples."""
+    if (
+        isinstance(minimum_regression, bool)
+        or not isinstance(minimum_regression, (int, float))
+        or not math.isfinite(minimum_regression)
+        or not 0.0 <= minimum_regression <= 1.0
+    ):
+        raise ValueError("minimum_regression must be finite and in [0, 1]")
+
+    overall = compare_evaluation_reports(reference_report, candidate_report)
+
+    def validate_provenance(report, provenance, label):
+        if not isinstance(provenance, Mapping):
+            raise TypeError(f"{label}_provenance must be a mapping")
+        expected = bind_evaluation_report_provenance(
+            report,
+            checkpoint_sha256=provenance.get("checkpoint_sha256"),
+            model_config_sha256=provenance.get("model_config_sha256"),
+            tokenizer_sha256=provenance.get("tokenizer_sha256"),
+            task_serialization_sha256=provenance.get("task_serialization_sha256"),
+            inference_settings_sha256=provenance.get("inference_settings_sha256"),
+            runtime=provenance.get("runtime"),
+            device=provenance.get("device"),
+            tools_enabled=provenance.get("tools_enabled", False),
+        )
+        for key in expected:
+            if provenance.get(key) != expected[key]:
+                raise ValueError(f"{label}_provenance has an inconsistent {key}")
+        return expected
+
+    ref_prov = validate_provenance(reference_report, reference_provenance, "reference")
+    cand_prov = validate_provenance(candidate_report, candidate_provenance, "candidate")
+    if ref_prov["checkpoint_sha256"] == cand_prov["checkpoint_sha256"]:
+        raise ValueError("paired checkpoint comparison requires distinct checkpoint digests")
+
+    def validate_transfer(report, main_report, label):
+        if not isinstance(report, Mapping) or report.get("schema_version") != 1:
+            raise ValueError(f"{label}_transfer_report must have schema_version 1")
+        if report.get("benchmark_manifest_sha256") != main_report.get("benchmark_manifest_sha256"):
+            raise ValueError(f"{label}_transfer_report benchmark digest does not match main report")
+        category_digest = report.get("transfer_categories_sha256")
+        if not isinstance(category_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", category_digest):
+            raise ValueError(f"{label}_transfer_report has an invalid category digest")
+        categories = report.get("per_transfer_category")
+        if not isinstance(categories, Mapping) or not categories:
+            raise ValueError(f"{label}_transfer_report must contain per_transfer_category")
+        if report.get("total_examples") != main_report.get("total_examples"):
+            raise ValueError(f"{label}_transfer_report total_examples does not match main report")
+        if report.get("absolute_tolerance") != main_report.get("absolute_tolerance"):
+            raise ValueError(f"{label}_transfer_report absolute_tolerance does not match main report")
+        if report.get("relative_tolerance") != main_report.get("relative_tolerance"):
+            raise ValueError(f"{label}_transfer_report relative_tolerance does not match main report")
+        if sum(category.get("total_examples", 0) for category in categories.values()) != report.get("total_examples"):
+            raise ValueError(f"{label}_transfer_report category counts do not sum to total_examples")
+        for category in categories.values():
+            if category.get("benchmark_manifest_sha256") != report.get("benchmark_manifest_sha256"):
+                raise ValueError(f"{label}_transfer_report contains a category with a mismatched benchmark digest")
+        return category_digest, categories
+
+    ref_category_digest, ref_categories = validate_transfer(reference_transfer_report, reference_report, "reference")
+    cand_category_digest, cand_categories = validate_transfer(candidate_transfer_report, candidate_report, "candidate")
+    if ref_category_digest != cand_category_digest:
+        raise ValueError("paired transfer reports use different frozen category mappings")
+    if set(ref_categories) != set(cand_categories):
+        raise ValueError("paired transfer reports have different category labels")
+
+    transfer_deltas = {}
+    material_regressions = []
+    for label in sorted(ref_categories):
+        before = ref_categories[label]
+        after = cand_categories[label]
+        if before.get("total_examples") != after.get("total_examples"):
+            raise ValueError(f"paired transfer category {label} has different sample counts")
+        row = {}
+        for metric in ("exact_accuracy_all", "accepted_accuracy_all", "coverage", "valid_answer_rate"):
+            before_value, after_value = before.get(metric), after.get(metric)
+            delta = None if before_value is None or after_value is None else after_value - before_value
+            row[metric] = delta
+            if metric in ("exact_accuracy_all", "accepted_accuracy_all") and delta is not None and delta < 0 and delta <= -minimum_regression:
+                material_regressions.append({
+                    "scope": "transfer_category",
+                    "label": label,
+                    "metric": metric,
+                    "delta": delta,
+                })
+        transfer_deltas[label] = row
+
+    for scope, groups in overall["per_scope_deltas"].items():
+        for label, metrics in groups.items():
+            for metric in ("exact_accuracy_all", "accepted_accuracy_all"):
+                delta = metrics.get(metric)
+                if delta is not None and delta < 0 and delta <= -minimum_regression:
+                    material_regressions.append({
+                        "scope": scope,
+                        "label": label,
+                        "metric": metric,
+                        "delta": delta,
+                    })
+    for metric in ("exact_accuracy_all", "accepted_accuracy_all"):
+        delta = overall["metric_deltas"].get(metric)
+        if delta is not None and delta < 0 and delta <= -minimum_regression:
+            material_regressions.append({"scope": "overall", "metric": metric, "delta": delta})
+
+    return {
+        "schema_version": 1,
+        "comparison_kind": "paired_checkpoint_same_frozen_manifest_v1",
+        "benchmark_manifest_sha256": overall["benchmark_manifest_sha256"],
+        "reference_checkpoint_sha256": ref_prov["checkpoint_sha256"],
+        "candidate_checkpoint_sha256": cand_prov["checkpoint_sha256"],
+        "reference_report_sha256": ref_prov["evaluation_report_sha256"],
+        "candidate_report_sha256": cand_prov["evaluation_report_sha256"],
+        "transfer_categories_sha256": ref_category_digest,
+        "minimum_regression": float(minimum_regression),
+        "overall_comparison": overall,
+        "per_transfer_category_deltas": transfer_deltas,
+        "material_regressions": material_regressions,
+        "regression_detected": bool(material_regressions),
+        "model_evaluated": True,
+        "comparison_invoked_model": False,
+        "training_performed": False,
+        "limitations": [
+            "This compares completed caller-supplied reports; it does not run inference or verify checkpoint bytes.",
+            "A thresholded regression flag is not a significance test; inspect sample counts and confidence intervals.",
+            "The same frozen benchmark and category-map digests are required, and final evaluation must not be used for model selection.",
+        ],
+    }

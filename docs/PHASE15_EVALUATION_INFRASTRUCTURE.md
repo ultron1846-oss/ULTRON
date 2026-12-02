@@ -69,3 +69,12 @@ The report includes invalid-premise detection confusion counts, answered coverag
 The bind_evaluation_report_provenance helper accepts a completed schema-v5 report marked model_evaluated=true and training_performed=false, then returns a deterministic provenance envelope. It requires SHA-256 digests for the checkpoint, model configuration, tokenizer, task serialization, inference settings, and frozen benchmark; it also records runtime, device, and tools_enabled=false. It hashes the canonical JSON report.
 
 This helper does not load or verify checkpoint bytes, inspect runtime logs, or run inference. The artifact digests and runtime/device values must be collected from the actual approved run and independently checked. The helper itself performs no model invocation or training and does not authorize evaluation.
+
+
+## Phase 15 chunk 5 — paired same-manifest checkpoint regression
+
+`evaluate_predictions_by_transfer_category` produces exact-answer reports for each independently frozen transfer category, bound to the benchmark digest and category-map digest. It requires a complete caller-supplied prediction map and records a canonical prediction-map SHA-256.
+
+`compare_paired_checkpoint_reports` compares two completed schema-v5 reports only when the frozen benchmark, scoring contract, and sample counts match. It verifies each report against its checkpoint provenance envelope, requires distinct checkpoint digests, and compares per-topic, per-difficulty, and per-transfer-category exact/accepted accuracy. A configurable minimum regression threshold (default 2 percentage points) flags material regressions; smaller negative deltas remain visible in the detailed comparison.
+
+This is report comparison only: no checkpoint is loaded, no inference is run, and no statistical significance is implied. The same final evaluation split must not be used for checkpoint selection or tuning. Phase 17 acceptance remains deferred to the user.
