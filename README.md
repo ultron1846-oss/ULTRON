@@ -977,3 +977,10 @@ The function scores caller-supplied judgements only; it does not automatically i
 Added `bind_evaluation_report_provenance` to bind a future approved model-only evaluation report to checkpoint, model-config, tokenizer, task-serialization, inference-settings, and runtime digests. It requires a frozen benchmark, report schema v5, explicit model-evaluated/training flags, and tools disabled. The report and metadata receive canonical SHA-256 digests.
 
 This contract does **not** inspect checkpoint bytes and explicitly marks artifact integrity as unverified; the future checkpoint loader must perform that verification. It does not invoke a model or authorize evaluation/training. Exact-head CI and independent review remain required; Phase 17 acceptance remains deferred.
+
+
+## Phase 15 chunk 5 — paired stratified regression
+
+Added `compare_stratified_evaluation_reports` to compare same-manifest reference/candidate reports across overall metrics, curated transfer categories, and prompt word-count buckets. It requires identical benchmark and transfer-label digests plus matching bucket definitions, and propagates regression flags from the existing schema-v5 comparison logic.
+
+Tests cover unchanged reports, a deterministic regression fixture, and rejection of incompatible benchmark/label bindings. This is an aggregate diagnostic only—not a significance test or permission to select/tune on final evaluation data. No model invocation or training occurred.

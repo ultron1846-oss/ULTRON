@@ -47,9 +47,14 @@ These are fixture metrics only. The function does not detect invalid premises or
 
 This is a report-contract utility, not a checkpoint loader. It explicitly marks checkpoint artifact bytes as not verified; a future loader must verify file integrity and compatibility before evaluation. The function does not invoke ULTRON or authorize a model run.
 
+## Phase 15 chunk 5 — paired stratified regression comparison
+
+`compare_stratified_evaluation_reports` compares reference/candidate stratified reports only when benchmark digest, transfer-label digest, word-count definition, and bucket definitions match. It uses the existing schema-v5 report comparator for overall, per-transfer-category, and per-word-bucket deltas, and aggregates regression flags. It does not claim statistical significance or perform checkpoint selection.
+
+Tests cover identical reports, deliberately degraded caller-supplied answers, overall/category/length-bucket regression flags, and incompatible benchmark or label bindings. No model is invoked.
+
 ## Remaining infrastructure gaps
 
-3. Extend paired same-manifest regression comparisons to transfer-category strata and enforce checkpoint provenance compatibility.
 4. Require manual/independent review of semantic near-duplicates and all curator-supplied transfer labels before any final test is used.
 5. Keep the final evaluation split out of model selection, prompt tuning, threshold tuning, and calibration fitting.
 
