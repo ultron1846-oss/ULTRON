@@ -30,6 +30,8 @@ No pretrained model/weights, external AI API, or externally generated training c
 
 Complete [PRETRAINING_READINESS.md](PRETRAINING_READINESS.md), including model/vocabulary audit, leakage-safe splits, robust checkpoint recovery, verified math evaluation, free-runtime measurements, manual iPad acceptance, and the outstanding Supabase Auth setting. Do not claim parameter counts, accuracy, training progress, or checkpoints unless actually measured/created.
 
+The post-authorization sequence (real, inspected APIs with hard-limit tables) is assembled in [TRAINING_RUNBOOK.md](TRAINING_RUNBOOK.md); it grants no authorization itself.
+
 
 ## Memory-aware loss and optimizer selection
 
