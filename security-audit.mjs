@@ -71,6 +71,37 @@ if (appFetches.length !== 2 || !app.includes("fetch('./servers.json'") || !app.i
 if (!integration.includes('/functions/v1/training-control') || !integration.includes("action: 'public_status'")) {
   problems.push('Supabase browser integration does not match the fixed public_status endpoint contract.');
 }
+// Bounded rational-parsing contracts (regression guard for the PR #262-#264
+// audit): each caller-controlled numeric entry point must keep its bounded
+// parser or budget constant wired. If a refactor removes the import/guard,
+// this fails before an unbounded Fraction(...) conversion can return.
+const boundedParserContracts = [
+  ['ultron_core/exact_rational.py', [
+    /if len\(text\) > MAX_RATIONAL_TEXT_CHARS/,
+    /abs\(int\(match\.group\(1\)\)\) > MAX_DECIMAL_EXPONENT/,
+    /result\.numerator\.bit_length\(\) > MAX_RATIONAL_BITS/,
+  ]],
+  ['ultron_core/evaluation.py', [/parse_fraction_text\(/]],
+  ['ultron_core/data_generation.py', [/check_rational_text_budgets\(/, /_MAX_VALIDATED_INPUT_CHARS/]],
+  ['ultron_core/dataset_math_validation.py', [/parse_fraction_text\(/]],
+  ['ultron_core/dataset_quality_extensions.py', [/parse_fraction_text\(/]],
+  ['ultron_core/math_solver_tool.py', [/parse_bounded_rational\(/]],
+  ['ultron_core/answer_equivalence.py', [/bit_length\(\) > MAX_RATIONAL_BITS/]],
+  ['tools/level1_math/ultron_level1/verifier.py', [/len\(value\) > _MAX_ANSWER_TEXT_CHARS/, /exponent exceeds 1024/]],
+];
+for (const [path, required] of boundedParserContracts) {
+  try {
+    const source = await readFile(new URL('./' + path, import.meta.url), 'utf8');
+    for (const pattern of required) {
+      if (!pattern.test(source)) {
+        problems.push(path + ': bounded rational parser contract lost (' + pattern + ')');
+      }
+    }
+  } catch (error) {
+    problems.push(path + ': could not read for parser contract (' + error.message + ')');
+  }
+}
+
 if (problems.length) {
   process.stderr.write('ULTRON focused security audit failed:\n- ' + problems.join('\n- ') + '\n');
   process.exitCode = 1;
