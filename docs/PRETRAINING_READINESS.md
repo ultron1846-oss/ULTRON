@@ -413,3 +413,22 @@ No ULTRON training, optimizer step, production corpus generation/download, remot
 ## Conflict-resolution integration update — 2026-11-28
 
 PR #207 was reconciled onto current `main` `0d62a59433398d254f947ef9a9f8a5cb48b08ff3` as commit `3b4cccd18f434ccb58b5f016e22c5101fc9427bc`, followed by a README-only handoff update. The tree merge preserved Phase 3 dataset work and combined six overlapping files rather than replacing current-main versions. Node, Level 1 Math Tooling and Security/dependency workflows passed on the conflict-resolved code commit; Python AI Core was still running. The final required check is the merge gate. No production corpus generation, training, optimizer step, or remote compute was started.
+
+
+## Phase 8 mainline integration — current work
+
+PR #249 was closed without merging its stale, diverged history. The clean mainline integration is PR #250, built directly on current main. The candidate integrates split-manifest digest binding, train-only verified loaders, frozen evaluation manifest v2, reference-independent deterministic baselines, and report schema v5. The Phase 7 pre-update OOM sampler rewind behavior and regression test must remain intact. No model evaluation or training is authorized; exact-head CI and review are pending.
+
+
+## Phase 8 candidate source-statistics snapshot
+
+The integration candidate's updated `code-stats.json` reports 42,064 lines / 239 tracked source files (37,531 code, 283 full-line comments, 4,250 blank; Python 38,253 total). This is a calculated snapshot awaiting exact-head `ULTRON Code Statistics` verification; do not treat it as verified until that workflow passes.
+
+
+## Current handoff — 2026-12-01 — Phase 8 PR #250
+
+This section supersedes older handoff statements above that name PR #239 as the current integration target or say Phase 8 exact-head checks are pending. PR #249 was closed without merging its diverged history. Clean mainline integration is [PR #250](https://github.com/ultron1846-oss/ULTRON/pull/250), based on main `8fc7fb9442056f4b309a458a15eed52f21a9b384`, currently 7 commits ahead / 0 behind.
+
+All eight exact-head workflows passed at `68ba7018e8286a5cc4e1c45bc8e44b3ab6aac11d`. The full foundation resource profile verified the 63,400,451-parameter configuration (61,826,048 trainable), a 257,609,043-byte checkpoint, peak RSS around 0.85–0.88 GB for the tested cases, and explicitly reported `training_performed: false`. Code statistics passed: 42,064 lines / 239 source files (37,531 code, 283 comments, 4,250 blank; Python 38,253 total).
+
+Review status: no independent review submission or inline review thread is present. PR #250 remains open and must not be merged until independent review is completed. This is infrastructure validation only; model evaluation/training and all production/remote actions remain unauthorized.

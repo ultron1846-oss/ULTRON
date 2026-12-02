@@ -1,6 +1,6 @@
 import unittest
 from ultron_core.data_generation import generate_examples
-from ultron_core.evaluation import evaluate_predictions
+from ultron_core.evaluation import evaluate_confidence_calibration, evaluate_predictions
 
 class ExactAnswerEvaluationTests(unittest.TestCase):
     def test_reports_exact_accuracy_coverage_and_abstentions(self):
@@ -24,7 +24,7 @@ class ExactAnswerEvaluationTests(unittest.TestCase):
         self.assertFalse(report["proof_verified"])
         self.assertFalse(report["model_evaluated"])
         self.assertFalse(report["training_performed"])
-        self.assertEqual(report["schema_version"], 4)
+        self.assertEqual(report["schema_version"], 5)
         self.assertEqual(report["error_class_counts"], {
             "abstention": 1, "correct_answer": 27, "incorrect_answer": 1,
             "malformed_output": 1,
@@ -116,6 +116,116 @@ class ExactAnswerEvaluationTests(unittest.TestCase):
         examples = generate_examples(4, 5)
         with self.assertRaisesRegex(ValueError, "duplicate IDs"):
             evaluate_predictions((examples[0], examples[0]), {})
+
+class ConfidenceCalibrationTests(unittest.TestCase):
+    def setUp(self):
+        self.examples = generate_examples(20261201, 5, topics=("arithmetic",))
+        self.manifest_hash = "a" * 64
+
+    def test_brier_ece_coverage_and_overconfidence_are_reported(self):
+        predictions = {}
+        for index, item in enumerate(self.examples):
+            if index < 2:
+                predictions[item.example_id] = {
+                    "prediction": item.exact_answer, "confidence": 0.8
+                }
+            elif index < 4:
+                predictions[item.example_id] = {
+                    "prediction": "not-an-answer", "confidence": 0.95
+                }
+            else:
+                predictions[item.example_id] = {
+                    "prediction": None, "confidence": None
+                }
+        report = evaluate_confidence_calibration(
+            self.examples, predictions,
+            benchmark_manifest_sha256=self.manifest_hash, bins=10,
+        )
+        self.assertEqual(report["total_examples"], 5)
+        self.assertEqual(report["answered"], 4)
+        self.assertEqual(report["abstentions"], 1)
+        self.assertAlmostEqual(report["answer_coverage"], 0.8)
+        self.assertEqual(report["exact_correct"], 2)
+        self.assertAlmostEqual(report["exact_accuracy_answered"], 0.5)
+        self.assertAlmostEqual(report["brier_score"], 0.47125)
+        self.assertAlmostEqual(report["expected_calibration_error"], 0.575)
+        self.assertEqual(report["overconfident_errors"], 2)
+        self.assertFalse(report["model_invoked"])
+        self.assertFalse(report["training_performed"])
+
+    def test_all_abstentions_have_no_calibration_score(self):
+        predictions = {
+            item.example_id: {"prediction": None, "confidence": None}
+            for item in self.examples
+        }
+        report = evaluate_confidence_calibration(
+            self.examples, predictions,
+            benchmark_manifest_sha256=self.manifest_hash,
+        )
+        self.assertEqual(report["answered"], 0)
+        self.assertEqual(report["abstentions"], 5)
+        self.assertIsNone(report["brier_score"])
+        self.assertIsNone(report["expected_calibration_error"])
+        self.assertIsNone(report["exact_accuracy_answered"])
+
+    def test_rejects_missing_extra_and_unfrozen_prediction_ids(self):
+        with self.assertRaisesRegex(ValueError, "every example ID"):
+            evaluate_confidence_calibration(
+                self.examples, {},
+                benchmark_manifest_sha256=self.manifest_hash,
+            )
+        predictions = {
+            item.example_id: {"prediction": item.exact_answer, "confidence": 1.0}
+            for item in self.examples
+        }
+        predictions["not-in-suite"] = {"prediction": "1", "confidence": 0.5}
+        with self.assertRaisesRegex(ValueError, "not present"):
+            evaluate_confidence_calibration(
+                self.examples, predictions,
+                benchmark_manifest_sha256=self.manifest_hash,
+            )
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            evaluate_confidence_calibration(
+                self.examples,
+                {item.example_id: {"prediction": item.exact_answer, "confidence": 1.0}
+                 for item in self.examples},
+                benchmark_manifest_sha256="mutable-branch",
+            )
+
+    def test_rejects_invalid_confidence_and_malformed_records(self):
+        for invalid in (True, float("nan"), float("inf"), -0.01, 1.01, "0.8"):
+            predictions = {
+                item.example_id: {"prediction": item.exact_answer, "confidence": 0.5}
+                for item in self.examples
+            }
+            predictions[self.examples[0].example_id]["confidence"] = invalid
+            with self.subTest(confidence=invalid):
+                with self.assertRaisesRegex(ValueError, "confidence"):
+                    evaluate_confidence_calibration(
+                        self.examples, predictions,
+                        benchmark_manifest_sha256=self.manifest_hash,
+                    )
+        predictions = {
+            item.example_id: {"prediction": item.exact_answer, "confidence": 0.5}
+            for item in self.examples
+        }
+        predictions[self.examples[0].example_id] = {
+            "prediction": self.examples[0].exact_answer,
+        }
+        with self.assertRaisesRegex(ValueError, "exactly prediction and confidence"):
+            evaluate_confidence_calibration(
+                self.examples, predictions,
+                benchmark_manifest_sha256=self.manifest_hash,
+            )
+        predictions[self.examples[0].example_id] = {
+            "prediction": None, "confidence": 0.5,
+        }
+        with self.assertRaisesRegex(ValueError, "abstention confidence"):
+            evaluate_confidence_calibration(
+                self.examples, predictions,
+                benchmark_manifest_sha256=self.manifest_hash,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

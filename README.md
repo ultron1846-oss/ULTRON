@@ -928,3 +928,59 @@ No ULTRON training or production data generation is authorized by this handoff.
 - Next task: reconcile Phase 8 PR #239 with the latest Phase 7 base, resolve its dirty merge state, then complete independent review and verify exact-head CI. PR #239 currently has seven green checks on `54fb88a1dada6cf0acf2dee589249a4f70a07d62`, but GitHub reports `mergeable_state=dirty` because its base branch advanced; it also has no independent review.
 
 Training remains disabled until the separate final authorization gate is satisfied. Current PR state as of 2026-11-30: #238 is open with green checks and no review; #239 is open, seven checks green, dirty against its advanced Phase 7 base, and no review.
+
+
+## Phase 8 evaluation isolation — integration candidate
+
+The stale PR #249 branch (81 commits ahead, 9 behind, diverged) was closed without merging. Clean mainline integration is in PR #250, based directly on current main. The Phase 8 implementation adds split-bound checkpoint/training safeguards, immutable frozen evaluation manifests, leakage checks, reference-independent baselines, and report schema v5. This is infrastructure only: no model evaluation or training is authorized. Exact-head CI and review are required before merge.
+
+
+## Source statistics refresh — Phase 8 integration candidate
+
+The candidate tree currently counts **42,064 source lines across 239 tracked source files**: **37,531 code lines**, **283 full-line comments**, and **4,250 blank lines**. Python: **38,253 total / 34,019 code / 254 comments / 3,980 blank**. The snapshot has been updated; exact-head code-statistics CI is still required to verify it. Historical counts elsewhere in this README refer to earlier commits.
+
+
+## Current handoff — 2026-12-01 — Phase 8 PR #250
+
+This section supersedes older handoff statements above that refer to PR #239 as the next integration target or describe Phase 8 CI as pending. PR #249 was closed without merging its diverged history; clean integration is [PR #250](https://github.com/ultron1846-oss/ULTRON/pull/250), based on current main at `8fc7fb9442056f4b309a458a15eed52f21a9b384` and currently 7 commits ahead / 0 behind.
+
+All eight exact-head checks passed at `68ba7018e8286a5cc4e1c45bc8e44b3ab6aac11d`: Node tests, Python AI Core (897 tests plus non-training smoke/benchmark), Level 1 Math Tooling (5,000 randomized cases), code statistics, frontend/security/dependency audit, Phase 1 benchmark, and full foundation resource profile. The profile confirmed 63,400,451 total / 61,826,048 trainable parameters; checkpoint size 257,609,043 bytes; tested peak RSS approximately 0.85–0.88 GB; and `training_performed: false`.
+
+The source statistics snapshot **42,064 lines / 239 tracked source files** (37,531 code, 283 full-line comments, 4,250 blank; Python 38,253 total) is now verified by exact-head code-statistics CI.
+
+No independent review has been submitted. Keep PR #250 open until independent review is complete; do not self-approve. No model evaluation, training, optimizer step, production corpus generation/download, remote training, external AI API, Supabase mutation, or weight publication was performed or authorized.
+
+
+## Phase 15 — evaluation infrastructure candidate
+
+Phase 15 is limited to learning-quality evaluation infrastructure until an approved trained checkpoint exists. The candidate adds caller-supplied confidence calibration (Brier score, fixed-width ECE/reliability bins, answer coverage, Wilson interval, and high-confidence error rate) bound to a frozen benchmark digest. It invokes no model and performs no training. See [Phase 15 evaluation infrastructure](docs/PHASE15_EVALUATION_INFRASTRUCTURE.md).
+
+The Phase 15 branch is stacked on Phase 8 integration PR #250; it is not independently mergeable into `main` until #250 is reviewed and integrated. Exact-head CI is required. Phase 17 acceptance testing remains deferred to the user. Training, optimizer steps, model evaluation, production corpus generation, remote execution, external AI APIs, and Supabase mutations remain unauthorized.
+
+
+## Phase 15 chunk 2 — stratified evaluation infrastructure
+
+Branch `phase15/stratified-evaluation-2026-12-01` adds `evaluate_stratified_predictions` in `ultron_core/evaluation_stratification.py`. It reports caller-supplied predictions by externally curated transfer category and by fixed whitespace-delimited prompt word-count buckets (0–32, 33–128, 129+). Each subgroup is evaluated against the same frozen benchmark digest; transfer-label mapping has a separate digest and provenance field. Independent label review remains required. The buckets are not tokenizer sequence lengths.
+
+The added tests cover exact subgroup totals, missing/extra/empty transfer labels, invalid manifest/provenance, and bucket boundaries. No model invocation, training, optimizer step, production corpus generation, or remote execution occurred. This is a stacked Phase 15 infrastructure candidate; exact-head CI and independent review remain required. Phase 17 acceptance testing remains deferred.
+
+
+## Phase 15 chunk 3 — independently labeled quality fixtures
+
+The candidate adds `evaluate_quality_fixture_predictions` for fixture-scored invalid-premise detection and explanation/final-answer consistency. It reports confusion matrices, coverage and abstentions, accuracy/Wilson interval, precision, recall, specificity, and F1. The benchmark and fixture-label set have separate SHA-256 bindings, and label provenance is recorded.
+
+The function scores caller-supplied judgements only; it does not automatically identify invalid premises, inspect explanation semantics, or validate proofs. Independent fixture-label review remains required. No model invocation or training occurred. See `docs/PHASE15_EVALUATION_INFRASTRUCTURE.md`.
+
+
+## Phase 15 chunk 4 — evaluation provenance contract
+
+Added `bind_evaluation_report_provenance` to bind a future approved model-only evaluation report to checkpoint, model-config, tokenizer, task-serialization, inference-settings, and runtime digests. It requires a frozen benchmark, report schema v5, explicit model-evaluated/training flags, and tools disabled. The report and metadata receive canonical SHA-256 digests.
+
+This contract does **not** inspect checkpoint bytes and explicitly marks artifact integrity as unverified; the future checkpoint loader must perform that verification. It does not invoke a model or authorize evaluation/training. Exact-head CI and independent review remain required; Phase 17 acceptance remains deferred.
+
+
+## Phase 15 chunk 5 — paired stratified regression
+
+Added `compare_stratified_evaluation_reports` to compare same-manifest reference/candidate reports across overall metrics, curated transfer categories, and prompt word-count buckets. It requires identical benchmark and transfer-label digests plus matching bucket definitions, and propagates regression flags from the existing schema-v5 comparison logic.
+
+Tests cover unchanged reports, a deterministic regression fixture, and rejection of incompatible benchmark/label bindings. This is an aggregate diagnostic only—not a significance test or permission to select/tune on final evaluation data. No model invocation or training occurred.
