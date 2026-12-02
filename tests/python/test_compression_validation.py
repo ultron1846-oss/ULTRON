@@ -6,7 +6,6 @@ import torch
 
 from ultron_core.checkpoint import save_checkpoint
 from ultron_core.compress import (
-    factorize_model,
     load_compression_artifact,
     load_compressed_model_artifact,
     run_compression_pipeline,

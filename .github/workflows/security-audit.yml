@@ -48,10 +48,12 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install pip-audit
-        run: python -m pip install pip-audit
+        run: python -m pip install pip-audit pyflakes
       - name: Audit PyTorch runtime dependency constraints
         run: pip-audit -r requirements-ai.txt
       - name: Audit pinned Python test dependencies
         run: pip-audit -r requirements-test.txt
       - name: Audit optional seed-data tooling dependencies
         run: pip-audit -r requirements-seed.txt
+      - name: Run pyflakes lint gate
+        run: python -m pyflakes ultron_core tools tests/python

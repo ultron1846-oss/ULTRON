@@ -728,7 +728,6 @@ class BoundedTrainingControllerTests(unittest.TestCase):
         self.assertEqual(self.optimizer.steps, 0)
 
     def test_resume_rejects_precision_mismatch_and_legacy_bf16(self):
-        from ultron_core.resumable_sampler import ResumableRandomSampler
         metadata = {
             "format_version": 5, "rng_restored": True,
             "optimizer_state_present": True, "optimizer_restored": True,

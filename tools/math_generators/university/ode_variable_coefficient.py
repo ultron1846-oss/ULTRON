@@ -64,7 +64,7 @@ def _canonical(seed: int, difficulty: int, a: Fraction, x0: Fraction, y0: Fracti
         ),
         "steps": [
             "Use the integrating factor exp(∫a*x^m dx).",
-            f"The solution is y(x)=y0*exp(−a*(x^(m+1)−x0^(m+1))/(m+1)).",
+            "The solution is y(x)=y0*exp(−a*(x^(m+1)−x0^(m+1))/(m+1)).",
             "Differentiate the exponent to verify y'/y = −a*x^m and substitute the initial point.",
         ],
         "answer": solution,

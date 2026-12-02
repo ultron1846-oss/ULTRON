@@ -11,7 +11,7 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import Iterable
 
 from .concepts import (

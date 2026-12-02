@@ -1,5 +1,4 @@
 """Metadata-only checkpoint compatibility checks (no weight deserialization)."""
-import json
 import tempfile
 import unittest
 from pathlib import Path

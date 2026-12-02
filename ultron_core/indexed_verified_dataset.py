@@ -9,9 +9,6 @@ import tempfile
 from pathlib import Path
 
 from .dataset_split_manifest import (
-    _MAX_DATA,
-    _MAX_LINE_BYTES,
-    _MAX_ROWS,
     _read_bound_split_payload,
     validate_dataset_split_manifest,
     _strict_object,

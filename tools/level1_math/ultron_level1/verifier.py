@@ -2,7 +2,7 @@
 from __future__ import annotations
 from fractions import Fraction
 import re
-from sympy import Eq, Integer, Symbol, solve, simplify, sympify
+from sympy import Eq, Integer, Symbol, solve, sympify
 
 # Mirrors ultron_core.exact_rational budgets; this package stays standalone.
 _MAX_ANSWER_TEXT_CHARS = 2048

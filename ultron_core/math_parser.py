@@ -8,7 +8,7 @@ from __future__ import annotations
 from fractions import Fraction
 import re
 
-from .math_ir import Expr, ExprKind, SUPPORTED_FUNCTIONS
+from .math_ir import Expr, ExprKind
 from .math_tokenizer import MathToken, MathTokenizer
 
 

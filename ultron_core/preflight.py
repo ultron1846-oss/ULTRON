@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Iterable, Mapping
+from typing import Mapping
 
 from .config import (MIN_FOUNDATION_TRAINABLE_PARAMETERS, NeuroSparseConfig,
                      count_parameters, count_total_parameters)

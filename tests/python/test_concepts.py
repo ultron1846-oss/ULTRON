@@ -6,7 +6,6 @@ from ultron_core.data_generation import SUPPORTED_TOPICS
 from ultron_core.concepts import (
     CONCEPTS,
     MathConcept,
-    CONCEPT_TRANSFER_CATEGORIES,
     TOPIC_TO_CONCEPT,
     concept_coverage_report,
     build_concept_transfer_manifest,

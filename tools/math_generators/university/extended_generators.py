@@ -47,7 +47,7 @@ def build(topic: str, rng: random.Random, difficulty: int):
         for size in sizes:count*=size
         data.update(set_sizes=sizes,choice_count=count)
         problem=f"Four finite sets have sizes {sizes}. How many choice functions select one element from each set?"
-        answer=str(count);steps=[f"Each set contributes its number of possible choices.",f"By the multiplication principle, the count is {'×'.join(map(str,sizes))}={count}."]
+        answer=str(count);steps=["Each set contributes its number of possible choices.",f"By the multiplication principle, the count is {'×'.join(map(str,sizes))}={count}."]
         check=lambda:count==math_product(sizes)
     elif topic=="spectral_theorem":
         a,b=n(-8*d,8*d),n(-8*d,8*d)
@@ -55,7 +55,7 @@ def build(topic: str, rng: random.Random, difficulty: int):
         data.update(matrix=[[a,b],[b,a]],eigenvalues=vals)
         problem=f"Find the eigenvalues of the real symmetric matrix [[{a},{b}],[{b},{a}]]."
         answer=f"eigenvalues={vals}"
-        steps=[f"Characteristic polynomial: (a−λ)²−b²=0.",f"Thus λ={a}+{b}={a+b} and λ={a}−{b}={a-b}."]
+        steps=["Characteristic polynomial: (a−λ)²−b²=0.",f"Thus λ={a}+{b}={a+b} and λ={a}−{b}={a-b}."]
         check=lambda:vals==sorted([a+b,a-b])
     elif topic=="Jordan_form":
         lam=n(-10*d,10*d); data.update(jordan_matrix=[[lam,1],[0,lam]],eigenvalue=lam,algebraic_multiplicity=2,eigenspace_dimension=1)
@@ -85,13 +85,13 @@ def build(topic: str, rng: random.Random, difficulty: int):
         a,b,x0,y0,x1,y1=[n(-8*d,8*d) for _ in range(6)];value=a*(x1-x0)+b*(y1-y0)
         data.update(vector_field=[a,b],start=[x0,y0],end=[x1,y1],integral=value)
         problem=f"Compute ∫_C F·dr for constant F=({a},{b}) along the segment from ({x0},{y0}) to ({x1},{y1})."
-        answer=str(value);steps=[f"For a constant field, the integral is F·(r₁−r₀).",f"{a}({x1-x0})+{b}({y1-y0})={value}."]
+        answer=str(value);steps=["For a constant field, the integral is F·(r₁−r₀).",f"{a}({x1-x0})+{b}({y1-y0})={value}."]
         check=lambda:value==a*(x1-x0)+b*(y1-y0)
     elif topic=="flat_rectangular_surface_area_integrals":
         xlen,ylen=n(1,10*d),n(1,10*d);area=xlen*ylen
         data.update(rectangle=[xlen,ylen],surface_area=area,integral=area)
         problem=f"Find ∬_S 1 dS over a flat rectangle with side lengths {xlen} and {ylen}."
-        answer=str(area);steps=[f"The surface integral of 1 equals the surface area.",f"Area={xlen}×{ylen}={area}."]
+        answer=str(area);steps=["The surface integral of 1 equals the surface area.",f"Area={xlen}×{ylen}={area}."]
         check=lambda:area==xlen*ylen
     elif topic=="diagonal_linear_vector_field_divergence":
         a,b,c=[n(-10*d,10*d) for _ in range(3)];div=a+b+c
@@ -120,7 +120,7 @@ def build(topic: str, rng: random.Random, difficulty: int):
         steps=[f"For m,n≥N0, |{k}/n−{k}/m|≤{k}/N0<{Fraction(1,eps_den)}.", "Thus the sequence satisfies the Cauchy criterion."]
         check=lambda:k>0 and index_bound>k*eps_den
     elif topic=="pointwise_and_uniform_convergence":
-        N=n(1,50*d);bound=Fraction(1,N);data.update(function=f"f_n(x)=x/n on [0,1]",index=N,sup_norm=str(bound))
+        N=n(1,50*d);bound=Fraction(1,N);data.update(function="f_n(x)=x/n on [0,1]",index=N,sup_norm=str(bound))
         problem=f"For f_n(x)=x/n on [0,1], find ||f_{N}−0||∞ and decide uniform convergence."
         answer=f"sup norm={bound}; uniform convergence to 0"
         steps=["The maximum of x/N on [0,1] occurs at x=1.",f"||f_N||∞=1/N={bound}→0."]

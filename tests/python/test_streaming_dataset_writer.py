@@ -8,7 +8,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 from ultron_core.data_generation import (
-    SUPPORTED_TOPICS,
     _example_identity_digest,
     generate_examples,
     verify_dataset,

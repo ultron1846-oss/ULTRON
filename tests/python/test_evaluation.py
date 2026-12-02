@@ -484,7 +484,7 @@ class ConfidenceCalibrationTests(unittest.TestCase):
         )
 
         examples = generate_examples(440, 20, topics=("arithmetic",))
-        ids = [item.example_id for item in examples]
+        [item.example_id for item in examples]
         categories = {
             item.example_id: ("transfer_seen" if index < 10 else "transfer_unseen")
             for index, item in enumerate(examples)
@@ -587,7 +587,7 @@ class ConfidenceCalibrationTests(unittest.TestCase):
         )
 
         examples = generate_examples(442, 20, topics=("arithmetic",))
-        ids = [item.example_id for item in examples]
+        [item.example_id for item in examples]
         categories = {
             item.example_id: ("transfer_seen" if index < 10 else "transfer_unseen")
             for index, item in enumerate(examples)

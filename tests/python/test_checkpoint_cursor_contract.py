@@ -1,5 +1,4 @@
 """Checkpoint-boundary validation for resumable cursor metadata."""
-import copy
 import unittest
 
 from ultron_core.checkpoint import _validate_checkpoint_data_state_contract

@@ -26,7 +26,7 @@ def _expected_problem(seed: int, difficulty: int, rate: int, initial_value: int)
         ),
         "steps": [
             "Separate variables: dy/y=k dt.",
-            f"Integrate: ln|y|=kt+C.",
+            "Integrate: ln|y|=kt+C.",
             f"Apply y(0)={initial_value}: y(t)={initial_value}e^({rate}t).",
         ],
         "answer": answer,

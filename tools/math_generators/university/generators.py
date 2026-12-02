@@ -157,7 +157,7 @@ def _build(topic: str, rng: random.Random, difficulty: int):
         data.update(rate=k,initial_value=y0,solution=f"{y0}*exp({k}t)")
         problem=f"Solve y'=({k})y with initial condition y(0)={y0}."
         answer=f"y(t)={y0}e^({k}t)"
-        steps=["Separate variables: dy/y=k dt.",f"Integrate: ln|y|=kt+C.",f"Apply y(0)={y0}: y(t)={y0}e^({k}t)."]
+        steps=["Separate variables: dy/y=k dt.","Integrate: ln|y|=kt+C.",f"Apply y(0)={y0}: y(t)={y0}e^({k}t)."]
         exact=lambda:y0>0 and data["solution"]==f"{y0}*exp({k}t)"
     elif topic == "Euclidean_algorithm":
         # Extended Euclidean algorithm with exact Bezout coefficients.
@@ -252,7 +252,7 @@ def _build(topic: str, rng: random.Random, difficulty: int):
         data.update(size_a=size_a,size_b=size_b,intersection=intersection,union=union)
         problem=f"Two finite sets have |A|={size_a}, |B|={size_b}, and |A∩B|={intersection}. Find |A∪B|."
         answer=str(union)
-        steps=[f"Use inclusion-exclusion: |A∪B|=|A|+|B|−|A∩B|.",f"{size_a}+{size_b}−{intersection}={union}."]
+        steps=["Use inclusion-exclusion: |A∪B|=|A|+|B|−|A∩B|.",f"{size_a}+{size_b}−{intersection}={union}."]
         exact=lambda:union==size_a+size_b-intersection and max(size_a,size_b)<=union<=size_a+size_b
     elif topic == "propositional_logic":
         p,q=bool(n(0,1)),bool(n(0,1))
@@ -280,7 +280,7 @@ def _build(topic: str, rng: random.Random, difficulty: int):
         data.update(sample_n=k,formula="sum(1..n)=n(n+1)/2",base_case_sum=base_sum,induction_lhs=str(lhs),induction_rhs=str(rhs))
         problem=f"Prove by induction that 1+2+...+n=n(n+1)/2 for every n≥1; show the induction step at n={k}."
         answer="Base case: true. Induction step: n(n+1)/2+(n+1)=(n+1)(n+2)/2."
-        steps=["Base n=1: 1=1(1+1)/2.",f"Assume the formula at n={k}.",f"Add n+1: n(n+1)/2+(n+1)=(n+1)(n+2)/2.", "Therefore the statement holds for all n≥1 by induction."]
+        steps=["Base n=1: 1=1(1+1)/2.",f"Assume the formula at n={k}.","Add n+1: n(n+1)/2+(n+1)=(n+1)(n+2)/2.", "Therefore the statement holds for all n≥1 by induction."]
         exact=lambda:base_sum==1 and formula==Fraction(k*(k+1),2) and lhs==rhs and lhs==Fraction((k+1)*(k+2),2)
     elif topic == "vectors_and_vector_spaces":
         u1,u2,v1,v2=n(-8*d,8*d),n(-8*d,8*d),n(-8*d,8*d),n(-8*d,8*d)
@@ -328,7 +328,7 @@ def _build(topic: str, rng: random.Random, difficulty: int):
         data.update(condition_count=b_total,event_and_condition_count=intersection,conditional_probability=str(probability))
         problem=f"Among {b_total} outcomes satisfying condition B, {intersection} also satisfy event A. Find P(A|B)."
         answer=f"{probability.numerator}/{probability.denominator}"
-        steps=[f"P(A|B)=count(A∩B)/count(B).",f"{intersection}/{b_total}={answer}."]
+        steps=["P(A|B)=count(A∩B)/count(B).",f"{intersection}/{b_total}={answer}."]
         exact=lambda:b_total>0 and probability==Fraction(intersection,b_total) and 0<=probability<=1
     elif topic == "counting_principles":
         shirts,pants,shoes=n(2,12*d),n(2,10*d),n(2,8*d)
