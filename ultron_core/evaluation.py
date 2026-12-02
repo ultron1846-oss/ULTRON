@@ -1191,3 +1191,65 @@ def compare_paired_checkpoint_reports(
             "The same frozen benchmark and category-map digests are required, and final evaluation must not be used for model selection.",
         ],
     }
+
+
+def validate_final_evaluation_usage_policy(
+    manifest_metadata: Mapping[str, object],
+    usage_metadata: Mapping[str, object],
+) -> dict:
+    """Validate declared final-split review and no-tuning usage contracts.
+
+    This is a metadata gate, not an audit of external actions or identities.
+    """
+    if not isinstance(manifest_metadata, Mapping) or not isinstance(usage_metadata, Mapping):
+        raise TypeError("manifest_metadata and usage_metadata must be mappings")
+    manifest_digest = manifest_metadata.get("manifest_sha256")
+    if not isinstance(manifest_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", manifest_digest):
+        raise ValueError("manifest_metadata must contain a lowercase manifest_sha256")
+    if manifest_metadata.get("split_name") != "final_evaluation":
+        raise ValueError("final evaluation policy requires split_name='final_evaluation'")
+    for field in ("semantic_duplicate_reviewed", "transfer_labels_reviewed", "leakage_audit_passed"):
+        if manifest_metadata.get(field) is not True:
+            raise ValueError(f"final evaluation manifest requires {field}=True")
+    review_count = manifest_metadata.get("independent_review_count")
+    if isinstance(review_count, bool) or not isinstance(review_count, int) or review_count < 1:
+        raise ValueError("final evaluation manifest requires at least one independent reviewer")
+
+    required_usage = {
+        "purpose",
+        "reporting_only",
+        "used_for_training",
+        "used_for_model_selection",
+        "used_for_checkpoint_selection",
+        "used_for_prompt_tuning",
+        "used_for_threshold_tuning",
+        "used_for_calibration_fitting",
+    }
+    if set(usage_metadata) != required_usage:
+        raise ValueError("usage_metadata must contain exactly the documented final-evaluation usage fields")
+    if usage_metadata.get("purpose") != "final_evaluation_reporting":
+        raise ValueError("final evaluation may only be used for final_evaluation_reporting")
+    if usage_metadata.get("reporting_only") is not True:
+        raise ValueError("final evaluation usage must set reporting_only=True")
+    for field in required_usage - {"purpose", "reporting_only"}:
+        if usage_metadata.get(field) is not False:
+            raise ValueError(f"final evaluation usage must set {field}=False")
+
+    return {
+        "schema_version": 1,
+        "policy": "frozen_final_evaluation_no_tuning_v1",
+        "manifest_sha256": manifest_digest,
+        "split_name": "final_evaluation",
+        "independent_review_count": review_count,
+        "semantic_duplicate_reviewed": True,
+        "transfer_labels_reviewed": True,
+        "leakage_audit_passed": True,
+        "reporting_only": True,
+        "policy_check_passed": True,
+        "model_invoked": False,
+        "training_performed": False,
+        "limitations": [
+            "This validates declared metadata; it cannot prove reviewer independence or audit external checkpoint/prompt/threshold selection.",
+            "The manifest and usage record must be immutable and retained with the final report.",
+        ],
+    }

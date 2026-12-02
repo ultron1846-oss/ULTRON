@@ -985,3 +985,25 @@ Phase 15 evaluation infrastructure is implemented in five reviewable chunks, cur
 Exact-head CI is green for PRs #250–#254, including the 60M+ foundation resource profile on #250. PR #255's current exact head is undergoing CI. All six PRs remain open and have no independent review submission or inline review thread; do not merge until the independent-review gate is satisfied and the full stack is integrated in order.
 
 This is infrastructure, not model-quality evidence. There is no approved trained checkpoint; no model evaluation, training, optimizer step, production corpus generation/download, remote execution, external AI API, Supabase mutation, or weight publication was performed or authorized. Phase 17 acceptance remains deferred to the user. The final evaluation split must remain excluded from model selection and tuning.
+
+
+## Phase 15 chunk 6 — final evaluation split guard
+
+A final-split policy helper now requires declared independent semantic-duplicate/transfer-label review, leakage audit, a frozen manifest digest, and reporting-only use. It rejects declared training, checkpoint/model selection, prompt/threshold tuning, or calibration fitting on the final split. This is a metadata guard, not an external audit.
+
+
+## Current Phase 15 handoff — six chunks (2026-12-01)
+
+Phase 15 now has six implementation chunks stacked in PRs **#251 → #252 → #253 → #254 → #255 → #256**, with Phase 8 integration PR **#250** as the root. Chunk 6 adds the final-evaluation reporting-only/no-tuning metadata guard. This section supersedes the earlier five-chunk handoff immediately above.
+
+Exact-head CI is green for PRs #250–#254. PR #255's previous Python run found one test assertion-message mismatch; the assertion was corrected, and exact-head CI is being rerun on the corrected stack. PR #256 has just opened and its checks are pending. All seven PRs (#250–#256) remain open and have no independent review submission or inline review thread. Merge only after independent review and in stack order.
+
+No approved trained checkpoint exists. The six chunks are evaluation infrastructure and fixture contracts—not model-quality evidence. No model evaluation, training, optimizer step, production corpus generation/download, remote execution, external AI API, Supabase mutation, or weight publication was performed or authorized. The final evaluation split is reporting-only; Phase 17 acceptance remains user-deferred.
+
+
+Current tracked-source snapshot for this Phase 15 stack: **43,199 lines across 239 source files** (**38,581 code**, **284 full-line comments**, **4,334 blank**). Python: **39,388 total / 35,069 code / 255 comments / 4,064 blank**. This snapshot is generated from tracked files and verified by the code-statistics workflow; older counts above are historical.
+
+
+## Latest exact-head validation update — 2026-12-01
+
+PR #255's corrected exact head `b395025fc9ccf548a73f695914d6cf05b4eec375` passed Python AI Core, Node, code statistics, Level 1 Math Tooling, and security/dependency checks. PR #256 is now at `08bbee67db986687eaa45d6c444d23de2090a6ef`: Node, code statistics, and frontend checks have passed; Python AI Core, Level 1, and Python dependency audit are still running. Independent reviews remain absent for the entire stack.

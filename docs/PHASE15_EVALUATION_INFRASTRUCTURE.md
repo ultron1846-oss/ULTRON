@@ -78,3 +78,19 @@ This helper does not load or verify checkpoint bytes, inspect runtime logs, or r
 `compare_paired_checkpoint_reports` compares two completed schema-v5 reports only when the frozen benchmark, scoring contract, and sample counts match. It verifies each report against its checkpoint provenance envelope, requires distinct checkpoint digests, and compares per-topic, per-difficulty, and per-transfer-category exact/accepted accuracy. A configurable minimum regression threshold (default 2 percentage points) flags material regressions; smaller negative deltas remain visible in the detailed comparison.
 
 This is report comparison only: no checkpoint is loaded, no inference is run, and no statistical significance is implied. The same final evaluation split must not be used for checkpoint selection or tuning. Phase 17 acceptance remains deferred to the user.
+
+
+## Phase 15 chunk 6 — final-split usage policy guard
+
+`validate_final_evaluation_usage_policy` validates declared manifest metadata for the final evaluation split: frozen manifest SHA-256, completed semantic-duplicate and transfer-label review, leakage audit, and at least one independent reviewer. It also requires a reporting-only usage record with training, model/checkpoint selection, prompt/threshold tuning, and calibration-fitting flags all false.
+
+This is a fail-closed metadata contract, not proof of reviewer identity or external behavior. Store the immutable manifest and usage record with the report. The final split remains for reporting only; do not use it for model selection or tuning.
+
+
+## Phase 15 infrastructure status — 2026-12-01
+
+**Implementation scope:** chunks 1–6 are present in the stacked candidate PRs #251–#256, rooted at Phase 8 integration PR #250. These deliver deterministic scoring/calibration contracts, category/length stratification, reviewed fixture metrics, report provenance, paired regression reporting, and a final-split usage policy guard.
+
+**Not complete as a model-quality phase:** no trained checkpoint is approved, no ULTRON model evaluation has been run, and no result establishes learning quality or Math 55 capability. The final evaluation split has not been consumed. The code-level policy guard cannot prove reviewer identity or audit external tuning behavior.
+
+**Integration gate:** exact-head CI must pass on the latest head of every PR, independent review is required, and the stack must integrate in dependency order. Phase 17 acceptance tests remain user-deferred. Training and production corpus generation remain unauthorized.

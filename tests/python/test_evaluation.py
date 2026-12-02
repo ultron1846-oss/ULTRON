@@ -507,5 +507,58 @@ class ConfidenceCalibrationTests(unittest.TestCase):
             )
 
 
+
+    def test_final_evaluation_policy_requires_reviewed_reporting_only_split(self):
+        from ultron_core.evaluation import validate_final_evaluation_usage_policy
+
+        manifest = {
+            "manifest_sha256": "9" * 64,
+            "split_name": "final_evaluation",
+            "semantic_duplicate_reviewed": True,
+            "transfer_labels_reviewed": True,
+            "leakage_audit_passed": True,
+            "independent_review_count": 1,
+        }
+        usage = {
+            "purpose": "final_evaluation_reporting",
+            "reporting_only": True,
+            "used_for_training": False,
+            "used_for_model_selection": False,
+            "used_for_checkpoint_selection": False,
+            "used_for_prompt_tuning": False,
+            "used_for_threshold_tuning": False,
+            "used_for_calibration_fitting": False,
+        }
+        result = validate_final_evaluation_usage_policy(manifest, usage)
+        self.assertTrue(result["policy_check_passed"])
+        self.assertEqual(result["manifest_sha256"], "9" * 64)
+        self.assertFalse(result["model_invoked"])
+        self.assertFalse(result["training_performed"])
+
+    def test_final_evaluation_policy_rejects_tuning_use(self):
+        from ultron_core.evaluation import validate_final_evaluation_usage_policy
+
+        manifest = {
+            "manifest_sha256": "8" * 64,
+            "split_name": "final_evaluation",
+            "semantic_duplicate_reviewed": True,
+            "transfer_labels_reviewed": True,
+            "leakage_audit_passed": True,
+            "independent_review_count": 1,
+        }
+        usage = {
+            "purpose": "final_evaluation_reporting",
+            "reporting_only": True,
+            "used_for_training": False,
+            "used_for_model_selection": True,
+            "used_for_checkpoint_selection": False,
+            "used_for_prompt_tuning": False,
+            "used_for_threshold_tuning": False,
+            "used_for_calibration_fitting": False,
+        }
+        with self.assertRaisesRegex(ValueError, "used_for_model_selection=False"):
+            validate_final_evaluation_usage_policy(manifest, usage)
+
+
 if __name__ == "__main__":
     unittest.main()
