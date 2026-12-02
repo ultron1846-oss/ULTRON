@@ -43,3 +43,15 @@ Abstentions must carry `confidence=None` and are excluded from calibration, but 
 A future model-only run requires an owner-approved trained checkpoint, verified checkpoint integrity, exact tokenizer/config compatibility, a frozen evaluation manifest, deterministic inference settings, no command-tool context, and a recorded runtime. Tool-assisted scores must be separate.
 
 **No training, optimizer step, model evaluation, production corpus generation/download, remote execution, external AI API, or Supabase mutation is authorized by this document.** Phase 17 final acceptance testing remains deferred to the user.
+
+
+## Phase 15 chunk 2 — frozen calibration strata
+
+The new evaluate_stratified_confidence_calibration function adds two reporting dimensions to the chunk 1 calibration contract:
+
+- **Transfer category:** every evaluation ID must have exactly one non-empty caller-supplied category label. The label map must be independently reviewed and frozen. The function requires a caller-supplied SHA-256 of the canonical sorted ID-to-label JSON mapping and verifies it; store that digest alongside the benchmark manifest digest so category assignments are part of the frozen evaluation contract.
+- **Input-length bucket:** deterministic Unicode character-count buckets using caller-specified, strictly increasing positive edges. This is explicitly not tokenizer token length and does not load a tokenizer.
+
+The function first validates the complete prediction map and benchmark digest through the aggregate calibration evaluator, verifies the category-map SHA-256, then emits aggregate, per-category, and per-character-length calibration reports. Every report includes the benchmark digest, and the stratified report includes the category-map digest. Each non-empty stratum retains the same benchmark SHA-256 and reports coverage, exact accuracy, Brier score, ECE/reliability bins, and high-confidence error rate. It records model_invoked=false and training_performed=false.
+
+Small strata can have noisy estimates. These metrics are descriptive; do not use the final evaluation split to select prompts, thresholds, calibration, or model checkpoints. The new fixture tests exercise complete category binding, digest propagation, and stratum count conservation.

@@ -1,3 +1,5 @@
+import hashlib
+import json
 import unittest
 from ultron_core.data_generation import generate_examples
 from ultron_core.evaluation import evaluate_confidence_calibration, evaluate_predictions
@@ -224,6 +226,62 @@ class ConfidenceCalibrationTests(unittest.TestCase):
             evaluate_confidence_calibration(
                 self.examples, predictions,
                 benchmark_manifest_sha256=self.manifest_hash,
+            )
+
+
+    def test_stratified_calibration_reports_frozen_categories_and_character_buckets(self):
+        from ultron_core.evaluation import evaluate_stratified_confidence_calibration
+
+        examples = generate_examples(2026, 12, topics=("arithmetic",))
+        predictions = {
+            item.example_id: {"prediction": item.exact_answer, "confidence": 0.8}
+            for item in examples
+        }
+        categories = {
+            item.example_id: ("transfer_seen" if index < 6 else "transfer_unseen")
+            for index, item in enumerate(examples)
+        }
+        category_digest = hashlib.sha256(
+            json.dumps(categories, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        report = evaluate_stratified_confidence_calibration(
+            examples,
+            predictions,
+            benchmark_manifest_sha256="a" * 64,
+            transfer_categories=categories,
+            transfer_categories_sha256=category_digest,
+            character_length_edges=(sorted(len(item.input_text) for item in examples)[len(examples) // 2],),
+            bins=5,
+        )
+        self.assertEqual(report["total_examples"], 12)
+        self.assertEqual(report["benchmark_manifest_sha256"], "a" * 64)
+        self.assertEqual(report["transfer_categories_sha256"], category_digest)
+        self.assertEqual(set(report["by_transfer_category"]), {"transfer_seen", "transfer_unseen"})
+        self.assertEqual(sum(x["total_examples"] for x in report["by_transfer_category"].values()), 12)
+        self.assertEqual(sum(x["total_examples"] for x in report["by_input_character_length"].values()), 12)
+        self.assertGreaterEqual(len(report["by_input_character_length"]), 2)
+        self.assertEqual(report["length_measure"], "unicode_character_count_not_token_count")
+        self.assertFalse(report["model_invoked"])
+        self.assertFalse(report["training_performed"])
+        for stratum in list(report["by_transfer_category"].values()) + list(report["by_input_character_length"].values()):
+            self.assertEqual(stratum["benchmark_manifest_sha256"], "a" * 64)
+            self.assertEqual(stratum["calibration_sample_count"], stratum["answered"])
+
+    def test_stratified_calibration_rejects_category_mapping_not_bound_to_all_ids(self):
+        from ultron_core.evaluation import evaluate_stratified_confidence_calibration
+
+        examples = generate_examples(2027, 4, topics=("arithmetic",))
+        predictions = {
+            item.example_id: {"prediction": item.exact_answer, "confidence": 1.0}
+            for item in examples
+        }
+        with self.assertRaisesRegex(ValueError, "cover exactly"):
+            evaluate_stratified_confidence_calibration(
+                examples,
+                predictions,
+                benchmark_manifest_sha256="b" * 64,
+                transfer_categories={examples[0].example_id: "category"},
+                transfer_categories_sha256="c" * 64,
             )
 
 
