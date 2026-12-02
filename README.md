@@ -949,3 +949,10 @@ All eight exact-head checks passed at `68ba7018e8286a5cc4e1c45bc8e44b3ab6aac11d`
 The source statistics snapshot **42,064 lines / 239 tracked source files** (37,531 code, 283 full-line comments, 4,250 blank; Python 38,253 total) is now verified by exact-head code-statistics CI.
 
 No independent review has been submitted. Keep PR #250 open until independent review is complete; do not self-approve. No model evaluation, training, optimizer step, production corpus generation/download, remote training, external AI API, Supabase mutation, or weight publication was performed or authorized.
+
+
+## Phase 15 — evaluation infrastructure candidate
+
+Phase 15 is limited to learning-quality evaluation infrastructure until an approved trained checkpoint exists. The candidate adds caller-supplied confidence calibration (Brier score, fixed-width ECE/reliability bins, answer coverage, Wilson interval, and high-confidence error rate) bound to a frozen benchmark digest. It invokes no model and performs no training. See [Phase 15 evaluation infrastructure](docs/PHASE15_EVALUATION_INFRASTRUCTURE.md).
+
+The Phase 15 branch is stacked on Phase 8 integration PR #250; it is not independently mergeable into `main` until #250 is reviewed and integrated. Exact-head CI is required. Phase 17 acceptance testing remains deferred to the user. Training, optimizer steps, model evaluation, production corpus generation, remote execution, external AI APIs, and Supabase mutations remain unauthorized.
