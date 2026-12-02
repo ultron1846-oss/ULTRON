@@ -136,7 +136,7 @@ def _render_fields(
         domain_note = "The polynomial solution is defined for every real x."
     elif y_power == 1:
         rate = Fraction(*solution["rate"])
-        initial_power = Fraction(*solution["initial_power"])
+        Fraction(*solution["initial_power"])  # shape validation; result unused
         answer = (
             f"y(x) = ({_format(initial_y)}) exp("
             f"({_format(rate)})(x^{power} - ({_format(initial_x)})^{power}))"

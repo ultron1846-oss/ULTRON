@@ -401,7 +401,6 @@ class CoreTests(unittest.TestCase):
 
     def test_finite_probe_does_not_ignore_assumptions(self):
         x = Expr(ExprKind.SYMBOL, value='x')
-        one = Expr(ExprKind.INTEGER, value=1)
         candidate = FormulaCandidate(
             Expr(ExprKind.EQUAL, args=(x, x)),
             assumptions=('x > 0',),
@@ -478,20 +477,6 @@ class CoreTests(unittest.TestCase):
                 self.assertTrue(torch.equal(value, first_state[name]), name)
 
 
-
-    def test_checkpoint_cursor_restore_requires_expected_manifest_hash(self):
-        config = self.config()
-        model = NeuroSparseModel(config)
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "verified-cursor.pt"
-            save_checkpoint(path, model, config, step=2, data_state={"cursor": 2},
-                           dataset_manifest_sha256="a" * 64)
-            target = NeuroSparseModel(config)
-            with self.assertRaisesRegex(ValueError, "expected dataset manifest hash is required"):
-                load_checkpoint(path, target)
-            metadata = load_checkpoint(path, target,
-                expected_dataset_manifest_sha256="a" * 64)
-            self.assertTrue(metadata["dataset_hash_verified"])
 
     def test_checkpoint_cursor_restore_requires_expected_manifest_hash(self):
         config = self.config()

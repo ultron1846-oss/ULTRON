@@ -14,7 +14,7 @@ from ultron_core.inference import (
     load_inference_engine,
     MAX_INFERENCE_PROMPT_CHARS,
 )
-from ultron_core.math_tokenizer import MathTokenizer, TokenLimitExceeded
+from ultron_core.math_tokenizer import MathTokenizer
 from ultron_core.model import NeuroSparseModel
 
 

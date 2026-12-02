@@ -105,7 +105,7 @@ def _build(topic: str, rng: random.Random, difficulty: int):
                  if contextual else f"Solve the system: {a}x+{b}y={p}; {c}x+{e}y={q}.")
         answer=f"x={x}; y={y}"
         det=a*e-b*c
-        steps=[f"Determinant: {a}×{e}−{b}×{c}={det}.",f"Unique solution by exact elimination: x={x}, y={y}.",f"Substitution verifies both equations."]
+        steps=[f"Determinant: {a}×{e}−{b}×{c}={det}.",f"Unique solution by exact elimination: x={x}, y={y}.","Substitution verifies both equations."]
         exact=lambda: det!=0 and a*x+b*y==p and c*x+e*y==q
     elif topic == "quadratic_equations":
         r,s=n(-6*d,6*d),n(-6*d,6*d)
@@ -160,7 +160,7 @@ def _build(topic: str, rng: random.Random, difficulty: int):
         ingredients.update(a=a,b=b,third=third)
         problem=f"Two interior angles of a triangle are {a}° and {b}°. Find the third angle."
         answer=str(third)
-        steps=[f"Triangle angles sum to 180°.",f"180°−{a}°−{b}°={third}°."]
+        steps=["Triangle angles sum to 180°.",f"180°−{a}°−{b}°={third}°."]
         exact=lambda:0<third<180 and a+b+third==180
     elif topic == "trigonometry":
         contextual=rng.choice([True,False])
@@ -190,7 +190,7 @@ def _build(topic: str, rng: random.Random, difficulty: int):
         ingredients.update(first=first,step=step,index=index,value=value)
         problem=f"A savings plan starts at {first} dollars and increases by {step} dollars each week. What is the total in week {index}?"
         answer=str(value)
-        steps=[f"Arithmetic sequence: a_n=a_1+(n−1)d.",f"a_{index}={first}+({index}−1)×{step}={value}."]
+        steps=["Arithmetic sequence: a_n=a_1+(n−1)d.",f"a_{index}={first}+({index}−1)×{step}={value}."]
         exact=lambda:first+(index-1)*step==value
     elif topic == "logarithms":
         base=n(2,5); exponent=n(1,6*d); value=base**exponent
@@ -253,7 +253,7 @@ def _build(topic: str, rng: random.Random, difficulty: int):
         ingredients.update(values=[a,b,c,e],real=real,imag=imag)
         problem=f"Multiply ({a}+{b}i)({c}+{e}i) and write a+bi."
         answer=f"{real}+({imag})i"
-        steps=[f"Use i²=−1.",f"Real part {a}×{c}−{b}×{e}={real}; imaginary part {a}×{e}+{b}×{c}={imag}."]
+        steps=["Use i²=−1.",f"Real part {a}×{c}−{b}×{e}={real}; imaginary part {a}×{e}+{b}×{c}={imag}."]
         exact=lambda:a*c-b*e==real and a*e+b*c==imag
     elif topic == "vectors":
         a,b,c,e=n(-10*d,10*d),n(-10*d,10*d),n(-10*d,10*d),n(-10*d,10*d)

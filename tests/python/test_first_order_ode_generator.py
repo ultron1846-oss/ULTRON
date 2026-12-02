@@ -18,7 +18,7 @@ def _expected_problem(seed, difficulty, rate, initial_value):
         "problem": f"Solve y'=({rate})y with initial condition y(0)={initial_value}.",
         "steps": [
             "Separate variables: dy/y=k dt.",
-            f"Integrate: ln|y|=kt+C.",
+            "Integrate: ln|y|=kt+C.",
             f"Apply y(0)={initial_value}: y(t)={initial_value}e^({rate}t).",
         ],
         "answer": f"y(t)={initial_value}e^({rate}t)",

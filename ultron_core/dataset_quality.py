@@ -104,7 +104,7 @@ def audit_dataset_quality(dataset_path, split_manifest_path, *, resource_limits=
         raise TypeError("resource_limits must be DatasetResourceLimits")
     dataset = Path(dataset_path).expanduser()
     split_path = Path(split_manifest_path).expanduser()
-    dataset_sidecar = dataset.with_suffix(dataset.suffix + ".manifest.json")
+    dataset.with_suffix(dataset.suffix + ".manifest.json")
 
     verified = validate_dataset_split_manifest(
         dataset, split_path, resource_limits=resource_limits

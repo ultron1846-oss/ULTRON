@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import random
-from typing import Any
 
 TOPIC = "finite_simple_graph_handshaking"
 VERIFIER = "independent_simple_graph_degree_and_handshaking_check"

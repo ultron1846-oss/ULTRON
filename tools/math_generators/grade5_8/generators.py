@@ -162,7 +162,7 @@ def _make(topic,r,d):
   check=lambda:w*h==area and 2*(w+h)==peri
  elif topic=="angles":
   a=n(15,165); val=180-a; ans=str(val); ingredients={"topic":topic,"angle":a,"quantity_type":"angle"}; q=r.choice([f"Two angles form a straight line. One is {a}°. Find the other.",f"Find the supplementary angle to {a}°."])
-  steps=[f"Supplementary angles total 180°.",f"180°−{a}°={val}°."]
+  steps=["Supplementary angles total 180°.",f"180°−{a}°={val}°."]
   check=lambda:int(ans)+a==180 and 0<int(ans)<180
  elif topic=="statistics_basics":
   context_type=r.choice(["quiz_scores","measurements"])

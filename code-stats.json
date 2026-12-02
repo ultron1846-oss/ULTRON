@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
   "file_count": 252,
-  "total_lines": 45444,
-  "code_lines": 40527,
-  "comment_lines": 372,
+  "total_lines": 45419,
+  "code_lines": 40499,
+  "comment_lines": 375,
   "blank_lines": 4545,
   "languages": [
     {
       "language": "Python",
       "files": 215,
-      "total_lines": 41569,
-      "code_lines": 36962,
-      "comment_lines": 333,
+      "total_lines": 41544,
+      "code_lines": 36934,
+      "comment_lines": 336,
       "blank_lines": 4274
     },
     {

@@ -9,7 +9,6 @@ from fractions import Fraction
 
 from .algebraic import RealAlgebraicNumber
 from .polynomial import (
-    DEFAULT_LIMITS,
     Polynomial,
     PolynomialError,
     PolynomialLimits,

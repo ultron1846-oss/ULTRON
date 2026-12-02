@@ -1,6 +1,5 @@
 import json
 import unittest
-from fractions import Fraction
 from pathlib import Path
 
 from tools.math_generators.grade8_12 import TOPICS, WORD_TOPICS, generate, verify, semantic_check
