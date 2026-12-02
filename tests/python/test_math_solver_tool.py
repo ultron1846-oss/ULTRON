@@ -58,6 +58,32 @@ class MathSolverToolTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unknown or unavailable"):
             execute_tool("shell", {})
 
+    def test_evaluation_binding_accepts_scientific_notation(self):
+        result = run_math_solver({"operation": "evaluate", "expression": "x", "variables": {"x": "1e-3"}})
+        self.assertEqual(result["value"], "1/1000")
+
+    def test_evaluation_binding_rejects_out_of_budget_values(self):
+        with self.assertRaisesRegex(ValueError, "exponent"):
+            run_math_solver({"operation": "evaluate", "expression": "x", "variables": {"x": "1e1025"}})
+        with self.assertRaisesRegex(ValueError, "2048"):
+            run_math_solver({"operation": "evaluate", "expression": "x", "variables": {"x": "9" * 2049}})
+        with self.assertRaisesRegex(ValueError, "bits"):
+            run_math_solver({"operation": "evaluate", "expression": "x", "variables": {"x": "9" * 1300}})
+        with self.assertRaises(TypeError):
+            run_math_solver({"operation": "evaluate", "expression": "x", "variables": {"x": 1.5}})
+        with self.assertRaises(TypeError):
+            run_math_solver({"operation": "evaluate", "expression": "x", "variables": {"x": True}})
+
+    def test_rejects_non_string_operation_cleanly(self):
+        with self.assertRaisesRegex(ValueError, "operation must be"):
+            run_math_solver({"operation": ["evaluate"], "expression": "1"})
+        with self.assertRaisesRegex(ValueError, "operation must be"):
+            run_math_solver({"operation": None, "expression": "1"})
+
+    def test_rejects_non_string_argument_keys_cleanly(self):
+        with self.assertRaisesRegex(ValueError, "keys must be strings"):
+            run_math_solver({7: "x", "operation": "evaluate", "expression": "1"})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -32,5 +32,29 @@ class StageCStepVerifierTests(unittest.TestCase):
   self.assertFalse(r["trace_valid"])
   r=verify_rational_steps([{"name":"x","expression":"1","claimed_value":True}],"1","1")
   self.assertFalse(r["trace_valid"])
+ def test_float_literal_read_exactly_from_source(self):
+  r=verify_rational_steps([{"name":"a","expression":"9007199254740993.0","claimed_value":"9007199254740993"}],"a","9007199254740993")
+  self.assertTrue(r["trace_valid"]); self.assertTrue(r["final_answer_correct"])
+  self.assertEqual(r["computed_final_value"],"9007199254740993")
+ def test_tiny_scientific_literal_not_underflowed(self):
+  claim="1/"+"1"+("0"*400)
+  r=verify_rational_steps([{"name":"a","expression":"1e-400","claimed_value":claim}],"a",claim)
+  self.assertTrue(r["trace_valid"]); self.assertTrue(r["final_answer_correct"])
+  self.assertNotEqual(r["computed_final_value"],"0")
+ def test_trace_step_budget_is_enforced(self):
+  steps=[{"name":f"s{i}","expression":"1","claimed_value":"1"} for i in range(256)]
+  r=verify_rational_steps(steps,"1","1")
+  self.assertTrue(r["trace_valid"]); self.assertEqual(r["step_count"],256)
+  with self.assertRaisesRegex(ValueError,"256"):
+   verify_rational_steps(steps+[{"name":"extra","expression":"1","claimed_value":"1"}],"1","1")
+ def test_long_numeric_literal_is_rejected(self):
+  lit="0."+"1"*130
+  r=verify_rational_steps([{"name":"a","expression":lit,"claimed_value":"0"}],"1","1")
+  self.assertFalse(r["trace_valid"])
+  self.assertTrue(any("literal" in x for x in r["issues"]))
+ def test_huge_claimed_value_is_rejected(self):
+  r=verify_rational_steps([{"name":"a","expression":"1","claimed_value":"9"*3000}],"1","1")
+  self.assertFalse(r["trace_valid"])
+  self.assertTrue(any("2048" in x for x in r["issues"]))
 
 if __name__=="__main__": unittest.main()

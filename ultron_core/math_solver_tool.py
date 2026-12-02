@@ -8,6 +8,7 @@ from __future__ import annotations
 from fractions import Fraction
 from typing import Any
 
+from .exact_rational import parse_bounded_rational
 from .math_ir import Expr, ExprKind
 from .math_parser import MathParser
 from .symbolic import simplify
@@ -55,10 +56,9 @@ def _fraction_input(value: Any, name: str) -> Fraction:
     if isinstance(value, bool) or not isinstance(value, (int, str)):
         raise TypeError(f"{name} must be an integer or exact rational string")
     try:
-        result = Fraction(value)
-    except (ValueError, ZeroDivisionError, TypeError) as exc:
-        raise ValueError(f"{name} must be a valid exact rational") from exc
-    return result
+        return parse_bounded_rational(value)
+    except ValueError as exc:
+        raise ValueError(f"{name} must be a valid exact rational within bounds: {exc}") from exc
 
 
 def _linear_coefficients(expr: Expr, variable: str) -> tuple[Fraction, Fraction]:
@@ -160,13 +160,15 @@ def run_math_solver(arguments: dict[str, Any]) -> dict[str, Any]:
     """Execute the registered tool with strict argument validation."""
     if not isinstance(arguments, dict):
         raise TypeError("tool arguments must be an object")
+    if any(not isinstance(key, str) for key in arguments):
+        raise ValueError("tool argument keys must be strings")
     allowed = {"operation", "expression", "variables", "variable"}
     extra = set(arguments) - allowed
     if extra:
         raise ValueError("unknown argument(s): " + ", ".join(sorted(extra)))
     operation = arguments.get("operation")
     source = arguments.get("expression")
-    if operation not in {"evaluate", "simplify", "solve"}:
+    if not isinstance(operation, str) or operation not in {"evaluate", "simplify", "solve"}:
         raise ValueError("operation must be evaluate, simplify, or solve")
     if not isinstance(source, str) or not source.strip():
         raise ValueError("expression must be a non-empty string")

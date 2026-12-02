@@ -1,43 +1,55 @@
 """Bounded exact-rational step verifier for Stage C benchmark traces.
 
 It evaluates a small arithmetic AST, never Python code, and does not invoke a
-model or generate training examples.
+model or generate training examples. Numeric literals are read from the
+original expression source via ``ast.get_source_segment`` so decimal and
+scientific notation stay exact instead of round-tripping through binary floats
+(which rounds 9007199254740993.0 and underflows 1e-400 to zero).
 """
 from __future__ import annotations
+
 import ast
 import operator
 import re
 from fractions import Fraction
 from typing import Mapping
 
+from .exact_rational import bound_rational, parse_bounded_rational
+
 _NAME=re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,31}$")
 _BINOPS={ast.Add:operator.add,ast.Sub:operator.sub,ast.Mult:operator.mul,ast.Div:operator.truediv}
 _UNARY={ast.UAdd:operator.pos,ast.USub:operator.neg}
 _MAX_EXPR_CHARS=512
 _MAX_AST_NODES=128
+_MAX_TRACE_STEPS=256
+_MAX_LITERAL_CHARS=128
 
 def _fraction(value):
     if isinstance(value,bool): raise ValueError("boolean is not a rational value")
-    if isinstance(value,Fraction): return value
-    if isinstance(value,int): return Fraction(value)
-    if isinstance(value,str):
-        try: return Fraction(value.strip())
-        except (ValueError,ZeroDivisionError) as exc: raise ValueError("invalid exact rational") from exc
+    if isinstance(value,(int,str,Fraction)): return parse_bounded_rational(value)
     raise ValueError("value must be an integer or rational string")
 
-def _evaluate(node,values):
-    if isinstance(node,ast.Expression): return _evaluate(node.body,values)
+def _literal(node,source):
+    segment=ast.get_source_segment(source,node)
+    if segment is None: raise ValueError("cannot read numeric literal from source")
+    if len(segment)>_MAX_LITERAL_CHARS: raise ValueError(f"numeric literal exceeds {_MAX_LITERAL_CHARS} characters")
+    if isinstance(node.value,float):
+        return parse_bounded_rational(segment.replace("_",""))
+    return bound_rational(node.value)
+
+def _evaluate(node,values,source):
+    if isinstance(node,ast.Expression): return _evaluate(node.body,values,source)
     if isinstance(node,ast.Constant) and isinstance(node.value,(int,float)) and not isinstance(node.value,bool):
-        return Fraction(str(node.value))
+        return _literal(node,source)
     if isinstance(node,ast.Name):
         if node.id not in values: raise ValueError(f"unknown or forward reference: {node.id}")
         return values[node.id]
     if isinstance(node,ast.BinOp) and type(node.op) in _BINOPS:
-        left=_evaluate(node.left,values); right=_evaluate(node.right,values)
+        left=_evaluate(node.left,values,source); right=_evaluate(node.right,values,source)
         if isinstance(node.op,ast.Div) and right==0: raise ValueError("division by zero")
         return _BINOPS[type(node.op)](left,right)
     if isinstance(node,ast.UnaryOp) and type(node.op) in _UNARY:
-        return _UNARY[type(node.op)](_evaluate(node.operand,values))
+        return _UNARY[type(node.op)](_evaluate(node.operand,values,source))
     raise ValueError(f"unsupported expression syntax: {type(node).__name__}")
 
 def verify_rational_steps(steps,final_expression,expected_answer):
@@ -47,6 +59,7 @@ def verify_rational_steps(steps,final_expression,expected_answer):
     'claimed_value': exact rational}. References may only point backward.
     """
     if not isinstance(steps,(list,tuple)): raise TypeError("steps must be a list or tuple")
+    if len(steps)>_MAX_TRACE_STEPS: raise ValueError(f"trace exceeds {_MAX_TRACE_STEPS} steps")
     if not isinstance(final_expression,str) or not final_expression.strip(): raise ValueError("final_expression must be non-empty")
     values={}; reports=[]; issues=[]
     for index,step in enumerate(steps):
@@ -59,7 +72,7 @@ def verify_rational_steps(steps,final_expression,expected_answer):
         try:
             tree=ast.parse(expression,mode="eval")
             if sum(1 for _ in ast.walk(tree))>_MAX_AST_NODES: raise ValueError("expression exceeds AST node limit")
-            actual=_evaluate(tree,values)
+            actual=_evaluate(tree,values,expression)
             claimed=_fraction(claim)
             correct=actual==claimed
             if correct: values[name]=actual
@@ -75,7 +88,7 @@ def verify_rational_steps(steps,final_expression,expected_answer):
         tree=ast.parse(final_expression,mode="eval")
         if sum(1 for _ in ast.walk(tree))>_MAX_AST_NODES:
             raise ValueError("final expression exceeds complexity limit")
-        final_value=_evaluate(tree,values)
+        final_value=_evaluate(tree,values,final_expression)
         final_correct=final_value==_fraction(expected_answer)
         if not final_correct: issues.append("final expression does not match reference answer")
     except (SyntaxError,ValueError,ZeroDivisionError,TypeError,OverflowError) as exc:
