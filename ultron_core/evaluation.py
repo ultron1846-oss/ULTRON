@@ -474,6 +474,138 @@ def evaluate_predictions(
         ],
     }
 
+def evaluate_confidence_calibration(
+    examples: Iterable[MathExample],
+    predictions: Mapping[str, Mapping[str, object]],
+    *,
+    benchmark_manifest_sha256: str,
+    bins: int = 10,
+) -> dict:
+    """Score confidence calibration for caller-supplied final-answer predictions.
+
+    Each prediction record must contain exactly prediction and confidence.
+    Confidence means the predicted final answer's probability of being exactly
+    accepted by the configured reference verifier. Abstentions use
+    prediction=None, confidence=None and remain visible in coverage.
+    This function never invokes a model.
+    """
+    if isinstance(bins, bool) or not isinstance(bins, int) or not 2 <= bins <= 100:
+        raise ValueError("bins must be an integer from 2 through 100")
+    if (
+        not isinstance(benchmark_manifest_sha256, str)
+        or not re.fullmatch(r"[0-9a-f]{64}", benchmark_manifest_sha256)
+    ):
+        raise ValueError("benchmark_manifest_sha256 must be a lowercase SHA-256 digest")
+    if not isinstance(predictions, Mapping):
+        raise TypeError("predictions must map example IDs to prediction records")
+    items = tuple(examples)
+    if not items or any(not isinstance(item, MathExample) for item in items):
+        raise ValueError("examples must contain at least one MathExample")
+    ids = [item.example_id for item in items]
+    if len(ids) != len(set(ids)):
+        raise ValueError("calibration examples contain duplicate IDs")
+    if set(predictions) - set(ids):
+        raise ValueError("predictions contain IDs not present in calibration examples")
+    if set(predictions) != set(ids):
+        raise ValueError("calibration requires one prediction record for every example ID")
+
+    bin_rows = [
+        {"bin_index": index, "lower_bound": index / bins,
+         "upper_bound": (index + 1) / bins, "count": 0,
+         "mean_confidence": None, "accuracy": None, "ece_contribution": 0.0}
+        for index in range(bins)
+    ]
+    confidence_sums = [0.0] * bins
+    correct_sums = [0] * bins
+    brier_sum = 0.0
+    answered = correct_count = abstained = overconfident_errors = 0
+
+    for item in items:
+        if (
+            item.validation_status != "semantically_checked"
+            or item.target_text != item.exact_answer
+            or not validate_example_text(item.input_text, item.exact_answer, item.topic)
+        ):
+            raise ValueError("calibration contains an unverified reference example")
+        record = predictions[item.example_id]
+        if not isinstance(record, Mapping) or set(record) != {"prediction", "confidence"}:
+            raise ValueError("each prediction record must contain exactly prediction and confidence")
+        prediction = record["prediction"]
+        confidence = record["confidence"]
+        if prediction is None:
+            if confidence is not None:
+                raise ValueError("abstention confidence must be None")
+            abstained += 1
+            continue
+        if not isinstance(prediction, str):
+            raise TypeError("prediction must be a string or None")
+        if (
+            isinstance(confidence, bool)
+            or not isinstance(confidence, (int, float))
+            or not math.isfinite(confidence)
+            or not 0.0 <= confidence <= 1.0
+        ):
+            raise ValueError("answered prediction confidence must be finite and in [0, 1]")
+
+        answered += 1
+        is_correct = validate_example_text(item.input_text, prediction, item.topic)
+        target = 1.0 if is_correct else 0.0
+        correct_count += int(is_correct)
+        confidence_value = float(confidence)
+        brier_sum += (confidence_value - target) ** 2
+        if not is_correct and confidence_value >= 0.9:
+            overconfident_errors += 1
+        bin_index = min(int(confidence_value * bins), bins - 1)
+        bin_rows[bin_index]["count"] += 1
+        confidence_sums[bin_index] += confidence_value
+        correct_sums[bin_index] += int(is_correct)
+
+    ece = 0.0
+    for index, row in enumerate(bin_rows):
+        count = row["count"]
+        if count:
+            mean_confidence = confidence_sums[index] / count
+            accuracy = correct_sums[index] / count
+            contribution = (count / answered) * abs(mean_confidence - accuracy)
+            row.update({
+                "mean_confidence": mean_confidence,
+                "accuracy": accuracy,
+                "ece_contribution": contribution,
+            })
+            ece += contribution
+
+    return {
+        "schema_version": 1,
+        "calibration_kind": "exact_answer_confidence_calibration",
+        "benchmark_manifest_sha256": benchmark_manifest_sha256,
+        "binning": "fixed_width_equal_range",
+        "bins": bins,
+        "total_examples": len(items),
+        "answered": answered,
+        "abstentions": abstained,
+        "answer_coverage": answered / len(items),
+        "calibration_sample_count": answered,
+        "exact_correct": correct_count,
+        "exact_accuracy_answered": correct_count / answered if answered else None,
+        "accuracy_confidence_interval_95": _wilson_interval(correct_count, answered),
+        "brier_score": brier_sum / answered if answered else None,
+        "expected_calibration_error": ece if answered else None,
+        "overconfident_error_threshold": 0.9,
+        "overconfident_errors": overconfident_errors,
+        "overconfident_error_rate_answered": overconfident_errors / answered if answered else None,
+        "reliability_bins": bin_rows,
+        "confidence_interpretation": "probability that the final answer is exactly accepted by the bound reference verifier",
+        "model_invoked": False,
+        "training_performed": False,
+        "limitations": [
+            "Predictions and confidence values are caller-supplied; no model is invoked.",
+            "Calibration is measured only on answered examples and exact reference-verifier correctness.",
+            "This does not assess reasoning traces, proof validity, explanation quality, or semantic answer equivalence beyond the configured verifier.",
+            "A frozen benchmark digest is required; calibration data must not be used to tune against the final evaluation split.",
+        ],
+    }
+
+
 def compare_evaluation_reports(reference: Mapping, candidate: Mapping) -> dict:
     """Compare two reports only when benchmark, scoring and sample contracts match."""
     if not isinstance(reference, Mapping) or not isinstance(candidate, Mapping):

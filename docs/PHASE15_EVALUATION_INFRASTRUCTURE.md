@@ -1,0 +1,50 @@
+# Phase 15 — learning-quality evaluation infrastructure
+
+**Status:** infrastructure implementation candidate only. No trained checkpoint is available for a capability evaluation. This phase must not report model mastery or claim learning quality from deterministic tools, generators, random-weight smoke tests, or caller-supplied fixtures.
+
+## Phase 15 boundary
+
+The intended model-quality dimensions include arithmetic, algebra, geometry, calculus, probability, linear algebra, university-level reasoning, proof tasks, multi-step problems, unseen values/templates/surface forms, boundary cases, long or malformed inputs, consistency, correction behavior, confidence calibration, invalid-premise handling, hallucinated theorem/formula rates, and explanation/final-answer agreement.
+
+Until an approved trained checkpoint exists, work is limited to deterministic fixtures, verifier contracts, scoring metrics, frozen-manifest binding, report validation, and regression tests. No model is invoked by this infrastructure.
+
+## Existing validated infrastructure
+
+- Phase 7 fixture suites: core generator topics and independently validated university topics; caller-supplied predictions only.
+- Phase 8 integration candidate: train/validation/evaluation isolation, immutable frozen manifest v2, split-bound checkpoint metadata, leakage checks, deterministic answer-independent baselines, report schema v5, per-topic/per-difficulty accuracy, coverage, abstention, invalid output, Wilson intervals, and same-manifest report comparison.
+- Exact-answer scoring does not score derivations, explanations, formal proofs, or model capability. Numeric tolerance remains opt-in and topic-limited.
+- Frozen manifests fingerprint examples and references but do not detect all semantic paraphrases; independent near-duplicate and category-label review remains required.
+
+## Phase 15 chunk 1 — confidence calibration
+
+`evaluate_confidence_calibration` accepts a frozen benchmark SHA-256 and a complete caller-supplied map of final predictions and confidence values. Confidence is defined as the predicted final answer's probability of being exactly accepted by the bound reference verifier.
+
+The report includes:
+- answer coverage and abstentions;
+- exact accuracy among answered examples and a Wilson 95% interval;
+- Brier score;
+- fixed-width reliability bins and expected calibration error (ECE);
+- count/rate of incorrect answers reported with confidence at least 0.90;
+- explicit model-invoked/training-performed false flags and limitations.
+
+Abstentions must carry `confidence=None` and are excluded from calibration, but remain in coverage. Every non-abstaining prediction must carry a finite confidence in [0, 1]. This is a metric contract only: it does not produce model confidence or invoke a model.
+
+## Phase 15 chunk 2 — stratified evaluation
+
+`evaluate_stratified_predictions` adds reports by caller-provided transfer category and by fixed whitespace-word-count buckets (0–32, 33–128, and 129+ words). Each subgroup uses the existing exact-answer evaluator and is bound to the same frozen benchmark SHA-256. The sorted example-ID/category mapping receives its own SHA-256 digest, and the report records label provenance plus an explicit independent-review requirement.
+
+The length buckets are deliberately tokenizer-independent; they are not token counts and do not imply truncation coverage. Transfer labels are not inferred from prompts or answers. Tests cover label completeness/uniqueness, invalid manifest/provenance, subgroup totals, and bucket boundaries. No model is invoked.
+
+## Remaining infrastructure gaps
+
+1. Add explicit tests for invalid-premise detection and explanation/final-answer agreement using independently labeled fixtures; keep proof verification separate.
+2. Add checkpoint-to-report provenance binding (checkpoint SHA, config/tokenizer/task-serialization digest, inference settings, runtime/device, and whether tools were disabled).
+3. Extend paired same-manifest regression comparisons to transfer-category strata and enforce checkpoint provenance compatibility.
+4. Require manual/independent review of semantic near-duplicates and all curator-supplied transfer labels before any final test is used.
+5. Keep the final evaluation split out of model selection, prompt tuning, threshold tuning, and calibration fitting.
+
+## Model evaluation gate
+
+A future model-only run requires an owner-approved trained checkpoint, verified checkpoint integrity, exact tokenizer/config compatibility, a frozen evaluation manifest, deterministic inference settings, no command-tool context, and a recorded runtime. Tool-assisted scores must be separate.
+
+**No training, optimizer step, model evaluation, production corpus generation/download, remote execution, external AI API, or Supabase mutation is authorized by this document.** Phase 17 final acceptance testing remains deferred to the user.
