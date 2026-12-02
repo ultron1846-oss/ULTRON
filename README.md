@@ -970,3 +970,10 @@ The added tests cover exact subgroup totals, missing/extra/empty transfer labels
 The candidate adds `evaluate_quality_fixture_predictions` for fixture-scored invalid-premise detection and explanation/final-answer consistency. It reports confusion matrices, coverage and abstentions, accuracy/Wilson interval, precision, recall, specificity, and F1. The benchmark and fixture-label set have separate SHA-256 bindings, and label provenance is recorded.
 
 The function scores caller-supplied judgements only; it does not automatically identify invalid premises, inspect explanation semantics, or validate proofs. Independent fixture-label review remains required. No model invocation or training occurred. See `docs/PHASE15_EVALUATION_INFRASTRUCTURE.md`.
+
+
+## Phase 15 chunk 4 — evaluation provenance contract
+
+Added `bind_evaluation_report_provenance` to bind a future approved model-only evaluation report to checkpoint, model-config, tokenizer, task-serialization, inference-settings, and runtime digests. It requires a frozen benchmark, report schema v5, explicit model-evaluated/training flags, and tools disabled. The report and metadata receive canonical SHA-256 digests.
+
+This contract does **not** inspect checkpoint bytes and explicitly marks artifact integrity as unverified; the future checkpoint loader must perform that verification. It does not invoke a model or authorize evaluation/training. Exact-head CI and independent review remain required; Phase 17 acceptance remains deferred.
