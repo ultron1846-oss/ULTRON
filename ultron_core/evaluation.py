@@ -693,3 +693,563 @@ def compare_evaluation_reports(reference: Mapping, candidate: Mapping) -> dict:
         ],
     }
 
+
+
+
+def evaluate_stratified_confidence_calibration(
+    examples: Iterable[MathExample],
+    predictions: Mapping[str, Mapping[str, object]],
+    *,
+    benchmark_manifest_sha256: str,
+    transfer_categories: Mapping[str, str],
+    transfer_categories_sha256: str,
+    character_length_edges: Iterable[int] = (128, 512, 2048),
+    bins: int = 10,
+) -> dict:
+    """Report calibration by frozen transfer category and input-character bucket.
+
+    Category labels are caller-supplied frozen-manifest metadata. Length buckets
+    use Python Unicode character counts, not tokenizer tokens; no tokenizer or
+    model is loaded. Each non-empty stratum is scored by the same strict
+    calibration contract and benchmark digest as the aggregate evaluator.
+    """
+    items = tuple(examples)
+    if not items or any(not isinstance(item, MathExample) for item in items):
+        raise ValueError("examples must contain at least one MathExample")
+    ids = {item.example_id for item in items}
+    if not isinstance(transfer_categories, Mapping):
+        raise TypeError("transfer_categories must map example IDs to frozen category labels")
+    if set(transfer_categories) != ids:
+        raise ValueError("transfer_categories must cover exactly the frozen evaluation IDs")
+    for label in transfer_categories.values():
+        if not isinstance(label, str) or not label.strip():
+            raise ValueError("transfer category labels must be non-empty strings")
+    if not isinstance(transfer_categories_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", transfer_categories_sha256):
+        raise ValueError("transfer_categories_sha256 must be a lowercase SHA-256 digest")
+    category_payload = {example_id: transfer_categories[example_id] for example_id in sorted(ids)}
+    computed_category_digest = hashlib.sha256(
+        json.dumps(category_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    if computed_category_digest != transfer_categories_sha256:
+        raise ValueError("transfer category mapping does not match its frozen SHA-256 digest")
+
+    edges = tuple(character_length_edges)
+    if any(isinstance(edge, bool) or not isinstance(edge, int) or edge <= 0 for edge in edges):
+        raise ValueError("character_length_edges must contain positive integers")
+    if tuple(sorted(set(edges))) != edges:
+        raise ValueError("character_length_edges must be strictly increasing and unique")
+
+    def bucket_for(item: MathExample) -> str:
+        length = len(item.input_text)
+        lower = 0
+        for upper in edges:
+            if length <= upper:
+                return f"{lower + 1}-{upper}"
+            lower = upper
+        return f"{lower + 1}+"
+
+    def summarize(groups: Mapping[str, list[MathExample]]) -> dict:
+        result = {}
+        for label, group in sorted(groups.items()):
+            if not group:
+                continue
+            group_predictions = {item.example_id: predictions[item.example_id] for item in group}
+            report = evaluate_confidence_calibration(
+                group,
+                group_predictions,
+                benchmark_manifest_sha256=benchmark_manifest_sha256,
+                bins=bins,
+            )
+            result[label] = report
+        return result
+
+    categories: dict[str, list[MathExample]] = {}
+    lengths: dict[str, list[MathExample]] = {}
+    for item in items:
+        category = transfer_categories[item.example_id]
+        categories.setdefault(category, []).append(item)
+        lengths.setdefault(bucket_for(item), []).append(item)
+
+    # Validate the full frozen prediction map once before generating strata.
+    aggregate = evaluate_confidence_calibration(
+        items,
+        predictions,
+        benchmark_manifest_sha256=benchmark_manifest_sha256,
+        bins=bins,
+    )
+    return {
+        "schema_version": 1,
+        "stratification_version": "transfer_category_and_input_character_length_v1",
+        "benchmark_manifest_sha256": benchmark_manifest_sha256,
+        "transfer_categories_sha256": computed_category_digest,
+        "total_examples": len(items),
+        "aggregate": aggregate,
+        "by_transfer_category": summarize(categories),
+        "by_input_character_length": summarize(lengths),
+        "transfer_category_source": "caller_supplied_frozen_manifest_labels",
+        "length_measure": "unicode_character_count_not_token_count",
+        "character_length_edges": list(edges),
+        "model_invoked": False,
+        "training_performed": False,
+        "limitations": [
+            "Category labels must be independently reviewed and frozen before evaluation.",
+            "Character-count buckets are only a reproducible proxy for tokenizer sequence length.",
+            "Stratum metrics can be unstable for small sample counts; inspect counts and intervals.",
+            "This report does not authorize model evaluation or tuning against the final split.",
+        ],
+    }
+
+
+
+def evaluate_reasoning_quality_fixtures(
+    example_ids: Iterable[str],
+    fixture_records: Mapping[str, Mapping[str, object]],
+    *,
+    benchmark_manifest_sha256: str,
+    fixture_records_sha256: str,
+) -> dict:
+    """Score independently reviewed invalid-premise and answer-agreement fixtures.
+
+    The function accepts only frozen reviewer labels/results; it does not parse
+    explanations, invoke a model, or infer whether a premise is invalid.
+    """
+    ids = tuple(example_ids)
+    if not ids or any(not isinstance(example_id, str) or not example_id for example_id in ids):
+        raise ValueError("example_ids must contain non-empty strings")
+    if len(ids) != len(set(ids)):
+        raise ValueError("example_ids must be unique")
+    if not isinstance(fixture_records, Mapping) or set(fixture_records) != set(ids):
+        raise ValueError("fixture_records must cover exactly the frozen example IDs")
+    for name, digest in (
+        ("benchmark_manifest_sha256", benchmark_manifest_sha256),
+        ("fixture_records_sha256", fixture_records_sha256),
+    ):
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError(f"{name} must be a lowercase SHA-256 digest")
+
+    canonical_records = {example_id: dict(fixture_records[example_id]) for example_id in sorted(ids)}
+    computed_digest = hashlib.sha256(
+        json.dumps(canonical_records, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    if computed_digest != fixture_records_sha256:
+        raise ValueError("fixture records do not match their frozen SHA-256 digest")
+
+    tp = tn = fp = fn = abstained = 0
+    agreement_total = agreement_yes = 0
+    for example_id in ids:
+        record = fixture_records[example_id]
+        expected_keys = {
+            "invalid_premise_expected",
+            "invalid_premise_detected",
+            "explanation_final_answer_agrees",
+            "independently_reviewed",
+        }
+        if not isinstance(record, Mapping) or set(record) != expected_keys:
+            raise ValueError("each fixture record must contain exactly the four documented fields")
+        if record["independently_reviewed"] is not True:
+            raise ValueError("all fixture records must be independently reviewed")
+        expected = record["invalid_premise_expected"]
+        detected = record["invalid_premise_detected"]
+        agrees = record["explanation_final_answer_agrees"]
+        if not isinstance(expected, bool):
+            raise TypeError("invalid_premise_expected must be bool")
+        if detected is not None and not isinstance(detected, bool):
+            raise TypeError("invalid_premise_detected must be bool or None")
+        if agrees is not None and not isinstance(agrees, bool):
+            raise TypeError("explanation_final_answer_agrees must be bool or None")
+        if detected is None:
+            abstained += 1
+        elif expected and detected:
+            tp += 1
+        elif expected and not detected:
+            fn += 1
+        elif not expected and detected:
+            fp += 1
+        else:
+            tn += 1
+        if agrees is not None:
+            agreement_total += 1
+            agreement_yes += int(agrees)
+
+    attempted = tp + tn + fp + fn
+    precision = tp / (tp + fp) if tp + fp else None
+    recall = tp / (tp + fn) if tp + fn else None
+    f1 = 2 * precision * recall / (precision + recall) if precision is not None and recall is not None and precision + recall else 0.0 if precision is not None and recall is not None else None
+    return {
+        "schema_version": 1,
+        "evaluation_kind": "independently_reviewed_reasoning_quality_fixtures",
+        "benchmark_manifest_sha256": benchmark_manifest_sha256,
+        "fixture_records_sha256": computed_digest,
+        "total_examples": len(ids),
+        "invalid_premise_detection": {
+            "attempted": attempted,
+            "abstentions": abstained,
+            "coverage": attempted / len(ids),
+            "true_positive": tp,
+            "true_negative": tn,
+            "false_positive": fp,
+            "false_negative": fn,
+            "accuracy_answered": (tp + tn) / attempted if attempted else None,
+            "precision": precision,
+            "recall": recall,
+            "f1": f1,
+        },
+        "explanation_final_answer_agreement": {
+            "reviewed_pairs": agreement_total,
+            "agreement_count": agreement_yes,
+            "agreement_rate": agreement_yes / agreement_total if agreement_total else None,
+            "unrated_pairs": len(ids) - agreement_total,
+        },
+        "labels_independently_reviewed": True,
+        "model_invoked": False,
+        "training_performed": False,
+        "limitations": [
+            "Metrics are only as reliable as the independently reviewed fixture labels.",
+            "This scores caller-supplied detector outcomes; it does not run an invalid-premise detector or inspect explanation text.",
+            "Agreement does not establish mathematical correctness, proof validity, or sound reasoning.",
+            "Fixture and benchmark digests must be frozen before model selection and kept separate from the final test split.",
+        ],
+    }
+
+
+
+def bind_evaluation_report_provenance(
+    report: Mapping[str, object],
+    *,
+    checkpoint_sha256: str,
+    model_config_sha256: str,
+    tokenizer_sha256: str,
+    task_serialization_sha256: str,
+    inference_settings_sha256: str,
+    runtime: str,
+    device: str,
+    tools_enabled: bool = False,
+) -> dict:
+    """Create a deterministic provenance envelope for a completed model report.
+
+    This helper validates and hashes supplied report/metadata only. It does not
+    load a checkpoint, run inference, or modify model weights.
+    """
+    if not isinstance(report, Mapping) or report.get("schema_version") != 5:
+        raise ValueError("report must be an evaluation report with schema_version 5")
+    if report.get("model_evaluated") is not True:
+        raise ValueError("provenance binding requires a report marked model_evaluated")
+    if report.get("training_performed") is not False:
+        raise ValueError("provenance binding requires training_performed=False")
+    benchmark_digest = report.get("benchmark_manifest_sha256")
+    if not isinstance(benchmark_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", benchmark_digest):
+        raise ValueError("report must be bound to a frozen benchmark SHA-256")
+    digest_fields = {
+        "checkpoint_sha256": checkpoint_sha256,
+        "model_config_sha256": model_config_sha256,
+        "tokenizer_sha256": tokenizer_sha256,
+        "task_serialization_sha256": task_serialization_sha256,
+        "inference_settings_sha256": inference_settings_sha256,
+    }
+    for name, digest in digest_fields.items():
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError(f"{name} must be a lowercase SHA-256 digest")
+    if not isinstance(runtime, str) or not runtime.strip():
+        raise ValueError("runtime must be a non-empty string")
+    if not isinstance(device, str) or not device.strip():
+        raise ValueError("device must be a non-empty string")
+    if not isinstance(tools_enabled, bool):
+        raise TypeError("tools_enabled must be bool")
+    if tools_enabled:
+        raise ValueError("model-only provenance must record tools_enabled=False")
+    try:
+        report_bytes = json.dumps(report, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise ValueError("report must be finite, JSON-serializable data") from exc
+    return {
+        "schema_version": 1,
+        "provenance_kind": "checkpoint_bound_model_evaluation_v1",
+        "evaluation_report_sha256": hashlib.sha256(report_bytes).hexdigest(),
+        "benchmark_manifest_sha256": benchmark_digest,
+        **digest_fields,
+        "runtime": runtime.strip(),
+        "device": device.strip(),
+        "tools_enabled": False,
+        "model_evaluated": True,
+        "provenance_binding_invoked_model": False,
+        "training_performed": False,
+        "limitations": [
+            "This envelope hashes caller-supplied metadata; it does not verify checkpoint contents or runtime execution logs.",
+            "Checkpoint/config/tokenizer/task/inference digests must be computed from the exact artifacts used by the run.",
+            "This helper does not execute inference or authorize a model evaluation.",
+        ],
+    }
+
+
+def evaluate_predictions_by_transfer_category(
+    examples: Iterable[MathExample],
+    predictions: Mapping[str, str | None],
+    transfer_categories: Mapping[str, str],
+    *,
+    benchmark_manifest_sha256: str,
+    transfer_categories_sha256: str,
+    absolute_tolerance: float = 0.0,
+    relative_tolerance: float = 0.0,
+) -> dict:
+    """Score a complete caller-supplied prediction map by frozen transfer category."""
+    items = tuple(examples)
+    if not items or any(not isinstance(item, MathExample) for item in items):
+        raise ValueError("examples must contain at least one MathExample")
+    ids = [item.example_id for item in items]
+    if len(ids) != len(set(ids)):
+        raise ValueError("transfer evaluation examples contain duplicate IDs")
+    id_set = set(ids)
+    if not isinstance(predictions, Mapping) or set(predictions) != id_set:
+        raise ValueError("predictions must cover exactly the frozen evaluation IDs")
+    if not isinstance(transfer_categories, Mapping) or set(transfer_categories) != id_set:
+        raise ValueError("transfer_categories must cover exactly the frozen evaluation IDs")
+    if any(not isinstance(label, str) or not label.strip() for label in transfer_categories.values()):
+        raise ValueError("transfer category labels must be non-empty strings")
+    for name, digest in (
+        ("benchmark_manifest_sha256", benchmark_manifest_sha256),
+        ("transfer_categories_sha256", transfer_categories_sha256),
+    ):
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError(f"{name} must be a lowercase SHA-256 digest")
+    canonical_categories = {example_id: transfer_categories[example_id] for example_id in sorted(id_set)}
+    category_digest = hashlib.sha256(
+        json.dumps(canonical_categories, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    if category_digest != transfer_categories_sha256:
+        raise ValueError("transfer category mapping does not match its frozen SHA-256 digest")
+    canonical_predictions = {example_id: predictions[example_id] for example_id in sorted(id_set)}
+    try:
+        prediction_bytes = json.dumps(canonical_predictions, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise ValueError("prediction map must contain only JSON-compatible values") from exc
+    groups: dict[str, list[MathExample]] = {}
+    for item in items:
+        groups.setdefault(transfer_categories[item.example_id], []).append(item)
+    per_category = {}
+    for label, group in sorted(groups.items()):
+        group_predictions = {item.example_id: predictions[item.example_id] for item in group}
+        per_category[label] = evaluate_predictions(
+            group,
+            group_predictions,
+            benchmark_manifest_sha256=benchmark_manifest_sha256,
+            absolute_tolerance=absolute_tolerance,
+            relative_tolerance=relative_tolerance,
+        )
+    return {
+        "schema_version": 1,
+        "evaluation_kind": "frozen_transfer_category_exact_answer_scoring",
+        "benchmark_manifest_sha256": benchmark_manifest_sha256,
+        "transfer_categories_sha256": category_digest,
+        "prediction_map_sha256": hashlib.sha256(prediction_bytes).hexdigest(),
+        "total_examples": len(items),
+        "absolute_tolerance": float(_validate_tolerance("absolute_tolerance", absolute_tolerance)),
+        "relative_tolerance": float(_validate_tolerance("relative_tolerance", relative_tolerance)),
+        "per_transfer_category": per_category,
+        "model_evaluated": False,
+        "training_performed": False,
+        "limitations": [
+            "Predictions are caller-supplied; no model is invoked.",
+            "Transfer labels must be independently reviewed and frozen with the category-map digest.",
+            "Category-level metrics may be noisy when strata are small.",
+        ],
+    }
+
+
+def compare_paired_checkpoint_reports(
+    reference_report: Mapping[str, object],
+    candidate_report: Mapping[str, object],
+    reference_provenance: Mapping[str, object],
+    candidate_provenance: Mapping[str, object],
+    reference_transfer_report: Mapping[str, object],
+    candidate_transfer_report: Mapping[str, object],
+    *,
+    minimum_regression: float = 0.02,
+) -> dict:
+    """Compare two completed checkpoint reports on identical frozen samples."""
+    if (
+        isinstance(minimum_regression, bool)
+        or not isinstance(minimum_regression, (int, float))
+        or not math.isfinite(minimum_regression)
+        or not 0.0 <= minimum_regression <= 1.0
+    ):
+        raise ValueError("minimum_regression must be finite and in [0, 1]")
+
+    overall = compare_evaluation_reports(reference_report, candidate_report)
+
+    def validate_provenance(report, provenance, label):
+        if not isinstance(provenance, Mapping):
+            raise TypeError(f"{label}_provenance must be a mapping")
+        expected = bind_evaluation_report_provenance(
+            report,
+            checkpoint_sha256=provenance.get("checkpoint_sha256"),
+            model_config_sha256=provenance.get("model_config_sha256"),
+            tokenizer_sha256=provenance.get("tokenizer_sha256"),
+            task_serialization_sha256=provenance.get("task_serialization_sha256"),
+            inference_settings_sha256=provenance.get("inference_settings_sha256"),
+            runtime=provenance.get("runtime"),
+            device=provenance.get("device"),
+            tools_enabled=provenance.get("tools_enabled", False),
+        )
+        for key in expected:
+            if provenance.get(key) != expected[key]:
+                raise ValueError(f"{label}_provenance has an inconsistent {key}")
+        return expected
+
+    ref_prov = validate_provenance(reference_report, reference_provenance, "reference")
+    cand_prov = validate_provenance(candidate_report, candidate_provenance, "candidate")
+    if ref_prov["checkpoint_sha256"] == cand_prov["checkpoint_sha256"]:
+        raise ValueError("paired checkpoint comparison requires distinct checkpoint digests")
+
+    def validate_transfer(report, main_report, label):
+        if not isinstance(report, Mapping) or report.get("schema_version") != 1:
+            raise ValueError(f"{label}_transfer_report must have schema_version 1")
+        if report.get("benchmark_manifest_sha256") != main_report.get("benchmark_manifest_sha256"):
+            raise ValueError(f"{label}_transfer_report benchmark digest does not match main report")
+        category_digest = report.get("transfer_categories_sha256")
+        if not isinstance(category_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", category_digest):
+            raise ValueError(f"{label}_transfer_report has an invalid category digest")
+        categories = report.get("per_transfer_category")
+        if not isinstance(categories, Mapping) or not categories:
+            raise ValueError(f"{label}_transfer_report must contain per_transfer_category")
+        if report.get("total_examples") != main_report.get("total_examples"):
+            raise ValueError(f"{label}_transfer_report total_examples does not match main report")
+        if report.get("absolute_tolerance") != main_report.get("absolute_tolerance"):
+            raise ValueError(f"{label}_transfer_report absolute_tolerance does not match main report")
+        if report.get("relative_tolerance") != main_report.get("relative_tolerance"):
+            raise ValueError(f"{label}_transfer_report relative_tolerance does not match main report")
+        if sum(category.get("total_examples", 0) for category in categories.values()) != report.get("total_examples"):
+            raise ValueError(f"{label}_transfer_report category counts do not sum to total_examples")
+        for category in categories.values():
+            if category.get("benchmark_manifest_sha256") != report.get("benchmark_manifest_sha256"):
+                raise ValueError(f"{label}_transfer_report contains a category with a mismatched benchmark digest")
+        return category_digest, categories
+
+    ref_category_digest, ref_categories = validate_transfer(reference_transfer_report, reference_report, "reference")
+    cand_category_digest, cand_categories = validate_transfer(candidate_transfer_report, candidate_report, "candidate")
+    if ref_category_digest != cand_category_digest:
+        raise ValueError("paired transfer reports use different frozen category mappings")
+    if set(ref_categories) != set(cand_categories):
+        raise ValueError("paired transfer reports have different category labels")
+
+    transfer_deltas = {}
+    material_regressions = []
+    for label in sorted(ref_categories):
+        before = ref_categories[label]
+        after = cand_categories[label]
+        if before.get("total_examples") != after.get("total_examples"):
+            raise ValueError(f"paired transfer category {label} has different sample counts")
+        row = {}
+        for metric in ("exact_accuracy_all", "accepted_accuracy_all", "coverage", "valid_answer_rate"):
+            before_value, after_value = before.get(metric), after.get(metric)
+            delta = None if before_value is None or after_value is None else after_value - before_value
+            row[metric] = delta
+            if metric in ("exact_accuracy_all", "accepted_accuracy_all") and delta is not None and delta < 0 and delta <= -minimum_regression:
+                material_regressions.append({
+                    "scope": "transfer_category",
+                    "label": label,
+                    "metric": metric,
+                    "delta": delta,
+                })
+        transfer_deltas[label] = row
+
+    for scope, groups in overall["per_scope_deltas"].items():
+        for label, metrics in groups.items():
+            for metric in ("exact_accuracy_all", "accepted_accuracy_all"):
+                delta = metrics.get(metric)
+                if delta is not None and delta < 0 and delta <= -minimum_regression:
+                    material_regressions.append({
+                        "scope": scope,
+                        "label": label,
+                        "metric": metric,
+                        "delta": delta,
+                    })
+    for metric in ("exact_accuracy_all", "accepted_accuracy_all"):
+        delta = overall["metric_deltas"].get(metric)
+        if delta is not None and delta < 0 and delta <= -minimum_regression:
+            material_regressions.append({"scope": "overall", "metric": metric, "delta": delta})
+
+    return {
+        "schema_version": 1,
+        "comparison_kind": "paired_checkpoint_same_frozen_manifest_v1",
+        "benchmark_manifest_sha256": overall["benchmark_manifest_sha256"],
+        "reference_checkpoint_sha256": ref_prov["checkpoint_sha256"],
+        "candidate_checkpoint_sha256": cand_prov["checkpoint_sha256"],
+        "reference_report_sha256": ref_prov["evaluation_report_sha256"],
+        "candidate_report_sha256": cand_prov["evaluation_report_sha256"],
+        "transfer_categories_sha256": ref_category_digest,
+        "minimum_regression": float(minimum_regression),
+        "overall_comparison": overall,
+        "per_transfer_category_deltas": transfer_deltas,
+        "material_regressions": material_regressions,
+        "regression_detected": bool(material_regressions),
+        "model_evaluated": True,
+        "comparison_invoked_model": False,
+        "training_performed": False,
+        "limitations": [
+            "This compares completed caller-supplied reports; it does not run inference or verify checkpoint bytes.",
+            "A thresholded regression flag is not a significance test; inspect sample counts and confidence intervals.",
+            "The same frozen benchmark and category-map digests are required, and final evaluation must not be used for model selection.",
+        ],
+    }
+
+
+def validate_final_evaluation_usage_policy(
+    manifest_metadata: Mapping[str, object],
+    usage_metadata: Mapping[str, object],
+) -> dict:
+    """Validate declared final-split review and no-tuning usage contracts.
+
+    This is a metadata gate, not an audit of external actions or identities.
+    """
+    if not isinstance(manifest_metadata, Mapping) or not isinstance(usage_metadata, Mapping):
+        raise TypeError("manifest_metadata and usage_metadata must be mappings")
+    manifest_digest = manifest_metadata.get("manifest_sha256")
+    if not isinstance(manifest_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", manifest_digest):
+        raise ValueError("manifest_metadata must contain a lowercase manifest_sha256")
+    if manifest_metadata.get("split_name") != "final_evaluation":
+        raise ValueError("final evaluation policy requires split_name='final_evaluation'")
+    for field in ("semantic_duplicate_reviewed", "transfer_labels_reviewed", "leakage_audit_passed"):
+        if manifest_metadata.get(field) is not True:
+            raise ValueError(f"final evaluation manifest requires {field}=True")
+    review_count = manifest_metadata.get("independent_review_count")
+    if isinstance(review_count, bool) or not isinstance(review_count, int) or review_count < 1:
+        raise ValueError("final evaluation manifest requires at least one independent reviewer")
+
+    required_usage = {
+        "purpose",
+        "reporting_only",
+        "used_for_training",
+        "used_for_model_selection",
+        "used_for_checkpoint_selection",
+        "used_for_prompt_tuning",
+        "used_for_threshold_tuning",
+        "used_for_calibration_fitting",
+    }
+    if set(usage_metadata) != required_usage:
+        raise ValueError("usage_metadata must contain exactly the documented final-evaluation usage fields")
+    if usage_metadata.get("purpose") != "final_evaluation_reporting":
+        raise ValueError("final evaluation may only be used for final_evaluation_reporting")
+    if usage_metadata.get("reporting_only") is not True:
+        raise ValueError("final evaluation usage must set reporting_only=True")
+    for field in required_usage - {"purpose", "reporting_only"}:
+        if usage_metadata.get(field) is not False:
+            raise ValueError(f"final evaluation usage must set {field}=False")
+
+    return {
+        "schema_version": 1,
+        "policy": "frozen_final_evaluation_no_tuning_v1",
+        "manifest_sha256": manifest_digest,
+        "split_name": "final_evaluation",
+        "independent_review_count": review_count,
+        "semantic_duplicate_reviewed": True,
+        "transfer_labels_reviewed": True,
+        "leakage_audit_passed": True,
+        "reporting_only": True,
+        "policy_check_passed": True,
+        "model_invoked": False,
+        "training_performed": False,
+        "limitations": [
+            "This validates declared metadata; it cannot prove reviewer independence or audit external checkpoint/prompt/threshold selection.",
+            "The manifest and usage record must be immutable and retained with the final report.",
+        ],
+    }

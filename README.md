@@ -984,3 +984,45 @@ This contract does **not** inspect checkpoint bytes and explicitly marks artifac
 Added `compare_stratified_evaluation_reports` to compare same-manifest reference/candidate reports across overall metrics, curated transfer categories, and prompt word-count buckets. It requires identical benchmark and transfer-label digests plus matching bucket definitions, and propagates regression flags from the existing schema-v5 comparison logic.
 
 Tests cover unchanged reports, a deterministic regression fixture, and rejection of incompatible benchmark/label bindings. This is an aggregate diagnostic only—not a significance test or permission to select/tune on final evaluation data. No model invocation or training occurred.
+
+
+## Phase 15 infrastructure chunk 2 — stratified calibration
+
+The current Phase 15 candidate adds caller-supplied frozen transfer-category and deterministic input-character-length calibration strata. Each stratum is bound to the same frozen benchmark SHA-256 and reports calibration/accuracy metrics. Category labels are independently frozen and verified against a caller-provided mapping SHA-256; length buckets are character counts, not tokenizer tokens. The implementation is infrastructure only: no model invocation, training, production corpus generation, or model-quality claim. See `docs/PHASE15_EVALUATION_INFRASTRUCTURE.md`.
+
+
+## Phase 15 infrastructure chunk 3 — reviewed fixture metrics
+
+The candidate now includes a digest-bound, fixture-only evaluator for invalid-premise detection and explanation/final-answer agreement. It accepts only independently reviewed labels and caller-supplied detector outcomes; it does not inspect explanations or invoke ULTRON. No model evaluation or training is performed.
+
+
+## Phase 15 infrastructure chunk 4 — evaluation provenance
+
+The Phase 15 candidate adds a deterministic provenance envelope that binds a completed schema-v5 evaluation report to checkpoint, config, tokenizer, task-serialization, inference-settings, benchmark, runtime, and device metadata. It validates and hashes supplied metadata only; it does not load weights or invoke ULTRON.
+
+
+## Phase 15 infrastructure chunk 5 — paired regression reporting
+
+The Phase 15 candidate adds transfer-category exact-answer reports and a provenance-checked paired checkpoint comparison on the same frozen benchmark. It reports per-topic, per-difficulty, and per-transfer-category deltas and thresholded regression flags without loading checkpoints or running inference.
+
+
+## Phase 15 chunk 6 — final evaluation split guard
+
+A final-split policy helper now requires declared independent semantic-duplicate/transfer-label review, leakage audit, a frozen manifest digest, and reporting-only use. It rejects declared training, checkpoint/model selection, prompt/threshold tuning, or calibration fitting on the final split. This is a metadata guard, not an external audit.
+
+
+## Current Phase 15 handoff — six chunks (2026-12-01)
+
+Phase 15 now has six implementation chunks stacked in PRs **#251 → #252 → #253 → #254 → #255 → #256**, with Phase 8 integration PR **#250** as the root. Chunk 6 adds the final-evaluation reporting-only/no-tuning metadata guard.
+
+All Phase 15 stack PRs (#250–#260) were merged into `main` on 2026-12-01 by repository-owner instruction after the stack's exact-head CI runs. Independent review submissions and inline review threads remain absent for the stack; the merged tree combines this six-chunk evaluation-infrastructure series (#251–#256) with the stratified-evaluation metrics series (#257–#260).
+
+No approved trained checkpoint exists. The six chunks are evaluation infrastructure and fixture contracts—not model-quality evidence. No model evaluation, training, optimizer step, production corpus generation/download, remote execution, external AI API, Supabase mutation, or weight publication was performed or authorized. The final evaluation split is reporting-only; Phase 17 acceptance remains user-deferred.
+
+
+Tracked-source snapshot at six-chunk stack integration (now historical): **43,199 lines across 239 source files** (**38,581 code**, **284 full-line comments**, **4,334 blank**). Python: **39,388 total / 35,069 code / 255 comments / 4,064 blank**. This snapshot is generated from tracked files and verified by the code-statistics workflow; older counts above are historical.
+
+
+## Latest exact-head validation update — 2026-12-01
+
+PR #255's corrected exact head `b395025fc9ccf548a73f695914d6cf05b4eec375` passed Python AI Core, Node, code statistics, Level 1 Math Tooling, and security/dependency checks. PR #256 is now at `08bbee67db986687eaa45d6c444d23de2090a6ef`: Node, code statistics, and frontend checks have passed; Python AI Core, Level 1, and Python dependency audit are still running. Independent reviews remain absent for the entire stack.
