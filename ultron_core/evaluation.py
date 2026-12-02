@@ -19,6 +19,7 @@ from .data_generation import (
     generate_examples,
     validate_example_text,
 )
+from .exact_rational import parse_fraction_text
 
 _NUMERIC_SCALAR_TOPICS = frozenset({
     "arithmetic",
@@ -44,8 +45,8 @@ def _valid_numeric_tolerance(
     relative_tolerance: Fraction,
 ) -> bool:
     try:
-        actual_value = Fraction(prediction.strip())
-        expected_value = Fraction(expected.strip())
+        actual_value = parse_fraction_text(prediction.strip())
+        expected_value = parse_fraction_text(expected.strip())
     except (ValueError, ZeroDivisionError, TypeError):
         return False
     allowed = max(
@@ -57,7 +58,17 @@ def _valid_numeric_tolerance(
 
 def _wilson_interval(successes: int, trials: int) -> dict | None:
     """Return a two-sided 95% Wilson score interval for a binomial rate."""
-    if trials <= 0:
+    if (
+        isinstance(successes, bool)
+        or isinstance(trials, bool)
+        or not isinstance(successes, int)
+        or not isinstance(trials, int)
+        or successes < 0
+        or trials < 0
+        or successes > trials
+    ):
+        raise ValueError("wilson interval requires 0 <= successes <= trials")
+    if trials == 0:
         return None
     z = 1.959963984540054
     proportion = successes / trials
@@ -298,7 +309,7 @@ def evaluate_predictions(
             elif item.topic == "matrix_inverse_2x2":
                 _parse_matrix_inverse_answer(raw)
             else:
-                Fraction(raw.strip())
+                parse_fraction_text(raw.strip())
         except ZeroDivisionError:
             invalid += 1
             invalid_by_topic[item.topic] += 1
@@ -929,6 +940,12 @@ def bind_evaluation_report_provenance(
 
     This helper validates and hashes supplied report/metadata only. It does not
     load a checkpoint, run inference, or modify model weights.
+
+    Note: :mod:`ultron_core.evaluation_provenance` defines a sibling
+    ``bind_evaluation_report_provenance`` with a different signature and a
+    different envelope schema (``binding_kind`` with mapping-valued
+    ``inference_settings``/``runtime``). Consumers must not mix the two
+    envelope shapes.
     """
     if not isinstance(report, Mapping) or report.get("schema_version") != 5:
         raise ValueError("report must be an evaluation report with schema_version 5")

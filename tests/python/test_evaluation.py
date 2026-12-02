@@ -1,8 +1,13 @@
 import hashlib
 import json
+import time
 import unittest
-from ultron_core.data_generation import generate_examples
+from ultron_core.data_generation import generate_examples, validate_example_text
 from ultron_core.evaluation import evaluate_confidence_calibration, evaluate_predictions
+
+# A rational-text input whose direct Fraction conversion does not terminate
+# in reasonable time; every untrusted-answer path must fail closed on it.
+UNBOUNDED_EXPONENT_ANSWER = "1e999999999"
 
 class ExactAnswerEvaluationTests(unittest.TestCase):
     def test_reports_exact_accuracy_coverage_and_abstentions(self):
@@ -118,6 +123,56 @@ class ExactAnswerEvaluationTests(unittest.TestCase):
         examples = generate_examples(4, 5)
         with self.assertRaisesRegex(ValueError, "duplicate IDs"):
             evaluate_predictions((examples[0], examples[0]), {})
+
+    def test_unbounded_exponent_prediction_is_invalid_not_a_hang(self):
+        # Regression: caller answers used to reach Fraction() unguarded,
+        # where "1e999999999" exhausts the process instead of returning.
+        examples = generate_examples(11, 3, topics=("arithmetic",))
+        started = time.monotonic()
+        report = evaluate_predictions(
+            examples,
+            {examples[0].example_id: UNBOUNDED_EXPONENT_ANSWER},
+            benchmark_manifest_sha256="b" * 64,
+        )
+        self.assertLess(time.monotonic() - started, 5.0)
+        self.assertEqual(report["invalid_predictions"], 1)
+        self.assertEqual(report["answered"], 0)
+        self.assertEqual(
+            report["detailed_error_class_counts"].get("malformed_output"), 1
+        )
+
+    def test_validate_example_text_rejects_unbounded_exponent_answers(self):
+        examples = generate_examples(11, 1, topics=("arithmetic",))
+        item = examples[0]
+        started = time.monotonic()
+        self.assertFalse(
+            validate_example_text(item.input_text, UNBOUNDED_EXPONENT_ANSWER, item.topic)
+        )
+        self.assertLess(time.monotonic() - started, 5.0)
+        # Legitimately small scientific answers still validate.
+        self.assertTrue(validate_example_text("1 + 1", "2", "arithmetic"))
+
+    def test_wilson_interval_rejects_impossible_counts(self):
+        from ultron_core.evaluation import _wilson_interval
+
+        self.assertIsNone(_wilson_interval(0, 0))
+        interval = _wilson_interval(1, 2)
+        self.assertLessEqual(interval["lower"], interval["upper"])
+        with self.assertRaises(ValueError):
+            _wilson_interval(5, 3)
+        with self.assertRaises(ValueError):
+            _wilson_interval(True, 3)
+        with self.assertRaises(ValueError):
+            _wilson_interval(-1, 3)
+
+    def test_domain_zero_denominator_keeps_its_error_class(self):
+        # The bounded parser must not reclassify "1/0" as malformed output.
+        examples = generate_examples(11, 1, topics=("arithmetic",))
+        report = evaluate_predictions(examples, {examples[0].example_id: "1/0"})
+        self.assertEqual(
+            report["detailed_error_class_counts"].get("domain_invalid_output"), 1
+        )
+        self.assertEqual(report["invalid_predictions"], 1)
 
 class ConfidenceCalibrationTests(unittest.TestCase):
     def setUp(self):
