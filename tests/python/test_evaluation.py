@@ -152,6 +152,17 @@ class ExactAnswerEvaluationTests(unittest.TestCase):
         # Legitimately small scientific answers still validate.
         self.assertTrue(validate_example_text("1 + 1", "2", "arithmetic"))
 
+    def test_validate_example_text_bounds_prompt_length(self):
+        # Prompts feed regexes whose numeric runs reach Fraction/int
+        # conversions; generated prompts are <= 64 chars, so a 4096-char
+        # budget rejects oversized input without touching valid examples.
+        examples = generate_examples(11, 1, topics=("arithmetic",))
+        item = examples[0]
+        started = time.monotonic()
+        self.assertFalse(validate_example_text("1" * 5000 + " + 1", "2", "arithmetic"))
+        self.assertLess(time.monotonic() - started, 5.0)
+        self.assertTrue(validate_example_text(item.input_text, item.exact_answer, item.topic))
+
     def test_wilson_interval_rejects_impossible_counts(self):
         from ultron_core.evaluation import _wilson_interval
 

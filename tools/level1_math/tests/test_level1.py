@@ -16,6 +16,20 @@ def test_invalid_difficulty():
     with pytest.raises(ValueError):
         generate_problem(random.Random(0), "impossible")
 
+def test_unbounded_exponent_answers_fail_closed():
+    # Regression: caller answers used to reach Fraction() unguarded, where
+    # "1e999999999" does not terminate in reasonable time.
+    from ultron_level1.verifier import _parse_answer
+    p = generate_problem(random.Random(99), "easy")
+    assert not verify(p, "1e999999999")
+    with pytest.raises(ValueError):
+        _parse_answer("1e999999999")
+    with pytest.raises(ValueError):
+        _parse_answer("9" * 3000)
+    assert _parse_answer(" 3/4 ") == Fraction(3, 4)
+    assert _parse_answer(42) == Fraction(42)
+    assert _parse_answer(Fraction(5, 7)) == Fraction(5, 7)
+
 def test_randomized_sympy_agreement_5000():
     rng = random.Random(20261125)
     x = Symbol("x")

@@ -1,7 +1,12 @@
 """Independent parameter-to-prompt and exact-answer verification tests."""
+import time
 import unittest
+from fractions import Fraction
 from ultron_core.data_generation import SUPPORTED_TOPICS, generate_examples
-from ultron_core.dataset_math_validation import validate_generated_math_sample
+from ultron_core.dataset_math_validation import (
+    _fraction_parameter,
+    validate_generated_math_sample,
+)
 
 
 class IndependentDatasetMathValidationTests(unittest.TestCase):
@@ -34,6 +39,27 @@ class IndependentDatasetMathValidationTests(unittest.TestCase):
         row["exact_answer"] = "92"
         row["difficulty"] = 2
         self.assertTrue(validate_generated_math_sample(row))
+
+    def test_unbounded_exponent_parameters_fail_closed_quickly(self):
+        # Regression: Fraction("1e999999999") on a rational generation
+        # parameter does not terminate; the bounded parser must reject it.
+        started = time.monotonic()
+        with self.assertRaises(ValueError):
+            _fraction_parameter("1e999999999", max_abs_numerator=12, max_denominator=12)
+        self.assertLess(time.monotonic() - started, 5.0)
+        example = generate_examples(8126, 1, topics=("rational_arithmetic",))[0]
+        row = example.to_dict()
+        row["generation_parameters"] = dict(
+            row["generation_parameters"], a="1e999999999"
+        )
+        started = time.monotonic()
+        self.assertFalse(validate_generated_math_sample(row))
+        self.assertLess(time.monotonic() - started, 5.0)
+        # Canonical in-budget rational text keeps parsing identically.
+        self.assertEqual(
+            _fraction_parameter("2/3", max_abs_numerator=12, max_denominator=12),
+            Fraction(2, 3),
+        )
 
     def test_unknown_or_ambiguous_parameter_schema_fails_closed(self):
         example = generate_examples(8124, 1, topics=("matrix_determinant_2x2",))[0]

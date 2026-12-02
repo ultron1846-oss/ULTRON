@@ -11,6 +11,8 @@ from math import gcd
 import hashlib
 import json
 
+from .exact_rational import parse_fraction_text
+
 
 def _integer(value: object) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
@@ -21,7 +23,7 @@ def _integer(value: object) -> int:
 def _fraction(value: object) -> Fraction:
     if not isinstance(value, str):
         raise ValueError("expected canonical rational text")
-    parsed = Fraction(value)
+    parsed = parse_fraction_text(value)
     if str(parsed) != value:
         raise ValueError("rational text is not canonical")
     return parsed

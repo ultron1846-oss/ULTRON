@@ -1,4 +1,5 @@
 """Regression tests for conservative semantic and boundary diagnostics."""
+import time
 import unittest
 
 from ultron_core.dataset_quality_extensions import (
@@ -43,6 +44,17 @@ class DatasetQualityExtensionTests(unittest.TestCase):
             "topic": "rational_arithmetic",
             "generation_parameters": {"a": "2/6", "operator": "+", "b": "1/4"},
         }))
+
+    def test_unbounded_exponent_rational_parameters_fail_closed(self):
+        # Regression: the canonical-rational parse of a caller-supplied
+        # parameter used to reach Fraction() unguarded ("1e999999999"
+        # does not terminate in reasonable time).
+        started = time.monotonic()
+        self.assertIsNone(semantic_task_signature({
+            "topic": "rational_arithmetic",
+            "generation_parameters": {"a": "1e999999999", "operator": "+", "b": "1/4"},
+        }))
+        self.assertLess(time.monotonic() - started, 5.0)
 
     def test_linear_equations_normalize_nonzero_scalar_multiples(self):
         first = {"coefficient": 2, "constant": 4, "rhs": 8}

@@ -22,6 +22,10 @@ from .exact_rational import check_rational_text_budgets
 GENERATOR_VERSION = "0.5.0"
 SUPPORTED_TOPICS = ("arithmetic", "rational_arithmetic", "linear_equations", "polynomial_derivative", "polynomial_definite_integral", "matrix_determinant_2x2", "linear_system_2x2", "matrix_inverse_2x2")
 _MAX_EXAMPLES = 100_000
+# Prompt budget for validate_example_text: the supported topic prompts are
+# short structured strings (generated max observed length is 64 chars), and
+# bounding the prompt also bounds the numeric runs its regexes extract.
+_MAX_VALIDATED_INPUT_CHARS = 4096
 
 
 def _fraction_text(value: Fraction | int) -> str:
@@ -181,7 +185,11 @@ def validate_example_text(input_text: str, expected_answer: str, topic: str) -> 
         return False
     # Caller-supplied answers flow into exact Fraction conversions below;
     # reject over-budget text (length, decimal exponent) before any
-    # conversion can attempt super-linear work.
+    # conversion can attempt super-linear work. The same applies to the
+    # prompt itself, whose numeric runs are extracted by these regexes:
+    # generated prompts stay far under this cap (measured max 64 chars).
+    if len(input_text) > _MAX_VALIDATED_INPUT_CHARS:
+        return False
     try:
         check_rational_text_budgets(expected_answer)
     except ValueError:
