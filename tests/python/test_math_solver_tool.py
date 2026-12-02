@@ -84,6 +84,53 @@ class MathSolverToolTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "keys must be strings"):
             run_math_solver({7: "x", "operation": "evaluate", "expression": "1"})
 
+    def test_simplify_renders_neg_pow_call_and_comparison_nodes(self):
+        # Exercises the _render branches for NEG/POW/CALL/comparison kinds.
+        out = run_math_solver({"operation": "simplify", "expression": "-(x^2) + 3x"})
+        self.assertEqual(out["status"], "simplified")
+        self.assertIn("^", out["expression"])
+        self.assertIn("-(", out["expression"])
+        out = run_math_solver({"operation": "simplify", "expression": "sin(0)"})
+        self.assertEqual(out["status"], "simplified")
+        self.assertIn("sin(0)", out["expression"])
+        out = run_math_solver({"operation": "simplify", "expression": "x < 5"})
+        self.assertEqual(out["status"], "simplified")
+        self.assertIn("x < 5", out["expression"])
+
+    def test_solver_input_budget_and_binding_failures_are_specific(self):
+        with self.assertRaisesRegex(ValueError, "4096"):
+            run_math_solver({"operation": "simplify", "expression": "x" * 5000})
+        with self.assertRaisesRegex(ValueError, "at most 64 variable bindings"):
+            run_math_solver({
+                "operation": "evaluate",
+                "expression": "2",
+                "variables": {f"v{i}": 1 for i in range(65)},
+            })
+        with self.assertRaisesRegex(ValueError, "valid identifiers"):
+            run_math_solver({
+                "operation": "evaluate",
+                "expression": "2",
+                "variables": {"a-b": 1},
+            })
+        with self.assertRaisesRegex(ValueError, "expression must be a non-empty string"):
+            run_math_solver({"operation": "evaluate"})
+        with self.assertRaisesRegex(ValueError, "not a valid exact rational"):
+            run_math_solver({
+                "operation": "evaluate",
+                "expression": "1 + 1",
+                "variables": {"y": "z"},
+            })
+        with self.assertRaisesRegex(TypeError, "integer or exact rational string"):
+            run_math_solver({
+                "operation": "evaluate",
+                "expression": "1 + 1",
+                "variables": {"y": True},
+            })
+
+    def test_solve_requires_equality_for_comparison_expressions(self):
+        with self.assertRaisesRegex(ValueError, "one equality"):
+            run_math_solver({"operation": "solve", "expression": "x < 5"})
+
 
 if __name__ == "__main__":
     unittest.main()
