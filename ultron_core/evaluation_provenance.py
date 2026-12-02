@@ -28,6 +28,12 @@ def bind_evaluation_report_provenance(
     This function is a report-contract validator for a future approved run.
     It neither loads a checkpoint nor invokes ULTRON. Artifact-byte integrity
     must be verified by the checkpoint loader and recorded separately.
+
+    Note: :mod:`ultron_core.evaluation` defines a sibling
+    ``bind_evaluation_report_provenance`` with a different signature and a
+    different envelope schema (``provenance_kind`` with digest-valued
+    ``inference_settings_sha256`` and string ``runtime``/``device``).
+    Consumers must not mix the two envelope shapes.
     """
     if not isinstance(evaluation_report, Mapping):
         raise TypeError("evaluation_report must be a mapping")

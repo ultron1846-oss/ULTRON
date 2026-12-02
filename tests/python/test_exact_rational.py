@@ -7,7 +7,9 @@ from ultron_core.exact_rational import (
     MAX_RATIONAL_BITS,
     MAX_RATIONAL_TEXT_CHARS,
     bound_rational,
+    check_rational_text_budgets,
     parse_bounded_rational,
+    parse_fraction_text,
 )
 
 
@@ -91,6 +93,46 @@ class ExactRationalTests(unittest.TestCase):
                 text = f"{int_part}.{frac_part}e{exponent:+d}"
             expected = Fraction(text)
             self.assertEqual(parse_bounded_rational(text), expected, text)
+
+    def test_parse_fraction_text_preserves_fraction_grammar(self):
+        self.assertEqual(parse_fraction_text("1_000"), Fraction(1000))
+        self.assertEqual(parse_fraction_text("5."), Fraction(5))
+        self.assertEqual(parse_fraction_text(".5"), Fraction(1, 2))
+        self.assertEqual(parse_fraction_text("+3/2"), Fraction(3, 2))
+        self.assertEqual(parse_fraction_text("1e-400"), Fraction(1, 10**400))
+        self.assertEqual(parse_fraction_text("2.5e-3"), Fraction(1, 400))
+
+    def test_parse_fraction_text_propagates_zero_denominator(self):
+        # Callers classify domain errors separately from budget violations.
+        with self.assertRaises(ZeroDivisionError):
+            parse_fraction_text("3/0")
+
+    def test_parse_fraction_text_fails_closed_on_budgets(self):
+        # Regression: Fraction("1e999999999") does not terminate in
+        # reasonable time; the pre-check must reject it before conversion.
+        with self.assertRaisesRegex(ValueError, "exponent"):
+            parse_fraction_text("1e999999999")
+        with self.assertRaisesRegex(ValueError, "exponent"):
+            parse_fraction_text(f"1e-{MAX_DECIMAL_EXPONENT + 1}")
+        with self.assertRaisesRegex(ValueError, "characters"):
+            parse_fraction_text("9" * (MAX_RATIONAL_TEXT_CHARS + 1))
+        with self.assertRaisesRegex(ValueError, "bits"):
+            parse_fraction_text("1" * (MAX_RATIONAL_TEXT_CHARS - 1))
+        with self.assertRaises(ValueError):
+            parse_fraction_text("not-a-rational")
+        with self.assertRaises(TypeError):
+            parse_fraction_text(1.5)
+
+    def test_check_rational_text_budgets_is_conversion_free(self):
+        # The pre-check only enforces budgets; grammar is left to Fraction.
+        check_rational_text_budgets("not a rational at all")
+        check_rational_text_budgets("1e1000")
+        with self.assertRaisesRegex(ValueError, "exponent"):
+            check_rational_text_budgets("1e999999999x")
+        with self.assertRaisesRegex(ValueError, "characters"):
+            check_rational_text_budgets("z" * (MAX_RATIONAL_TEXT_CHARS + 1))
+        with self.assertRaises(TypeError):
+            check_rational_text_budgets(None)
 
 
 if __name__ == "__main__":

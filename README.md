@@ -9,7 +9,7 @@ Phase 13 free-runtime feasibility documentation is merged in [PR #247](https://g
 - Phase 12 audit and Phase 13 provider research are complete as repository deliverables; owner configuration/decommissioning and runtime acceptance are still pending.
 - Colab is only a conditional interactive-notebook candidate. No runtime was launched or tested by this work.
 - Actual iPad Safari acceptance, runtime resources/checkpoint restore/no-billing verification, Supabase owner decisions, secret scanning/push protection, license/SBOM review, and trained-checkpoint held-out evaluation remain incomplete.
-- Phase 8 PR #239 is merged only into its phase7 base branch, not main; Phase 15 must first integrate it cleanly with exact-head CI. See the Phase 14 report.
+- Phase 8 PR #239 was merged only into its phase7 base branch, not `main`; Phase 8 mainline integration subsequently landed via PR #250, which merged into `main` on 2026-12-02. See the Phase 14 report for the readiness gate.
 - Phase 17 final acceptance tests are deferred by the owner. Phase 18 has no defined objective.
 - No ULTRON training, optimizer step, production corpus generation/download, remote training, external AI API, Supabase mutation, or model-weight publication occurred. Training requires separate explicit authorization.
 
@@ -40,7 +40,7 @@ The bounded training controller now also handles a pre-update `MemoryError` or C
 
 ## Disk-space guard follow-up — Phase 7 candidate
 
-The Phase 7 branch adds an opt-in, path-scoped `RuntimeDiskMonitor`. It samples filesystem free bytes at startup, immediately before optimizer updates, and after checkpoint callbacks; a reserve breach stops before the next optimizer update and records the disk sample summary. Exact-head PR #238 checks passed on `f542d73d57f912449b143804c4b068b899c7d1dd`. This remains sampled best-effort monitoring, not a disk reservation or a guarantee that an in-progress checkpoint write can be preempted. PR #238 is still open pending independent review.
+The Phase 7 branch adds an opt-in, path-scoped `RuntimeDiskMonitor`. It samples filesystem free bytes at startup, immediately before optimizer updates, and after checkpoint callbacks; a reserve breach stops before the next optimizer update and records the disk sample summary. Exact-head PR #238 checks passed on `f542d73d57f912449b143804c4b068b899c7d1dd`. This remains sampled best-effort monitoring, not a disk reservation or a guarantee that an in-progress checkpoint write can be preempted. PR #238 was merged into `main` on 2026-11-30; no independent review is recorded for it.
 
 ## Phase 7 bounded answer equivalence — PR #237
 
@@ -927,7 +927,7 @@ No ULTRON training or production data generation is authorized by this handoff.
 - Limitations: wall-time and memory budgets are boundary-sampled; no hard interruption of an in-flight operation is promised. FP16/GradScaler and a checkpoint storage quota are not implemented. Exact resumed-vs-uninterrupted evidence is limited to the pinned CPU synthetic fixture; target-runtime/device and cross-cloud persistence remain owner actions.
 - Next task: reconcile Phase 8 PR #239 with the latest Phase 7 base, resolve its dirty merge state, then complete independent review and verify exact-head CI. PR #239 currently has seven green checks on `54fb88a1dada6cf0acf2dee589249a4f70a07d62`, but GitHub reports `mergeable_state=dirty` because its base branch advanced; it also has no independent review.
 
-Training remains disabled until the separate final authorization gate is satisfied. Current PR state as of 2026-11-30: #238 is open with green checks and no review; #239 is open, seven checks green, dirty against its advanced Phase 7 base, and no review.
+Training remains disabled until the separate final authorization gate is satisfied. PR state as of 2026-11-30: #238 was open with green checks and no review (it merged into `main` later that day); #239 was open with seven checks green against its advanced Phase 7 base and no review (it later merged into that phase7 base only, never `main` — see the PR #250 handoff below).
 
 
 ## Phase 8 evaluation isolation — integration candidate
@@ -940,7 +940,7 @@ The stale PR #249 branch (81 commits ahead, 9 behind, diverged) was closed witho
 The candidate tree currently counts **42,064 source lines across 239 tracked source files**: **37,531 code lines**, **283 full-line comments**, and **4,250 blank lines**. Python: **38,253 total / 34,019 code / 254 comments / 3,980 blank**. The snapshot has been updated; exact-head code-statistics CI is still required to verify it. Historical counts elsewhere in this README refer to earlier commits.
 
 
-## Current handoff — 2026-12-01 — Phase 8 PR #250
+## Handoff — 2026-12-01 — Phase 8 PR #250 (superseded 2026-12-02)
 
 This section supersedes older handoff statements above that refer to PR #239 as the next integration target or describe Phase 8 CI as pending. PR #249 was closed without merging its diverged history; clean integration is [PR #250](https://github.com/ultron1846-oss/ULTRON/pull/250), based on current main at `8fc7fb9442056f4b309a458a15eed52f21a9b384` and currently 7 commits ahead / 0 behind.
 
@@ -948,14 +948,14 @@ All eight exact-head checks passed at `68ba7018e8286a5cc4e1c45bc8e44b3ab6aac11d`
 
 The source statistics snapshot **42,064 lines / 239 tracked source files** (37,531 code, 283 full-line comments, 4,250 blank; Python 38,253 total) is now verified by exact-head code-statistics CI.
 
-No independent review has been submitted. Keep PR #250 open until independent review is complete; do not self-approve. No model evaluation, training, optimizer step, production corpus generation/download, remote training, external AI API, Supabase mutation, or weight publication was performed or authorized.
+No independent review has been submitted. PR #250 was merged into `main` on 2026-12-02 (merge commit `d414c9f`) by repository-owner instruction, without the independent-review gate; all eight of its final-head checks (Node, Python AI Core, Level 1, code statistics, frontend/security/dependency audit, Phase 1 benchmark, foundation profile, Python dependencies) show passing on GitHub. No model evaluation, training, optimizer step, production corpus generation/download, remote training, external AI API, Supabase mutation, or weight publication was performed or authorized.
 
 
 ## Phase 15 — evaluation infrastructure candidate
 
 Phase 15 is limited to learning-quality evaluation infrastructure until an approved trained checkpoint exists. The candidate adds caller-supplied confidence calibration (Brier score, fixed-width ECE/reliability bins, answer coverage, Wilson interval, and high-confidence error rate) bound to a frozen benchmark digest. It invokes no model and performs no training. See [Phase 15 evaluation infrastructure](docs/PHASE15_EVALUATION_INFRASTRUCTURE.md).
 
-The Phase 15 branch is stacked on Phase 8 integration PR #250; it is not independently mergeable into `main` until #250 is reviewed and integrated. Exact-head CI is required. Phase 17 acceptance testing remains deferred to the user. Training, optimizer steps, model evaluation, production corpus generation, remote execution, external AI APIs, and Supabase mutations remain unauthorized.
+This candidate has since been integrated: PR #250 and the Phase 15 PRs #251–#260 merged into `main` on 2026-12-02 with green exact-head checks, consolidated by PR #261. Independent review remains absent for the stack. Phase 17 acceptance testing remains deferred to the user. Training, optimizer steps, model evaluation, production corpus generation, remote execution, external AI APIs, and Supabase mutations remain unauthorized.
 
 
 ## Phase 15 chunk 2 — stratified evaluation infrastructure
@@ -1011,11 +1011,11 @@ The Phase 15 candidate adds transfer-category exact-answer reports and a provena
 A final-split policy helper now requires declared independent semantic-duplicate/transfer-label review, leakage audit, a frozen manifest digest, and reporting-only use. It rejects declared training, checkpoint/model selection, prompt/threshold tuning, or calibration fitting on the final split. This is a metadata guard, not an external audit.
 
 
-## Current Phase 15 handoff — six chunks (2026-12-01)
+## Current Phase 15 handoff — six chunks (2026-12-02)
 
 Phase 15 now has six implementation chunks stacked in PRs **#251 → #252 → #253 → #254 → #255 → #256**, with Phase 8 integration PR **#250** as the root. Chunk 6 adds the final-evaluation reporting-only/no-tuning metadata guard.
 
-All Phase 15 stack PRs (#250–#260) were merged into `main` on 2026-12-01 by repository-owner instruction after the stack's exact-head CI runs. Independent review submissions and inline review threads remain absent for the stack; the merged tree combines this six-chunk evaluation-infrastructure series (#251–#256) with the stratified-evaluation metrics series (#257–#260).
+All Phase 15 stack PRs (#250–#260) were merged into `main` on 2026-12-02 by repository-owner instruction; every one of their final-head check runs shows passing on GitHub. Independent review submissions and inline review threads remain absent for the stack; the merged tree combines this six-chunk evaluation-infrastructure series (#251–#256) with the stratified-evaluation metrics series (#257–#260). PR #261 then consolidated the series (which had merged only into stacked branches) together with the bounded exact-rational parsing work; all seven of its checks passed on its exact head before it merged on 2026-12-02.
 
 No approved trained checkpoint exists. The six chunks are evaluation infrastructure and fixture contracts—not model-quality evidence. No model evaluation, training, optimizer step, production corpus generation/download, remote execution, external AI API, Supabase mutation, or weight publication was performed or authorized. The final evaluation split is reporting-only; Phase 17 acceptance remains user-deferred.
 
@@ -1023,6 +1023,6 @@ No approved trained checkpoint exists. The six chunks are evaluation infrastruct
 Tracked-source snapshot at six-chunk stack integration (now historical): **43,199 lines across 239 source files** (**38,581 code**, **284 full-line comments**, **4,334 blank**). Python: **39,388 total / 35,069 code / 255 comments / 4,064 blank**. This snapshot is generated from tracked files and verified by the code-statistics workflow; older counts above are historical.
 
 
-## Latest exact-head validation update — 2026-12-01
+## Exact-head validation snapshot — 2026-12-01 (historical)
 
-PR #255's corrected exact head `b395025fc9ccf548a73f695914d6cf05b4eec375` passed Python AI Core, Node, code statistics, Level 1 Math Tooling, and security/dependency checks. PR #256 is now at `08bbee67db986687eaa45d6c444d23de2090a6ef`: Node, code statistics, and frontend checks have passed; Python AI Core, Level 1, and Python dependency audit are still running. Independent reviews remain absent for the entire stack.
+PR #255's corrected exact head `b395025fc9ccf548a73f695914d6cf05b4eec375` passed Python AI Core, Node, code statistics, Level 1 Math Tooling, and security/dependency checks. At the time of this snapshot PR #256 was at `08bbee67db986687eaa45d6c444d23de2090a6ef` with Node, code statistics, and frontend checks passed and Python AI Core, Level 1, and Python dependency audit still running. Superseded: the whole stack (#250–#260) merged into `main` on 2026-12-02 and every final-head check now shows passing, including #256's. Independent reviews remain absent for the entire stack.

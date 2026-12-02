@@ -17,6 +17,7 @@ from typing import Iterable
 
 from .dataset_resource_limits import DatasetResourceLimits
 from .dataset_math_validation import validate_generated_math_sample
+from .exact_rational import check_rational_text_budgets
 
 GENERATOR_VERSION = "0.5.0"
 SUPPORTED_TOPICS = ("arithmetic", "rational_arithmetic", "linear_equations", "polynomial_derivative", "polynomial_definite_integral", "matrix_determinant_2x2", "linear_system_2x2", "matrix_inverse_2x2")
@@ -177,6 +178,13 @@ def _parse_matrix_inverse_answer(text: str) -> tuple[Fraction, Fraction, Fractio
 def validate_example_text(input_text: str, expected_answer: str, topic: str) -> bool:
     """Independently parse generated text and validate exact rational/polynomial answers."""
     if not all(isinstance(item, str) for item in (input_text, expected_answer, topic)):
+        return False
+    # Caller-supplied answers flow into exact Fraction conversions below;
+    # reject over-budget text (length, decimal exponent) before any
+    # conversion can attempt super-linear work.
+    try:
+        check_rational_text_budgets(expected_answer)
+    except ValueError:
         return False
     if topic == "polynomial_definite_integral":
         pattern = r"^\s*integrate\s*:\s*(.*?)\s+from\s*x\s*=\s*([+-]?\d+(?:/\d+)?)\s+to\s*x\s*=\s*([+-]?\d+(?:/\d+)?)\s*$"

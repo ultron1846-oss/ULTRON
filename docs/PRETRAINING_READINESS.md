@@ -366,9 +366,9 @@ Standalone follow-up coverage: **213 university topics**, **66 generator-availab
 No model training, optimizer step on ULTRON weights, production corpus generation/download, remote training, external AI API, Pages deployment, Supabase mutation, or weight publication was performed.
 
 
-## Phase 2 cumulative integration — 2026-11-28
+## Phase 2 cumulative integration — 2026-11-28 (superseded)
 
-**Current candidate:** `full-system-readiness-batch-7-2026-11-28`, PR #207 head. This is the stacked feature candidate; it is not merged to `main`.
+**Candidate at that date:** `full-system-readiness-batch-7-2026-11-28`, PR #207 head. It was not merged to `main` at the time; PR #207 was subsequently squash-merged as `85412fd62c7893f435f8bf14b45d649d5f92591a` (see the README final merge handoff).
 
 Integration chain (all child merges were performed only into the next feature branch):
 - PR #217 integrated multifield and vector-calculus sibling changes into PR #213 as `5156bbdb8af6eeeac93c1a3c885b67d3107a05fc`.
@@ -393,7 +393,7 @@ No model training, optimizer step, production corpus generation/download, remote
 
 ## Phase 2 — integrated candidate validation — 2026-11-28
 
-**Integrated branch:** `full-system-readiness-batch-7-2026-11-28` (PR #207, still open against `main`). The Phase 2 implementation is merged into this candidate through PRs #217 → #213 → #212 → #210 → #209 → #208.
+**Integrated branch:** `full-system-readiness-batch-7-2026-11-28` (PR #207, open against `main` at that date; later squash-merged as `85412fd62c7893f435f8bf14b45d649d5f92591a`). The Phase 2 implementation is merged into this candidate through PRs #217 → #213 → #212 → #210 → #209 → #208.
 
 **Coverage evidence:**
 - University catalogue: **218 topics**, **71 generator-available**, **147 catalogued without generators** (32.6% generator availability).

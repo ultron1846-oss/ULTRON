@@ -107,10 +107,12 @@ This is report comparison only: no checkpoint is loaded, no inference is run, an
 This is a fail-closed metadata contract, not proof of reviewer identity or external behavior. Store the immutable manifest and usage record with the report. The final split remains for reporting only; do not use it for model selection or tuning.
 
 
-## Phase 15 infrastructure status — 2026-12-01
+## Phase 15 infrastructure status — updated 2026-12-02
 
-**Implementation scope:** chunks 1–6 are present in the stacked candidate PRs #251–#256, rooted at Phase 8 integration PR #250. These deliver deterministic scoring/calibration contracts, category/length stratification, reviewed fixture metrics, report provenance, paired regression reporting, and a final-split usage policy guard.
+**Implementation scope:** chunks 1–6 are present in PRs #251–#256, rooted at Phase 8 integration PR #250. These deliver deterministic scoring/calibration contracts, category/length stratification, reviewed fixture metrics, report provenance, paired regression reporting, and a final-split usage policy guard.
+
+**Integration status:** PRs #250–#260 merged into `main` on 2026-12-02 by repository-owner instruction, with every final-head check run showing passing; PR #261 consolidated the series with the bounded exact-rational tooling. Independent review submissions remain absent for the stack. (As of 2026-12-01 the stack was still unmerged; that earlier gate statement is superseded.)
 
 **Not complete as a model-quality phase:** no trained checkpoint is approved, no ULTRON model evaluation has been run, and no result establishes learning quality or Math 55 capability. The final evaluation split has not been consumed. The code-level policy guard cannot prove reviewer identity or audit external tuning behavior.
 
-**Integration gate:** exact-head CI must pass on the latest head of every PR, independent review is required, and the stack must integrate in dependency order. Phase 17 acceptance tests remain user-deferred. Training and production corpus generation remain unauthorized.
+Phase 17 acceptance tests remain user-deferred. Training and production corpus generation remain unauthorized.

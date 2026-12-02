@@ -46,6 +46,52 @@ def bound_rational(value: int | Fraction) -> Fraction:
     return result
 
 
+def check_rational_text_budgets(text: str) -> None:
+    """Fail-closed budget pre-checks for untrusted rational text.
+
+    Rejects text over ``MAX_RATIONAL_TEXT_CHARS`` and explicit decimal
+    exponents over ``MAX_DECIMAL_EXPONENT`` *before* any conversion is
+    attempted. This blocks resource-exhaustion inputs such as
+    ``Fraction("1e999999999")``, whose evaluation does not terminate in
+    reasonable time. It performs no conversion, so it never raises
+    ``ZeroDivisionError``; ``ValueError`` means the text is over budget
+    and ``TypeError`` means it was not a string.
+    """
+    if not isinstance(text, str):
+        raise TypeError("rational text must be a string")
+    if len(text) > MAX_RATIONAL_TEXT_CHARS:
+        raise ValueError(
+            f"rational text exceeds {MAX_RATIONAL_TEXT_CHARS} characters"
+        )
+    match = re.search(r"[eE]([+-]?\d+)", text)
+    if match is not None and abs(int(match.group(1))) > MAX_DECIMAL_EXPONENT:
+        raise ValueError(
+            f"decimal exponent magnitude exceeds {MAX_DECIMAL_EXPONENT}"
+        )
+
+
+def parse_fraction_text(text: str) -> Fraction:
+    """Parse caller-supplied rational text within the module budgets.
+
+    Like :class:`fractions.Fraction` string parsing — including raising
+    ``ZeroDivisionError`` for a zero denominator so callers can classify
+    domain errors — but fails closed when the text length, explicit
+    decimal exponent, or reduced numerator/denominator bit size exceeds
+    this module's budgets. Underscores and the other spellings accepted
+    by ``Fraction`` remain accepted.
+    """
+    check_rational_text_budgets(text)
+    result = Fraction(text)
+    if (
+        result.numerator.bit_length() > MAX_RATIONAL_BITS
+        or result.denominator.bit_length() > MAX_RATIONAL_BITS
+    ):
+        raise ValueError(
+            f"reduced numerator/denominator exceeds {MAX_RATIONAL_BITS} bits"
+        )
+    return result
+
+
 def _decimal_exponent(text: str) -> int:
     """Return the power of ten in ``text`` (explicit exponent minus fraction digits)."""
     mantissa = text
