@@ -2,6 +2,11 @@
 /**
  * Reproducible source line statistics for ULTRON's tracked source files.
  * Counts full-line comments only; inline comments are included in code lines.
+ *
+ * Counts come from `git ls-files`, so a source file that was never `git add`ed
+ * is silently excluded and the committed snapshot will not match CI's
+ * verify-statistics. A stderr warning lists untracked source files whenever
+ * they exist so the stats-before-git-add trap surfaces before a push fails.
  */
 import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -125,6 +130,23 @@ export function aggregateSourceFiles(files) {
 export async function collectTrackedSourceFiles(root = process.cwd()) {
   const raw = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'buffer' });
   const paths = raw.toString('utf8').split('\0').filter(Boolean).filter(shouldIncludeSource);
+  try {
+    const untracked = execFileSync(
+      'git',
+      ['ls-files', '--others', '--exclude-standard', '-z'],
+      { cwd: root, encoding: 'buffer' },
+    ).toString('utf8').split('\0').filter(Boolean).filter(shouldIncludeSource);
+    if (untracked.length > 0) {
+      console.error(
+        `WARNING: ${untracked.length} untracked source file(s) are excluded from these ` +
+        'stats (counts use git ls-files). Run `git add` before regenerating so the ' +
+        'committed snapshot matches CI: ' +
+        `${untracked.slice(0, 5).join(', ')}${untracked.length > 5 ? ', ...' : ''}`,
+      );
+    }
+  } catch {
+    // Advisory only; never fail stats generation on the warning itself.
+  }
   const files = await Promise.all(paths.map(async path => ({
     path,
     content: await readFile(resolve(root, path), 'utf8')

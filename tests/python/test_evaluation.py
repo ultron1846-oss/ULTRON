@@ -572,6 +572,74 @@ class ConfidenceCalibrationTests(unittest.TestCase):
                 {},
             )
 
+    def test_paired_comparison_rejects_cross_family_provenance_envelope(self):
+        # The two bind_evaluation_report_provenance families are intentionally
+        # different envelopes (evaluation.py digest-kwargs vs
+        # evaluation_provenance.py metadata-mapping). Feeding one family's
+        # envelope to the other validator must fail clearly, never pass.
+        from ultron_core.evaluation import (
+            bind_evaluation_report_provenance,
+            compare_paired_checkpoint_reports,
+            evaluate_predictions_by_transfer_category,
+        )
+        from ultron_core.evaluation_provenance import (
+            bind_evaluation_report_provenance as bind_metadata_envelope,
+        )
+
+        examples = generate_examples(442, 20, topics=("arithmetic",))
+        ids = [item.example_id for item in examples]
+        categories = {
+            item.example_id: ("transfer_seen" if index < 10 else "transfer_unseen")
+            for index, item in enumerate(examples)
+        }
+        category_digest = hashlib.sha256(
+            json.dumps(categories, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        predictions = {item.example_id: item.exact_answer for item in examples}
+        report = evaluate_predictions(
+            examples, predictions, benchmark_manifest_sha256="f" * 64
+        )
+        report["model_evaluated"] = True
+        transfer = evaluate_predictions_by_transfer_category(
+            examples, predictions, categories,
+            benchmark_manifest_sha256="f" * 64,
+            transfer_categories_sha256=category_digest,
+        )
+
+        family_a = bind_evaluation_report_provenance(
+            report,
+            checkpoint_sha256="1" * 64,
+            model_config_sha256="a" * 64,
+            tokenizer_sha256="b" * 64,
+            task_serialization_sha256="c" * 64,
+            inference_settings_sha256="d" * 64,
+            runtime="test-fixture",
+            device="cpu",
+            tools_enabled=False,
+        )
+        family_b = bind_metadata_envelope(report, {
+            "checkpoint_sha256": "1" * 64,
+            "model_config_sha256": "a" * 64,
+            "tokenizer_sha256": "b" * 64,
+            "task_serialization_sha256": "c" * 64,
+            "inference_settings": {"temperature": 1.0},
+            "runtime": {"python_version": "3.11.0"},
+            "tools_enabled": False,
+        })
+        # Distinct envelope shapes: this is the mismatch the validator must catch.
+        self.assertIn("binding_kind", family_b)
+        self.assertNotIn("binding_kind", family_a)
+        with self.assertRaisesRegex(ValueError, "runtime|inconsistent"):
+            compare_paired_checkpoint_reports(
+                report,
+                report,
+                family_b,
+                family_a,
+                transfer,
+                transfer,
+                minimum_regression=0.0,
+            )
+
 
 
     def test_final_evaluation_policy_requires_reviewed_reporting_only_split(self):
