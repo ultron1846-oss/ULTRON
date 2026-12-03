@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "file_count": 254,
-  "total_lines": 45647,
-  "code_lines": 40677,
+  "total_lines": 45692,
+  "code_lines": 40713,
   "comment_lines": 380,
-  "blank_lines": 4590,
+  "blank_lines": 4599,
   "languages": [
     {
       "language": "Python",
       "files": 217,
-      "total_lines": 41772,
-      "code_lines": 37112,
+      "total_lines": 41817,
+      "code_lines": 37148,
       "comment_lines": 341,
-      "blank_lines": 4319
+      "blank_lines": 4328
     },
     {
       "language": "JavaScript",
