@@ -206,5 +206,40 @@ class TrainingNotebookAutopilotTests(unittest.TestCase):
         return _train_source_with_placeholder()
 
 
+class NotebookDriveCodeLinkTests(unittest.TestCase):
+    """Every saved brain must record which GitHub commit produced it."""
+
+    def setUp(self) -> None:
+        self.auto = _autopilot()
+        self.train = _train_source()
+
+    def test_script_records_code_version_for_the_brain(self) -> None:
+        self.assertIn("def code_version():", self.train)
+        self.assertIn('"rev-parse", "HEAD"', self.train)
+        self.assertIn("def write_brain_info(", self.train)
+        self.assertIn('DRIVE_DIR / "brain-info.json"', self.train)
+
+    def test_brain_info_describes_the_trained_state(self) -> None:
+        for field in ('"code_version"', '"torch_version"', '"settings"',
+                      '"dataset_sha256"', '"updated_utc"'):
+            self.assertIn(field, self.train, f"brain-info.json must include {field}")
+
+    def test_brain_info_failure_cannot_mark_a_successful_run_as_failed(self) -> None:
+        self.assertIn("brain-info.json skipped", self.train)
+        finally_block = self.train[self.train.index("finally:"):]
+        self.assertIn("except Exception as exc:", finally_block)
+
+    def test_autopilot_mirrors_code_and_commit_to_drive(self) -> None:
+        self.assertIn('MyDrive/ULTRON/code', self.auto)
+        self.assertIn('(driven / "train.py").write_text(', self.auto)
+        self.assertIn('(driven / "version.json").write_text(', self.auto)
+        self.assertIn('"code_version": VERSION', self.auto)
+        self.assertIn('"rev-parse", "--short", "HEAD"', self.auto)
+
+    def test_script_has_the_imports_its_helpers_need(self) -> None:
+        self.assertIsNotNone(re.search(r"^import .*\bsubprocess\b", self.train, re.M))
+        self.assertIsNotNone(re.search(r"^import torch$", self.train, re.M))
+
+
 if __name__ == "__main__":
     unittest.main()
