@@ -217,7 +217,7 @@ This track is safe to run continuously between model phases.
 ## 9. Non-goals (unchanged constraints)
 
 - No external LLM APIs, and no pretrained weights used as the brain
-- No weight publication; no weights in GitHub
+- **Weights are now published by owner decision.** The notebook copies each brain to the public rolling release `brain-latest` when a `GITHUB_TOKEN` secret exists (see `tools/publish_checkpoint_to_github.py`). This supersedes the earlier "no weight publication" rule. Anyone can download those assets, so set `PUBLISH_TO_GITHUB = False` to opt out, and keep the token fine-grained to this repository with only Contents: read and write.
 - No training runs executed by the agent — the owner runs them
 - No architecture or tokenizer changes without separate approval
 - No claim of improvement without a Phase 0 before/after table
