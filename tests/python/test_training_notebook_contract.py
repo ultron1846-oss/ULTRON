@@ -47,7 +47,7 @@ class TrainingNotebookDrivePersistenceTests(unittest.TestCase):
 
     def test_checkpoint_is_restored_from_drive_before_resuming(self) -> None:
         restore = self.train.index('restore_checkpoint("latest.pt")')
-        resume = self.train.index("resume_metadata = load_checkpoint(")
+        resume = self.train.index("resume_metadata = load_memory()")
         self.assertLess(restore, resume, "Drive checkpoint must be restored before load_checkpoint")
 
     def test_restore_covers_checksum_and_metadata_companions(self) -> None:
@@ -100,6 +100,51 @@ class TrainingNotebookDrivePersistenceTests(unittest.TestCase):
         self.assertIn("training_authorized=True", self.train)
         for forbidden in ("colab.googleapis.com", "googleapis.com/compute", "requests.get"):
             self.assertNotIn(forbidden, self.train)
+
+
+class TrainingNotebookAutoContinueTests(unittest.TestCase):
+    """A finished pass must keep learning instead of ending the session."""
+
+    def setUp(self) -> None:
+        self.train = _train_source()
+
+    def test_auto_continue_is_enabled_and_loops(self) -> None:
+        self.assertRegex(self.train, r"AUTO_CONTINUE\s*=\s*True")
+        self.assertIn("while True:", self.train)
+        self.assertIn("run_training_steps(", self.train.split("while True:")[1])
+
+    def test_finished_pass_bumps_epoch_and_resets_the_cursor(self) -> None:
+        start = self.train.index("def cursor_for_next_pass(")
+        body = self.train[start:self.train.index("if DRIVE_OK:", start)]
+        self.assertIn("batch_count", body)
+        self.assertIn('cursor["epoch"] = epoch', body)
+        self.assertIn('cursor["next_batch_index"] = 0', body)
+        self.assertIn('cursor["sampler_state"] = sampler_state', body)
+        self.assertIn('sampler_state["next_index"] = 0', body)
+
+    def test_mid_pass_stop_continues_the_same_pass(self) -> None:
+        start = self.train.index("def cursor_for_next_pass(")
+        body = self.train[start:self.train.index("if DRIVE_OK:", start)]
+        self.assertIn('if int(cursor.get("next_batch_index", 0)) >= batch_count:', body)
+        self.assertIn("_new_pass", body)
+
+    def test_auto_continue_reloads_verified_memory_each_pass(self) -> None:
+        loop = self.train[self.train.index("while True:"):]
+        self.assertIn("resume_metadata = load_memory()", loop)
+        self.assertIn("cursor_for_next_pass(resume_metadata[\"data_state\"]", loop)
+
+    def test_auto_continue_is_bounded(self) -> None:
+        self.assertRegex(self.train, r"TARGET_STEPS\s*=\s*\d+")
+        loop = self.train[self.train.index("while True:"):]
+        self.assertIn("total_steps >= TARGET_STEPS", loop)
+        self.assertIn("time.time() - t0 >= MAX_SECONDS", loop)
+        self.assertIn('result["steps_completed"] == 0', loop)
+        self.assertIn('if result["stop_reason"] not in ("dataset_exhausted", "step_limit"):', loop)
+
+    def test_each_pass_is_capped_by_the_controller_limit(self) -> None:
+        loop = self.train[self.train.index("while True:"):]
+        self.assertIn("min(STEPS_THIS_RUN, TARGET_STEPS - total_steps)", loop)
+        self.assertIn("max_steps=budget", loop)
 
 
 if __name__ == "__main__":
