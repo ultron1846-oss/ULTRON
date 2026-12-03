@@ -1,5 +1,20 @@
 # ULTRON — Mathematics Intelligence Workspace
 
+## License and model weights
+
+**ULTRON is open source under the [MIT License](LICENSE).** You may use, modify, and redistribute
+the code and any published weights, provided the copyright notice is kept.
+
+**Model weights are published by owner decision.** When a `GITHUB_TOKEN` secret is configured, the
+training notebook publishes each checkpoint to the rolling, public GitHub release `brain-latest`
+(`tools/publish_checkpoint_to_github.py`). Anyone can download those assets. Set
+`PUBLISH_TO_GITHUB = False` in the notebook to opt out. This supersedes the earlier
+"no weight publication" statements, which describe the state of the project at the time they
+were written.
+
+The public website still ships no weights: it runs the deterministic math engine only, and its
+`MODEL TRAINING DISABLED` status remains accurate.
+
 ## Current handoff — Phase 14 readiness gate (2026-12-01)
 
 Phase 13 free-runtime feasibility documentation is merged in [PR #247](https://github.com/ultron1846-oss/ULTRON/pull/247) as `7e10fe32b11b5cb85b28024a8b20a98b56e08f3d`. All five workflow runs for exact tested head `80f948861a4b9aee61d14751a4c719b3aaf52be9` passed. Phase 12's read-only backend/owner audit is merged in [PR #246](https://github.com/ultron1846-oss/ULTRON/pull/246).
