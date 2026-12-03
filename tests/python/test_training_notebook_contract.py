@@ -22,6 +22,20 @@ def _code_cells(nb: dict) -> list:
     return ["".join(cell["source"]) for cell in nb["cells"] if cell["cell_type"] == "code"]
 
 
+def _train_source_with_placeholder() -> str:
+    """The embedded train.py source, settings placeholder intact."""
+    for source in _code_cells(_load()):
+        match = TRAIN_PATTERN.search(source)
+        if match:
+            return match.group(1)
+    raise AssertionError("notebook does not define TRAIN_SOURCE")
+
+
+def _autopilot() -> str:
+    """The one cell a user is supposed to run."""
+    return _code_cells(_load())[0]
+
+
 def _train_source() -> str:
     for source in _code_cells(_load()):
         match = TRAIN_PATTERN.search(source)
@@ -33,7 +47,7 @@ def _train_source() -> str:
 class TrainingNotebookStructureTests(unittest.TestCase):
     def test_notebook_is_valid_and_every_code_cell_compiles(self) -> None:
         nb = _load()
-        self.assertGreater(len(nb["cells"]), 5)
+        self.assertGreaterEqual(len(nb["cells"]), 4)
         for index, source in enumerate(_code_cells(nb)):
             compile(source, f"cell-{index}", "exec")
 
@@ -87,7 +101,7 @@ class TrainingNotebookDrivePersistenceTests(unittest.TestCase):
         self.assertIn('push_checkpoint("checkpoints/latest.pt")', final)
 
     def test_fresh_start_is_opt_in_and_archives_instead_of_deleting(self) -> None:
-        self.assertRegex(self.train, r"FRESH_START\s*=\s*False")
+        self.assertRegex(_autopilot(), r"FRESH_START\s*=\s*False")
         self.assertIn('"archive-" + stamp', self.train)
         self.assertIn("shutil.move(", self.train)
         self.assertNotIn("rmtree", self.train)
@@ -109,7 +123,7 @@ class TrainingNotebookAutoContinueTests(unittest.TestCase):
         self.train = _train_source()
 
     def test_auto_continue_is_enabled_and_loops(self) -> None:
-        self.assertRegex(self.train, r"AUTO_CONTINUE\s*=\s*True")
+        self.assertRegex(_autopilot(), r"AUTO_CONTINUE\s*=\s*True")
         self.assertIn("while True:", self.train)
         self.assertIn("run_training_steps(", self.train.split("while True:")[1])
 
@@ -134,7 +148,7 @@ class TrainingNotebookAutoContinueTests(unittest.TestCase):
         self.assertIn("cursor_for_next_pass(resume_metadata[\"data_state\"]", loop)
 
     def test_auto_continue_is_bounded(self) -> None:
-        self.assertRegex(self.train, r"TARGET_STEPS\s*=\s*\d+")
+        self.assertRegex(_autopilot(), r"TARGET_STEPS\s*=\s*\d+")
         loop = self.train[self.train.index("while True:"):]
         self.assertIn("total_steps >= TARGET_STEPS", loop)
         self.assertIn("time.time() - t0 >= MAX_SECONDS", loop)
@@ -145,6 +159,51 @@ class TrainingNotebookAutoContinueTests(unittest.TestCase):
         loop = self.train[self.train.index("while True:"):]
         self.assertIn("min(STEPS_THIS_RUN, TARGET_STEPS - total_steps)", loop)
         self.assertIn("max_steps=budget", loop)
+
+
+class TrainingNotebookAutopilotTests(unittest.TestCase):
+    """One cell, one action: mount, fetch, install, inject settings, train."""
+
+    def setUp(self) -> None:
+        self.cells = _code_cells(_load())
+        self.auto = self.cells[0]
+
+    def test_notebook_exposes_one_main_cell_plus_results(self) -> None:
+        self.assertEqual(len(self.cells), 2, "keep the run path to a single cell")
+
+    def test_autopilot_does_every_setup_step_itself(self) -> None:
+        self.assertIn("drive.mount(", self.auto)
+        self.assertIn('"clone"', self.auto)
+        self.assertIn('"pull"', self.auto)
+        self.assertIn("import ultron_core", self.auto)
+        self.assertIn("runpy.run_path(", self.auto)
+        self.assertIn('(REPO / "train.py").write_text(', self.auto)
+
+    def test_autopilot_is_idempotent_when_re_run(self) -> None:
+        self.assertIn("if not REPO.exists():", self.auto)
+        self.assertIn("--ff-only", self.auto)
+        self.assertIn("if not Path(\"/content/drive\").exists():", self.auto)
+
+    def test_every_injected_setting_exists_in_the_settings_dict(self) -> None:
+        declared = set(re.findall(r"^\s{4}([A-Z_]+)\s*=", self.auto, re.M))
+        injected = set(re.findall(r'SETTINGS_JSON\["([A-Z_]+)"\]', self.train_script))
+        self.assertTrue(injected, "script must read its settings from the injected dict")
+        self.assertEqual(injected - declared, set(),
+                         "settings used by train.py but missing from the cell")
+
+    def test_settings_are_injected_not_duplicated(self) -> None:
+        self.assertIn("__ULTRON_SETTINGS__", self.auto)
+        self.assertIn('replace("__ULTRON_SETTINGS__", repr(SETTINGS))', self.auto)
+        self.assertNotIn("DATASET_ROWS = 5000", self.train_script,
+                         "settings must come from the cell, not a second copy")
+
+    def test_autopilot_reports_where_the_brain_is_saved(self) -> None:
+        self.assertIn("MyDrive/ULTRON", self.auto)
+        self.assertIn("run this cell again", self.auto.lower())
+
+    @property
+    def train_script(self) -> str:
+        return _train_source_with_placeholder()
 
 
 if __name__ == "__main__":
