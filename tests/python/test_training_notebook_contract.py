@@ -241,5 +241,41 @@ class NotebookDriveCodeLinkTests(unittest.TestCase):
         self.assertIsNotNone(re.search(r"^import torch$", self.train, re.M))
 
 
+class NotebookGitHubPublishTests(unittest.TestCase):
+    """Optional Drive -> GitHub publishing, off the critical path."""
+
+    def setUp(self) -> None:
+        self.auto = _autopilot()
+        self.train = _train_source()
+
+    def test_publish_settings_exist_and_are_wired(self) -> None:
+        for name in ("PUBLISH_TO_GITHUB", "GITHUB_REPO", "RELEASE_TAG"):
+            self.assertIn(name, self.auto, f"{name} must be settable in the cell")
+            self.assertIn(f'SETTINGS_JSON["{name}"]', self.train)
+
+    def test_script_uses_the_publisher_and_warns_before_training(self) -> None:
+        self.assertIn("from tools.publish_checkpoint_to_github import publish_checkpoint",
+                      self.train)
+        self.assertIn("print(PUBLIC_WARNING)", self.train)
+        warn_at = self.train.index("print(PUBLIC_WARNING)")
+        first_step = self.train.index("run_training_steps(")
+        self.assertLess(warn_at, first_step, "warn before spending compute")
+
+    def test_publish_happens_in_finally_and_cannot_fail_the_run(self) -> None:
+        final = self.train[self.train.index("finally:"):]
+        self.assertIn("publish_checkpoint(", final)
+        self.assertIn("except Exception as exc:", final)
+        self.assertIn("GitHub publish failed", final)
+
+    def test_publish_only_sends_files_that_exist(self) -> None:
+        final = self.train[self.train.index("finally:"):]
+        self.assertIn('extras = [item for item in extras if item.exists()]', final)
+
+    def test_publishing_is_not_wired_into_the_training_loop(self) -> None:
+        loop = self.train[self.train.index("while True:"):self.train.index("finally:")]
+        self.assertNotIn("publish_checkpoint(", loop,
+                         "publishing per pass would spam the release")
+
+
 if __name__ == "__main__":
     unittest.main()
