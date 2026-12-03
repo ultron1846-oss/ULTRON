@@ -45,7 +45,10 @@ that is wrong 40% of the time makes the site worse than the deterministic engine
 | Asset | Reality |
 |---|---|
 | Model | `NeuroSparseConfig.foundation()` — 63,400,451 total / 61,826,048 trainable, from scratch, MathTokenizer, `max_sequence_length=2048` |
-| Supported generators | **8 topics** (`data_generation.SUPPORTED_TOPICS`): arithmetic, rational_arithmetic, linear_equations, polynomial_derivative, polynomial_definite_integral, matrix_determinant_2x2, linear_system_2x2, matrix_inverse_2x2 |
+| Training-side topics | **8 topics** (`data_generation.SUPPORTED_TOPICS`): arithmetic, rational_arithmetic, linear_equations, polynomial_derivative, polynomial_definite_integral, matrix_determinant_2x2, linear_system_2x2, matrix_inverse_2x2 |
+| Curriculum registry | **271 topics** across Core + G1-2 … G11-12 + University (`tools/math_generators/registry.json`) |
+| Curriculum generators | **119 topics have a working, self-verifying generator** (measured: `tools/curriculum_readiness.py`); 152 topics are catalogue-only placeholders |
+| Trainable today | **8** — the tools' 111 generated topics cannot enter the training pipeline (see Phase 1b) |
 | Actually trained | **arithmetic only** (notebook `TOPICS = ("arithmetic",)`) |
 | Sequence format | `Question: {input}\nAnswer: {target}` + BOS/EOS — **causal loss over the whole sequence; the question tokens are not masked** |
 | Training control | one-pass controller, per-call `max_steps` ≤ 1000, auto-continue passes, resumable sampler, verified checkpoints |
@@ -78,18 +81,62 @@ impossible.
 
 ---
 
-## 3. Phase 1 — Coverage: 8 topics instead of 1
+## 3. Phase 1 — Coverage
 
-**Change:** `TOPICS` in the notebook covers all supported topics, with balanced per-topic counts
-(`concept_balanced` sampling already exists in `ultron_core/concepts.py`).
+### 1a. The eight trainable topics (small change, immediate)
+
+**Change:** `TOPICS` in the notebook covers all eight topics the pipeline accepts, with balanced
+per-topic counts (`concept_balanced` sampling already exists in `ultron_core/concepts.py`).
 
 - Generated dataset: N rows per topic (start 2,000/topic = 16,000 rows), `DATA_SEED` fixed
 - Requires `FRESH_START = True` once, because dataset hash changes invalidate resume — by design
 - Measure with Phase 0 after every 500 steps
 
-**Expected:** arithmetic accuracy stays flat or improves (more diverse practice), and seven new
-topics go from 0% to their first non-zero number. This is the largest *visible* jump in "smart" for
-the least compute.
+**Expected:** arithmetic accuracy holds or improves, and seven topics go from 0% to their first
+non-zero number.
+
+### 1b. The curriculum bridge — 111 more topics (G1 → university)  ⚠ design decision
+
+The repository already contains a **G1-2 → University question generator** (`tools/math_generators/`).
+Measured with `tools/curriculum_readiness.py`:
+
+```
+topics in scope                       271
+working, self-verifying generators    119
+trainable by the pipeline today         8
+catalogue-only (no generator)         152
+broken generators                       0
+generators missing from the registry    7
+```
+
+Generator output already carries everything training needs — and more:
+
+```json
+{"topic": "counting", "grade_band": "G1-2", "problem": "Start at 4; count forward by 3. What is term 3?",
+ "steps": ["There are 2 steps after the first term.", "4+3×2=10."], "answer": "10",
+ "answer_type": "integer", "verifier": "counting_replay_and_inverse_check", "seed": 1}
+```
+
+**The wall:** `data_generation.validate_example_text` hard-codes a parser per topic for the eight
+core topics. A 111-topic curriculum therefore cannot pass dataset validation, and `write_dataset`
+rejects any topic outside `SUPPORTED_TOPICS`. The generators verify themselves, but the *training
+side* has no channel that trusts an external, named verifier.
+
+**Bridge options (pick one, needs owner sign-off because it changes a data contract):**
+
+| Option | Shape | Cost | Risk |
+|---|---|---|---|
+| **B1 — register verifiers** | Add a registry-driven validator table mapping topic → named verifier callable, so `write_dataset` accepts curriculum topics | Medium; touches core validation | Medium — core data-contract change |
+| **B2 — sidecar trust** | Curriculum datasets carry a signed manifest of per-topic verifier results; the pipeline verifies the manifest, not each row | Medium | Lower per-row risk, new manifest format |
+| **B3 — curated subset** | Promote only topics the core side can already verify by mapping them onto the eight validators | Low | Restricts coverage; misleading topics |
+
+**Recommendation: B1 for elementary/middle bands first** (G1-2 … G7-8, 45 topics, simple integer and
+fraction answers that are cheap to verify independently), then university topics in small batches.
+Each batch ships with the Phase 0 scoreboard for those topics, so "we added 20 topics" is backed by
+20 accuracy numbers.
+
+**Free win while deciding:** every generator emits `steps`. That is chain-of-thought training data
+for free, and it is what a "show me how" feature would need.
 
 ---
 
@@ -183,9 +230,10 @@ This track is safe to run continuously between model phases.
 |---|---|---|---|
 | 1 | Phase 0 scoreboard (`tools/evaluate_checkpoint.py`) | — | no |
 | 2 | Run it, record the arithmetic baseline in the README handoff | 1 | owner runs |
-| 3 | Phase 1 eight-topic dataset + notebook `TOPICS` | 2 | no |
+| 3 | Phase 1a eight-topic dataset + notebook `TOPICS` | 2 | no |
 | 4 | Phase 2a GPU/CPU auto-detect + steps/sec reporting | 1 | no |
 | 5 | Phase 3a answer-only loss A/B (proposal + measurements) | 2 | **yes** |
-| 6 | Phase 3b–3d, then Phase 4 decision | 3–5 | 5+ yes |
+| 6 | Phase 1b curriculum bridge (B1 or B2) + per-batch scoreboard | 3 | **yes (data contract)** |
+| 7 | Phase 3b–3d, then Phase 4 decision | 3–6 | 5+ yes |
 
 **Immediate next commit:** Phase 0. Everything else waits for its number.
