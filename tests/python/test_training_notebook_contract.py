@@ -1,0 +1,106 @@
+"""Contracts for the Colab training notebook.
+
+These pin the behaviours that were missing before: the run must restore the
+dataset *and* the checkpoint from Google Drive before training, so a fresh
+runtime continues learning instead of restarting (and overwriting) memory.
+"""
+
+import json
+import re
+import unittest
+from pathlib import Path
+
+NOTEBOOK = Path(__file__).resolve().parents[2] / "notebooks" / "ULTRON_TRAINING_COLAB.ipynb"
+TRAIN_PATTERN = re.compile(r'TRAIN_SOURCE = r"""(.*?)"""', re.S)
+
+
+def _load() -> dict:
+    return json.loads(NOTEBOOK.read_text())
+
+
+def _code_cells(nb: dict) -> list:
+    return ["".join(cell["source"]) for cell in nb["cells"] if cell["cell_type"] == "code"]
+
+
+def _train_source() -> str:
+    for source in _code_cells(_load()):
+        match = TRAIN_PATTERN.search(source)
+        if match:
+            return match.group(1)
+    raise AssertionError("notebook does not define TRAIN_SOURCE")
+
+
+class TrainingNotebookStructureTests(unittest.TestCase):
+    def test_notebook_is_valid_and_every_code_cell_compiles(self) -> None:
+        nb = _load()
+        self.assertGreater(len(nb["cells"]), 5)
+        for index, source in enumerate(_code_cells(nb)):
+            compile(source, f"cell-{index}", "exec")
+
+    def test_embedded_train_script_compiles(self) -> None:
+        compile(_train_source(), "train.py", "exec")
+
+
+class TrainingNotebookDrivePersistenceTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.train = _train_source()
+
+    def test_checkpoint_is_restored_from_drive_before_resuming(self) -> None:
+        restore = self.train.index('restore_checkpoint("latest.pt")')
+        resume = self.train.index("resume_metadata = load_checkpoint(")
+        self.assertLess(restore, resume, "Drive checkpoint must be restored before load_checkpoint")
+
+    def test_restore_covers_checksum_and_metadata_companions(self) -> None:
+        self.assertIn('COMPANIONS = (".sha256", ".metadata.json")', self.train)
+        self.assertIn("for suffix in (\"\",) + COMPANIONS:", self.train)
+        self.assertIn("shutil.copy2(src, tmp)", self.train)
+
+    def test_resume_passes_expected_dataset_and_split_hashes(self) -> None:
+        self.assertIn('expected_dataset_manifest_sha256=report["dataset_manifest_sha256"]', self.train)
+        self.assertIn('expected_split_manifest_sha256=report["split_manifest_sha256"]', self.train)
+
+    def test_snapshot_pruning_keeps_the_newest(self) -> None:
+        self.assertIn("KEEP_SNAPSHOTS", self.train)
+        self.assertIn("prune_snapshots()", self.train)
+
+    def test_refused_resume_never_overwrites_the_drive_memory(self) -> None:
+        self.assertIn("PUSH_ALLOWED = False", self.train)
+        self.assertIn("if not DRIVE_OK or not PUSH_ALLOWED:", self.train)
+
+    def test_dataset_is_restored_from_drive_before_generating(self) -> None:
+        restore = self.train.index('atomic_copy(DRIVE_DATA / name, LOCAL_DATA / name)')
+        generate = self.train.index("generate_examples(")
+        self.assertLess(restore, generate, "cached dataset must be preferred over regeneration")
+
+    def test_dataset_cache_never_overwrites_existing_drive_memory(self) -> None:
+        self.assertIn('not (DRIVE_DIR / "latest.pt").exists()', self.train)
+        self.assertIn("NOT cached over Drive data", self.train)
+
+    def test_dataset_cache_covers_the_full_verified_triple(self) -> None:
+        self.assertIn('DATA_FILES = ("train.jsonl", "train.jsonl.manifest.json", "split-ids.json")',
+                      self.train)
+
+    def test_drive_backup_happens_on_step_and_exit(self) -> None:
+        self.assertIn("push_checkpoint(snapshot)", self.train)
+        self.assertIn("finally:", self.train)
+        final = self.train[self.train.index("finally:"):]
+        self.assertIn('push_checkpoint("checkpoints/latest.pt")', final)
+
+    def test_fresh_start_is_opt_in_and_archives_instead_of_deleting(self) -> None:
+        self.assertRegex(self.train, r"FRESH_START\s*=\s*False")
+        self.assertIn('"archive-" + stamp', self.train)
+        self.assertIn("shutil.move(", self.train)
+        self.assertNotIn("rmtree", self.train)
+
+    def test_refused_resume_explains_the_fix(self) -> None:
+        self.assertIn("RESUME REFUSED", self.train)
+        self.assertIn("FRESH_START = True", self.train)
+
+    def test_training_stays_owner_gated_and_local(self) -> None:
+        self.assertIn("training_authorized=True", self.train)
+        for forbidden in ("colab.googleapis.com", "googleapis.com/compute", "requests.get"):
+            self.assertNotIn(forbidden, self.train)
+
+
+if __name__ == "__main__":
+    unittest.main()
