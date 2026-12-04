@@ -60,6 +60,8 @@ _LAZY_MODULES = {
     "ReplayGeneratorVerifier": "problem",
     "MathTaskRecord": "task_schema",
     "VerificationReceipt": "task_schema",
+    "SamplingParams": "sampling",
+    "Sampler": "sampling",
     "ULTRONInferenceEngine": "inference",
     "load_inference_engine": "inference",
     "load_compressed_inference_engine": "inference",
@@ -84,10 +86,12 @@ _LAZY_MODULES = {
     "problem": "problem",
     "task_schema": "task_schema",
     "inference": "inference",
+    "sampling": "sampling",
+    "self_consistency": "self_consistency",
 }
 
 __all__ = [
-    "NeuroSparseConfig", "count_parameters", "count_total_parameters", "NeuroSparseModel", "Expr", "ExprKind", "FormulaCandidate", "VerificationStatus", "MathTokenizer", "MathVocabulary", "MathExample", "generate_examples", "MathParser", "MathParseError", "parse_math", "simplify", "Polynomial", "PolynomialError", "PolynomialLimits", "RationalFunction", "RationalExpressionError", "RationalDomainError", "RealAlgebraicNumber", "resultant_polynomial", "PolynomialIdentityResult", "verify_polynomial_identity", "validate_polynomial_identity_certificate", "RationalIdentityResult", "verify_rational_identity", "validate_rational_identity_certificate", "run_math_solver", "solve_linear", "MATH_SOLVER_TOOL", "KNOWLEDGE_SEARCH_TOOL", "get_tool_specs", "execute_tool", "load_knowledge_bank", "search_knowledge", "CognitiveBehaviorProfile", "CognitiveMode", "DEFAULT_COGNITIVE_PROFILE", "Problem", "ProblemVerifier", "CoreExactVerifier", "ReplayGeneratorVerifier", "MathTaskRecord", "VerificationReceipt", "ULTRONInferenceEngine", "load_inference_engine", "load_compressed_inference_engine",
+    "NeuroSparseConfig", "count_parameters", "count_total_parameters", "NeuroSparseModel", "Expr", "ExprKind", "FormulaCandidate", "VerificationStatus", "MathTokenizer", "MathVocabulary", "MathExample", "generate_examples", "MathParser", "MathParseError", "parse_math", "simplify", "Polynomial", "PolynomialError", "PolynomialLimits", "RationalFunction", "RationalExpressionError", "RationalDomainError", "RealAlgebraicNumber", "resultant_polynomial", "PolynomialIdentityResult", "verify_polynomial_identity", "validate_polynomial_identity_certificate", "RationalIdentityResult", "verify_rational_identity", "validate_rational_identity_certificate", "run_math_solver", "solve_linear", "MATH_SOLVER_TOOL", "KNOWLEDGE_SEARCH_TOOL", "get_tool_specs", "execute_tool", "load_knowledge_bank", "search_knowledge", "CognitiveBehaviorProfile", "CognitiveMode", "DEFAULT_COGNITIVE_PROFILE", "Problem", "ProblemVerifier", "CoreExactVerifier", "ReplayGeneratorVerifier", "MathTaskRecord", "VerificationReceipt", "ULTRONInferenceEngine", "load_inference_engine", "load_compressed_inference_engine", "SamplingParams", "Sampler",
 ]
 
 

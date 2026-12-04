@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from collections.abc import Sequence
+
 import torch
 from torch import nn
 from torch.nn import functional as F
@@ -58,12 +62,21 @@ def _dispatch_sparse_experts(flat, weights, indices, experts):
 
 
 
-def _causal_attention_with_mha_weights(attention, x, *, causal_mask=None, key_padding_mask=None):
+def _causal_attention_with_mha_weights(
+    attention, x, *, causal_mask=None, key_padding_mask=None,
+    past_key_value=None, use_cache=False,
+):
     """Run existing MHA projection weights through SDPA's causal fast path.
 
     Unpadded batches avoid allocating an S×S triangular mask. With padding,
     combine causal and key-validity masks; SDPA uses True=allowed, unlike MHA.
     Parameter names remain MultiheadAttention-compatible for existing checkpoints.
+
+    ``past_key_value`` is a ``(key, value)`` pair already split into heads, with
+    shape ``[batch, heads, past_sequence, head_dim]``. When supplied, the new
+    chunk attends to the cached keys as well, so a decode step costs
+    ``O(sequence)`` instead of ``O(sequence²)``. ``use_cache=True`` additionally
+    returns the extended pair so the caller can keep appending.
     """
     batch, sequence, embed_dim = x.shape
     if attention.in_proj_weight is None:
@@ -76,13 +89,73 @@ def _causal_attention_with_mha_weights(attention, x, *, causal_mask=None, key_pa
         return tensor.reshape(batch, sequence, attention.num_heads, head_dim).transpose(1, 2)
 
     query, key, value = split_heads(query), split_heads(key), split_heads(value)
+    past_length = 0
+    if past_key_value is not None:
+        if key_padding_mask is not None:
+            raise ValueError(
+                "key/value caching requires an unpadded batch: cached padding "
+                "positions would be attended to by later steps"
+            )
+        past_key, past_value = past_key_value
+        if not isinstance(past_key, torch.Tensor) or not isinstance(past_value, torch.Tensor):
+            raise TypeError("past_key_value must be a pair of tensors")
+        if (
+            past_key.ndim != 4
+            or past_key.shape[0] != batch
+            or past_key.shape[1] != attention.num_heads
+            or past_key.shape[3] != head_dim
+            or past_value.shape != past_key.shape
+        ):
+            raise ValueError(
+                "past_key_value must have shape [batch, heads, past_sequence, head_dim] "
+                "matching the attention layer, with key and value equal"
+            )
+        if past_key.device != x.device or past_value.device != x.device:
+            raise ValueError("past_key_value must be on the same device as the input")
+        if past_key.dtype != key.dtype or past_value.dtype != value.dtype:
+            raise ValueError("past_key_value must share the input dtype")
+        past_length = past_key.shape[2]
+        key = torch.cat((past_key, key), dim=2)
+        value = torch.cat((past_value, value), dim=2)
+    key_length = key.shape[2]
+    present = (key, value) if use_cache else None
+
     if key_padding_mask is None:
-        sdpa_mask = None
-        is_causal = True
+        if past_length == 0:
+            sdpa_mask = None
+            is_causal = True
+        elif sequence == 1:
+            # A single new query may attend to every cached key: no mask needed.
+            sdpa_mask = None
+            is_causal = False
+        else:
+            # Chunked continuation: query i sits at absolute position
+            # past_length + i and may see keys up to that position.
+            query_positions = torch.arange(
+                past_length, past_length + sequence, device=x.device
+            ).unsqueeze(1)
+            key_positions = torch.arange(key_length, device=x.device).unsqueeze(0)
+            sdpa_mask = key_positions <= query_positions
+            is_causal = False
     else:
         if causal_mask is None:
-            causal_mask = torch.ones((sequence, sequence), dtype=torch.bool, device=x.device).triu(diagonal=1)
-        sdpa_mask = (~key_padding_mask)[:, None, None, :] & (~causal_mask)[None, None, :, :]
+            causal_mask = torch.ones(
+                (sequence, key_length), dtype=torch.bool, device=x.device
+            ).triu(diagonal=past_length + 1)
+        elif past_length:
+            # A caller-built mask covers this chunk's keys only; cached keys are
+            # in the past and therefore always visible.
+            causal_mask = torch.cat((
+                torch.zeros(sequence, past_length, dtype=torch.bool, device=x.device),
+                causal_mask,
+            ), dim=1)
+        key_valid = ~key_padding_mask
+        if past_length:
+            key_valid = torch.cat((
+                torch.ones(batch, past_length, dtype=torch.bool, device=x.device),
+                key_valid,
+            ), dim=1)
+        sdpa_mask = key_valid[:, None, None, :] & (~causal_mask)[None, None, :, :]
         is_causal = False
 
     attended = F.scaled_dot_product_attention(
@@ -92,7 +165,10 @@ def _causal_attention_with_mha_weights(attention, x, *, causal_mask=None, key_pa
         is_causal=is_causal,
     )
     attended = attended.transpose(1, 2).contiguous().reshape(batch, sequence, embed_dim)
-    return F.linear(attended, attention.out_proj.weight, attention.out_proj.bias)
+    output = F.linear(attended, attention.out_proj.weight, attention.out_proj.bias)
+    # Caching is opt-in so that every existing call site keeps a bare tensor.
+    return (output, present) if use_cache else output
+
 
 class NeuroSparseBlock(nn.Module):
     def __init__(self, c: NeuroSparseConfig):
@@ -118,14 +194,25 @@ class NeuroSparseBlock(nn.Module):
     def forward(
         self, x, write_memory=False, causal_mask=None, key_padding_mask=None,
         write_mask=None, use_memory=True, use_refinement=True,
+        past_key_value=None, use_cache=False,
     ):
+        """Return ``(hidden, balance, error, steps, present_key_value)``.
+
+        ``present_key_value`` is ``None`` unless ``use_cache=True``; callers that
+        ignore it simply drop the last element.
+        """
         # Pre-normalized causal self-attention is the sequence-mixing path.
         # True entries in PyTorch's boolean attention mask are disallowed.
         attention_input = self.attention_norm(x)
-        attention_output = _causal_attention_with_mha_weights(
+        attention_result = _causal_attention_with_mha_weights(
             self.attention, attention_input,
             causal_mask=causal_mask, key_padding_mask=key_padding_mask,
+            past_key_value=past_key_value, use_cache=use_cache,
         )
+        if use_cache:
+            attention_output, present = attention_result
+        else:
+            attention_output, present = attention_result, None
         # Left-padded query rows can have no causally visible valid key. PyTorch
         # may return NaNs for those padded queries; they are never model targets.
         if key_padding_mask is not None:
@@ -174,7 +261,7 @@ class NeuroSparseBlock(nn.Module):
             valid_mask=None if write_mask is None else write_mask.reshape(-1),
             validate_indices=False,
         )
-        return residual + self.dropout(refined), balance, error, steps
+        return residual + self.dropout(refined), balance, error, steps, present
 
 
 class NeuroSparseModel(nn.Module):
@@ -213,9 +300,24 @@ class NeuroSparseModel(nn.Module):
         *,
         use_memory: bool = True,
         use_refinement: bool = True,
+        past_key_values: Sequence[tuple[torch.Tensor, torch.Tensor]] | None = None,
+        use_cache: bool = False,
     ):
+        """Run the model, optionally continuing from a key/value cache.
+
+        With ``past_key_values`` supplied, ``input_ids`` holds only the new
+        tokens and position embeddings start after the cached prefix. When
+        ``use_cache=True`` the returned mapping gains ``present_key_values``, a
+        per-layer list of ``(key, value)`` tensors ready to be passed back in.
+        """
         if not isinstance(use_memory, bool) or not isinstance(use_refinement, bool):
             raise TypeError("use_memory and use_refinement must be booleans")
+        if not isinstance(use_cache, bool):
+            raise TypeError("use_cache must be a boolean")
+        if use_cache and self.activation_checkpointing and self.training:
+            raise ValueError(
+                "activation checkpointing recomputes blocks and cannot return a key/value cache"
+            )
         if write_memory and not use_memory:
             raise ValueError("write_memory=True requires use_memory=True")
         if input_ids.ndim != 2:
@@ -230,7 +332,23 @@ class NeuroSparseModel(nn.Module):
                 "training-time memory writes require batch_size=1 because memory state "
                 "is shared; reset_memory() between independent examples"
             )
-        if sequence_length > self.config.max_sequence_length:
+        past_length = 0
+        if past_key_values is not None:
+            if isinstance(past_key_values, (str, bytes)):
+                raise TypeError("past_key_values must be a sequence of (key, value) pairs")
+            past_key_values = list(past_key_values)
+            if len(past_key_values) != len(self.blocks):
+                raise ValueError(
+                    "past_key_values must contain one (key, value) pair per block"
+                )
+            if past_key_values:
+                first_key = past_key_values[0][0]
+                if not isinstance(first_key, torch.Tensor) or first_key.ndim != 4:
+                    raise ValueError(
+                        "each cached key must have shape [batch, heads, sequence, head_dim]"
+                    )
+                past_length = first_key.shape[2]
+        if past_length + sequence_length > self.config.max_sequence_length:
             raise ValueError("sequence length exceeds max_sequence_length")
         if attention_mask is not None:
             if not isinstance(attention_mask, torch.Tensor):
@@ -255,7 +373,9 @@ class NeuroSparseModel(nn.Module):
         ):
             raise ValueError("token id outside vocabulary")
 
-        positions = torch.arange(sequence_length, device=input_ids.device)
+        positions = torch.arange(
+            past_length, past_length + sequence_length, device=input_ids.device
+        )
         x = self.embedding(input_ids.long()) + self.position_embedding(positions).unsqueeze(0)
         # Unpadded batches use SDPA's causal flag and need no dense mask.
         causal_mask = None
@@ -266,37 +386,45 @@ class NeuroSparseModel(nn.Module):
                 device=input_ids.device,
             ).triu(diagonal=1)
 
-        balances, errors, steps = [], [], []
-        for block in self.blocks:
+        balances, errors, steps, presents = [], [], [], []
+        for layer_index, block in enumerate(self.blocks):
+            layer_past = None if past_key_values is None else past_key_values[layer_index]
             if (self.activation_checkpointing and self.training
                     and torch.is_grad_enabled() and not write_memory):
                 # Recompute block activations during backward to reduce saved
                 # activation memory. Mutable memory writes remain unsupported.
                 def block_forward(hidden, current_block=block):
+                    # Checkpointing only accepts differentiable tensor outputs, so
+                    # drop the (always-None here) cache slot.
                     return current_block(
                         hidden, write_memory=False, causal_mask=causal_mask,
                         key_padding_mask=key_padding_mask, write_mask=write_mask,
                         use_memory=use_memory, use_refinement=use_refinement,
-                    )
+                    )[:4]
                 x, balance, error, count = activation_checkpoint(
                     block_forward, x, use_reentrant=False
                 )
             else:
-                x, balance, error, count = block(
+                x, balance, error, count, present = block(
                     x, write_memory=write_memory, causal_mask=causal_mask,
                     key_padding_mask=key_padding_mask, write_mask=write_mask,
                     use_memory=use_memory, use_refinement=use_refinement,
+                    past_key_value=layer_past, use_cache=use_cache,
                 )
+                presents.append(present)
             balances.append(balance)
             errors.append(error)
             steps.append(count.to(x.dtype))
         logits = self.lm_head(self.final_norm(x))
-        return {
+        output = {
             "logits": logits,
             "load_balance_loss": torch.stack(balances).mean(),
             "prediction_error": torch.stack(errors).mean(),
             "refinement_steps": torch.stack(steps).float().mean(),
         }
+        if use_cache:
+            output["present_key_values"] = presents
+        return output
 
     def active_parameter_fraction(self) -> float:
         # Expert-only selection ratio; not full-model active parameter fraction.

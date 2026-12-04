@@ -77,3 +77,98 @@ run inference inside an externally resource-limited process/container.
 Cancellation and resource-bound tests use small initialized fixture models.
 They establish API behavior only; no trained checkpoint was available for
 trained-model inference, quality, target-device latency, or memory claims.
+
+## Incremental decoding (key/value cache)
+
+`generate()` used to re-run the whole prefix for every new token, so a coherent
+completion cost `O(n²)` forward passes in sequence length. `NeuroSparseModel.forward`
+now accepts `past_key_values` and `use_cache`:
+
+- `past_key_values` is one `(key, value)` pair per block, each shaped
+  `[batch, heads, past_sequence, head_dim]`. Only the new tokens are passed in
+  `input_ids`, and position embeddings start after the cached prefix.
+- `use_cache=True` adds `present_key_values` to the returned mapping. Nothing is
+  added when the flag is off, so training paths and their key-set assertions are
+  unchanged.
+- `NeuroSparseBlock.forward` always returns five values now
+  `(hidden, balance, error, steps, present_key_value)`; `present_key_value` is
+  `None` unless the cache was requested.
+
+The cache is only legitimate if it is the *same* model. `tests/python/test_kv_cache.py`
+asserts, on a deterministic fixture model, that prefix, per-step and chunked
+continuation logits equal the uncached full-forward logits to `1e-4` (measured
+disagreement is ~3e-6, i.e. float32 reassociation), that the cache grows by the
+number of new positions, and that the engine produces byte-identical token IDs
+with and without the cache.
+
+Deliberate limits, each enforced rather than documented-only:
+
+- **Unpadded batches only.** Cached padding positions would be attended to by
+  later steps, so `past_key_values` together with `attention_mask` raises.
+- **No activation checkpointing with a cache.** Checkpointing recomputes blocks
+  and cannot hand back per-layer keys; requesting both in training raises.
+- **Sequence length is still capped** by the checkpoint's `max_sequence_length`
+  across cached + new positions.
+
+Fixture measurement (single CPU, `torch.set_num_threads(2)`, h=128, 2 layers,
+8 experts, 4 heads, best of 3 runs of 16 decode steps): 96-token prefix
+**0.0404 s cached vs 0.1284 s uncached (3.2x)**, 384-token prefix
+**0.0455 s vs 0.2289 s (5.0x)**. The gain grows with prefix length because the
+uncached path re-reads the prefix each step. These are single-machine fixture
+numbers, not a trained-model, accelerator, or product latency claim.
+
+`generate()` reports `decoding.cached`, `decoding.prefill_tokens` and
+`decoding.mean_token_entropy`, so a caller can see which path ran and how
+uncertain the model was. A model whose `forward` does not accept the cache
+arguments is decoded by recomputation, and `decoding.cached` says `false`.
+
+## Sampling policy
+
+`generate(..., sampling=SamplingParams(...))` replaces fixed greedy decoding with
+an explicit, replayable policy (`ultron_core.sampling`):
+
+| field | meaning |
+| --- | --- |
+| `temperature` | `0.0` (default) is greedy; higher is flatter |
+| `top_k` | keep the `k` best logits; `0` disables |
+| `top_p` | nucleus: shortest descending prefix reaching `p`; `1.0` disables |
+| `seed` | seeds a private `torch.Generator`, so a run replays exactly |
+
+Filters are applied after temperature, in the order top-k then top-p, and can
+never empty the distribution: the best token always survives. Greedy ignores the
+filters entirely rather than pretending to truncate. `Sampler.describe()` reports
+`mode` and `reproducible`, and the result carries `sampling.policy` plus the draw
+count.
+
+Tests assert the properties that matter: greedy is the argmax and deterministic;
+`top_k=1` is greedy; a seed replays and different seeds diverge; 4,000 seeded
+draws match the declared probabilities; truncated support is exact; entropy of a
+point mass is 0 and of a uniform distribution is `log V`.
+
+## Self-consistency instead of one guess
+
+`ultron_core.self_consistency.self_consistency(engine, prompt, samples=5, sampling=...)`
+draws several independent completions and votes on the extracted answer. It is the
+one inference-time trick that raises accuracy without any new weights: when the
+model agrees with itself under sampling, that agreement is evidence; when it does
+not, the honest output is no answer.
+
+Rules, all enforced:
+
+- a **greedy** policy is refused for more than one sample, because identical draws
+  would produce agreement of exactly `1.0` by construction;
+- each sample gets its own seed (`seed + index`), so a whole run is reproducible;
+- completions flagged by `decoding.find_loop`/`find_line_loop` are excluded from
+  the vote and counted in `excluded_looped`;
+- answers are compared after exact-fraction normalisation (`1,200` = `1200.0`);
+- a **tie is never broken**: the result is `decided: false` with `answer: null`;
+- `coverage` reports how many samples produced an answer at all, so abstentions
+  cannot pass for consensus;
+- every sample is returned, including excluded ones;
+- `verified` stays `false` with `verification: "none: agreement is
+  self-consistency, not an external check"`. Agreement is not correctness, and
+  nothing here recomputes the arithmetic.
+
+What this does **not** claim: no trained checkpoint exists, so no accuracy number
+is attached to this layer. The tests use a stub engine and assert the voting
+behaviour, not mathematical skill.
