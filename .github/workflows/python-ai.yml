@@ -41,8 +41,9 @@ jobs:
           grep -E '^(FAIL|ERROR):' /tmp/suite.log | head -20 | while IFS= read -r line; do
             echo "::error title=failing test::$line"
           done || true
-          tail -30 /tmp/suite.log | while IFS= read -r line; do
-            echo "::error title=log tail::$line"
+          awk '/^Traceback \(most recent call last\)/{flag=1} flag{print; seen++} seen>=22{exit}' \
+            /tmp/suite.log | while IFS= read -r line; do
+            echo "::error title=traceback::$line"
           done || true
       - name: Run deterministic architecture component ablation (non-training)
         run: >-
