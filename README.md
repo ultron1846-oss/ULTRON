@@ -12,6 +12,13 @@ training notebook publishes each checkpoint to the rolling, public GitHub releas
 "no weight publication" statements, which describe the state of the project at the time they
 were written.
 
+The same checkpoint can be packaged as a Hugging Face model repository
+(`tools/publish_checkpoint_to_hugging_face.py`): weights as safetensors, a config that
+records the exact architecture, full provenance, and a model card that states how many
+training steps were actually recorded. Building the folder needs no network or
+credential; uploading needs `HF_TOKEN` and is refused-with-a-warning if the repository
+would be public. See [docs/HUGGING_FACE_MODEL_PUBLISH.md](docs/HUGGING_FACE_MODEL_PUBLISH.md).
+
 The public website still ships no weights: it runs the deterministic math engine only, and its
 `MODEL TRAINING DISABLED` status remains accurate.
 

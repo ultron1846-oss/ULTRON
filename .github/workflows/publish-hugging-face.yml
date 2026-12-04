@@ -1,0 +1,150 @@
+name: Publish checkpoint to Hugging Face
+
+# The sandbox and CI that build ULTRON cannot reach huggingface.co, and a Hub
+# token must never live in a chat or a file in this repository. This workflow is
+# the bridge: an owner-triggered, explicit run on a GitHub runner (which can
+# reach the Hub) using a token stored only as the HF_TOKEN repository secret.
+#
+# Nothing here runs on push or pull_request. Publishing weights is a decision,
+# not a side effect, so it takes a manual dispatch and a typed confirmation.
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo_id:
+        description: "Hugging Face repository, e.g. ultron1846/ultron"
+        required: true
+        type: string
+      release_tag:
+        description: "GitHub release holding the checkpoint"
+        required: false
+        default: "brain-latest"
+        type: string
+      checkpoint_asset:
+        description: "Asset name inside that release"
+        required: false
+        default: "latest.pt"
+        type: string
+      private:
+        description: "Create the Hub repository as private"
+        required: true
+        default: true
+        type: boolean
+      confirm:
+        description: "Type publish to confirm this upload"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-hugging-face
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Require an explicit confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "publish" ]; then
+            echo "::error::Set the 'confirm' input to exactly 'publish' to upload weights."
+            exit 1
+          fi
+
+      - name: Require the HF_TOKEN secret
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::error::Add a write-scoped Hugging Face token as the repository secret HF_TOKEN."
+            echo "Settings -> Secrets and variables -> Actions -> New repository secret."
+            exit 1
+          fi
+          echo "HF_TOKEN is present (value never printed)."
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch>=2.2,<3.0'
+
+      - name: Install pinned test dependencies
+        run: python -m pip install -r requirements-test.txt
+
+      - name: Download the published checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+          ASSET: ${{ inputs.checkpoint_asset }}
+        run: |
+          mkdir -p artifacts/checkpoint
+          gh release download "$TAG" --repo "${{ github.repository }}" \
+            --pattern "$ASSET" --dir artifacts/checkpoint \
+            || {
+              echo "::error::No '$ASSET' asset on release '$TAG'. Train first (notebook), then re-run this workflow with the asset name it produced."
+              exit 1
+            }
+          ls -l artifacts/checkpoint
+
+      - name: Build the model repository
+        env:
+          ASSET: ${{ inputs.checkpoint_asset }}
+          REPO_ID: ${{ inputs.repo_id }}
+        run: |
+          python -m tools.publish_checkpoint_to_hugging_face \
+            --checkpoint "artifacts/checkpoint/$ASSET" \
+            --out artifacts/hf-model \
+            --repo-id "$REPO_ID" \
+            | tee artifacts/build-summary.json
+
+      - name: Publish to the Hub
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          REPO_ID: ${{ inputs.repo_id }}
+        run: |
+          PRIVACY=${{ inputs.private == true && '--private' || '' }}
+          python -m tools.publish_checkpoint_to_hugging_face \
+            --checkpoint "artifacts/checkpoint/${{ inputs.checkpoint_asset }}" \
+            --out artifacts/hf-model \
+            --repo-id "$REPO_ID" \
+            --publish $PRIVACY
+
+      - name: Record what was published
+        if: always()
+        run: |
+          {
+            echo "## Hugging Face publication"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Repository | \`${{ inputs.repo_id }}\` |"
+            echo "| Private | ${{ inputs.private }} |"
+            echo "| Source asset | \`${{ inputs.release_tag }}/${{ inputs.checkpoint_asset }}\` |"
+            echo ""
+            echo "See the build and publish steps above for recorded training steps and file checksums."
+          } >> "$GITHUB_STEP_SUMMARY"
+          test -f artifacts/hf-model/CHECKSUMS.sha256 && cat artifacts/hf-model/CHECKSUMS.sha256 || true
+
+      - name: Upload model card and checksums for inspection
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ultron-hugging-face-metadata
+          path: |
+            artifacts/hf-model/README.md
+            artifacts/hf-model/config.json
+            artifacts/hf-model/ultron_checkpoint.json
+            artifacts/hf-model/CHECKSUMS.sha256
+            artifacts/build-summary.json
+          if-no-files-found: warn
+          retention-days: 30

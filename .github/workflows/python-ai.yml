@@ -29,7 +29,22 @@ jobs:
       - name: Install pinned Python test dependencies
         run: python -m pip install -r requirements-test.txt
       - name: Run Python regression tests
-        run: python -m unittest discover -s tests/python -v
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests/python -v 2>&1 | tee /tmp/suite.log
+
+      # Job logs live on a storage host that this project's tooling cannot always
+      # read; annotations arrive over the API, so a red run explains itself.
+      - name: Surface the failure as annotations
+        if: failure()
+        run: |
+          python -c "import importlib.metadata as m; print('::error title=versions::torch ' + m.version('torch') + ' / safetensors ' + m.version('safetensors'))" || true
+          grep -A14 'Traceback (most recent call last)' /tmp/suite.log \
+            | grep -vE '^\s*(File |\^|return |self\.|save_file|\s*$)' \
+            | head -4 | while IFS= read -r line; do
+            echo "::error title=exception::$line"
+          done || true
+
       - name: Run deterministic architecture component ablation (non-training)
         run: >-
           python -m ultron_core.architecture_ablation
