@@ -398,7 +398,12 @@ def _make_one(rng: random.Random, seed: int, index: int, topic: str) -> MathExam
         lower = Fraction(rng.randint(-4, 4), rng.randint(1, 3))
         upper = Fraction(rng.randint(-4, 4), rng.randint(1, 3))
         if lower == upper:
-            upper += 1
+            # Redraw from the same distribution. Adding 1 pushed a bound of 4 to
+            # "x=5" and 2/3 to 5/3, both outside the declared |numerator| <= 4,
+            # so this generator's own validator rejected its own row and a long
+            # enough run aborted mid-stream.
+            while upper == lower:
+                upper = Fraction(rng.randint(-4, 4), rng.randint(1, 3))
         answer = sum(
             (Fraction(coefficient, power + 1)
              * (upper ** (power + 1) - lower ** (power + 1))

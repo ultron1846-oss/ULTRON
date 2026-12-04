@@ -129,17 +129,28 @@ carries its own provenance.
 Before importing any *other* source, check its licence. Datasets with research-only or
 non-commercial terms must not be added here.
 
-## Open question: how should imported rows be mixed?
+## How imported rows are mixed (decided)
 
-Not decided, and not needed until they are used:
+**Option 2: mix with a declared ratio**, recorded in the manifest. Implemented in
+`ultron_core/training_mix.py` and documented in [`TRAINING_DATA_MIX.md`](TRAINING_DATA_MIX.md):
 
-1. **Never mix** — keep imported data for evaluation only.
-2. **Mix with a declared ratio** (e.g. 1 imported row per 3 generated) recorded in the manifest and
-   in `brain-info.json`, so a trained checkpoint's data provenance is unambiguous.
-3. **Pre-train then fine-tune** on generated data, keeping the final model's data lineage clean.
+```bash
+python3 -m ultron_core.training_mix --generated 1400 --traces 1400 \
+    --imported data/external/gsm8k.jsonl --ratio 70:30 --rows 4000 --out data/mix/train.jsonl
+```
 
-Recommendation: **2**, because it keeps one training run reproducible from one manifest while the
-question "does imported data help?" is answerable by comparison rather than belief.
+Three properties make it safe rather than merely convenient:
+
+* every row carries `validation_status` naming **which check it passed** — `locally_generated_replayed`,
+  `derived_axiom_trace_audited`, or `imported_arithmetic_annotations_verified`. An imported row cannot
+  present itself as locally generated, and a row whose kind and status disagree is refused on read;
+* the ratio is enforced, not approximated: an impossible ratio fails the run instead of quietly
+  shrinking the import, and the manifest records both the declared and the achieved ratio;
+* reading re-verifies every row by kind (generator replay, step audit, annotation recomputation) and
+  checks the file against its digest — a hand-edited row is caught by its own content, not by trust.
+
+Options 1 and 3 remain available and are simpler: keep `data/external/*.jsonl` for evaluation only, or
+pre-train on the mix and fine-tune on generated data only.
 
 ## What this is not
 
