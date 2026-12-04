@@ -42,6 +42,33 @@ class EquivalenceTests(unittest.TestCase):
         self.assertFalse(axioms.equivalent("1/3", "0.333"))
 
 
+class DifferentiationTests(unittest.TestCase):
+    def test_derivatives_are_exact_polynomials(self) -> None:
+        cases = (
+            ("781*k*o**4 - 79062*k + 70*o**4", "o", 1, "3124*k*o**3 + 280*o**3"),
+            ("-k**3*o**6 + 184266*k**3*o**2 - 5677*k**2*o**6 - 3*o**6", "o", 3,
+             "-120*k**3*o**3 - 681240*k**2*o**3 - 360*o**3"),
+            ("x**3", "x", 2, "6*x"),
+            ("5", "x", 1, "0"),
+            ("3*t", "t", 0, "3*t"),
+        )
+        for expression, variable, order, expected in cases:
+            with self.subTest(expression=expression, order=order):
+                self.assertEqual(axioms.differentiate(expression, variable, order),
+                                 axioms.canonical(expected))
+
+    def test_a_derivative_of_the_wrong_order_is_not_equal(self) -> None:
+        self.assertNotEqual(axioms.differentiate("x**3", "x", 1), axioms.canonical("6*x"))
+
+    def test_only_single_letter_variables_and_natural_orders(self) -> None:
+        for bad_variable in ("", "xy", "1"):
+            with self.assertRaises(axioms.AxiomError):
+                axioms.differentiate("x**2", bad_variable)
+        for bad_order in (-1, 1.5, True):
+            with self.assertRaises(axioms.AxiomError):
+                axioms.differentiate("x**2", "x", bad_order)
+
+
 class ScopeTests(unittest.TestCase):
     def test_decimal_literals_are_exact_not_binary_floats(self) -> None:
         # A float literal at this magnitude loses its last digits; decimals are

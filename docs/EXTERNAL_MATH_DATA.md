@@ -39,10 +39,12 @@ Rows that fail are dropped **and counted by reason**, in the manifest.
 |---|---|---|---|---|
 | GSM8K (`openai/grade-school-math`) | **6,924 / 7,473** | MIT | **all rows** | 6.3 MB |
 | SVAMP (`arkilpatel/SVAMP`) | **999 / 1,000** | MIT | none | 0.6 MB |
-| **Total** | **7,923 verified rows** | MIT | 6,924 with steps | **6.8 MB** |
+| DeepMind generator (33 modules) | **19,800 generated** | Apache-2.0 | none | 11.1 MB |
+| **Total** | **27,723 verified rows** | MIT + Apache-2.0 | 6,924 with steps | **18.2 MB** |
 
-Both live in `data/external/` (git-ignored) with a `.manifest.json` each, pinned to a commit and
-carrying the source file's `sha256`.
+All three live in `data/external/` (git-ignored) with a `.manifest.json` each, pinned to a commit and
+carrying the source file's `sha256`. The DeepMind rows are *generated* rather than downloaded, so
+their manifest records the commit, the NumPy-2 patch digest and the digest of the patched file.
 
 ## Measured result — GSM8K (openai/grade-school-math)
 
@@ -133,8 +135,9 @@ non-commercial terms must not be added here.
 
 `tools/import_deepmind_math.py` generates rows from
 `deepmind/mathematics_dataset` (Apache-2.0) and keeps only those whose answer
-`ultron_core/answer_checking.py` can re-derive: **6,000 rows, 0 failures on an
-offline audit**. `docs/FREE_MATH_DATA_SOURCES.md` is the full survey — every
+`ultron_core/answer_checking.py` can re-derive: **19,800 rows across 33 modules,
+0 failures on an offline audit**. The corpus is 27,723 rows in total (GSM8K 6,924,
+SVAMP 999, DeepMind 19,800). `docs/FREE_MATH_DATA_SOURCES.md` is the full survey — every
 source checked against licence, reachability and verifiability, including the
 ones refused (MATH/PRM800K on AoPS provenance, ASDiv on CC BY-NC, AQuA for
 having nothing to recompute).
@@ -164,7 +167,7 @@ pre-train on the mix and fine-tune on generated data only.
 
 ## What this is not
 
-- Not a shortcut to Claude. 6,924 grade-school word problems are not a reasoning corpus at frontier
-  scale, and 61.8M parameters will not generalise from them to unseen mathematics.
+- Not a shortcut to Claude. 27,723 verified rows — most of them short template questions — are not a
+  reasoning corpus at frontier scale, and 61.8M parameters will not generalise from them to unseen mathematics.
 - Not unverified data. Every kept row survived a recomputation.
 - Not a licence to import anything. Each new source is its own decision with its own licence check.

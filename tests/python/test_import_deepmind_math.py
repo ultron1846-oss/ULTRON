@@ -143,10 +143,34 @@ class SourcePreparationTests(unittest.TestCase):
         self._write_license()
         source = importer.prepare_source(from_dir=str(self.root), patch=True)
         self.assertEqual(len(source["patch_sha256"]), 64)
+        self.assertEqual(len(source["patch_file_sha256"]), 64)
         self.assertEqual(source["patched_files"][:1], [importer.NUMPY2_PATCH_TARGET])
         patched = self.patch_target.read_text()
         self.assertNotIn("itemset", patched)
         self.assertIn("coeffs[index] = value", patched)
+
+    def test_a_second_run_on_a_patched_checkout_still_records_the_patch(self) -> None:
+        # A cached checkout is already patched; a re-import must not silently drop
+        # the provenance of the bytes it reads.
+        self._write_license()
+        first = importer.prepare_source(from_dir=str(self.root), patch=True)
+        second = importer.prepare_source(from_dir=str(self.root), patch=True)
+        self.assertEqual(first["patch_sha256"], second["patch_sha256"])
+        self.assertEqual(first["patch_file_sha256"], second["patch_file_sha256"])
+        self.assertEqual(len(second["patch_sha256"]), 64)
+
+    def test_a_checkout_the_patch_cannot_apply_to_is_refused(self) -> None:
+        self._write_license()
+        self.patch_target.write_text("coeffs.itemset = None\n")
+        with self.assertRaises(importer.ImportRefused) as caught:
+            importer.prepare_source(from_dir=str(self.root), patch=True)
+        self.assertIn("neither applies nor is already applied", str(caught.exception))
+
+    def test_a_missing_patch_target_is_refused(self) -> None:
+        self._write_license()
+        self.patch_target.unlink()
+        with self.assertRaises(importer.ImportRefused):
+            importer.prepare_source(from_dir=str(self.root), patch=True)
 
     def test_without_the_patch_the_checkout_is_untouched(self) -> None:
         self._write_license()
@@ -184,8 +208,10 @@ class RecordBuildingTests(unittest.TestCase):
         for name in importer.DEFAULT_MODULES:
             with self.subTest(module=name):
                 self.assertTrue(name.startswith((
-                    "arithmetic__", "algebra__linear_1d", "comparison__pair",
-                    "numbers__", "polynomials__")))
+                    "arithmetic__", "algebra__linear_", "algebra__sequence_",
+                    "calculus__differentiate", "comparison__", "measurement__",
+                    "numbers__", "polynomials__", "probability__swr_")))
+        self.assertGreaterEqual(len(importer.DEFAULT_MODULES), 33)
 
 
 if __name__ == "__main__":

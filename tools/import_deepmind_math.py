@@ -35,6 +35,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import random
 import sys
 import tarfile
@@ -57,7 +58,10 @@ CACHE_DIR = Path("data/external/.cache")
 DATASET_PACKAGE = "mathematics_dataset"
 
 MAX_QUESTION_CHARS = 400
-MAX_ANSWER_CHARS = 80
+# Matches ultron_core.training_mix.MAX_ANSWER_CHARS: a row the mixer will refuse is
+# not corpus, so the importer enforces the strictest consumer's budget rather than
+# leaving rows that can be audited but never mixed.
+MAX_ANSWER_CHARS = 64
 MAX_ROWS = 200_000
 
 # Modules whose questions `answer_checking` can recompute. Everything else is
@@ -70,15 +74,33 @@ DEFAULT_MODULES = (
     "arithmetic__mixed",
     "arithmetic__mul_div_multiple",
     "arithmetic__div",
+    "arithmetic__add_or_sub_in_base",
+    "arithmetic__nearest_integer_root",
     "algebra__linear_1d",
+    "algebra__linear_2d",
+    "algebra__sequence_next_term",
+    "algebra__sequence_nth_term",
+    "calculus__differentiate",
     "comparison__pair",
+    "comparison__sort",
+    "comparison__kth_biggest",
+    "comparison__closest",
+    "measurement__time",
+    "measurement__conversion",
     "numbers__div_remainder",
     "numbers__gcd",
     "numbers__lcm",
     "numbers__is_factor",
+    "numbers__place_value",
+    "numbers__round_number",
+    "numbers__base_conversion",
+    "numbers__list_prime_factors",
     "polynomials__collect",
     "polynomials__expand",
     "polynomials__evaluate",
+    "polynomials__coefficient_named",
+    "probability__swr_p_sequence",
+    "probability__swr_p_level_set",
 )
 
 # NumPy 2 removed ndarray.itemset; upstream is from 2018 and calls it twice.
@@ -148,22 +170,31 @@ def prepare_source(*, commit: str = "", from_dir: str = "", cache_dir: Path = CA
             "upstream LICENSE is missing or is not the Apache License; refusing to import")
 
     patch_digest = ""
+    patch_file_digest = ""
     patched: list[str] = []
     if patch:
         target = root / NUMPY2_PATCH_TARGET
-        if target.is_file():
-            original = target.read_text(encoding="utf-8")
-            updated = original
-            for old, new in NUMPY2_PATCH_REPLACEMENTS:
-                updated = updated.replace(old, new)
-            if updated != original:
-                target.write_text(updated, encoding="utf-8")
-                patch_digest = hashlib.sha256(
-                    json.dumps(NUMPY2_PATCH_REPLACEMENTS, sort_keys=True).encode("utf-8")
-                ).hexdigest()
-                patched.append(str(Path(NUMPY2_PATCH_TARGET)))
+        if not target.is_file():
+            raise ImportRefused(f"{NUMPY2_PATCH_TARGET} is missing; the patch cannot be applied")
+        original = target.read_text(encoding="utf-8")
+        updated = original
+        for old, new in NUMPY2_PATCH_REPLACEMENTS:
+            updated = updated.replace(old, new)
+        already = updated == original
+        if not already:
+            target.write_text(updated, encoding="utf-8")
+        elif not all(new in original for _, new in NUMPY2_PATCH_REPLACEMENTS):
+            raise ImportRefused(
+                "the NumPy-2 patch neither applies nor is already applied; refusing to import")
+        # Recorded in both cases: a cached checkout is patched too, and a reader
+        # must be able to tell which bytes the rows came from.
+        patch_digest = hashlib.sha256(
+            json.dumps(NUMPY2_PATCH_REPLACEMENTS, sort_keys=True).encode("utf-8")
+        ).hexdigest()
+        patch_file_digest = sha256_of(target.read_bytes())
+        patched.append(str(Path(NUMPY2_PATCH_TARGET)))
     return {"root": root, "commit": resolved, "patch_sha256": patch_digest,
-            "patched_files": patched}
+            "patch_file_sha256": patch_file_digest, "patched_files": patched}
 
 
 def _fetch_archive(commit: str) -> bytes:
@@ -425,6 +456,7 @@ def main(argv: list[str] | None = None) -> int:
     summary = {
         "commit": source["commit"],
         "patch_sha256": source["patch_sha256"],
+        "patch_file_sha256": source["patch_file_sha256"],
         "patched_files": source["patched_files"],
         "modules_requested": list(modules),
         "rows": result["kept"],
@@ -441,12 +473,19 @@ def main(argv: list[str] | None = None) -> int:
     if not result["records"]:
         print("error: no row survived verification; nothing written", file=sys.stderr)
         return 1
+    hash_seed = os.environ.get("PYTHONHASHSEED", "")
+    if not hash_seed:
+        print("note: PYTHONHASHSEED is not set, so upstream's hash-ordered sets make "
+              "this sample reproducible only as verified rows, not as bytes. "
+              "Use PYTHONHASHSEED=0 to reproduce the recorded digest.", file=sys.stderr)
     manifest = write_dataset(Path(args.out), result, {
         "commit": source["commit"],
         "ref": REF,
         "patch_sha256": source["patch_sha256"],
+        "patch_file_sha256": source["patch_file_sha256"],
         "patched_files": source["patched_files"],
         "seed": args.seed,
+        "python_hash_seed": hash_seed,
         "modules_requested": list(modules),
         "per_module": args.per_module,
     })
