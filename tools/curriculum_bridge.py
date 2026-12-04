@@ -66,6 +66,16 @@ MAX_PROMPT_CHARS = 400
 MAX_ANSWER_CHARS = 64
 MIN_PROMPT_CHARS = 3
 
+# Reasoning targets. The model is not given a "thinking mode"; it is trained to
+# emit the worked steps the generator already produced, then the answer, and the
+# last line is what gets scored. Nothing here invents reasoning the generator
+# did not state, and nothing is accepted that the verifier has not re-derived.
+REASONING_STEP_PREFIX = "step: "
+REASONING_ANSWER_PREFIX = "answer:"
+MAX_REASONING_STEPS = 6
+MAX_STEP_CHARS = 200
+STYLES = ("answer", "reasoning")
+
 
 def _load_modules() -> tuple[dict, dict, list[str]]:
     """Return ({topic: factory}, {topic: verifier}, import failures)."""
@@ -128,18 +138,63 @@ def validate_sample(topic: str, sample: object, verifier) -> list[str]:
     return errors
 
 
-def _to_example(topic: str, sample: dict, *, seed: int, index: int, verifier_name: str) -> MathExample:
+def reasoning_target(sample: dict) -> str:
+    """Compose ``step: ...`` lines followed by ``answer: <exact answer>``.
+
+    The steps are the generator's own; the answer line is the verified answer.
+    Raises rather than emit a trace that could not be parsed back.
+    """
+    steps = [str(item).strip() for item in (sample.get("steps") or [])]
+    steps = [item for item in steps if item]
+    if not steps:
+        raise ValueError("sample has no worked steps to learn from")
+    if len(steps) > MAX_REASONING_STEPS:
+        raise ValueError(f"{len(steps)} steps exceeds the {MAX_REASONING_STEPS}-step budget")
+    for step in steps:
+        if len(step) > MAX_STEP_CHARS:
+            raise ValueError(f"step of {len(step)} chars exceeds {MAX_STEP_CHARS}")
+    answer = str(sample.get("answer", "")).strip()
+    if not answer:
+        raise ValueError("sample has no answer")
+    lines = [f"{REASONING_STEP_PREFIX}{step}" for step in steps]
+    lines.append(f"{REASONING_ANSWER_PREFIX} {answer}")
+    return "\n".join(lines)
+
+
+def parse_final_answer(text: str) -> str | None:
+    """Read the answer out of a reasoning trace, strictly.
+
+    Only the last non-empty line counts, and it must start with ``answer:``.
+    A trace that never reaches an answer returns None - which scores as
+    unanswered, not as correct, and never as "close enough".
+    """
+    if not isinstance(text, str):
+        return None
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if not lines:
+        return None
+    last = lines[-1]
+    if not last.lower().startswith(REASONING_ANSWER_PREFIX):
+        return None
+    value = last[len(REASONING_ANSWER_PREFIX):].strip()
+    return value or None
+
+
+def _to_example(topic: str, sample: dict, *, seed: int, index: int, verifier_name: str,
+                style: str = "answer") -> MathExample:
     row = {
         "generator_version": GENERATOR_VERSION,
         "seed": seed,
         "index": index,
         "topic": topic,
         "input_text": sample["problem"].strip(),
-        "target_text": sample["answer"].strip(),
+        "target_text": (sample["answer"].strip() if style == "answer"
+                        else reasoning_target(sample)),
         "generation_parameters": (
             ("bridge", BRIDGE_VERSION),
             ("difficulty", int(sample.get("difficulty", 1))),
             ("seed", seed),
+            ("style", style),
             ("verifier", verifier_name),
         ),
     }
@@ -149,8 +204,11 @@ def _to_example(topic: str, sample: dict, *, seed: int, index: int, verifier_nam
         topic=topic,
         difficulty=int(sample.get("difficulty", 1)),
         input_text=row["input_text"],
+        # The target the model learns to emit; the answer the scorer compares
+        # against. They are the same string in "answer" style and differ in
+        # "reasoning" style, where the target carries the worked steps.
         target_text=row["target_text"],
-        exact_answer=row["target_text"],
+        exact_answer=str(sample["answer"]).strip(),
         seed=seed,
         index=index,
         generation_parameters=row["generation_parameters"],
@@ -173,10 +231,19 @@ def bridgeable_topics() -> tuple[str, ...]:
     return tuple(sorted(candidates - set(SUPPORTED_TOPICS)))
 
 
-def build_examples(topics, count: int, seed: int, difficulty: int = 1) -> tuple[MathExample, ...]:
-    """Generate, verify and convert rows. Raises rather than admit a bad row."""
+def build_examples(topics, count: int, seed: int, difficulty: int = 1,
+                   style: str = "answer") -> tuple[MathExample, ...]:
+    """Generate, verify and convert rows. Raises rather than admit a bad row.
+
+    ``style="reasoning"`` trains the model to show the generator's worked steps
+    and then the answer. ``style="answer"`` keeps the original prompt->answer
+    task. The stored ``exact_answer`` is the verified answer either way, so
+    scoring stays exact-match.
+    """
     if count < 1:
         raise ValueError("count must be at least 1")
+    if style not in STYLES:
+        raise ValueError(f"unknown style {style!r}; choose one of {list(STYLES)}")
     factories, verifiers, failures = _load_modules()
     if failures:
         raise ValueError("generator modules failed to import: " + "; ".join(failures))
@@ -204,7 +271,7 @@ def build_examples(topics, count: int, seed: int, difficulty: int = 1) -> tuple[
                 raise ValueError(f"{topic} seed {row_seed} rejected: {'; '.join(errors)}")
             examples.append(
                 _to_example(topic, sample, seed=row_seed, index=index,
-                            verifier_name=str(sample.get("verifier")))
+                            verifier_name=str(sample.get("verifier")), style=style)
             )
     return tuple(examples)
 

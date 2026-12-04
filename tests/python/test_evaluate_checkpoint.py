@@ -197,5 +197,48 @@ class SuiteSelectionTests(unittest.TestCase):
             harness.topics_for("topology")
 
 
+class ReasoningStyleEvaluationTests(unittest.TestCase):
+    """A step-by-step trace must be scored on its final answer line only."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.config = tiny_config()
+        cls.model = harness.build_model(cls.config)
+
+    def _summary(self, report, style):
+        return harness.summarize(
+            report, suite="arithmetic", seed=harness.DEFAULT_EVAL_SEED,
+            training_data_seed=harness.NOTEBOOK_DATA_SEED, topics=("arithmetic",),
+            checkpoint=None, step=None, dry_run=False, max_new_tokens=8, style=style,
+        )
+
+    def test_reasoning_style_is_a_choice(self) -> None:
+        args = harness.build_parser().parse_args(["--style", "reasoning"])
+        self.assertEqual(args.style, "reasoning")
+
+    def test_token_budget_allows_a_trace(self) -> None:
+        self.assertGreaterEqual(harness.MAX_NEW_TOKENS, 128,
+                                "a multi-step trace needs more than the old 64-token cap")
+
+    def test_reasoning_run_reports_mode_and_loops(self) -> None:
+        report = harness.evaluate(self.model, ("arithmetic",), 1,
+                                  harness.DEFAULT_EVAL_SEED, 2, style="reasoning")
+        self.assertEqual(report["evaluation_mode"], "model_only_reasoning")
+        self.assertIn("loop_report", report)
+        summary = self._summary(report, "reasoning")
+        self.assertEqual(summary["style"], "reasoning")
+        self.assertIsNotNone(summary["loop_report"])
+
+    def test_human_output_reports_loops(self) -> None:
+        summary = harness.summarize(
+            {"correct": 0, "sample_counts": {"total": 2}, "per_topic": {},
+             "loop_report": {"predictions": 2, "looped": 1, "loop_rate": 0.5, "examples": []}},
+            suite="arithmetic", seed=harness.DEFAULT_EVAL_SEED,
+            training_data_seed=harness.NOTEBOOK_DATA_SEED, topics=("arithmetic",),
+            checkpoint=None, step=None, dry_run=False, max_new_tokens=8, style="reasoning",
+        )
+        self.assertIn("repetition loops: 1/2", harness._format(summary))
+
+
 if __name__ == "__main__":
     unittest.main()

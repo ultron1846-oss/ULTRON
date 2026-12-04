@@ -197,5 +197,68 @@ class NoGlobalStateLeakTests(unittest.TestCase):
                          "a measurement tool must not leave topics registered")
 
 
+class ReasoningStyleTests(unittest.TestCase):
+    """Step-by-step targets: the model learns the generator's worked steps.
+
+    This is the from-scratch version of "thinking": no hidden reasoning channel,
+    no external model - just supervised traces whose final line is scored.
+    """
+
+    def setUp(self) -> None:
+        data_generation.register_bridged_topics(set())
+
+    def tearDown(self) -> None:
+        data_generation.register_bridged_topics(set())
+
+    def test_reasoning_target_has_steps_then_the_verified_answer(self) -> None:
+        example = bridge.build_examples((TOPIC,), count=1, seed=4, style="reasoning")[0]
+        lines = example.target_text.splitlines()
+        self.assertTrue(lines[0].startswith("step: "))
+        self.assertTrue(lines[-1].startswith("answer:"))
+        self.assertEqual(bridge.parse_final_answer(example.target_text), example.exact_answer)
+
+    def test_exact_answer_stays_the_raw_answer(self) -> None:
+        example = bridge.build_examples((TOPIC,), count=1, seed=4, style="reasoning")[0]
+        self.assertNotIn("step:", example.exact_answer)
+        self.assertEqual(example.exact_answer, example.exact_answer.strip())
+
+    def test_style_is_recorded_in_generation_parameters(self) -> None:
+        example = bridge.build_examples((TOPIC,), count=1, seed=4, style="reasoning")[0]
+        self.assertEqual(dict(example.generation_parameters)["style"], "reasoning")
+
+    def test_styles_produce_different_targets(self) -> None:
+        answer = bridge.build_examples((TOPIC,), count=1, seed=4, style="answer")[0]
+        reasoning = bridge.build_examples((TOPIC,), count=1, seed=4, style="reasoning")[0]
+        self.assertNotEqual(answer.target_text, reasoning.target_text)
+        self.assertEqual(answer.exact_answer, reasoning.exact_answer)
+
+    def test_unknown_style_is_refused(self) -> None:
+        with self.assertRaises(ValueError):
+            bridge.build_examples((TOPIC,), count=1, seed=1, style="chain-of-thought")
+
+    def test_parse_is_strict_about_the_answer_line(self) -> None:
+        self.assertIsNone(bridge.parse_final_answer("5/24"))
+        self.assertIsNone(bridge.parse_final_answer("step: x\nno answer here"))
+        self.assertIsNone(bridge.parse_final_answer("answer:"))
+        self.assertIsNone(bridge.parse_final_answer(""))
+        self.assertEqual(bridge.parse_final_answer("step: x\nanswer: 5/24\n"), "5/24")
+
+    def test_step_budget_is_enforced(self) -> None:
+        sample = _factory_and_verifier()[0](seed=2)
+        too_many = dict(sample, steps=[f"step {i}" for i in range(bridge.MAX_REASONING_STEPS + 1)])
+        with self.assertRaises(ValueError):
+            bridge.reasoning_target(too_many)
+
+    def test_oversized_step_is_refused(self) -> None:
+        sample = _factory_and_verifier()[0](seed=2)
+        with self.assertRaises(ValueError):
+            bridge.reasoning_target(dict(sample, steps=["x" * (bridge.MAX_STEP_CHARS + 1)]))
+
+    def test_missing_steps_are_refused(self) -> None:
+        sample = _factory_and_verifier()[0](seed=2)
+        with self.assertRaises(ValueError):
+            bridge.reasoning_target(dict(sample, steps=[]))
+
+
 if __name__ == "__main__":
     unittest.main()

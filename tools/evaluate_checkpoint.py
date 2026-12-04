@@ -42,7 +42,7 @@ if str(ROOT) not in sys.path:  # pragma: no cover - import shim for script use
 DEFAULT_EVAL_SEED = 1013
 NOTEBOOK_DATA_SEED = 7
 MAX_SAMPLES = 500
-MAX_NEW_TOKENS = 64
+MAX_NEW_TOKENS = 256  # library ceiling; reasoning traces need room
 
 
 def _torch():
@@ -139,7 +139,7 @@ def _rate_interval(entry: dict, correct: int, total: int) -> dict:
 
 def summarize(report: dict, *, suite: str, seed: int, training_data_seed: int,
               topics: tuple[str, ...], checkpoint: Path | None, step: int | None,
-              dry_run: bool, max_new_tokens: int) -> dict:
+              dry_run: bool, max_new_tokens: int, style: str = "answer") -> dict:
     """Reduce a model-only evaluation report to a small, citable summary."""
     overall = _rate_interval(
         report, report.get("correct", 0), report.get("sample_counts", {}).get("total", 0)
@@ -169,6 +169,8 @@ def summarize(report: dict, *, suite: str, seed: int, training_data_seed: int,
         "max_new_tokens": max_new_tokens,
         "overall": overall,
         "per_topic": per_topic,
+        "style": style,
+        "loop_report": report.get("loop_report"),
         "evaluation_mode": report.get("evaluation_mode"),
         "model_invoked": report.get("model_invoked"),
         "tools_available_to_model": report.get("tools_available_to_model"),
@@ -179,14 +181,43 @@ def summarize(report: dict, *, suite: str, seed: int, training_data_seed: int,
 
 
 def evaluate(model, topics: tuple[str, ...], samples: int, seed: int,
-             max_new_tokens: int) -> dict:
-    """Run the model-only evaluation and return the raw library report."""
+             max_new_tokens: int, style: str = "answer") -> dict:
+    """Run the model-only evaluation and return a report shaped by ``style``.
+
+    In ``reasoning`` style the model emits worked steps then ``answer: X``; the
+    final answer line is what gets scored, using the same exact-match evaluator.
+    A trace that never reaches an answer line scores as unanswered - never as
+    "close".
+    """
+    from ultron_core.decoding import loop_report
+    from ultron_core.evaluation import evaluate_predictions
     from ultron_core.math_tokenizer import MathTokenizer
     from ultron_core.model_only_evaluation import run_model_only_evaluation
 
     examples = build_examples(topics, samples, seed)
     tokenizer = MathTokenizer()
-    return run_model_only_evaluation(model, tokenizer, examples, max_new_tokens=max_new_tokens)
+    report = run_model_only_evaluation(
+        model, tokenizer, examples, max_new_tokens=max_new_tokens
+    )
+    if style == "reasoning":
+        from tools.curriculum_bridge import parse_final_answer
+
+        raw = report.get("predictions") or {}
+        parsed = {key: parse_final_answer(value) if isinstance(value, str) else None
+                  for key, value in raw.items()}
+        rescored = evaluate_predictions(examples, parsed)
+        rescored.update({
+            "evaluation_mode": "model_only_reasoning",
+            "model_invoked": True,
+            "tools_available_to_model": False,
+            "training_performed": False,
+            "predictions": raw,
+            "parsed_answers": parsed,
+            "max_new_tokens": max_new_tokens,
+        })
+        report = rescored
+    report["loop_report"] = loop_report(list((report.get("predictions") or {}).values()))
+    return report
 
 
 def _format(summary: dict) -> str:
@@ -217,6 +248,10 @@ def _format(summary: dict) -> str:
                 ci.get("lower", 0.0), ci.get("upper", 0.0),
             )
         )
+    loop = summary.get("loop_report") or {}
+    if loop.get("predictions"):
+        lines.append("repetition loops: {}/{} predictions ({:.0%})".format(
+            loop["looped"], loop["predictions"], loop.get("loop_rate") or 0.0))
     lines.append("no training was performed; this only measured an existing model")
     return "\n".join(lines)
 
@@ -238,6 +273,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help=f"greedy decode budget, 1-{MAX_NEW_TOKENS} (default: 32)")
     parser.add_argument("--dry-run", action="store_true",
                         help="evaluate a randomly initialised model (wiring check, no checkpoint needed)")
+    parser.add_argument("--style", default="answer", choices=("answer", "reasoning"),
+                        help="'reasoning' scores the final line of a step-by-step trace")
     parser.add_argument("--json-out", default="", help="write the summary as JSON here")
     return parser
 
@@ -283,11 +320,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    report = evaluate(model, topics, args.samples, args.seed, args.max_new_tokens)
+    report = evaluate(model, topics, args.samples, args.seed, args.max_new_tokens,
+                      style=args.style)
     summary = summarize(
         report, suite=args.suite, seed=args.seed, training_data_seed=args.training_data_seed,
         topics=topics, checkpoint=checkpoint, step=step, dry_run=args.dry_run,
-        max_new_tokens=args.max_new_tokens,
+        max_new_tokens=args.max_new_tokens, style=args.style,
     )
     print(_format(summary))
     if args.json_out:
