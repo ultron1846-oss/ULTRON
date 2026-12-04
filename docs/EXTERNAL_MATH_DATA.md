@@ -33,7 +33,18 @@ arithmetic evaluator (AST whitelist over `+ - * /`, `Fraction` results, depth-li
 
 Rows that fail are dropped **and counted by reason**, in the manifest.
 
-## Measured result (openai/grade-school-math)
+## What is downloaded right now
+
+| Dataset | Rows kept | Licence | Steps | Disk |
+|---|---|---|---|---|
+| GSM8K (`openai/grade-school-math`) | **6,924 / 7,473** | MIT | **all rows** | 6.3 MB |
+| SVAMP (`arkilpatel/SVAMP`) | **999 / 1,000** | MIT | none | 0.6 MB |
+| **Total** | **7,923 verified rows** | MIT | 6,924 with steps | **6.8 MB** |
+
+Both live in `data/external/` (git-ignored) with a `.manifest.json` each, pinned to a commit and
+carrying the source file's `sha256`.
+
+## Measured result — GSM8K (openai/grade-school-math)
 
 | | |
 |---|---|
@@ -48,6 +59,23 @@ Rows that fail are dropped **and counted by reason**, in the manifest.
 
 Compare with what the project generates: 5,000 rows of single-topic arithmetic, no worked steps.
 This is 6,924 rows **with multi-step wording and verified intermediate arithmetic**.
+
+## Measured result — SVAMP (arkilpatel/SVAMP)
+
+SVAMP states each row as a problem plus the equation that solves it, so the same rule applies with a
+different check: the equation is recomputed exactly and must equal the stated answer.
+
+| | |
+|---|---|
+| Source rows | **1,000** |
+| Kept | **999 (99.9%)** |
+| Dropped | 1 — its own equation does not equal its stated answer |
+| Licence | **MIT**, © 2021 Arkil Patel |
+| Worked steps | **none** — SVAMP gives an equation, not prose steps |
+
+That last row matters: these 999 rows can teach *answer prediction* but not *reasoning traces*, and
+the importer records `has_steps: false` on every one of them rather than letting a consumer assume
+otherwise.
 
 ## Usage
 
