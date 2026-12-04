@@ -29,3 +29,6 @@ coverage/
 *.ckpt
 *.safetensors
 data/hf_seed/
+
+# Imported external datasets are reproducible from a pinned commit + digest.
+data/external/
