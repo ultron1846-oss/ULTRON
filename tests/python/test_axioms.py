@@ -154,6 +154,26 @@ class EquationStepTests(unittest.TestCase):
         self.assertTrue(verdict["valid"])
         self.assertEqual(verdict["axiom"], "equality_congruence_multiplicative")
 
+    def test_rewriting_a_side_without_adding_anything_is_not_called_additive(self) -> None:
+        # "1*x + 0 = 6" -> "x = 6" adds nothing to either side. Naming the
+        # additive congruence here would credit a law that did no work.
+        verdict = axioms.check_equation_step("1*x + 0 = 6", "x = 6")
+        self.assertTrue(verdict["valid"])
+        self.assertNotEqual(verdict["axiom"], "equality_congruence_additive")
+
+    def test_a_zero_side_does_not_veto_the_other_sides_scale_factor(self) -> None:
+        # 0 -> 0 holds for every k; it must not hide the real factor on the left.
+        verdict = axioms.check_equation_step("-3*x = 0", "x = 0")
+        self.assertTrue(verdict["valid"])
+        self.assertEqual(verdict["axiom"], "equality_congruence_multiplicative")
+        self.assertIn("-1/3", verdict["reason"])
+
+    def test_an_already_solved_equation_still_yields_one_honest_step(self) -> None:
+        trace = axioms.worked_linear_trace("1*x + 0 = 6")
+        self.assertEqual(len(trace["steps"]), 1)
+        self.assertEqual(trace["steps"][0]["equation"], "x = 6")
+        self.assertTrue(trace["verified"])
+
     def test_a_step_that_changes_the_solution_is_invalid(self) -> None:
         verdict = axioms.check_equation_step("2*x + 3 = 7", "2*x = 5")
         self.assertFalse(verdict["valid"])

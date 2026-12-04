@@ -488,16 +488,30 @@ def check_equation_step(before: str, after: str) -> dict:
     lhs_after, rhs_after = _sides(after)
     delta_left = _add(lhs_after, lhs_before, -1)
     delta_right = _add(rhs_after, rhs_before, -1)
-    if delta_left == delta_right and (not delta_left or set(delta_left) == {()}):
+    # A *non-zero* constant delta is what the additive congruence claims. A
+    # zero delta means nothing was added: "1*x + 0 = 6" -> "x = 6" is a rewrite
+    # inside each side, and calling it "added zero to both sides" would name a
+    # law that did no work.
+    if delta_left and delta_left == delta_right and set(delta_left) == {()}:
         return {"valid": True, "verdict": "valid",
                 "axiom": "equality_congruence_additive",
                 "reason": "the same constant was added to both sides"}
     left_factor = _scale_factor(lhs_before, lhs_after)
     right_factor = _scale_factor(rhs_before, rhs_after)
-    if left_factor is not None and left_factor == right_factor and left_factor != 1:
+    # Ignore the side that was 0 and stayed 0: "0 -> 0" holds for every factor,
+    # so "-3*x = 0" -> "x = 0" is multiplication by -1/3, not "no law isolated".
+    constrained = [factor for factor in (left_factor, right_factor)
+                   if factor is not _UNCONSTRAINED_SCALE]
+    if (len(constrained) == 2 and constrained[0] is not None
+            and constrained[0] == constrained[1] and constrained[0] != 1):
         return {"valid": True, "verdict": "valid",
                 "axiom": "equality_congruence_multiplicative",
-                "reason": f"both sides multiplied by {_format_number(left_factor)}"}
+                "reason": f"both sides multiplied by {_format_number(constrained[0])}"}
+    if len(constrained) == 1 and constrained[0] not in (None, 1):
+        return {"valid": True, "verdict": "valid",
+                "axiom": "equality_congruence_multiplicative",
+                "reason": (f"both sides multiplied by {_format_number(constrained[0])} "
+                           "(the other side was zero and stayed zero)")}
     return {"valid": True, "verdict": "valid", "axiom": "equivalence_preserving_rewrite",
             "reason": "same solution set, no single law isolated"}
 
@@ -507,10 +521,18 @@ def _sides(equation: str) -> tuple[Polynomial, Polynomial]:
     return canonical(left), canonical(right)
 
 
-def _scale_factor(before: Polynomial, after: Polynomial) -> Fraction | None:
-    """Return k when ``after == k * before``, else None."""
+# Sentinel: the pair is 0 -> 0, which every k satisfies, so it constrains nothing.
+_UNCONSTRAINED_SCALE = object()
+
+
+def _scale_factor(before: Polynomial, after: Polynomial):
+    """Return k when ``after == k * before``, None when it is not a scaling.
+
+    A zero side going to zero is returned as ``_UNCONSTRAINED_SCALE``: it is
+    consistent with any factor, so it must not veto the other side's factor.
+    """
     if not before and not after:
-        return Fraction(1)
+        return _UNCONSTRAINED_SCALE
     if not before or not after:
         return None
     if set(before) != set(after):
@@ -554,10 +576,22 @@ def worked_linear_trace(equation: str) -> dict:
                           "axiom": verdict["axiom"], "reason": verdict["reason"]})
             current = next_equation
     solution = solve_linear(equation)
+    if not steps:
+        # Already solved apart from how it is written ("1*x + 0 = 6"): there is
+        # still one honest step - rewriting each side to its value - and emitting
+        # no step at all would let a caller report an empty trace as "verified".
+        simplified = f"{variable} = {_format_number(solution['value'])}"
+        if " ".join(simplified.split()) != current:
+            verdict = check_equation_step(current, simplified)
+            if verdict["valid"]:
+                steps.append({"equation": simplified, "from": current,
+                              "axiom": verdict["axiom"], "reason": verdict["reason"]})
+                current = simplified
     return {"equation": " ".join(equation.split()), "steps": steps,
             "answer": _format_number(solution["value"]), "variable": variable,
-            "verified": all(check_equation_step(step["from"], step["equation"])["valid"]
-                            for step in steps)}
+            "verified": bool(steps) and all(
+                check_equation_step(step["from"], step["equation"])["valid"]
+                for step in steps)}
 
 
 def _format_number(value: Fraction) -> str:
