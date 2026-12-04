@@ -176,6 +176,33 @@ class BoundedTrainingControllerTests(unittest.TestCase):
             finally:
                 loader.dataset.close()
 
+    def test_learning_rate_schedule_is_stepped_once_per_optimizer_step(self):
+        """The schedule has to reach the optimizer the controller actually steps.
+
+        `run_training_steps` already accepts a scheduler; what was missing was a
+        schedule to give it. This drives the real controller with a real
+        LambdaLR so a regression in either half shows up here.
+        """
+        from ultron_core.schedule import LRSchedule, make_scheduler
+
+        # A real optimizer is required: torch's LambdaLR type-checks its argument.
+        # The model's parameters live on the meta device, so SGD steps are inert.
+        optimizer = torch.optim.SGD(
+            [p for p in self.model.parameters() if p.requires_grad], lr=1.0
+        )
+        schedule = LRSchedule(warmup_steps=1, total_steps=2, min_ratio=0.1)
+        scheduler = make_scheduler(optimizer, schedule)
+        result = run_training_steps(
+            self.model, self.batches, optimizer, self.report,
+            settings=self.settings, training_authorized=True, scheduler=scheduler,
+        )
+        steps = result["steps_completed"]
+        self.assertGreaterEqual(steps, 1)
+        self.assertEqual(scheduler.last_epoch, steps)
+        self.assertAlmostEqual(
+            optimizer.param_groups[0]["lr"], schedule.multiplier(steps)
+        )
+
     def test_real_verified_test_loader_cannot_be_used_for_training(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

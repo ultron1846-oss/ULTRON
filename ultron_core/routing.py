@@ -26,6 +26,42 @@ class SparseRouter(nn.Module):
         return logits, weights, indices
 
 
+def router_z_loss(logits: torch.Tensor, *, valid_mask: torch.Tensor | None = None) -> torch.Tensor:
+    """Penalise large router logit norms, the standard stabiliser for sparse MoE.
+
+    A router is a softmax classifier whose confidence is unconstrained. Nothing
+    in a language-modelling objective pushes its logits toward small values, so
+    they drift upward, the softmax saturates, gradients through the gate vanish,
+    and a handful of experts take every token. The z-loss adds the squared
+    log-partition function, ``logsumexp(logits) ** 2``, which is zero when the
+    router is perfectly uniform and grows quadratically as it sharpens.
+
+    It is a *regulariser*, not a balance term: `load_balance_loss` spreads tokens
+    across experts, this keeps the gate's arithmetic in a range where gradients
+    exist at all. Both are needed, and they are returned separately so a run can
+    report each one instead of a single opaque auxiliary number.
+    """
+    if logits.ndim != 2:
+        raise ValueError("router logits must have shape [tokens, experts]")
+    if logits.shape[-1] < 1:
+        raise ValueError("router logits must have at least one expert")
+    if not logits.is_floating_point():
+        raise TypeError("router logits must use a floating-point dtype")
+    if valid_mask is not None:
+        if not isinstance(valid_mask, torch.Tensor) or valid_mask.dtype != torch.bool:
+            raise TypeError("valid_mask must be a boolean tensor")
+        if valid_mask.shape != (logits.shape[0],):
+            raise ValueError("valid_mask must have one entry per token row")
+        if not bool(valid_mask.any()):
+            raise ValueError("valid_mask must select at least one token")
+    # FP32 logsumexp: the whole point is to watch this number stay small.
+    partition = torch.logsumexp(logits.float(), dim=-1)
+    squared = partition * partition
+    if valid_mask is not None:
+        squared = squared[valid_mask]
+    return squared.mean().to(logits.dtype)
+
+
 def load_balance_loss(
     logits: torch.Tensor,
     indices: torch.Tensor,
