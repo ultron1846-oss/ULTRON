@@ -83,7 +83,7 @@ class TrainingNotebookDrivePersistenceTests(unittest.TestCase):
 
     def test_dataset_is_restored_from_drive_before_generating(self) -> None:
         restore = self.train.index('atomic_copy(DRIVE_DATA / name, LOCAL_DATA / name)')
-        generate = self.train.index("generate_examples(")
+        generate = self.train.index("generate_examples(seed=DATA_SEED")
         self.assertLess(restore, generate, "cached dataset must be preferred over regeneration")
 
     def test_dataset_cache_never_overwrites_existing_drive_memory(self) -> None:
@@ -275,6 +275,46 @@ class NotebookGitHubPublishTests(unittest.TestCase):
         loop = self.train[self.train.index("while True:"):self.train.index("finally:")]
         self.assertNotIn("publish_checkpoint(", loop,
                          "publishing per pass would spam the release")
+
+
+class NotebookAccuracyReportingTests(unittest.TestCase):
+    """A session must end with a number, not just a loss curve."""
+
+    def setUp(self) -> None:
+        self.auto = _autopilot()
+        self.train = _train_source()
+
+    def test_eval_settings_exist_and_are_guarded(self) -> None:
+        for name in ("EVAL_SAMPLES", "EVAL_SEED"):
+            self.assertIn(name, self.auto)
+            self.assertIn(f'SETTINGS_JSON["{name}"]', self.train)
+        self.assertIn('if EVAL_SEED == SETTINGS_JSON["DATA_SEED"]', self.train,
+                      "a contaminated evaluation must be skipped, never reported")
+
+    def test_accuracy_is_measured_with_the_shared_harness(self) -> None:
+        self.assertIn("from tools.evaluate_checkpoint import summarize", self.train)
+        self.assertIn("run_model_only_evaluation", self.train)
+        self.assertIn("MathTokenizer()", self.train)
+
+    def test_accuracy_runs_after_the_save_and_cannot_mask_it(self) -> None:
+        final = self.train[self.train.index("finally:"):]
+        save_at = final.index("push_checkpoint(")
+        eval_at = final.index("measure_accuracy(")
+        self.assertLess(save_at, eval_at, "save first, measure second")
+        self.assertIn("accuracy measurement skipped", final)
+
+    def test_brain_info_carries_accuracy_and_session_cost(self) -> None:
+        for field in ("accuracy", "elapsed_seconds", "steps_this_session", "device"):
+            self.assertIn(f'"{field}"', self.train, f"brain-info must record {field}")
+        self.assertIn("write_brain_info(extra)", self.train)
+
+    def test_accuracy_is_bounded(self) -> None:
+        self.assertIn("max_new_tokens=24", self.train)
+
+    def test_training_loop_is_unchanged_by_reporting(self) -> None:
+        loop = self.train[self.train.index("while True:"):self.train.index("finally:")]
+        self.assertNotIn("measure_accuracy(", loop,
+                         "evaluating inside the loop would waste the session budget")
 
 
 if __name__ == "__main__":
