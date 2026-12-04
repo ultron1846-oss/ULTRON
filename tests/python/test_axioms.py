@@ -43,6 +43,14 @@ class EquivalenceTests(unittest.TestCase):
 
 
 class ScopeTests(unittest.TestCase):
+    def test_decimal_literals_are_exact_not_binary_floats(self) -> None:
+        # A float literal at this magnitude loses its last digits; decimals are
+        # rewritten to exact fractions before parsing so verification stays exact.
+        self.assertTrue(axioms.equivalent("0.046732 - 18471244668",
+                                          "-18471244667.953268"))
+        self.assertFalse(axioms.equivalent("0.046732 - 18471244668",
+                                           "-18471244667.953269"))
+
     def test_multivariate_equivalence_is_supported(self) -> None:
         """Expansion handles several variables; only *solving* is single-variable."""
         self.assertTrue(axioms.equivalent("x*(y+1)", "x*y + x"))

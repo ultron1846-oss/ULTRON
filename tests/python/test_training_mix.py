@@ -39,6 +39,32 @@ IMPORTED_ROW = {
 }
 
 
+RECOMPUTED_ROW = {
+    "id": "b" * 64,
+    "source": "deepmind_mathematics",
+    "module": "algebra__linear_1d",
+    "question": "Solve 3578*j - 176670 = -348*j for j.",
+    "steps": [],
+    "answer": "45",
+    "checker": "linear_equation",
+    "has_steps": False,
+    "validation": "independently_recomputed",
+    "license": "Apache-2.0",
+    "attribution": "DeepMind mathematics_dataset (Saxton, Grefenstette, Hill, Kohli, 2018)",
+    "provenance": "deepmind/mathematics_dataset@427f4507:algebra__linear_1d",
+}
+
+
+def _recomputed(count: int = 6) -> list:
+    rows = []
+    for index in range(count):
+        record = dict(RECOMPUTED_ROW)
+        record["question"] = f"Solve {index + 2}*j - {3 * index} = 0 for j."
+        record["answer"] = f"{3 * index}/{index + 2}"
+        rows.append(mix.row_from_imported(record))
+    return rows
+
+
 def _imported(count: int = 12) -> list:
     rows = []
     for index in range(count):
@@ -100,6 +126,56 @@ class RowConstructionTests(unittest.TestCase):
         with self.assertRaises(mix.MixError):
             mix.TrainingRow(kind="guessed", topic="t", prompt="p", target="t",
                             answer="1", provenance="x", source_ref="y", detail={})
+
+
+class RecomputedRowTests(unittest.TestCase):
+    """Imported rows whose answer is re-derived from the question, not annotated."""
+
+    def test_a_recomputed_row_is_labelled_as_such(self) -> None:
+        row = mix.row_from_imported(RECOMPUTED_ROW)
+        self.assertEqual(row.kind, "recomputed")
+        self.assertEqual(row.validation_status, "imported_answer_recomputed")
+        self.assertEqual(row.topic, "imported_deepmind_mathematics")
+        self.assertFalse(row.has_steps)
+
+    def test_a_changed_answer_is_refused(self) -> None:
+        record = dict(RECOMPUTED_ROW, answer="46")
+        with self.assertRaises(mix.MixError) as caught:
+            mix.row_from_imported(record)
+        self.assertIn("does not recompute", str(caught.exception))
+
+    def test_a_row_claiming_the_wrong_checker_is_refused(self) -> None:
+        record = dict(RECOMPUTED_ROW, checker="expression_evaluation")
+        with self.assertRaises(mix.MixError) as caught:
+            mix.row_from_imported(record)
+        self.assertIn("verified it", str(caught.exception))
+
+    def test_a_recomputed_row_missing_its_licence_is_refused(self) -> None:
+        record = dict(RECOMPUTED_ROW)
+        record.pop("license")
+        with self.assertRaises(mix.MixError) as caught:
+            mix.row_from_imported(record)
+        self.assertIn("license", str(caught.exception))
+
+    def test_a_recomputed_row_cannot_be_relabelled_as_local(self) -> None:
+        payload = mix.row_from_imported(RECOMPUTED_ROW).to_dict()
+        payload["kind"] = "generated"
+        with self.assertRaises(mix.MixError):
+            mix.from_dict(payload)
+
+    def test_both_external_kinds_mix_together_at_the_declared_ratio(self) -> None:
+        local = _local(generated=8, traces=8)
+        external = _imported(6) + _recomputed(6)
+        plan = mix.plan_mix(local, external, mix.MixPolicy(local_share=Fraction(7, 10)), seed=1)
+        self.assertEqual(set(plan.counts_by_kind) - {"generated", "trace"},
+                         {"imported", "recomputed"})
+        self.assertEqual(plan.summary()["achieved_ratio"],
+                         mix._ratio_text(plan.achieved_local_share))
+
+    def test_a_recomputed_row_may_not_hide_in_the_local_list(self) -> None:
+        with self.assertRaises(mix.MixError):
+            mix.plan_mix([*_local(generated=4, traces=4), _recomputed(1)[0]],
+                         _imported(6), mix.MixPolicy(local_share=Fraction(7, 10)), seed=1)
 
 
 class VerificationTests(unittest.TestCase):
