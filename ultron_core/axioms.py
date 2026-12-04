@@ -222,6 +222,35 @@ def _divide(numerator: Polynomial, denominator: Polynomial) -> Polynomial:
     raise AxiomError("division by a variable is outside the polynomial scope")
 
 
+def differentiate(text: str, variable: str, order: int = 1) -> Polynomial:
+    """Differentiate a polynomial exactly, ``order`` times, with respect to one variable.
+
+    Exact, not numeric: the result is the same canonical form ``canonical()``
+    produces, so it can be compared to a claimed answer with ``==``.
+    """
+    if not isinstance(variable, str) or len(variable) != 1 or not variable.isalpha():
+        raise AxiomError("differentiate needs a single-letter variable")
+    if isinstance(order, bool) or not isinstance(order, int) or order < 0:
+        raise AxiomError("differentiation order must be a non-negative integer")
+    polynomial = canonical(text)
+    for _ in range(order):
+        derived: Polynomial = {}
+        for monomial, coefficient in polynomial.items():
+            for position, (name, exponent) in enumerate(monomial):
+                if name != variable:
+                    continue
+                reduced = list(monomial)
+                if exponent == 1:
+                    reduced.pop(position)
+                else:
+                    reduced[position] = (name, exponent - 1)
+                key = tuple(sorted(reduced))
+                derived[key] = derived.get(key, Fraction(0)) + coefficient * exponent
+                break
+        polynomial = {monomial: value for monomial, value in derived.items() if value}
+    return polynomial
+
+
 def equivalent(first: str, second: str) -> bool:
     """True when both expressions have the same canonical polynomial."""
     return canonical(first) == canonical(second)
