@@ -142,6 +142,42 @@ source checked against licence, reachability and verifiability, including the
 ones refused (MATH/PRM800K on AoPS provenance, ASDiv on CC BY-NC, AQuA for
 having nothing to recompute).
 
+## Compressed principles: the rules instead of the rows
+
+A corpus teaches a model what to answer; it does not teach *how the answer is
+found*. `ultron_core/principles.py` keeps that second thing: 22 principles, each a
+**method** that reproduces a whole family of rows by the rule a textbook would
+state, and each replayed against the corpus before it is written.
+
+```bash
+python3 -m ultron_core.principles --out data/principles/principles.jsonl \
+    --markdown docs/PRINCIPLES.md
+# 22 principles, 13,228 of 19,800 rows reproduced, 0 counterexamples,
+# 27 KB of principle against 11.1 MB of rows (about 411x smaller)
+```
+
+The worked example for the first principle is the kind of thing the corpus cannot
+say at all:
+
+```
+align on the units digit, then add column by column
+  5225
+  1192
+------
+  4033
+carry one for every ten the column reaches: the answer is 4033
+```
+
+Three rules keep this honest: the method never calls the checker that verified the
+row; where the concept *is* the arithmetic, the method does not use the arithmetic
+shortcut (addition is a column loop with carries, multiplication is partial
+products, division is repeated subtraction, gcd is Euclid, sorting is comparison
+only); and a single counterexample aborts the build instead of being averaged away.
+
+**This does not train anything.** Parameters change only when a trainer runs, and
+training remains disabled. What exists now is the *material* such a run would use:
+27,723 verified rows, plus 22 principles that explain 13,228 of them.
+
 ## How imported rows are mixed (decided)
 
 **Option 2: mix with a declared ratio**, recorded in the manifest. Implemented in

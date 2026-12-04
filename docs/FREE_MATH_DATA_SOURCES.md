@@ -86,6 +86,23 @@ Three honesty notes:
 | **PRM800K** (`openai/prm800k`) | MIT (code) | **excluded** | 800k step-level labels — exactly the supervision ULTRON's step checker could use. But the problems are MATH/AoPS-sourced, so an MIT licence on the *labels* does not settle the provenance of the *problems*. Same reason as MATH. |
 | MetaMathQA, MathInstruct, Orca-Math, OpenMathInstruct-2, NuminaMath | mixed (several CC-BY-4.0/NC) | **not reachable** | Hugging Face only. Not in the sandbox allowlist, and the licence of several is outside the permissive set. |
 
+### Textbooks: the prose ULTRON would want, and why none of it is imported
+
+A principle needs a *statement*, and textbooks are where statements come from. Every
+candidate was checked for the same three gates - licence, reachability, and whether
+the licence survives compression:
+
+| source | licence | status | why |
+|---|---|---|---|
+| **OpenStax Prealgebra 2e** (`openstax/osbooks-prealgebra-bundle`) | **CC BY-NC-SA 4.0** | **excluded** | reachable (568 MB bundle of CNXML modules, `LICENSE` inspected) and exactly the right level - whole numbers, place value, fractions - but the NC term is refused outright, the same reason ASDiv was refused. |
+| **Book of Proof** and other ND titles | CC BY-ND | **excluded** | "no derivatives". Compressing an explanation into a principle *is* a derivative, so the licence would forbid the only thing ULTRON would do with it. |
+| **Selinger, *Linear Algebra*** | CC BY 4.0 | **not used** | reachable and permissive, but undergraduate linear algebra: no row of the verified corpus is about vector spaces, so nothing could be checked against it. A candidate for later, not now. |
+| **AlJabr** (`wenweili/AlJabr-1`) | CC BY 4.0 | **not used** | reachable, permissive, high-school algebra - in Chinese. Useful if the corpus ever needs Chinese exposition; useless as English teaching text. |
+
+So the statements in `docs/PRINCIPLES.md` are **written here**, from the mathematics,
+with no upstream prose copied. That is also why they can be short: nothing is being
+summarised second-hand.
+
 ### What would change those verdicts
 
 - **A local fetch the owner runs.** If the owner downloads a corpus in Colab and
