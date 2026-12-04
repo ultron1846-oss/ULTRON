@@ -75,7 +75,7 @@ Build only (no network, no credential):
 
 Build and upload privately:
 
-    export HF_TOKEN=...            # or add it to Colab secrets
+    export HUGGINGFACE_TOKEN=...   # or HF_TOKEN; or add it to Colab secrets
     python -m tools.publish_checkpoint_to_hugging_face \
         --checkpoint artifacts/brain.pt --out artifacts/hf-ultron \
         --repo-id <owner>/ultron --publish --dry-run     # inspect first
@@ -89,9 +89,12 @@ and the tool prints that warning; the summary carries `public_warning` either wa
 
 ## Token handling
 
-The token is read only from `HF_TOKEN` in the environment (or Colab's secret store). It is
-never printed, never written to disk, never returned in the summary, and never accepted
-from a chat prompt. With no token the upload is **skipped**, not failed: the built folder
+The token is read only from the environment (or Colab's secret store), under one of
+`HF_TOKEN`, `HUGGINGFACE_TOKEN` or `HUGGINGFACE_HUB_TOKEN`, in that order - so the secret
+can be named the more literal `HUGGINGFACE_TOKEN` without renaming anything. An empty
+value counts as absent, which means an unfilled secret fails closed instead of uploading
+anonymously. The token is never printed, never written to disk, never returned in the
+summary, and never accepted from a chat prompt. With no token the upload is **skipped**, not failed: the built folder
 is still the deliverable, exactly like the GitHub release publisher.
 
 ## What has and has not been verified
@@ -133,7 +136,8 @@ the upload is an owner action - but it is one action, not a manual setup.
 `.github/workflows/publish-hugging-face.yml` runs the publish on a GitHub runner,
 which *can* reach the Hub:
 
-1. Add a Hugging Face token with write scope as the repository secret `HF_TOKEN`
+1. Add a Hugging Face token with write scope as the repository secret
+   `HUGGINGFACE_TOKEN` (or `HF_TOKEN` - both are accepted)
    (Settings -> Secrets and variables -> Actions -> New repository secret).
 2. Actions -> "Publish checkpoint to Hugging Face" -> Run workflow, with the
    repository id (for example `ultron1846/ultron`), the release tag and asset
@@ -148,7 +152,7 @@ already published and verified there.
 
 ### Option B - one command on a machine with a token
 
-    export HF_TOKEN=...
+    export HUGGINGFACE_TOKEN=...
     python -m tools.publish_checkpoint_to_hugging_face \
         --checkpoint latest.pt --out artifacts/hf-model \
         --repo-id <owner>/<name> --publish --private

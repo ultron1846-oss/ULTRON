@@ -59,16 +59,20 @@ jobs:
             exit 1
           fi
 
-      - name: Require the HF_TOKEN secret
+      # Either secret name satisfies this workflow; the publisher checks the same
+      # names in the same order. An unset secret expands to an empty string, which
+      # counts as absent.
+      - name: Require a Hugging Face token secret
         env:
+          HUGGINGFACE_TOKEN: ${{ secrets.HUGGINGFACE_TOKEN }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          if [ -z "$HF_TOKEN" ]; then
-            echo "::error::Add a write-scoped Hugging Face token as the repository secret HF_TOKEN."
+          if [ -z "$HUGGINGFACE_TOKEN" ] && [ -z "$HF_TOKEN" ]; then
+            echo "::error::Add a write-scoped Hugging Face token as the repository secret HUGGINGFACE_TOKEN (or HF_TOKEN)."
             echo "Settings -> Secrets and variables -> Actions -> New repository secret."
             exit 1
           fi
-          echo "HF_TOKEN is present (value never printed)."
+          echo "A Hugging Face token secret is present (value never printed)."
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -109,6 +113,7 @@ jobs:
 
       - name: Publish to the Hub
         env:
+          HUGGINGFACE_TOKEN: ${{ secrets.HUGGINGFACE_TOKEN }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           REPO_ID: ${{ inputs.repo_id }}
         run: |

@@ -20,8 +20,10 @@ import torch
 
 from tools.publish_checkpoint_to_hugging_face import (
     PUBLIC_WARNING,
+    TOKEN_ENV_NAMES,
     build_model_repository,
     publish,
+    resolve_token,
 )
 from ultron_core.checkpoint import save_checkpoint
 from ultron_core.config import NeuroSparseConfig
@@ -240,6 +242,32 @@ class ModelRepositoryBuildTests(unittest.TestCase):
             build_model_repository(self.checkpoint, self.root / "hub-bad", log=lambda m: None)
 
 
+class TokenResolutionTests(unittest.TestCase):
+    """The owner's secret name must work; the ecosystem's names must too."""
+
+    def test_the_literal_name_an_owner_may_prefer_is_accepted(self):
+        self.assertIn("HUGGINGFACE_TOKEN", TOKEN_ENV_NAMES)
+        self.assertEqual(resolve_token({"HUGGINGFACE_TOKEN": TOKEN}), TOKEN)
+        self.assertEqual(resolve_token({"HF_TOKEN": TOKEN}), TOKEN)
+
+    def test_first_accepted_name_wins(self):
+        both = {"HF_TOKEN": "from_hf", "HUGGINGFACE_TOKEN": "from_literal"}
+        self.assertEqual(resolve_token(both), "from_hf")
+
+    def test_empty_values_count_as_absent(self):
+        self.assertIsNone(resolve_token({"HUGGINGFACE_TOKEN": "   ", "HF_TOKEN": ""}))
+        self.assertEqual(
+            resolve_token({"HUGGINGFACE_TOKEN": "  ", "HF_TOKEN": "  " + TOKEN}), TOKEN
+        )
+
+    def test_colab_secret_store_is_consulted_by_every_name(self):
+        def userdata(name):
+            if name == "HUGGINGFACE_TOKEN":
+                return TOKEN
+            raise KeyError(name)
+
+        self.assertEqual(resolve_token({}, userdata=userdata), TOKEN)
+
 class PublishTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -257,7 +285,8 @@ class PublishTests(unittest.TestCase):
         opener = FakeOpener()
         summary = self.publish(opener=opener, token=None)
         self.assertEqual(summary["status"], "skipped")
-        self.assertIn("HF_TOKEN", summary["reason"])
+        for name in TOKEN_ENV_NAMES:
+            self.assertIn(name, summary["reason"])
         self.assertEqual(opener.calls, [])
 
     def test_dry_run_never_touches_the_network(self):

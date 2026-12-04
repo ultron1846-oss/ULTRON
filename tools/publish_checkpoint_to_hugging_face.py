@@ -22,8 +22,10 @@ be one: ``config.json`` carries no ``auto_map``, and loading requires
 ``ultron_core``.
 
 The token is never printed, never written to disk, never returned, and never
-accepted from a chat prompt: only ``HF_TOKEN`` in the environment (or Colab's
-secret store) is used. Stdlib + torch + safetensors only.
+accepted from a chat prompt: it is read from the environment (or Colab's secret
+store) under one of the names in ``TOKEN_ENV_NAMES``, in that order. The default
+is ``HF_TOKEN``; ``HUGGINGFACE_TOKEN`` accepts the more literal spelling an owner
+may prefer for a GitHub secret. Stdlib + torch + safetensors only.
 """
 from __future__ import annotations
 
@@ -44,7 +46,11 @@ from ultron_core.inference import _verified_checkpoint_source
 from ultron_core.math_tokenizer import MathVocabulary
 
 API = "https://huggingface.co"
-TOKEN_ENV = "HF_TOKEN"
+# Accepted environment names, most specific first. The Hub ecosystem uses
+# HF_TOKEN; an owner who names a GitHub secret HUGGINGFACE_TOKEN should not have
+# to rename it, and huggingface_hub historically used the two longer forms.
+TOKEN_ENV_NAMES = ("HF_TOKEN", "HUGGINGFACE_TOKEN", "HUGGINGFACE_HUB_TOKEN")
+TOKEN_ENV = TOKEN_ENV_NAMES[0]
 DEFAULT_REVISION = "main"
 # The Hub rejects single files above 50 GB even with LFS; a checkpoint this size
 # would be a mistake long before it hit that limit.
@@ -62,22 +68,33 @@ PUBLIC_WARNING = (
 def resolve_token(env=None, userdata=None) -> str | None:
     """Find a token without ever accepting one from a user-facing prompt.
 
-    Order: environment variable, then Colab's secret store when available.
+    Every accepted name is checked in ``TOKEN_ENV_NAMES`` order: first the
+    environment, then Colab's secret store when available. An empty value counts
+    as absent, so an unfilled GitHub secret cannot masquerade as a credential.
     """
     env = os.environ if env is None else env
-    token = (env.get(TOKEN_ENV) or "").strip()
-    if token:
-        return token
+    for name in TOKEN_ENV_NAMES:
+        token = (env.get(name) or "").strip()
+        if token:
+            return token
     if userdata is not None:
-        try:
-            found = userdata(TOKEN_ENV)
-        except Exception:
-            return None
-        return (found or "").strip() or None
+        for name in TOKEN_ENV_NAMES:
+            try:
+                found = userdata(name)
+            except Exception:
+                continue
+            token = (found or "").strip()
+            if token:
+                return token
+        return None
     try:  # pragma: no cover - only inside Colab
         from google.colab import userdata as colab_userdata  # type: ignore
 
-        return (colab_userdata.get(TOKEN_ENV) or "").strip() or None
+        for name in TOKEN_ENV_NAMES:
+            token = (colab_userdata.get(name) or "").strip()
+            if token:
+                return token
+        return None
     except Exception:
         return None
 
@@ -483,8 +500,9 @@ def publish(
     if not token:
         summary["status"] = "skipped"
         summary["reason"] = (
-            f"no {TOKEN_ENV} available; export it in the environment "
-            "(or add it to Colab secrets) to publish"
+            "no Hugging Face token available; set "
+            + " or ".join(TOKEN_ENV_NAMES)
+            + " in the environment (or add it to Colab secrets) to publish"
         )
         log("Hugging Face publish skipped: " + summary["reason"])
         return summary
@@ -543,7 +561,8 @@ def main(argv=None) -> int:
         return 2
     print(json.dumps({k: v for k, v in report.items() if k != "files"}, indent=2))
     if not args.publish:
-        print("built only; pass --publish with HF_TOKEN set to upload")
+        print("built only; pass --publish with a Hugging Face token in "
+              + " or ".join(TOKEN_ENV_NAMES) + " to upload")
         return 0
     if not args.repo_id:
         print("error: --publish requires --repo-id")
