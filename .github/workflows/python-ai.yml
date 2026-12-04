@@ -39,8 +39,10 @@ jobs:
         if: failure()
         run: |
           python -c "import importlib.metadata as m; print('::error title=versions::torch ' + m.version('torch') + ' / safetensors ' + m.version('safetensors'))" || true
-          grep -A9 'Traceback (most recent call last)' /tmp/suite.log | head -10 | while IFS= read -r line; do
-            echo "::error title=traceback::$line"
+          grep -A14 'Traceback (most recent call last)' /tmp/suite.log \
+            | grep -vE '^\s*(File |\^|return |self\.|save_file|\s*$)' \
+            | head -4 | while IFS= read -r line; do
+            echo "::error title=exception::$line"
           done || true
 
       - name: Run deterministic architecture component ablation (non-training)
