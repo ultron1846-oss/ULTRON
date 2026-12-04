@@ -118,10 +118,13 @@ jobs:
           REPO_ID: ${{ inputs.repo_id }}
         run: |
           PRIVACY=${{ inputs.private == true && '--private' || '' }}
+          # --force: the build step above already wrote these files, and the
+          # exporter refuses a non-empty folder on purpose.
           python -m tools.publish_checkpoint_to_hugging_face \
             --checkpoint "artifacts/checkpoint/${{ inputs.checkpoint_asset }}" \
             --out artifacts/hf-model \
             --repo-id "$REPO_ID" \
+            --force \
             --publish $PRIVACY
 
       - name: Record what was published
