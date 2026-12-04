@@ -7,7 +7,7 @@ from torch import nn
 from torch.nn import functional as F
 from torch.utils.checkpoint import checkpoint as activation_checkpoint
 from .config import NeuroSparseConfig
-from .routing import SparseRouter, load_balance_loss
+from .routing import SparseRouter, load_balance_loss, router_z_loss
 from .memory import FastWeightMemory
 from .predictive import PredictiveRefiner
 
@@ -196,10 +196,11 @@ class NeuroSparseBlock(nn.Module):
         write_mask=None, use_memory=True, use_refinement=True,
         past_key_value=None, use_cache=False,
     ):
-        """Return ``(hidden, balance, error, steps, present_key_value)``.
+        """Return ``(hidden, balance, error, steps, present, z_loss)``.
 
-        ``present_key_value`` is ``None`` unless ``use_cache=True``; callers that
-        ignore it simply drop the last element.
+        ``present`` is ``None`` unless ``use_cache=True``. ``z_loss`` is the
+        router's logit-norm penalty for this block, kept separate from the
+        balance term so a run can report each auxiliary loss on its own.
         """
         # Pre-normalized causal self-attention is the sequence-mixing path.
         # True entries in PyTorch's boolean attention mask are disallowed.
@@ -255,13 +256,17 @@ class NeuroSparseBlock(nn.Module):
             steps = torch.zeros((), dtype=torch.long, device=mixed.device)
         # Router top-k guarantees valid, unique indices. Exclude padded rows
         # from the auxiliary balance objective as the main loss does.
+        valid_rows = None if write_mask is None else write_mask.reshape(-1)
         balance = load_balance_loss(
             logits.reshape(-1, logits.shape[-1]),
             idx,
-            valid_mask=None if write_mask is None else write_mask.reshape(-1),
+            valid_mask=valid_rows,
             validate_indices=False,
         )
-        return residual + self.dropout(refined), balance, error, steps, present
+        z_loss = router_z_loss(
+            logits.reshape(-1, logits.shape[-1]), valid_mask=valid_rows
+        )
+        return residual + self.dropout(refined), balance, error, steps, present, z_loss
 
 
 class NeuroSparseModel(nn.Module):
@@ -386,7 +391,7 @@ class NeuroSparseModel(nn.Module):
                 device=input_ids.device,
             ).triu(diagonal=1)
 
-        balances, errors, steps, presents = [], [], [], []
+        balances, errors, steps, presents, z_losses = [], [], [], [], []
         for layer_index, block in enumerate(self.blocks):
             layer_past = None if past_key_values is None else past_key_values[layer_index]
             if (self.activation_checkpointing and self.training
@@ -394,33 +399,38 @@ class NeuroSparseModel(nn.Module):
                 # Recompute block activations during backward to reduce saved
                 # activation memory. Mutable memory writes remain unsupported.
                 def block_forward(hidden, current_block=block):
-                    # Checkpointing only accepts differentiable tensor outputs, so
-                    # drop the (always-None here) cache slot.
-                    return current_block(
+                    # Checkpointing takes and returns tensors only: the cache slot
+                    # is always None here, and the router penalty is a tensor the
+                    # loss consumes, so it travels with the other four outputs.
+                    hidden_out, balance, error, count, _present, z_loss = current_block(
                         hidden, write_memory=False, causal_mask=causal_mask,
                         key_padding_mask=key_padding_mask, write_mask=write_mask,
                         use_memory=use_memory, use_refinement=use_refinement,
-                    )[:4]
-                x, balance, error, count = activation_checkpoint(
+                    )
+                    return hidden_out, balance, error, count, z_loss
+                x, balance, error, count, z_loss = activation_checkpoint(
                     block_forward, x, use_reentrant=False
                 )
+                present = None
             else:
-                x, balance, error, count, present = block(
+                x, balance, error, count, present, z_loss = block(
                     x, write_memory=write_memory, causal_mask=causal_mask,
                     key_padding_mask=key_padding_mask, write_mask=write_mask,
                     use_memory=use_memory, use_refinement=use_refinement,
                     past_key_value=layer_past, use_cache=use_cache,
                 )
-                presents.append(present)
+            presents.append(present)
             balances.append(balance)
             errors.append(error)
             steps.append(count.to(x.dtype))
+            z_losses.append(z_loss)
         logits = self.lm_head(self.final_norm(x))
         output = {
             "logits": logits,
             "load_balance_loss": torch.stack(balances).mean(),
             "prediction_error": torch.stack(errors).mean(),
             "refinement_steps": torch.stack(steps).float().mean(),
+            "router_z_loss": torch.stack(z_losses).mean(),
         }
         if use_cache:
             output["present_key_values"] = presents

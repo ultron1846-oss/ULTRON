@@ -20,7 +20,9 @@ def causal_language_model_loss(logits: torch.Tensor, input_ids: torch.Tensor,
         load_balance: torch.Tensor | None = None, prediction_error: torch.Tensor | None = None,
         balance_weight: float = 0.01, prediction_weight: float = 0.01,
         ignore_index: int | None = 0, loss_chunk_size: int = 1024,
-        attention_mask: torch.Tensor | None = None) -> torch.Tensor:
+        attention_mask: torch.Tensor | None = None,
+        router_z_loss: torch.Tensor | None = None,
+        z_loss_weight: float = 0.0) -> torch.Tensor:
     """Causal next-token loss with chunked FP32 CE and explicit validity masking.
 
     attention_mask uses True for real tokens. A target contributes only when
@@ -36,7 +38,8 @@ def causal_language_model_loss(logits: torch.Tensor, input_ids: torch.Tensor,
         raise ValueError('batch must be non-empty and sequence length must be at least 2')
     if isinstance(loss_chunk_size, bool) or not isinstance(loss_chunk_size, int) or loss_chunk_size < 1:
         raise ValueError('loss_chunk_size must be a positive integer')
-    for name, weight in (("balance_weight", balance_weight), ("prediction_weight", prediction_weight)):
+    for name, weight in (("balance_weight", balance_weight), ("prediction_weight", prediction_weight),
+                         ("z_loss_weight", z_loss_weight)):
         if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not math.isfinite(weight) or weight < 0:
             raise ValueError(f"{name} must be a finite non-negative number")
     if not logits.is_floating_point():
@@ -99,6 +102,11 @@ def causal_language_model_loss(logits: torch.Tensor, input_ids: torch.Tensor,
         loss = loss + balance_weight * load_balance
     if prediction_error is not None:
         loss = loss + prediction_weight * prediction_error
+    if router_z_loss is not None:
+        if not isinstance(router_z_loss, torch.Tensor) or router_z_loss.numel() != 1:
+            raise ValueError("router_z_loss must be a scalar tensor")
+        if z_loss_weight:
+            loss = loss + z_loss_weight * router_z_loss.to(loss.dtype)
     return loss
 
 
@@ -197,6 +205,9 @@ class TrainingSettings:
     precision: str = "fp32"
     profile_performance: bool = False
     activation_checkpointing: bool = False
+    # Router logit-norm penalty. Zero keeps every existing run bit-identical;
+    # a small positive value (1e-3 to 1e-2) is the usual sparse-MoE setting.
+    z_loss_weight: float = 0.0
 
     def __post_init__(self):
         if isinstance(self.max_steps, bool) or not isinstance(self.max_steps, int) or not 1 <= self.max_steps <= 1000:
@@ -222,6 +233,10 @@ class TrainingSettings:
             raise TypeError("profile_performance must be boolean")
         if not isinstance(self.activation_checkpointing, bool):
             raise TypeError("activation_checkpointing must be boolean")
+        if (isinstance(self.z_loss_weight, bool)
+                or not isinstance(self.z_loss_weight, (int, float))
+                or not math.isfinite(self.z_loss_weight) or self.z_loss_weight < 0):
+            raise ValueError("z_loss_weight must be finite and non-negative")
 
 
 def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
@@ -632,7 +647,9 @@ def run_training_steps(model, batches, optimizer, preflight_report, *, settings,
                         raise ValueError("model output must contain logits")
                     loss = causal_language_model_loss(
                         output["logits"], ids, load_balance=output.get("load_balance_loss"),
-                        prediction_error=output.get("prediction_error"), attention_mask=mask)
+                        prediction_error=output.get("prediction_error"), attention_mask=mask,
+                        router_z_loss=output.get("router_z_loss"),
+                        z_loss_weight=settings.z_loss_weight)
                 if time_expired():
                     stop_reason = "time_limit"
                     break

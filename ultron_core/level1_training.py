@@ -13,6 +13,7 @@ import json
 import torch
 from torch.utils.data import DataLoader, Dataset, SequentialSampler
 
+from .column_arithmetic import VALIDATION_STATUS, record as column_record
 from .math_tokenizer import MathTokenizer, MathVocabulary
 from .resumable_sampler import ResumableRandomSampler
 from tools.level1_math.ultron_level1 import DIFFICULTIES, generate_problem, verify
@@ -21,6 +22,26 @@ from tools.level1_math.ultron_level1 import DIFFICULTIES, generate_problem, veri
 TARGET_SOURCE = "ultron_level1.generate_problem"
 TARGET_TYPE = "generator_worked_solution"
 VERIFIER_ROLE = "independent_exact_validation_only"
+
+# A second target style, and a better one. The generator's `steps` restate the
+# question ("Compute 19 - 18." -> "Result = 1."), so a model trained on them is
+# still asked to do the arithmetic in one forward pass; the multi-digit case is
+# then out of reach at any parameter count, because depth, not width, is the
+# binding constraint. Column traces name every carry and are replayed by
+# ultron_core.column_arithmetic before admission, so the supervision is a
+# procedure the model can learn to execute one token at a time.
+TRACE_TARGET_TYPE = "column_trace"
+TRACE_SOURCE = "ultron_core.column_arithmetic"
+TARGET_STYLES = ("generator", "column_trace")
+
+# Operand digit counts per difficulty. The digit counts are the point: one digit
+# is learnable in a single step, four digits is not, and the trace is what
+# closes the gap.
+_TRACE_OPERANDS = {
+    "easy": (1, 2),
+    "medium": (2, 3),
+    "hard": (3, 4),
+}
 
 
 def _serialize_generator_problem(problem: dict) -> str:
@@ -44,6 +65,31 @@ def _serialize_generator_problem(problem: dict) -> str:
             + "\n".join(steps) + "\nAnswer: " + answer)
 
 
+def _serialize_trace_record(record) -> str:
+    """Wrap a verified column trace in the same Question/Working envelope.
+
+    The envelope is unchanged so a run can mix both styles without the model
+    learning two prompting conventions; what changes is that the lines under
+    ``Working:`` now carry the arithmetic instead of restating the answer.
+    """
+    return "Question: " + record.input_text + "\nWorking:\n" + record.target_text
+
+
+def _draw_trace(rng: random.Random, difficulty: str):
+    """Draw an operator and operands, then verify before returning anything.
+
+    Subtraction is drawn as (large, small) because a negative result has no
+    elementary column trace; the record constructor would refuse it anyway.
+    """
+    low, high = _TRACE_OPERANDS[difficulty]
+    operator = rng.choice(("+", "-", "*"))
+    a = rng.randrange(10 ** (high - 1), 10 ** high)
+    b = rng.randrange(10 ** (low - 1), 10 ** low)
+    if operator == "-" and a < b:
+        a, b = b, a
+    return column_record(operator, a, b)
+
+
 class Level1TrainingDataset(Dataset):
     """Create verified arithmetic/linear examples for a future training run.
 
@@ -51,40 +97,53 @@ class Level1TrainingDataset(Dataset):
     training controller. This prevents accidental generation during preflight.
     """
     def __init__(self, *, count: int, seed: int, training_authorized: bool = False,
-                 tokenizer: MathTokenizer | None = None):
+                 tokenizer: MathTokenizer | None = None,
+                 target_style: str = "generator"):
         if training_authorized is not True:
             raise PermissionError("explicit training authorization is required to generate Level 1 training examples")
         if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 100_000:
             raise ValueError("count must be an integer in [1, 100000]")
         if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed < 2**63:
             raise ValueError("seed must be an integer in [0, 2**63)")
+        if target_style not in TARGET_STYLES:
+            raise ValueError(f"target_style must be one of {TARGET_STYLES}")
         self.tokenizer = tokenizer or MathTokenizer(MathVocabulary.default())
+        self.target_style = target_style
+        trace_style = target_style == "column_trace"
         rng = random.Random(seed)
         examples = []
         for index in range(count):
             difficulty = DIFFICULTIES[index % len(DIFFICULTIES)]
-            problem = generate_problem(rng, difficulty)
-            if verify(problem, problem["answer"]) is not True:
-                raise RuntimeError(f"Level 1 verifier rejected generated example at index {index}")
-            text = _serialize_generator_problem(problem)
+            if trace_style:
+                drawn = _draw_trace(rng, difficulty)
+                text = _serialize_trace_record(drawn)
+                topic, validation_status = drawn.topic, VALIDATION_STATUS
+            else:
+                problem = generate_problem(rng, difficulty)
+                if verify(problem, problem["answer"]) is not True:
+                    raise RuntimeError(f"Level 1 verifier rejected generated example at index {index}")
+                text = _serialize_generator_problem(problem)
+                topic, validation_status = problem["kind"], "semantically_checked"
             token_ids = self.tokenizer.encode(text, add_bos=True, add_eos=True)
             if len(token_ids) < 3:
                 raise RuntimeError("generated training sequence is too short")
             examples.append({"input_ids": torch.tensor(token_ids, dtype=torch.long),
                              "example_index": index,
-                             "topic": problem["kind"],
-                             "difficulty": problem["difficulty"],
-                             "target_source": TARGET_SOURCE,
-                             "target_type": TARGET_TYPE,
+                             "topic": topic,
+                             "difficulty": difficulty,
+                             "validation_status": validation_status,
+                             "target_source": TRACE_SOURCE if trace_style else TARGET_SOURCE,
+                             "target_type": TRACE_TARGET_TYPE if trace_style else TARGET_TYPE,
                              "verifier_role": VERIFIER_ROLE})
         self.examples = tuple(examples)
         self.seed = seed
         vocab_sha256 = hashlib.sha256(self.tokenizer.vocabulary.to_json().encode("utf-8")).hexdigest()
         self.target_contract = {
-            "source": TARGET_SOURCE,
-            "target_type": TARGET_TYPE,
+            "source": TRACE_SOURCE if trace_style else TARGET_SOURCE,
+            "target_type": TRACE_TARGET_TYPE if trace_style else TARGET_TYPE,
             "verifier_role": VERIFIER_ROLE,
             "tool_outputs_in_targets": False,
+            "trace_replayed": trace_style,
         }
         manifest_payload = {
             "schema_version": 1,
