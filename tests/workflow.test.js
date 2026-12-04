@@ -25,6 +25,8 @@ test('hugging face publication is manual, confirmed, and never echoes the token'
   assert.match(workflow, /!= "publish"/, 'an explicit confirmation is required');
   assert.match(workflow, /publish_checkpoint_to_hugging_face/, 'uses the documented publisher');
   assert.match(workflow, /--private/, 'privacy is an explicit choice');
+  // The publish step re-runs the exporter over the folder the build step wrote.
+  assert.match(workflow, /--force/, 'a rebuild must be allowed to replace its own output');
   const echoed = workflow
     .split('\n')
     .filter((line) => line.includes('echo') && /\$\{?HF_TOKEN\}?/.test(line));
