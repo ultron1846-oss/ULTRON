@@ -32,6 +32,7 @@ import hashlib
 import json
 import os
 import tempfile
+from importlib.util import find_spec
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -237,13 +238,14 @@ def build_model_repository(
     Refuses to write into a non-empty directory unless ``force=True``, so an
     earlier export cannot be silently mixed with a newer one.
     """
-    try:
-        import numpy  # noqa: F401 - safetensors converts torch tensors through numpy
-    except ImportError as exc:  # pragma: no cover - depends on the environment
+    # safetensors' torch bridge converts every tensor through numpy, and PyTorch's
+    # CPU wheel does not depend on numpy, so a missing numpy surfaces as an
+    # obscure AttributeError from inside a third-party library. Name it here.
+    if find_spec("numpy") is None:  # pragma: no cover - depends on the environment
         raise RuntimeError(
             "the export needs numpy: safetensors' torch bridge converts tensors "
             "through it, and PyTorch does not depend on numpy"
-        ) from exc
+        )
     from safetensors.torch import save_file
 
     checkpoint = Path(checkpoint_path)
