@@ -8,8 +8,10 @@ from pathlib import Path
 from tools.curriculum_readiness import (
     GENERATOR_MODULES,
     build_report,
+    duplicate_topics,
     load_registry,
     main,
+    probe_validator,
     render_markdown,
     resolve_generators,
 )
@@ -133,6 +135,87 @@ class CommandLineTests(unittest.TestCase):
 
     def test_strict_mode_passes_when_nothing_is_broken(self) -> None:
         self.assertEqual(main(["--samples", "1", "--bands", "G1-2", "--strict"]), 0)
+
+
+class ValidatorProbeTests(unittest.TestCase):
+    """Does the training validator accept rows, or is the allowlist the wall?
+
+    The probe exists to separate two explanations for "only 8 topics are
+    trainable": the validator rejects other topics' text, or their generators
+    cannot produce ingestible rows. It reports the first; it never claims
+    learnability.
+    """
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.report = build_report(samples=3, probe_validation=True)
+        cls.summary = cls.report["summary"]
+
+    def test_core_rows_survive_the_validator(self) -> None:
+        probe = probe_validator("arithmetic", None, 3, 1)
+        self.assertEqual(probe["sampled"], 3)
+        self.assertEqual(probe["passed"], 3)
+        self.assertEqual(probe["pass_rate"], 1.0)
+
+    def test_every_allowlisted_topic_is_probed(self) -> None:
+        from ultron_core.data_generation import SUPPORTED_TOPICS
+
+        for topic in SUPPORTED_TOPICS:
+            probe = probe_validator(topic, None, 2, 1)
+            self.assertEqual(probe["sampled"], 2, topic)
+            self.assertEqual(probe["passed"], probe["sampled"],
+                             f"{topic} is allowlisted but its own rows fail validation")
+
+    def test_graded_topics_are_rejected(self) -> None:
+        generators, _ = resolve_generators()
+        topic = next(
+            name for name in sorted(generators)
+            if name not in ("linear_equations",)
+        )
+        probe = probe_validator(topic, generators[topic], 2, 1)
+        self.assertEqual(probe["sampled"], 2)
+        self.assertEqual(probe["passed"], 0,
+                         f"{topic} unexpectedly passes the Core validator")
+
+    def test_summary_tallies_the_gap(self) -> None:
+        tally = self.summary["validator_probe"]
+        self.assertEqual(tally["topics_probed"], self.summary["usable"])
+        self.assertEqual(
+            tally["topics_passing_every_sample"] + tally["topics_failing_every_sample"],
+            tally["topics_probed"],
+        )
+        self.assertEqual(tally["topics_passing_every_sample"], self.summary["trainable_today"])
+        self.assertLessEqual(tally["rows_passed"], tally["rows_sampled"])
+        self.assertIn("not learnable", tally["caveat"])
+
+    def test_probe_is_opt_in(self) -> None:
+        self.assertIsNone(build_report(samples=1)["summary"]["validator_probe"])
+
+    def test_markdown_states_the_caveat(self) -> None:
+        text = render_markdown(self.report)
+        self.assertIn("Would the training validator accept these rows?", text)
+        self.assertIn("not learnable", text)
+
+
+class DuplicateTopicTests(unittest.TestCase):
+    def test_collisions_are_reported_with_their_bands(self) -> None:
+        duplicates = duplicate_topics(load_registry())
+        self.assertIn("linear_equations", duplicates)
+        self.assertEqual(duplicates["linear_equations"], ["Core", "G7-8", "G8-9"])
+
+    def test_summary_carries_the_collision_list(self) -> None:
+        summary = build_report(samples=1)["summary"]
+        self.assertEqual(summary["duplicate_topics"], {"linear_equations": ["Core", "G7-8", "G8-9"]})
+
+
+class ValidatorCliTests(unittest.TestCase):
+    def test_probe_flag_runs_and_keeps_the_caveat(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory) / "report.json"
+            code = main(["--samples", "1", "--probe-validator", "--json-out", str(out)])
+            self.assertEqual(code, 0)
+            payload = json.loads(out.read_text(encoding="utf-8"))
+            self.assertIsNotNone(payload["summary"]["validator_probe"])
 
 
 if __name__ == "__main__":
