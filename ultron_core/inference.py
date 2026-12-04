@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+import inspect
+
 import torch
 from torch import nn
 
@@ -22,9 +24,19 @@ from .compress import load_compressed_model_artifact
 from .config import NeuroSparseConfig
 from .math_tokenizer import MathTokenizer, TokenLimitExceeded
 from .model import NeuroSparseModel
+from .sampling import SamplingParams, Sampler, entropy as distribution_entropy
 
 
 MAX_INFERENCE_PROMPT_CHARS = 16_384
+
+
+def _supports_key_value_cache(model: Any) -> bool:
+    """True when the model's forward accepts an incremental attention cache."""
+    try:
+        parameters = inspect.signature(model.forward).parameters
+    except (AttributeError, TypeError, ValueError):
+        return False
+    return "use_cache" in parameters and "past_key_values" in parameters
 
 
 def _verified_checkpoint_source(path: str | Path) -> Path:
@@ -167,8 +179,20 @@ class ULTRONInferenceEngine:
         *,
         max_new_tokens: int = 64,
         cancel_event: Any | None = None,
+        sampling: SamplingParams | None = None,
     ) -> dict:
-        """Return a bounded greedy completion and explicit execution metadata."""
+        """Return a bounded completion and explicit execution metadata.
+
+        The default policy is greedy, which is deterministic. Passing
+        ``sampling`` enables temperature/top-k/top-p draws; a seeded policy
+        reproduces exactly, which is what makes an evaluation replayable.
+
+        A model whose ``forward`` accepts ``use_cache``/``past_key_values`` is
+        decoded with an incremental key/value cache, so each token costs one
+        forward pass over a single position instead of a full re-read of the
+        prefix. Models without that support fall back to recomputation and say
+        so in ``decoding.cached``.
+        """
         if self._closed or self._model is None:
             raise RuntimeError("inference engine is closed")
         if not isinstance(prompt, str):
@@ -214,12 +238,17 @@ class ULTRONInferenceEngine:
         available_context = self._config.max_sequence_length - len(encoded)
         if available_context < 1:
             raise ValueError("prompt leaves no room for inference generation")
+        if sampling is None:
+            sampling = SamplingParams()
+        if not isinstance(sampling, SamplingParams):
+            raise TypeError("sampling must be a SamplingParams instance")
         token_budget = min(max_new_tokens, available_context)
         finish_reason = (
             "max_new_tokens" if token_budget == max_new_tokens else "max_sequence_length"
         )
         sequence = list(encoded)
         generated: list[int] = []
+        entropies: list[float] = []
         model_invoked = False
         model = self._model
         try:
@@ -233,14 +262,26 @@ class ULTRONInferenceEngine:
         try:
             if callable(reset_memory):
                 reset_memory()
+            sampler = Sampler(sampling)
+            use_cache = _supports_key_value_cache(model)
+            present = None
+            last_token = None
             with torch.inference_mode():
-                for _ in range(token_budget):
+                for step in range(token_budget):
                     if cancel_event is not None and cancel_event.is_set():
                         finish_reason = "cancelled"
                         break
-                    input_ids = torch.tensor([sequence], dtype=torch.long, device=device)
+                    if step == 0 or not use_cache:
+                        input_ids = torch.tensor([sequence], dtype=torch.long, device=device)
+                    else:
+                        input_ids = torch.tensor([[last_token]], dtype=torch.long, device=device)
                     model_invoked = True
-                    output = model(input_ids)
+                    if use_cache:
+                        output = model(
+                            input_ids, past_key_values=present, use_cache=True
+                        )
+                    else:
+                        output = model(input_ids)
                     if not isinstance(output, Mapping) or "logits" not in output:
                         raise TypeError("model forward must return a mapping containing logits")
                     logits = output["logits"]
@@ -249,21 +290,29 @@ class ULTRONInferenceEngine:
                         not isinstance(logits, torch.Tensor)
                         or logits.ndim != 3
                         or logits.shape[0] != 1
-                        or logits.shape[1] != len(sequence)
+                        or logits.shape[1] != input_ids.shape[1]
                         or logits.shape[2] != vocab_size
                     ):
                         raise ValueError(
                             "model logits must have shape [1, input_sequence, tokenizer_vocabulary]"
                         )
+                    if use_cache:
+                        present = output.get("present_key_values")
+                        if present is None:
+                            raise TypeError(
+                                "model advertises a key/value cache but returned none"
+                            )
                     next_logits = logits[0, -1]
                     if not bool(torch.isfinite(next_logits).all()):
                         raise ValueError("model emitted non-finite next-token logits")
-                    next_token = int(torch.argmax(next_logits).item())
+                    entropies.append(distribution_entropy(sampler.probabilities(next_logits)))
+                    next_token = sampler.next_token(next_logits)
                     if next_token == self._eos_id:
                         finish_reason = "eos"
                         break
                     generated.append(next_token)
                     sequence.append(next_token)
+                    last_token = next_token
         finally:
             try:
                 if callable(reset_memory):
@@ -287,6 +336,14 @@ class ULTRONInferenceEngine:
                 "max_new_tokens": 256,
                 "max_sequence_length": self._config.max_sequence_length,
                 "physical_memory_enforced": False,
+            },
+            "sampling": sampler.describe(),
+            "decoding": {
+                "cached": use_cache,
+                "prefill_tokens": len(encoded),
+                "mean_token_entropy": (
+                    sum(entropies) / len(entropies) if entropies else None
+                ),
             },
             "tools_available_to_model": False,
             "external_ai_apis_used": False,
