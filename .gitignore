@@ -32,3 +32,8 @@ data/hf_seed/
 
 # Imported external datasets are reproducible from a pinned commit + digest.
 data/external/
+
+# The compressed principles are generated from the corpus by `python3 -m
+# ultron_core.concepts`; their prose lives in ultron_core/concepts.py and
+# docs/CONCEPTS.md.
+data/principles/
