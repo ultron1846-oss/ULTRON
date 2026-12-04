@@ -218,5 +218,38 @@ class ValidatorCliTests(unittest.TestCase):
             self.assertIsNotNone(payload["summary"]["validator_probe"])
 
 
+class BridgeAccountingTests(unittest.TestCase):
+    """The registry bridge must move the trainable number, and say by how much."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.report = build_report(samples=1, base_seed=1, probe_validation=True)
+        cls.summary = cls.report["summary"]
+
+    def test_bridge_count_is_absent_without_the_probe(self) -> None:
+        self.assertIsNone(build_report(samples=1)["summary"]["trainable_with_bridge"])
+
+    def test_bridge_increases_trainable_topics(self) -> None:
+        self.assertGreater(self.summary["trainable_with_bridge"],
+                           self.summary["trainable_today"])
+
+    def test_bridge_never_exceeds_usable_topics(self) -> None:
+        self.assertLessEqual(self.summary["trainable_with_bridge"], self.summary["usable"])
+
+    def test_bridged_rows_are_marked(self) -> None:
+        bridged = [row for row in self.report["topics"] if row.get("bridged_trainable") is True]
+        self.assertGreater(len(bridged), 100)
+        for row in bridged:
+            self.assertNotIn(row["topic"], __import__(
+                "ultron_core.data_generation", fromlist=["SUPPORTED_TOPICS"]).SUPPORTED_TOPICS)
+
+    def test_core_owned_names_are_not_counted_as_bridge_failures(self) -> None:
+        shadowed = [row for row in self.report["topics"]
+                    if row.get("bridged_trainable") is None and row.get("bridge_error")]
+        self.assertTrue(shadowed, "the graded linear_equations rows should be shadowed")
+        for row in shadowed:
+            self.assertIn("core topic owns this name", row["bridge_error"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -158,6 +158,30 @@ def probe_validator(topic: str, factory, samples: int, base_seed: int) -> dict:
     }
 
 
+def _bridged(topic: str, samples: int, base_seed: int):
+    """Can the registry-driven bridge turn this topic into verified rows?
+
+    Returns (True|False|None, reason). None means "not a bridge candidate":
+    the core implementation already owns this topic name.
+    """
+    if topic in SUPPORTED_TOPICS:
+        return None, "core topic owns this name"
+    import ultron_core.data_generation as data_generation
+
+    previous = data_generation.BRIDGED_TOPICS
+    try:
+        from tools.curriculum_bridge import build_examples
+
+        outcome = (True, "")
+        build_examples((topic,), count=min(samples, 2), seed=base_seed)
+        return outcome
+    except Exception as exc:
+        return False, f"{type(exc).__name__}: {exc}"[:200]
+    finally:
+        # A measurement tool must not mutate the library's default state.
+        data_generation.register_bridged_topics(set(previous) - {topic})
+
+
 def duplicate_topics(entries) -> dict:
     """Topics listed more than once in the registry, with every band they appear in.
 
@@ -226,6 +250,7 @@ def build_report(*, samples: int = 3, base_seed: int = 1, bands: tuple[str, ...]
         }
         if probe_validation and usable:
             row["validator"] = probe_validator(topic, factory, samples, base_seed)
+            row["bridged_trainable"], row["bridge_error"] = _bridged(topic, samples, base_seed)
         rows.append(row)
 
     probed = [row["validator"] for row in rows if isinstance(row.get("validator"), dict)]
@@ -247,14 +272,17 @@ def build_report(*, samples: int = 3, base_seed: int = 1, bands: tuple[str, ...]
     usable_rows = [row for row in rows if row["usable"]]
     registered = {row["topic"] for row in rows}
     unregistered = sorted(topic for topic in generators if topic not in registered)
+    summary_trainable = sum(1 for row in rows if row["trainable_today"])
     summary = {
-        "trainable_today": sum(1 for row in rows if row["trainable_today"]),
+        "trainable_today": summary_trainable,
         "generators_not_in_registry": unregistered,
         "topics_in_scope": len(rows),
         "generator_present": sum(1 for row in rows if row["generator"]),
         "usable": len(usable_rows),
         "usable_with_named_verifier": sum(1 for row in usable_rows if row["verifier_named"]),
         "usable_with_steps": sum(1 for row in usable_rows if row["with_steps"]),
+        "trainable_with_bridge": None if not probe_validation else
+        summary_trainable + sum(1 for row in rows if row.get("bridged_trainable") is True),
         "validator_probe": validator_tally,
         "catalogue_only": sum(1 for row in rows if not row["generator"]),
         "broken_generators": sum(1 for row in rows
@@ -282,6 +310,11 @@ def render_markdown(report: dict) -> str:
         f"- broken generators: {summary['broken_generators']}",
         f"- generators not listed in the registry: {len(summary['generators_not_in_registry'])}",
         "",
+        ]
+    if summary.get("trainable_with_bridge") is not None:
+        lines += [
+            "",
+            f"- **trainable with the registry bridge: {summary['trainable_with_bridge']}**",
         ]
     if summary.get("validator_probe"):
         tally = summary["validator_probe"]

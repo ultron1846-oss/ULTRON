@@ -21,6 +21,35 @@ from .exact_rational import check_rational_text_budgets
 
 GENERATOR_VERSION = "0.5.0"
 SUPPORTED_TOPICS = ("arithmetic", "rational_arithmetic", "linear_equations", "polynomial_derivative", "polynomial_definite_integral", "matrix_determinant_2x2", "linear_system_2x2", "matrix_inverse_2x2")
+
+# Topics generated outside this module (tools/math_generators) but accepted by
+# the same example contract, because their generator ships its own verifier and
+# tools.curriculum_bridge re-derives the answer before a row is admitted.
+# Empty by default: importing ultron_core alone keeps the historical allowlist.
+BRIDGED_TOPICS: frozenset[str] = frozenset()
+
+
+def register_bridged_topics(topics) -> frozenset[str]:
+    """Admit generator-verified topics to the example contract.
+
+    Only the bridge should call this, and only for topics whose generator's
+    ``verify()`` has just re-derived the answer. Registration is a widening of
+    what may be *stored*, never of what ``generate_examples`` can generate.
+    """
+    global BRIDGED_TOPICS
+    names = frozenset(topics)
+    for name in names:
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("bridged topics must be non-empty strings")
+        if name in SUPPORTED_TOPICS:
+            raise ValueError(f"{name} is already a core topic")
+    BRIDGED_TOPICS = names
+    return BRIDGED_TOPICS
+
+
+def example_topic_accepted(topic: str) -> bool:
+    """True when a topic may appear on a stored MathExample."""
+    return topic in SUPPORTED_TOPICS or topic in BRIDGED_TOPICS
 _MAX_EXAMPLES = 100_000
 # Prompt budget for validate_example_text: the supported topic prompts are
 # short structured strings (generated max observed length is 64 chars), and
@@ -52,7 +81,7 @@ class MathExample:
             raise ValueError("example_id must be a lowercase SHA-256 hex digest")
         if self.generator_version != GENERATOR_VERSION:
             raise ValueError("unsupported generator version")
-        if self.topic not in SUPPORTED_TOPICS:
+        if not example_topic_accepted(self.topic):
             raise ValueError("unsupported example topic")
         if isinstance(self.difficulty, bool) or not isinstance(self.difficulty, int) or self.difficulty <= 0:
             raise ValueError("difficulty must be a positive integer")
@@ -99,6 +128,11 @@ def _example_identity_digest(row: dict) -> str:
         identity_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
     )
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+# Public name for the canonical example identity hash; the bridge and the
+# dataset writer must agree byte-for-byte on what identifies a row.
+example_identity_digest = _example_identity_digest
 
 
 def _parse_integer_polynomial(text: str) -> dict[int, int]:
