@@ -237,6 +237,13 @@ def build_model_repository(
     Refuses to write into a non-empty directory unless ``force=True``, so an
     earlier export cannot be silently mixed with a newer one.
     """
+    try:
+        import numpy  # noqa: F401 - safetensors converts torch tensors through numpy
+    except ImportError as exc:  # pragma: no cover - depends on the environment
+        raise RuntimeError(
+            "the export needs numpy: safetensors' torch bridge converts tensors "
+            "through it, and PyTorch does not depend on numpy"
+        ) from exc
     from safetensors.torch import save_file
 
     checkpoint = Path(checkpoint_path)

@@ -3,5 +3,7 @@
 pytest==9.2.0
 sympy==1.14.0
 # Tensor-container format used by the Hugging Face export tool; also the
-# reader its round-trip tests use.
+# reader its round-trip tests use. safetensors' torch bridge converts tensors
+# through numpy, so numpy is required, not optional (CI has no numpy otherwise).
 safetensors==0.8.0
+numpy==2.4.6
