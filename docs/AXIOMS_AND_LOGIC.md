@@ -102,8 +102,17 @@ Two honest readings of that:
 
 ## Next, in order
 
-1. Generate axiom-labelled traces for linear equations from the existing generator, so reasoning
-   training has a source of *variable* steps — the current 7,923 rows only exercise arithmetic.
-2. Score traces by step validity in `tools/evaluate_checkpoint.py`, so the number reported is not
-   just "final answer correct" but "final answer correct **and** every step justified".
-3. Only then consider extending the axiom set (inequalities, exponent laws, quadratics).
+1. ~~Generate axiom-labelled traces for linear equations~~ — **done**, see
+   [`AXIOM_TRACES.md`](AXIOM_TRACES.md): `ultron_core/axiom_traces.py` builds traces whose every
+   step is re-audited at construction *and* at read time.
+2. ~~Score traces by step validity~~ — **done**: `tools/evaluate_checkpoint.py --style reasoning`
+   now reports `step validity` and `fully justified traces` next to exact match.
+3. Extend the axiom set (inequalities, exponent laws, quadratics) — not started, and the honest
+   blocker is that `linear_coefficients` and the equivalence prover only speak polynomials in one
+   variable, so a new law needs a new decision procedure, not a new string in `AXIOMS`.
+
+A result worth carrying forward: two generator traces were silently broken before this work —
+`1*x + 0 = 6` produced **zero steps** and still reported `verified: True`, and
+`-3*x = 0 → x = 0` was labelled "no single law isolated" because the zero side vetoed the scale
+factor. Both are fixed and covered by tests; both were found by *running* 200 traces, not by
+reading the code.

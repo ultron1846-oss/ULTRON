@@ -171,6 +171,7 @@ def summarize(report: dict, *, suite: str, seed: int, training_data_seed: int,
         "per_topic": per_topic,
         "style": style,
         "loop_report": report.get("loop_report"),
+        "step_validity": report.get("step_validity"),
         "evaluation_mode": report.get("evaluation_mode"),
         "model_invoked": report.get("model_invoked"),
         "tools_available_to_model": report.get("tools_available_to_model"),
@@ -187,7 +188,10 @@ def evaluate(model, topics: tuple[str, ...], samples: int, seed: int,
     In ``reasoning`` style the model emits worked steps then ``answer: X``; the
     final answer line is what gets scored, using the same exact-match evaluator.
     A trace that never reaches an answer line scores as unanswered - never as
-    "close".
+    "close". Reasoning style also scores **step validity**: every equation the
+    model wrote is re-audited against the previous line (and the prompt) by
+    ``ultron_core.axioms``, so "right answer, unjustified derivation" and
+    "right answer, justified derivation" stop being the same number.
     """
     from ultron_core.decoding import loop_report
     from ultron_core.evaluation import evaluate_predictions
@@ -206,6 +210,7 @@ def evaluate(model, topics: tuple[str, ...], samples: int, seed: int,
         parsed = {key: parse_final_answer(value) if isinstance(value, str) else None
                   for key, value in raw.items()}
         rescored = evaluate_predictions(examples, parsed)
+        rescored["step_validity"] = score_prediction_traces(examples, raw)
         rescored.update({
             "evaluation_mode": "model_only_reasoning",
             "model_invoked": True,
@@ -218,6 +223,29 @@ def evaluate(model, topics: tuple[str, ...], samples: int, seed: int,
         report = rescored
     report["loop_report"] = loop_report(list((report.get("predictions") or {}).values()))
     return report
+
+
+def score_prediction_traces(examples, predictions) -> dict:
+    """Audit the steps in every prediction; return an aggregate block.
+
+    Separate from :func:`evaluate` so the scoring path can be tested without a
+    model. ``predictions`` maps example IDs to raw model text; anything that is
+    not a string (a model that emitted nothing) contributes no steps and is not
+    counted as justified.
+    """
+    from ultron_core.axiom_traces import score_trace_text, summarize_scores
+
+    by_id = {example.example_id: example for example in examples}
+    scores = [
+        score_trace_text(
+            text,
+            expected_answer=by_id[example_id].target_text,
+            prompt=by_id[example_id].input_text,
+        )
+        for example_id, text in (predictions or {}).items()
+        if isinstance(text, str) and example_id in by_id
+    ]
+    return summarize_scores(scores)
 
 
 def _format(summary: dict) -> str:
@@ -248,6 +276,24 @@ def _format(summary: dict) -> str:
                 ci.get("lower", 0.0), ci.get("upper", 0.0),
             )
         )
+    steps = summary.get("step_validity") or {}
+    if steps.get("predictions"):
+        rate = steps.get("step_validity_rate")
+        lines.append(
+            "step validity: {}/{} steps justified{}{}".format(
+                steps.get("valid_steps", 0), steps.get("steps", 0),
+                "" if rate is None else f" ({rate:.0%})",
+                "" if not steps.get("invalid_steps") else
+                f", {steps['invalid_steps']} change the solution set",
+            )
+        )
+        justified = steps.get("fully_justified_rate")
+        if justified is not None:
+            lines.append(
+                "fully justified traces: {}/{} ({:.0%}) - right answer AND every step checkable".format(
+                    steps.get("fully_justified", 0), steps.get("predictions", 0), justified,
+                )
+            )
     loop = summary.get("loop_report") or {}
     if loop.get("predictions"):
         lines.append("repetition loops: {}/{} predictions ({:.0%})".format(
