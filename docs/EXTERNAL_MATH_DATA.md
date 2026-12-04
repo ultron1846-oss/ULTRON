@@ -129,6 +129,16 @@ carries its own provenance.
 Before importing any *other* source, check its licence. Datasets with research-only or
 non-commercial terms must not be added here.
 
+## A third source: DeepMind's generator, and a survey of what else exists
+
+`tools/import_deepmind_math.py` generates rows from
+`deepmind/mathematics_dataset` (Apache-2.0) and keeps only those whose answer
+`ultron_core/answer_checking.py` can re-derive: **6,000 rows, 0 failures on an
+offline audit**. `docs/FREE_MATH_DATA_SOURCES.md` is the full survey — every
+source checked against licence, reachability and verifiability, including the
+ones refused (MATH/PRM800K on AoPS provenance, ASDiv on CC BY-NC, AQuA for
+having nothing to recompute).
+
 ## How imported rows are mixed (decided)
 
 **Option 2: mix with a declared ratio**, recorded in the manifest. Implemented in

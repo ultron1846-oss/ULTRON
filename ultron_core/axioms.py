@@ -86,6 +86,7 @@ def parse_expression(text: str) -> ast.Expression:
         source = _caret_to_power(source)
     if any(character in source for character in "=<>!,"):
         raise AxiomError("expression must not contain relations")
+    source = _exact_decimals(source)
     try:
         tree = ast.parse(source, mode="eval")
     except SyntaxError as exc:
@@ -95,6 +96,19 @@ def parse_expression(text: str) -> ast.Expression:
     if any(isinstance(node, ast.Name) and len(node.id) != 1 for node in ast.walk(tree)):
         raise AxiomError("variables must be single letters")
     return tree
+
+
+# A decimal literal reaches the AST as a binary float, which loses digits at
+# magnitudes like -18471244667.953268. Rewriting the *source* to an exact
+# fraction first keeps verification exact for decimal arithmetic.
+_DECIMAL_LITERAL = re.compile(r"(?<![\w.])(\d+\.\d+(?:[eE][-+]?\d+)?)(?![\w.])")
+
+
+def _exact_decimals(source: str) -> str:
+    def replace(match: re.Match) -> str:
+        value = Fraction(match.group(1))
+        return f"({value.numerator}/{value.denominator})"
+    return _DECIMAL_LITERAL.sub(replace, source)
 
 
 def _caret_to_power(source: str) -> str:

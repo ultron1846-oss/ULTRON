@@ -49,12 +49,20 @@ KINDS: dict[str, str] = {
     "generated": "locally_generated_replayed",
     "trace": "derived_axiom_trace_audited",
     "imported": "imported_arithmetic_annotations_verified",
+    # Imported rows whose answer is re-derived from the question by
+    # ultron_core.answer_checking: no worked steps to audit, but the answer is
+    # recomputed here, on this machine, exactly.
+    "recomputed": "imported_answer_recomputed",
 }
 
 # What tools/import_open_math_dataset.py writes on the rows it keeps. The mixed
 # row carries the distinct status above, so "imported" is visible at a glance
 # even to a reader who never opened the manifest.
 IMPORTED_SOURCE_VALIDATION = "arithmetic_annotations_verified"
+RECOMPUTED_SOURCE_VALIDATION = "independently_recomputed"
+
+# Rows that came from someone else's corpus, in either verification flavour.
+EXTERNAL_KINDS = ("imported", "recomputed")
 
 # A mix may not be mostly external data unless the owner declares it and edits
 # MAX_IMPORTED_SHARE. The default keeps "our data plus some borrowed maths" true.
@@ -231,6 +239,8 @@ def row_from_imported(record) -> TrainingRow:
     """An already-verified importer row; its arithmetic is recomputed here again."""
     if not isinstance(record, dict):
         raise MixError("imported record must be a mapping")
+    if record.get("validation") == RECOMPUTED_SOURCE_VALIDATION:
+        return _row_from_recomputed(record)
     question, answer = record.get("question"), record.get("answer")
     if not isinstance(question, str) or not isinstance(answer, str):
         raise MixError("imported record needs a question and an answer")
@@ -262,6 +272,35 @@ def row_from_imported(record) -> TrainingRow:
             "equation": record.get("equation"),
             "license": record["license"],
             "attribution": record["attribution"],
+        },
+    )
+
+
+def _row_from_recomputed(record) -> TrainingRow:
+    """A row whose answer is re-derivable from its question (no worked steps)."""
+    question, answer = record.get("question"), record.get("answer")
+    if not isinstance(question, str) or not isinstance(answer, str):
+        raise MixError("a recomputed row needs a question and an answer")
+    for field in ("license", "attribution", "provenance", "checker", "module"):
+        if not isinstance(record.get(field), str) or not record[field].strip():
+            raise MixError(f"a recomputed row must record {field}")
+    source = record.get("source") or "external"
+    if not isinstance(source, str) or not source.strip():
+        raise MixError("a recomputed row must name its source")
+    return TrainingRow(
+        kind="recomputed",
+        topic=f"imported_{source}",
+        prompt=_normalise(question),
+        target=answer.strip(),
+        answer=answer.strip(),
+        provenance=record["provenance"],
+        source_ref=str(record.get("id") or ""),
+        detail={
+            "checker": record["checker"],
+            "module": record["module"],
+            "license": record["license"],
+            "attribution": record["attribution"],
+            "validation": RECOMPUTED_SOURCE_VALIDATION,
         },
     )
 
@@ -335,10 +374,24 @@ def _verify_imported_row(row: TrainingRow) -> None:
         raise MixError(f"imported answer is not an exact number: {exc}") from exc
 
 
+def _verify_recomputed_row(row: TrainingRow) -> None:
+    """Re-derive the answer from the question; the stored checker must agree."""
+    from .answer_checking import identify_and_check
+
+    verdict = identify_and_check(row.prompt, row.answer)
+    if verdict["verified"] is not True:
+        raise MixError(f"answer does not recompute: {verdict['reason']}")
+    stored = row.detail.get("checker")
+    if stored and stored != verdict["checker"]:
+        raise MixError(
+            f"row says {stored!r} verified it, but {verdict['checker']!r} does")
+
+
 VERIFIERS = {
     "generated": _verify_generated_row,
     "trace": _verify_trace_row,
     "imported": _verify_imported_row,
+    "recomputed": _verify_recomputed_row,
 }
 
 
@@ -453,11 +506,13 @@ def plan_mix(local_rows, imported_rows, policy: MixPolicy, *, seed: int = 7,
     if not local or not imported:
         raise MixError("a mix needs at least one row of each kind")
     for row in local:
-        if row.kind == "imported":
+        if row.kind in EXTERNAL_KINDS:
             raise MixError("a row built from an imported source cannot sit in the local list")
     for row in imported:
-        if row.kind != "imported":
-            raise MixError("the imported list may only hold imported rows")
+        if row.kind not in EXTERNAL_KINDS:
+            raise MixError(
+                f"the imported list may only hold external rows ({list(EXTERNAL_KINDS)}), "
+                f"not {row.kind!r}")
 
     share = policy.local_share
     available_local = int(len(local) / share)
@@ -547,7 +602,7 @@ def write_mixed_dataset(path, plan: MixPlan, *, seed: int = 7) -> dict:
 
     imported_sources = sorted({
         f"{row.detail.get('attribution', '?')} ({row.detail.get('license', '?')})"
-        for row in plan.rows if row.kind == "imported"
+        for row in plan.rows if row.kind in EXTERNAL_KINDS
     })
     manifest = {
         "mix_schema_version": MIX_SCHEMA_VERSION,

@@ -14,6 +14,7 @@ six months later.
 | `generated` | `locally_generated_replayed` | `validate_generated_math_sample` rebuilds prompt and answer from the recorded generation parameters, then the `example_id` digest is recomputed |
 | `trace` | `derived_axiom_trace_audited` | `axiom_traces.from_row` re-audits every step against `check_equation_step` |
 | `imported` | `imported_arithmetic_annotations_verified` | every `<<expr=result>>` is recomputed by `axioms.audit_prose_step`; SVAMP's `Equation` is compared to its answer |
+| `recomputed` | `imported_answer_recomputed` | `answer_checking.identify_and_check` re-derives the answer from the question text (DeepMind rows; no worked steps) |
 
 The status is on the row, not only in the manifest, so a reader who opens
 `train.jsonl` sees `"imported_arithmetic_annotations_verified"` next to the row
@@ -23,6 +24,10 @@ that has been edited fails its own `row_id`.
 
 `TrainingRow.detail` is deep-copied on construction, so holding the list you
 passed in cannot edit a verified row afterwards.
+
+Rows of kind `imported` and `recomputed` both count as external: `plan_mix` accepts
+either in the imported list and refuses either in the local list, so a recomputed
+row cannot pass itself off as locally generated data.
 
 ## The ratio is declared, enforced, and reported
 
