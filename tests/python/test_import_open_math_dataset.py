@@ -222,5 +222,86 @@ class WriteDatasetTests(unittest.TestCase):
             self.assertTrue(out.exists())
 
 
+SVAMP_ROW = {
+    "ID": "chal-1",
+    "Body": "Each pack of dvds costs 76 dollars. If there is a discount of 25 dollars on each pack.",
+    "Question": "How much do you have to pay to buy each pack?",
+    "Equation": "( 76.0 - 25.0 )",
+    "Answer": 51.0,
+    "Type": "Subtraction",
+}
+
+
+class EquationVerificationTests(unittest.TestCase):
+    """SVAMP-style rows are kept only when their own equation recomputes."""
+
+    def test_row_with_a_consistent_equation_is_kept(self) -> None:
+        record, reason = importer.verify_equation_row(SVAMP_ROW)
+        self.assertEqual(reason, "")
+        self.assertEqual(record["answer"], "51.0")
+        self.assertEqual(record["steps"], [])
+        self.assertEqual(record["equation"], "( 76.0 - 25.0 )")
+
+    def test_equation_disagreeing_with_the_answer_is_refused(self) -> None:
+        bad = dict(SVAMP_ROW, Answer=52.0)
+        record, reason = importer.verify_equation_row(bad)
+        self.assertIsNone(record)
+        self.assertEqual(reason, "equation does not equal the stated answer")
+
+    def test_unparseable_equation_is_refused(self) -> None:
+        bad = dict(SVAMP_ROW, Equation="x + 1")
+        self.assertEqual(importer.verify_equation_row(bad)[1], "unparseable equation")
+
+    def test_unparseable_answer_is_refused(self) -> None:
+        bad = dict(SVAMP_ROW, Answer="fifty-one")
+        self.assertEqual(importer.verify_equation_row(bad)[1], "unparseable answer")
+
+    def test_missing_fields_are_refused(self) -> None:
+        bad = {"Body": "x", "Question": "y"}
+        self.assertEqual(importer.verify_equation_row(bad)[1], "missing body/question/equation")
+
+    def test_non_object_is_refused(self) -> None:
+        self.assertEqual(importer.verify_equation_row("nope")[1], "not an object")
+
+    def test_records_mark_that_no_steps_were_available(self) -> None:
+        result = importer.build_records([SVAMP_ROW], source="svamp", commit="d" * 40)
+        record = result["records"][0]
+        self.assertFalse(record["has_steps"])
+        self.assertEqual(record["license"], "MIT")
+        self.assertIn("SVAMP", record["provenance"])
+        self.assertEqual(record["source"], "svamp")
+
+
+class SourceConfigTests(unittest.TestCase):
+    def test_every_source_declares_licence_ref_and_member(self) -> None:
+        for name, config in importer.SOURCES.items():
+            self.assertIn("license", config, name)
+            self.assertIn("attribution", config, name)
+            self.assertIn("ref", config, name)
+            self.assertIn("member", config, name)
+            self.assertIn(config["format"], importer.VERIFIERS, name)
+
+    def test_permitted_licences_only(self) -> None:
+        for name, config in importer.SOURCES.items():
+            self.assertIn(config["license"], ("MIT", "Apache-2.0", "BSD-3-Clause", "CC0-1.0"), name)
+
+
+class LoadRowsTests(unittest.TestCase):
+    def test_json_array_is_accepted(self) -> None:
+        rows = importer.load_rows(b'[{"a": 1}, {"a": 2}]', "svamp")
+        self.assertEqual(len(rows), 2)
+
+    def test_jsonl_is_accepted(self) -> None:
+        rows = importer.load_rows(b'{"a": 1}\n{"a": 2}\n', "gsm8k")
+        self.assertEqual(len(rows), 2)
+
+    def test_blank_input_is_empty(self) -> None:
+        self.assertEqual(importer.load_rows(b"   \n", "gsm8k"), [])
+
+    def test_single_object_is_read_as_one_jsonl_row(self) -> None:
+        # A bare object is valid JSONL; only a JSON *array* takes the array path.
+        self.assertEqual(importer.load_rows(b'{"a": 1}', "gsm8k"), [{"a": 1}])
+
+
 if __name__ == "__main__":
     unittest.main()

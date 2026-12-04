@@ -63,6 +63,18 @@ SOURCES = {
         "license": "MIT",
         "attribution": "GSM8K (Cobbe et al., 2021, OpenAI)",
         "homepage": "https://github.com/openai/grade-school-math",
+        "ref": "master",
+        "has_steps": True,
+    },
+    "svamp": {
+        "repo": "arkilpatel/SVAMP",
+        "member": "SVAMP.json",
+        "format": "equation_answer",
+        "license": "MIT",
+        "attribution": "SVAMP (Patel et al., 2021)",
+        "homepage": "https://github.com/arkilpatel/SVAMP",
+        "ref": "main",
+        "has_steps": False,
     },
 }
 
@@ -236,14 +248,64 @@ def verify_gsm8k_row(row: object) -> tuple[dict | None, str]:
     }, ""
 
 
+def verify_equation_row(row: object) -> tuple[dict | None, str]:
+    """Verify a row that states its own equation (SVAMP-style).
+
+    The equation is recomputed exactly; the row is kept only when that equals
+    the stated answer. These rows carry no worked steps, so they can teach
+    answer prediction but not reasoning traces - recorded rather than hidden.
+    """
+    if not isinstance(row, dict):
+        return None, "not an object"
+    body, question = row.get("Body"), row.get("Question")
+    equation, answer = row.get("Equation"), row.get("Answer")
+    if not all(isinstance(item, str) for item in (body, question, equation)):
+        return None, "missing body/question/equation"
+    if answer is None:
+        return None, "missing answer"
+    prompt = " ".join(f"{body} {question}".split())
+    if not 3 <= len(prompt) <= MAX_QUESTION_CHARS:
+        return None, "question length"
+    computed = exact_value(equation)
+    if computed is None:
+        return None, "unparseable equation"
+    stated = exact_value(str(answer))
+    if stated is None:
+        return None, "unparseable answer"
+    if computed != stated:
+        return None, "equation does not equal the stated answer"
+    return {
+        "question": prompt,
+        "steps": [],
+        "answer": str(answer).strip(),
+        "annotations": 1,
+        "equation": " ".join(equation.split()),
+    }, ""
+
+
+VERIFIERS = {"gsm8k": verify_gsm8k_row, "equation_answer": verify_equation_row}
+
+
+def load_rows(raw: bytes, source: str) -> list:
+    """Accept both a JSON array (SVAMP) and JSONL (GSM8K)."""
+    text = raw.decode("utf-8").strip()
+    if not text:
+        return []
+    if text.startswith("["):
+        payload = json.loads(text)
+        return payload if isinstance(payload, list) else []
+    return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+
 def build_records(rows, *, source: str, commit: str, limit: int | None = None,
                   seen: set[str] | None = None) -> dict:
     """Verify rows, dedupe by normalised question, and summarise refusals."""
     config = SOURCES[source]
+    verify = VERIFIERS[config["format"]]
     seen = seen if seen is not None else set()
     records, rejected, counts = [], {}, 0
     for row in rows:
-        verified, reason = verify_gsm8k_row(row)
+        verified, reason = verify(row)
         if verified is None:
             rejected[reason] = rejected.get(reason, 0) + 1
             continue
@@ -256,18 +318,22 @@ def build_records(rows, *, source: str, commit: str, limit: int | None = None,
             json.dumps({"source": source, "question": verified["question"]},
                        sort_keys=True, ensure_ascii=False).encode("utf-8")
         ).hexdigest()
-        records.append({
+        record = {
             "id": identity,
             "source": source,
             "question": verified["question"],
             "steps": verified["steps"],
             "answer": verified["answer"],
             "annotations_verified": verified["annotations"],
+            "has_steps": bool(verified["steps"]),
             "validation": "arithmetic_annotations_verified",
             "license": config["license"],
             "attribution": config["attribution"],
             "provenance": f"{config['repo']}@{commit}:{config['member']}",
-        })
+        }
+        if verified.get("equation"):
+            record["equation"] = verified["equation"]
+        records.append(record)
         counts += 1
         if limit is not None and counts >= limit:
             break
@@ -304,7 +370,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--source", default="gsm8k", choices=sorted(SOURCES))
     parser.add_argument("--limit", type=int, default=2000, help="max verified rows to keep")
-    parser.add_argument("--commit", default="", help="pin to a commit SHA (default: resolve master)")
+    parser.add_argument("--commit", default="", help="pin to a commit SHA (default: resolve the source branch)")
+    parser.add_argument("--ref", default="", help="branch to resolve when not pinning a SHA")
     parser.add_argument("--from-file", default="", help="read a local JSONL instead of fetching")
     parser.add_argument("--out", default="", help="output JSONL path")
     parser.add_argument("--dry-run", action="store_true", help="report only, write nothing")
@@ -318,13 +385,13 @@ def main(argv: list[str] | None = None) -> int:
             raw = Path(args.from_file).read_bytes()
             commit = args.commit or "local-file"
         else:
-            commit = resolve_commit(config["repo"], args.commit or "master")
+            commit = resolve_commit(config["repo"], args.commit or args.ref or config.get("ref", "master"))
             raw = fetch_member(config["repo"], commit, config["member"])
     except (ImportError_, OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    rows = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
+    rows = load_rows(raw, args.source)
     result = build_records(rows, source=args.source, commit=commit, limit=args.limit)
     extra = {
         "source": args.source,
