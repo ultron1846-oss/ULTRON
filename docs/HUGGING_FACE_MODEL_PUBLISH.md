@@ -113,3 +113,51 @@ Verified in CI, without network access:
 the Hub and holds no credential, so the first real upload is an owner action. That is why
 `--dry-run` and the built-folder-first design exist: the exact bytes can be inspected
 before anything becomes public.
+
+## Where the repository actually gets created
+
+Nobody has to create the Hub repository by hand. `publish()` calls
+`POST /api/repos/create` with `exist_ok`, so the repository is created (or reused)
+by the same command that uploads the weights. Two things are still required, and
+neither can be done from a chat:
+
+1. a Hugging Face **write token**, and
+2. a machine that can reach `huggingface.co`.
+
+ULTRON's development sandbox has neither: outbound network is restricted to
+GitHub, npm and PyPI, and the project deliberately holds no Hub credential. So
+the upload is an owner action - but it is one action, not a manual setup.
+
+### Option A - one click in GitHub Actions
+
+`.github/workflows/publish-hugging-face.yml` runs the publish on a GitHub runner,
+which *can* reach the Hub:
+
+1. Add a Hugging Face token with write scope as the repository secret `HF_TOKEN`
+   (Settings -> Secrets and variables -> Actions -> New repository secret).
+2. Actions -> "Publish checkpoint to Hugging Face" -> Run workflow, with the
+   repository id (for example `ultron1846/ultron`), the release tag and asset
+   name, whether it should be private, and type `publish` to confirm.
+
+The workflow never runs on push or pull request, refuses to continue without the
+secret, refuses to continue without the typed confirmation, never prints the
+token, and records the checksums and model card as a build artifact so the result
+can be inspected without a Hub account. It downloads the checkpoint from the
+rolling GitHub release, so the Hub copy always matches the artifact that was
+already published and verified there.
+
+### Option B - one command on a machine with a token
+
+    export HF_TOKEN=...
+    python -m tools.publish_checkpoint_to_hugging_face \
+        --checkpoint latest.pt --out artifacts/hf-model \
+        --repo-id <owner>/<name> --publish --private
+
+### What "there is nothing to publish yet" means
+
+The rolling release `brain-latest` does not exist yet, because no training run has
+published a checkpoint. Until one does, there are no parameters to put on the Hub:
+the exporter can only package the untrained random initialisation, which it would
+label as such. The correct order is: train (Colab notebook) -> checkpoint published
+to `brain-latest` -> this workflow (or the command above) creates the Hub
+repository and uploads that checkpoint.
