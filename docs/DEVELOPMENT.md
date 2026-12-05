@@ -52,7 +52,9 @@ the API this agent has, so the change could not be verified before landing.
 `ultron_core/config_schema.py` validates it: unknown keys, out-of-range values and
 impossible shapes (heads that do not divide the width) are refused with the field named.
 `tools/train_ultron.py` reads the file for its defaults and still accepts every flag, so
-the file is the description and a flag is the experiment.
+the file is the description and a flag is the experiment. One test
+(`tests/python/test_config_schema.py::ShippedConfigTest`) fails if the committed JSON
+drifts from the dataclass defaults, so the file cannot quietly rot.
 
 ## Rebasing over a squash merge
 
