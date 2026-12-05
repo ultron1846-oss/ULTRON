@@ -144,6 +144,27 @@ coin is exactly 1 bit; four equiprobable symbols exactly 2) and otherwise states
 the expression `-sum p log2 p` alongside the float. A caller can therefore always
 tell a true 1.0 from an approximation that looks tidy.
 
+## Game theory: equilibria that are proved, not approximated
+
+`ultron_core/game_theory.py` solves zero-sum games by exact support enumeration
+and screens every candidate against *all* pure strategies, so a strategy that is
+merely optimal within its own support cannot pass:
+
+```python
+from ultron_core.game_theory import ZeroSumGame, nash_equilibria_2x2
+
+game = ZeroSumGame.from_rows([[3, 0], [0, 2]])
+game.value()                              # 6/5
+game.optimal_strategies()                 # ((2/5, 3/5), (2/5, 3/5))
+ZeroSumGame.from_rows([[1, -1], [-1, 1]]).value()   # 0, matching pennies
+
+nash_equilibria_2x2([[3, 0], [5, 1]], [[3, 5], [0, 1]])   # defect/defect only
+```
+
+Iterated removal of weakly dominated rows records which row justified each
+removal, so a reduction is auditable rather than mysterious. Games larger than
+64 cells are refused instead of silently approximated.
+
 ## What does not exist yet, plainly
 
 - 69 topics have no generator. Physics now has one checker (mechanics) but still
