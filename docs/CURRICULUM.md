@@ -165,6 +165,32 @@ Iterated removal of weakly dominated rows records which row justified each
 removal, so a reduction is auditable rather than mysterious. Games larger than
 64 cells are refused instead of silently approximated.
 
+## Genetics: the one biology topic that is arithmetic
+
+Biology is almost entirely `sourced` - statements that cannot be recomputed.
+Mendelian inheritance is the exception, and `ultron_core/genetics.py` computes it
+exactly:
+
+```python
+from ultron_core.genetics import cross, dominant_phenotype, hardy_weinberg
+
+cross("Aa", "Aa").ratio()                             # {'AA': 1, 'Aa': 2, 'aa': 1}
+dominant_phenotype(cross("Aa", "Aa"), dominant_allele="A").simplified()
+                                                      # {'dominant': 3, 'recessive': 1}
+testcross("A", "a").ratio()                           # {'Aa': 1, 'aa': 1}
+hardy_weinberg({"A": "1/2", "a": "1/2"})              # 1/4 : 1/2 : 1/4
+```
+
+The 3:1 and 9:3:3:1 ratios are **derived**, not stored: a dihybrid cross is the
+product of two single-locus crosses, and the tests recover 9:3:3:1 by collapsing
+genotypes. Chi-square is computed exactly as a `Fraction`; the p-value is
+deliberately not computed, because it needs the incomplete gamma function and
+this module does not smuggle floats back in through a special function.
+
+What is deliberately absent: linkage, penetrance, epistasis, population
+structure. Those change the answer in ways not derivable from first principles,
+and an exact answer to the wrong model is still wrong.
+
 ## What does not exist yet, plainly
 
 - 69 topics have no generator. Physics now has one checker (mechanics) but still

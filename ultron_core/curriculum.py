@@ -362,7 +362,8 @@ TOPICS: tuple[Topic, ...] = (
     # -- life sciences ----------------------------------------------------- #
     _t("Cell Biology", "biology", ("Biochemistry",), "sourced", (), ""),
     _t("Genetics", "biology", ("Molecular Biology",), "recomputed", (),
-       "Mendelian ratios are exact probability; most of the field is not"),
+       "genetics.py: crosses, dominance and Hardy-Weinberg are exact rational "
+       "probability; linkage, penetrance and epistasis are deliberately absent"),
     _t("Molecular Biology", "biology", ("Biochemistry",), "sourced", (), ""),
     _t("Evolution", "biology", ("Genetics",), "reference", (),
        "population-genetic models are computable; the historical record is not"),
@@ -438,6 +439,7 @@ TOPIC_MODULES: dict[str, tuple[str, ...]] = {
     "Information Theory": ("information_theory",),
     "Game Theory": ("game_theory", "exact_rational"),
     "Automata Theory": ("automata",),
+    "Genetics": ("genetics",),
     "Algorithms": ("math_solver_tool",),
     "Stoichiometry": ("stoichiometry",),
     "Classical Mechanics": ("mechanics", "units", "physical_constants"),
