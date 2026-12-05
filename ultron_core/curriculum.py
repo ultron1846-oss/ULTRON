@@ -329,10 +329,13 @@ TOPICS: tuple[Topic, ...] = (
        "the data is measured, not computed; provenance is the only contract"),
 
     _t("Nuclear Physics", "physics", ("Quantum Mechanics",), "reference", (),
-       "decay arithmetic is exact; nuclear models are empirical"),
+       "nuclear.py: whole half-lives and Q-values are exact; anything exponential "
+       "or involving a cube root is reported as inexact, and nuclear models are "
+       "empirical"),
 
     _t("Astrophysics", "physics", ("Classical Mechanics", "Thermodynamics"), "reference", (),
-       ""),
+       "astronomy.py: Kepler ratios, parallax distances and the synodic period are "
+       "exact; periods, escape speeds and magnitudes are not"),
 
     _t("Cosmology", "physics", ("Relativity", "Astrophysics"), "sourced", (),
        "observational parameters carry published uncertainties"),
@@ -465,7 +468,8 @@ TOPIC_MODULES: dict[str, tuple[str, ...]] = {
     "Quantum Mechanics": ("quantum",),
     "Relativity": ("relativity",),
     "Fluid Dynamics": ("fluids",),
-    "Astrophysics": ("relativity", "quantum"),
+    "Astrophysics": ("astronomy", "relativity", "quantum"),
+    "Nuclear Physics": ("nuclear",),
     "Optics": ("waves",),
     "Acoustics": ("waves",),
     "Atomic Structure": ("electrostatics", "quantum"),

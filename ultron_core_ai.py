@@ -55,30 +55,32 @@ Contents, in dependency order:
   10523  ultron_core/polynomial.py
   11228  ultron_core/verification.py
   11398  ultron_core/algebraic.py
-  11739  ultron_core/checkpoint.py
-  12320  ultron_core/circuits.py
-  12686  ultron_core/data_generation.py
-  13695  ultron_core/electrostatics.py
-  13882  ultron_core/equilibrium.py
-  14161  ultron_core/fluids.py
-  14447  ultron_core/heat_transfer.py
-  14770  ultron_core/magnetism.py
-  15102  ultron_core/model.py
-  15535  ultron_core/polynomial_verifier.py
-  15708  ultron_core/quantum.py
-  16011  ultron_core/relativity.py
-  16307  ultron_core/symbolic.py
-  16440  ultron_core/thermodynamics.py
-  16829  ultron_core/training.py
-  17719  ultron_core/waves.py
-  18020  ultron_core/algebraic_arithmetic.py
-  18363  ultron_core/compress/report.py
-  18544  ultron_core/dataset_split_manifest.py
-  18951  ultron_core/inference.py
-  19396  ultron_core/math_solver_tool.py
-  19607  ultron_core/squarefree.py
-  19767  ultron_core/indexed_verified_dataset.py
-  20157  ultron_core/verified_dataset.py
+  11739  ultron_core/astronomy.py
+  12022  ultron_core/checkpoint.py
+  12603  ultron_core/circuits.py
+  12969  ultron_core/data_generation.py
+  13978  ultron_core/electrostatics.py
+  14165  ultron_core/equilibrium.py
+  14444  ultron_core/fluids.py
+  14730  ultron_core/heat_transfer.py
+  15053  ultron_core/magnetism.py
+  15385  ultron_core/model.py
+  15818  ultron_core/nuclear.py
+  16085  ultron_core/polynomial_verifier.py
+  16258  ultron_core/quantum.py
+  16561  ultron_core/relativity.py
+  16857  ultron_core/symbolic.py
+  16990  ultron_core/thermodynamics.py
+  17379  ultron_core/training.py
+  18269  ultron_core/waves.py
+  18570  ultron_core/algebraic_arithmetic.py
+  18913  ultron_core/compress/report.py
+  19094  ultron_core/dataset_split_manifest.py
+  19501  ultron_core/inference.py
+  19946  ultron_core/math_solver_tool.py
+  20157  ultron_core/squarefree.py
+  20317  ultron_core/indexed_verified_dataset.py
+  20707  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -11821,6 +11823,288 @@ class RealAlgebraicNumber:
         return self.divide(other)
 
 # ============================================================================
+# from ultron_core/astronomy.py
+# ============================================================================
+
+"""Orbital mechanics and stellar arithmetic, exact where the geometry is.
+
+Kepler's third law is a proportion, and proportions are exact:
+
+    T₁² / a₁³ = T₂² / a₂³     exact, the constant cancels
+    d = 1/p  parsecs          exact (parallax in arcseconds)
+    v² = GM(2/r - 1/a)        exact before the square root
+    synodic period            exact reciprocal difference
+    r_s = 2GM/c²              exact (G is measured, c is not)
+    1 ly = c × 365.25 d       exact, since the second and the light-second are
+
+and where it is not exact:
+
+    T = 2π√(a³/GM)            π, √ and a measured G
+    v_esc = √(2GM/r)          square root
+    m - M = 5 log₁₀(d/10)     logarithm
+    flux ratio for 1 magnitude irrational (100^(1/5))
+
+The pattern is worth naming: *ratios* between two orbits are exact even when
+neither period is, because every irrational factor cancels. This module therefore
+offers the ratio forms as first-class functions - :func:`kepler_ratio_check`,
+:func:`period_ratio_squared`, :func:`synodic_period` - instead of forcing a
+caller to subtract two floats and hope.
+"""
+
+
+
+
+_astronomy__all__ = [
+    "AU_IN_METRES",
+    "AstronomyError",
+    "Orbit",
+    "circular_orbital_speed",
+    "distance_modulus",
+    "escape_speed",
+    "flux_ratio_exact",
+    "flux_ratio_for_magnitudes",
+    "kepler_ratio_check",
+    "light_year_in_metres",
+    "orbital_period",
+    "parallax_distance_parsecs",
+    "period_ratio_squared",
+    "schwarzschild_radius",
+    "solar_mass_parameter",
+    "surface_gravity",
+    "synodic_period",
+    "tidal_ratio",
+    "vis_viva_squared",
+]
+
+#: The astronomical unit is defined, not measured: exactly 149 597 870 700 m.
+AU_IN_METRES = Fraction(149597870700)
+
+G = lookup("gravitational constant").value
+_astronomy_C = lookup("speed of light in vacuum").value
+
+#: A Julian year is exactly 365.25 days of 86 400 s, so a light-year is exact.
+_JULIAN_YEAR_SECONDS = Fraction(36525, 100) * 86400
+
+
+class AstronomyError(ValueError):
+    """An astronomical question is ill-posed."""
+
+
+def _astronomy_exact(value, where: str) -> Fraction:
+    if isinstance(value, bool):
+        raise AstronomyError(f"{where}: booleans are not quantities")
+    if isinstance(value, float):
+        raise AstronomyError(
+            f"{where}: floats are refused; pass an int, Fraction or decimal string"
+        )
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            raise AstronomyError(f"{where}: {value!r} is not exact") from None
+    raise AstronomyError(f"{where}: expected a number, got {type(value).__name__}")
+
+
+def _astronomy_positive(value, where: str) -> Fraction:
+    result = _astronomy_exact(value, where)
+    if result <= 0:
+        raise AstronomyError(f"{where}: must be positive")
+    return result
+
+
+def light_year_in_metres() -> Fraction:
+    """One Julian light-year in metres, exact."""
+    return _astronomy_C * _JULIAN_YEAR_SECONDS
+
+
+def solar_mass_parameter(mass) -> Fraction:
+    """``GM`` for a body of the given mass, exact given the measured ``G``."""
+    return G * _astronomy_positive(mass, "mass")
+
+
+def orbital_period(semi_major_axis, central_mass) -> InexactValue:
+    """``T = 2π√(a³/GM)`` in seconds, inexact three ways over."""
+    a = _astronomy_positive(semi_major_axis, "semi-major axis")
+    mu = solar_mass_parameter(central_mass)
+    squared = a ** 3 / mu
+    magnitude = 2 * math.pi * math.sqrt(float(squared))
+    return InexactValue(
+        f"2*pi*sqrt({a}^3/(G*M))", Fraction(magnitude).limit_denominator(10 ** 12), "s"
+    )
+
+
+def period_ratio_squared(first_axis, second_axis) -> Fraction:
+    """``(T₁/T₂)² = (a₁/a₂)³``, exact.
+
+    Returning the square avoids the cube root, which is the only irrational step
+    in the ratio; a caller who needs ``T₁/T₂`` itself must accept an approximation
+    and can take the square root of an exact quantity.
+    """
+    a1 = _astronomy_positive(first_axis, "first semi-major axis")
+    a2 = _astronomy_positive(second_axis, "second semi-major axis")
+    return (a1 / a2) ** 3
+
+
+def kepler_ratio_check(first_axis, first_period, second_axis, second_period) -> bool:
+    """Whether two orbits satisfy Kepler's third law, exactly.
+
+    Compares ``T₁²a₂³`` with ``T₂²a₁³`` by cross-multiplication, so no division or
+    rounding is involved and the answer is a decision rather than a tolerance.
+    """
+    a1 = _astronomy_positive(first_axis, "first semi-major axis")
+    t1 = _astronomy_positive(first_period, "first period")
+    a2 = _astronomy_positive(second_axis, "second semi-major axis")
+    t2 = _astronomy_positive(second_period, "second period")
+    return t1 * t1 * a2 ** 3 == t2 * t2 * a1 ** 3
+
+
+def vis_viva_squared(semi_major_axis, radius, central_mass) -> Fraction:
+    """``v² = GM(2/r - 1/a)``, exact - the orbital speed before its square root."""
+    a = _astronomy_positive(semi_major_axis, "semi-major axis")
+    r = _astronomy_positive(radius, "radius")
+    return solar_mass_parameter(central_mass) * (2 / r - 1 / a)
+
+
+def circular_orbital_speed(radius, central_mass) -> InexactValue:
+    """``v = √(GM/r)``, inexact."""
+    r = _astronomy_positive(radius, "radius")
+    squared = solar_mass_parameter(central_mass) / r
+    return InexactValue(
+        f"sqrt(G*M/{r})", Fraction(math.sqrt(float(squared))).limit_denominator(10 ** 12), "m/s"
+    )
+
+
+def escape_speed(mass, radius) -> InexactValue:
+    """``v = √(2GM/r)``, inexact; exactly ``√2`` times the circular speed."""
+    r = _astronomy_positive(radius, "radius")
+    squared = 2 * solar_mass_parameter(mass) / r
+    return InexactValue(
+        f"sqrt(2*G*M/{r})", Fraction(math.sqrt(float(squared))).limit_denominator(10 ** 12), "m/s"
+    )
+
+
+def surface_gravity(mass, radius) -> Fraction:
+    """``g = GM/r²``, exact given the measured masses and radii."""
+    r = _astronomy_positive(radius, "radius")
+    return solar_mass_parameter(mass) / (r * r)
+
+
+def synodic_period(first_period, second_period) -> Fraction:
+    """The beat between two orbital periods: ``P₁P₂/|P₁-P₂|``, exact.
+
+    This is a reciprocal difference - the same structure as parallel resistance
+    and beat frequency - which is why it is rational whenever the periods are.
+    """
+    p1 = _astronomy_positive(first_period, "first period")
+    p2 = _astronomy_positive(second_period, "second period")
+    if p1 == p2:
+        raise AstronomyError("two bodies with the same period never catch up")
+    return p1 * p2 / abs(p1 - p2)
+
+
+def parallax_distance_parsecs(parallax_arcseconds) -> Fraction:
+    """``d = 1/p`` parsecs, exact for an exact parallax angle."""
+    return 1 / _astronomy_positive(parallax_arcseconds, "parallax")
+
+
+def distance_modulus(distance_parsecs) -> InexactValue:
+    """``m - M = 5 log₁₀(d/10)``, inexact."""
+    d = _astronomy_positive(distance_parsecs, "distance")
+    magnitude = 5 * math.log10(float(d) / 10)
+    return InexactValue(
+        f"5*log10({d}/10)", Fraction(magnitude).limit_denominator(10 ** 12), "mag"
+    )
+
+
+def flux_ratio_for_magnitudes(first_magnitude, second_magnitude) -> InexactValue:
+    """How much brighter the first object is: ``100^((m₂-m₁)/5)``.
+
+    A five-magnitude difference is exactly a factor of a hundred; anything else
+    needs a fifth root and comes back as an :class:`InexactValue`.
+    """
+    m1 = _astronomy_exact(first_magnitude, "first magnitude")
+    m2 = _astronomy_exact(second_magnitude, "second magnitude")
+    difference = m2 - m1
+    magnitude = 100 ** (float(difference) / 5)
+    return InexactValue(
+        f"100^(({m2}-{m1})/5)", Fraction(magnitude).limit_denominator(10 ** 12), ""
+    )
+
+
+def flux_ratio_exact(first_magnitude, second_magnitude) -> Fraction:
+    """The flux ratio when the magnitude difference is a multiple of five.
+
+    Refuses other differences rather than approximating: a caller who wants a
+    rational answer has to ask a question that has one.
+    """
+    m1 = _astronomy_exact(first_magnitude, "first magnitude")
+    m2 = _astronomy_exact(second_magnitude, "second magnitude")
+    steps = (m2 - m1) / 5
+    if steps.denominator != 1:
+        raise AstronomyError(
+            f"a magnitude difference of {m2 - m1} is not a multiple of 5, so the "
+            "flux ratio is irrational"
+        )
+    return Fraction(100) ** steps.numerator
+
+
+def schwarzschild_radius(mass) -> Fraction:
+    """``r_s = 2GM/c²``, exact given the measured ``G``."""
+    return 2 * solar_mass_parameter(mass) / (_astronomy_C * _astronomy_C)
+
+
+def tidal_ratio(near_mass, near_distance, far_mass, far_distance) -> Fraction:
+    """Ratio of two tidal forces: ``(M₁/M₂)(r₂/r₁)³``, exact.
+
+    Tidal force falls off as the cube of distance, which is the single most
+    commonly misremembered power in the subject; keeping it as a ratio makes the
+    exponent testable.
+    """
+    return (
+        _astronomy_positive(near_mass, "near mass")
+        / _astronomy_positive(far_mass, "far mass")
+        * (_astronomy_positive(far_distance, "far distance") / _astronomy_positive(near_distance, "near distance")) ** 3
+    )
+
+
+@dataclass(frozen=True)
+class Orbit:
+    """A circular orbit, with the exact quantities kept separate from the rest."""
+
+    semi_major_axis: Fraction
+    central_mass: Fraction
+
+    def __post_init__(self) -> None:
+        # Coerce before validating: a caller passing "4" or 4 must get the same
+        # orbit, and a frozen dataclass has to be set through object.__setattr__.
+        object.__setattr__(self, "semi_major_axis", _astronomy_positive(self.semi_major_axis, "semi-major axis"))
+        object.__setattr__(self, "central_mass", _astronomy_positive(self.central_mass, "central mass"))
+
+    def parameter(self) -> Fraction:
+        return solar_mass_parameter(self.central_mass)
+
+    def speed_squared(self) -> Fraction:
+        """Circular speed squared, exact."""
+        return self.parameter() / self.semi_major_axis
+
+    def period_squared(self) -> Fraction:
+        """Period squared: ``4π²a³/GM`` - irrational because of π², but exact in its rational part."""
+        return 4 * self.semi_major_axis ** 3 / self.parameter()
+
+    def escape_speed_squared(self) -> Fraction:
+        return 2 * self.speed_squared()
+
+    def period(self) -> InexactValue:
+        return orbital_period(self.semi_major_axis, self.central_mass)
+
+    def circular_speed(self) -> InexactValue:
+        return circular_orbital_speed(self.semi_major_axis, self.central_mass)
+
+# ============================================================================
 # from ultron_core/checkpoint.py
 # ============================================================================
 
@@ -15608,6 +15892,272 @@ class NeuroSparseModel(nn.Module):
         return self.config.top_k / self.config.num_experts
 
 # ============================================================================
+# from ultron_core/nuclear.py
+# ============================================================================
+
+"""Radioactive decay and nuclear energetics.
+
+Decay is exponential, so almost everything about it is irrational:
+
+    N = N₀ e^(-λt)            inexact
+    λ = ln2 / T½              inexact
+    t½ = ln2 / λ              inexact
+    r = r₀ A^(1/3)            inexact (cube root)
+
+Two things are exact, and they happen to be the two things exam questions ask
+about most often:
+
+    N = N₀ (1/2)^n            exact for a whole number of half-lives
+    Q = (Σm_reactants - Σm_products) c²    exact, from a mass table
+    E = Δm c²                 exact, because c is exact
+
+So :func:`remaining_fraction` and :func:`q_value_mev` return :class:`Fraction`,
+while :func:`activity` and :func:`decay_constant` return
+:class:`~ultron_core.mechanics.InexactValue`. A problem that asks "after three
+half-lives, what fraction remains" has the answer 1/8 and not 0.125-ish; this
+module preserves that distinction.
+
+Masses are a measured table, so Q-values are exact arithmetic about measured
+numbers. That is stated on the function rather than left for a reader to assume.
+"""
+
+
+
+
+_nuclear__all__ = [
+    "NuclearError",
+    "DecayChain",
+    "activity",
+    "binding_energy_joules",
+    "binding_energy_mev",
+    "decay_constant",
+    "energy_per_nucleon_mev",
+    "half_life_from_decay_constant",
+    "mass_energy_joules",
+    "mass_energy_mev",
+    "mean_life",
+    "nuclear_radius_fermi",
+    "q_value_mev",
+    "remaining_amount",
+    "remaining_fraction",
+    "specific_activity",
+    "u_to_kg",
+]
+
+_nuclear_C = lookup("speed of light in vacuum").value
+_E = lookup("elementary charge").value
+_N_A = lookup("Avogadro constant").value
+_ATOMIC_MASS = lookup("atomic mass constant").value
+
+#: Joules in one MeV: 10⁶ electron volts, exact.
+MEV_IN_JOULES = 10 ** 6 * _E
+
+
+class NuclearError(ValueError):
+    """A nuclear question is ill-posed."""
+
+
+def _nuclear_exact(value, where: str) -> Fraction:
+    if isinstance(value, bool):
+        raise NuclearError(f"{where}: booleans are not quantities")
+    if isinstance(value, float):
+        raise NuclearError(
+            f"{where}: floats are refused; pass an int, Fraction or decimal string"
+        )
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            raise NuclearError(f"{where}: {value!r} is not exact") from None
+    raise NuclearError(f"{where}: expected a number, got {type(value).__name__}")
+
+
+def _nuclear_positive(value, where: str) -> Fraction:
+    result = _nuclear_exact(value, where)
+    if result <= 0:
+        raise NuclearError(f"{where}: must be positive")
+    return result
+
+
+def _whole(value, where: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise NuclearError(f"{where}: must be a whole number of half-lives")
+    if value < 0:
+        raise NuclearError(f"{where}: cannot be negative")
+    return value
+
+
+def remaining_fraction(halvings: int) -> Fraction:
+    """Fraction left after ``n`` whole half-lives: ``(1/2)^n``, exact."""
+    n = _whole(halvings, "halvings")
+    return Fraction(1, 2 ** n)
+
+
+def remaining_amount(initial, halvings: int) -> Fraction:
+    """Amount left after a whole number of half-lives, exact."""
+    return _nuclear_exact(initial, "initial amount") * remaining_fraction(halvings)
+
+
+def decay_constant(half_life) -> InexactValue:
+    """``λ = ln2/T½``, inexact; ``T½`` is in seconds."""
+    t = _nuclear_positive(half_life, "half-life")
+    magnitude = math.log(2) / float(t)
+    return InexactValue(
+        f"ln(2)/{t}", Fraction(magnitude).limit_denominator(10 ** 18), "1/s"
+    )
+
+
+def half_life_from_decay_constant(decay_rate) -> InexactValue:
+    """``T½ = ln2/λ``, inexact."""
+    lam = _nuclear_positive(decay_rate, "decay constant")
+    magnitude = math.log(2) / float(lam)
+    return InexactValue(
+        f"ln(2)/{lam}", Fraction(magnitude).limit_denominator(10 ** 12), "s"
+    )
+
+
+def mean_life(half_life) -> InexactValue:
+    """``τ = T½/ln2``, inexact; the mean lifetime, not the half-life."""
+    t = _nuclear_positive(half_life, "half-life")
+    magnitude = float(t) / math.log(2)
+    return InexactValue(
+        f"{t}/ln(2)", Fraction(magnitude).limit_denominator(10 ** 12), "s"
+    )
+
+
+def activity(initial_activity_value, half_life, elapsed_time) -> InexactValue:
+    """``A = A₀(1/2)^(t/T½)``, inexact for non-integer ratios.
+
+    When ``t/T½`` happens to be a whole number the answer is rational, and this
+    function still reports it as inexact - use :func:`remaining_amount` for the
+    case where exactness is available, rather than trusting a float to be one.
+    """
+    a0 = _nuclear_positive(initial_activity_value, "initial activity")
+    t = _nuclear_positive(half_life, "half-life")
+    elapsed = _nuclear_exact(elapsed_time, "elapsed time")
+    magnitude = float(a0) * 0.5 ** (float(elapsed) / float(t))
+    return InexactValue(
+        f"{a0}*(1/2)^({elapsed}/{t})",
+        Fraction(magnitude).limit_denominator(10 ** 12),
+        "Bq",
+    )
+
+
+def mass_energy_joules(mass) -> Fraction:
+    """``E = mc²``, exact because ``c`` is exact."""
+    return _nuclear_exact(mass, "mass") * _nuclear_C * _nuclear_C
+
+
+def mass_energy_mev(mass) -> Fraction:
+    """The same energy in MeV, exact."""
+    return mass_energy_joules(mass) / MEV_IN_JOULES
+
+
+def binding_energy_joules(mass_defect) -> Fraction:
+    """Binding energy from a mass defect in kilograms, exact."""
+    return mass_energy_joules(mass_defect)
+
+
+def binding_energy_mev(mass_defect) -> Fraction:
+    """Binding energy from a mass defect in kilograms, in MeV, exact."""
+    return mass_energy_mev(mass_defect)
+
+
+def energy_per_nucleon_mev(mass_defect, nucleons) -> Fraction:
+    """Binding energy per nucleon - the curve that peaks near iron, exactly divided."""
+    count = _nuclear_exact(nucleons, "nucleon count")
+    if count <= 0:
+        raise NuclearError("a nucleus needs at least one nucleon")
+    return binding_energy_mev(mass_defect) / count
+
+
+def q_value_mev(reactant_masses, product_masses) -> Fraction:
+    """``Q = (Σm_r - Σm_p)c²`` in MeV, exact arithmetic on a measured mass table.
+
+    A positive Q means the reaction releases energy. Accepts a sequence of masses
+    in kilograms; masses in atomic mass units can be converted with
+    :func:`u_to_kg` first so the unit is not silently assumed.
+    """
+    reactants = sum((_nuclear_positive(m, "reactant mass") for m in reactant_masses), Fraction(0))
+    products = sum((_nuclear_positive(m, "product mass") for m in product_masses), Fraction(0))
+    if not reactant_masses or not product_masses:
+        raise NuclearError("both sides of the reaction are needed")
+    return (reactants - products) * _nuclear_C * _nuclear_C / MEV_IN_JOULES
+
+
+def u_to_kg(atomic_mass_units) -> Fraction:
+    """Atomic mass units to kilograms, exact given the measured atomic mass constant."""
+    return _nuclear_exact(atomic_mass_units, "atomic mass units") * _ATOMIC_MASS
+
+
+def nuclear_radius_fermi(mass_number, r0_fermi="1.2") -> InexactValue:
+    """``r ≈ r₀ A^(1/3)``, inexact because of the cube root."""
+    a = _nuclear_positive(mass_number, "mass number")
+    r0 = _nuclear_positive(r0_fermi, "r0")
+    magnitude = float(r0) * float(a) ** (1 / 3)
+    return InexactValue(
+        f"{r0}*{a}^(1/3)", Fraction(magnitude).limit_denominator(10 ** 12), "fm"
+    )
+
+
+def specific_activity(half_life, molar_mass) -> InexactValue:
+    """Becquerels per gram: ``N_A ln2/(T½ M)``, inexact."""
+    t = _nuclear_positive(half_life, "half-life")
+    molar = _nuclear_positive(molar_mass, "molar mass")
+    magnitude = float(_N_A) * math.log(2) / (float(t) * float(molar))
+    return InexactValue(
+        f"N_A*ln(2)/({t}*{molar})", Fraction(magnitude).limit_denominator(10 ** 12), "Bq/g"
+    )
+
+
+@dataclass(frozen=True)
+class DecayChain:
+    """A sequence of whole half-lives, tracked exactly.
+
+    ``steps`` is how many half-lives elapse at each stage; each stage's remaining
+    fraction is a power of a half, and their product is the final fraction. Being
+    exact, the stages can be checked to multiply to the total, which is the
+    invariant that a floating-point version cannot demonstrate.
+    """
+
+    initial_amount: Fraction
+    steps: tuple[int, ...]
+
+    def __post_init__(self) -> None:
+        if self.initial_amount <= 0:
+            raise NuclearError("initial amount must be positive")
+        if not self.steps:
+            raise NuclearError("a decay chain needs at least one stage")
+        for step in self.steps:
+            _whole(step, "step")
+
+    def total_halvings(self) -> int:
+        return sum(self.steps)
+
+    def final_amount(self) -> Fraction:
+        return remaining_amount(self.initial_amount, self.total_halvings())
+
+    def stage_amounts(self) -> tuple[Fraction, ...]:
+        """The amount present after each stage, in order."""
+        amounts = []
+        remaining = self.initial_amount
+        for step in self.steps:
+            remaining = remaining * remaining_fraction(step)
+            amounts.append(remaining)
+        return tuple(amounts)
+
+    def verified(self) -> bool:
+        """Whether the stages multiply to the final amount - the exactness check."""
+        product = Fraction(1)
+        for value in self.stage_amounts():
+            product = value
+        return product == self.final_amount()
+
+# ============================================================================
 # from ultron_core/polynomial_verifier.py
 # ============================================================================
 
@@ -15853,7 +16403,7 @@ ELECTRON_VOLT = lookup("elementary charge").value
 ELECTRON_MASS = lookup("electron mass").value
 RYDBERG_CONSTANT = lookup("Rydberg constant").value
 BOHR_RADIUS_VALUE = lookup("Bohr radius").value
-_C = lookup("speed of light in vacuum").value
+_quantum_C = lookup("speed of light in vacuum").value
 
 
 class QuantumError(ValueError):
@@ -15906,7 +16456,7 @@ def photon_frequency(energy) -> Fraction:
 
 def photon_energy_from_wavelength(wavelength) -> Fraction:
     """``E = hc/λ`` in joules, exact."""
-    return H * _C / _quantum_positive(wavelength, "wavelength")
+    return H * _quantum_C / _quantum_positive(wavelength, "wavelength")
 
 
 def photon_energy_ev(frequency) -> Fraction:
@@ -15942,7 +16492,7 @@ def threshold_frequency(work_function) -> Fraction:
 
 def threshold_wavelength(work_function) -> Fraction:
     """``λ0 = hc/W``, exact."""
-    return H * _C / _quantum_positive(work_function, "work function")
+    return H * _quantum_C / _quantum_positive(work_function, "work function")
 
 
 def stopping_voltage(max_kinetic_joules) -> Fraction:
@@ -16011,7 +16561,7 @@ def bohr_energy(level, nuclear_charge: int = 1) -> Fraction:
     """
     n = _index(level)
     z = _index(nuclear_charge, "nuclear charge")
-    return -H * _C * RYDBERG_CONSTANT * z * z / (n * n)
+    return -H * _quantum_C * RYDBERG_CONSTANT * z * z / (n * n)
 
 
 def energy_level_gap(lower, upper, nuclear_charge: int = 1) -> Fraction:
@@ -16030,13 +16580,13 @@ def hydrogen_transition_energy(upper, lower, nuclear_charge: int = 1) -> Fractio
 
 def hydrogen_transition_wavelength(upper, lower, nuclear_charge: int = 1) -> Fraction:
     """``λ = hc/ΔE`` for the emitted photon, exact given the measured constants."""
-    return H * _C / hydrogen_transition_energy(upper, lower, nuclear_charge)
+    return H * _quantum_C / hydrogen_transition_energy(upper, lower, nuclear_charge)
 
 
 def hydrogen_series_limit(lower, nuclear_charge: int = 1) -> Fraction:
     """Shortest wavelength in a series: the transition from infinity to ``lower``."""
     n = _index(lower, "lower level")
-    return H * _C / (-bohr_energy(n, nuclear_charge))
+    return H * _quantum_C / (-bohr_energy(n, nuclear_charge))
 
 
 def bohr_radius(level, nuclear_charge: int = 1) -> Fraction:
@@ -16073,7 +16623,7 @@ def fine_structure_constant() -> InexactValue:
     """
     mu0 = lookup("vacuum permeability").value
     charge = lookup("elementary charge").value
-    magnitude = float(mu0 * _C * charge * charge / (2 * H))
+    magnitude = float(mu0 * _quantum_C * charge * charge / (2 * H))
     return InexactValue("mu0*c*e^2/(2h)", Fraction(magnitude).limit_denominator(10 ** 15), "")
 
 
