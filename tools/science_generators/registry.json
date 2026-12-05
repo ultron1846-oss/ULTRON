@@ -122,6 +122,21 @@
       "verification": "rapidities add to 1e-12; gamma^2 - (gamma beta)^2 = 1 exactly",
       "benchmark_status": "not_benchmarked",
       "mastery_status": "not_mastered"
+    },
+    {
+      "topic": "fluids",
+      "title": "continuity, Bernoulli and buoyancy",
+      "field": "Physics",
+      "status": "generator_available_not_mastered",
+      "generator_topic": "fluids",
+      "catalog_id": "science:fluids",
+      "grade_band": "Science",
+      "includes_word_problems": true,
+      "has_generator": true,
+      "independent_validation_status": "independently_validated",
+      "verification": "Bernoulli constant compared at both ends; displaced weight compared with body weight",
+      "benchmark_status": "not_benchmarked",
+      "mastery_status": "not_mastered"
     }
   ]
 }

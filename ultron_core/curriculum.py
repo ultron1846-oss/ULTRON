@@ -315,7 +315,10 @@ TOPICS: tuple[Topic, ...] = (
        "waves.py: harmonics, beats and Doppler shifts are exact ratios"),
 
     _t("Fluid Dynamics", "physics", ("Multivariable Calculus", "Differential Equations"),
-       "reference", (), "only the closed-form cases are checkable"),
+       "recomputed", ("fluids",),
+       "fluids.py: continuity, incompressible Bernoulli and buoyancy are exact and "
+       "the generator checks them against conservation laws; viscous and turbulent "
+       "flow remain closed-form-only or empirical"),
 
     _t("Relativity", "physics", ("Classical Mechanics", "Electromagnetism"), "recomputed",
        ("relativity",),
