@@ -219,6 +219,63 @@ that it had run out of room. Room is now reserved before the first entry; a test
 failures and a 120-character budget asserts the ceiling holds. Twenty-six tests cover the
 module.
 
+## Generation 6 — learning from a rule
+
+**Start review** of the fine-tuning path found the questions this generation had to answer
+in code: `evaluate_answers` scores with an extractor the trainer never used, so a reward
+had to be defined once and shared; `generate()` samples one sequence at a time, which
+cannot produce a group of siblings cheaply; and there was no way to say "these sampled
+answers scored differently" - the pieces for supervised learning existed, the pieces for
+policy learning did not.
+
+**What was built.** `ultron_core/rlvr.py`: rule-based reward (exact answer plus a small
+format bonus that cannot outweigh one correct answer), group-relative advantages with a
+flat group contributing exactly zero, batched grouped sampling through the KV cache, and
+one on-policy policy-gradient step per batch - GRPO without a value network. An optional
+KL anchor to the frozen starting policy is implemented and measured.
+
+**Measured.** `tools/rlvr_eval.py` on the four-shape checkpoint, scored on the same 426
+withheld questions the fine-tuning run never saw. Every arm starts from that checkpoint;
+the control is the same number of optimiser steps at the same batch size with gold labels.
+
+| Arm | 4 tasks, 2,000 steps, lr 2e-4 | 4 tasks, 300 steps, lr 1e-4 | single-digit, 300 steps, lr 1e-4 |
+|---|---:|---:|---:|
+| baseline (untouched) | 390/426 (0.9155) | 390/426 (0.9155) | 47/60 (0.783) |
+| RLVR | 348/426 (0.8169) | 390/426 (0.9155) | **52/60 (0.867)** |
+| SFT control | 383/426 (0.8991) | 333/426 (0.7817) | 51/60 (0.850) |
+| RLVR + KL 0.05, 2,000 steps | 337/426 (0.7911) | - | - |
+
+**This is a null result, and an informative one.** No configuration beat the untouched
+checkpoint by more than the compute-matched control:
+
+* At 2,000 steps the loop destroys 42 questions (0.9155 to 0.8169), losing the most on the
+  two shapes it could already do perfectly (three-term 0.983 to 0.733, no-carry 0.938 to
+  0.898). Adding a KL anchor to the starting policy did **not** rescue it (0.7911), so the
+  damage is not simple drift away from the starting distribution.
+* At 300 steps on the same four tasks, RLVR holds the baseline exactly while the
+  supervised control falls to 0.7817 - equal accuracy is the best RLVR managed there.
+* The one place RLVR looks better is the task with real headroom: single-digit addition,
+  0.783 to 0.867. But the control also improves, to 0.850, so the RL advantage is one
+  question in sixty - inside the noise for 60 questions, and reported as such rather than
+  as a win.
+
+**Why it behaves this way is visible in the loop's own counters.** Of 2,000 batches, 1,231
+were flat: every sibling in every group scored the same, the advantage was zero, and the
+step was skipped. The model is saturated on its own training questions - the fine-tuning
+loss was 0.009 - so sampling at temperature 1.0 mostly reproduces the answers it already
+gives. A rule can only teach where the policy is still uncertain, and after supervised
+fine-tuning on this task there is very little uncertainty left.
+
+The mechanism is sound: the single-digit run improves where there is headroom, and RLVR
+spends 22 tests' worth of behaviour the tests can pin down. What it is not is a way to
+improve a saturated model, and the honest ledger says so.
+
+**End review found two defects:** `flat_groups` counted groups while `steps` counted
+steps, so the two could not be reconciled in a report of what the loop did (a `flat_batches`
+counter now makes every batch either a step or a skip); and the KL term reused the k1
+sampled-token estimator without recording its value, so a run could not say how far it had
+drifted - it is now reported per step.
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -229,7 +286,8 @@ module.
   control shows the held-out suite is what stops the special-case cheat.
 - **Generation 5: done** — 11.2× compression on the leanest harness with all decisive
   fields retained; pathological output bounded at 110 characters.
-- Generations 6–12: **not done.** Reasons are specific, not vague: 6–9 need training runs
-  of 10–20 minutes each (one per generation, and each must be measured on held-out data
-  before it can be called done), 11 needs a batched decoder, 12 needs the registry. None is
-  blocked; each is its own session's work. Generation 6 comes next.
+- **Generation 6: done** — loop implemented and measured; the result is a documented
+  null on a saturated model, with a positive signal only where headroom exists.
+- Generations 7–12: **not done.** Reasons are specific, not vague: 7–9 need training runs
+  of 10–20 minutes each, 11 needs a batched decoder, 12 needs the registry. None is
+  blocked; each is its own session's work. Generation 7 comes next.
