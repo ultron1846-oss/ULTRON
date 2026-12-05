@@ -11,6 +11,8 @@ from ultron_core.arithmetic_tasks import (
     addition_prompt,
     examples,
     split,
+    split_tasks,
+    union_examples,
 )
 
 
@@ -94,6 +96,82 @@ class SplitTest(unittest.TestCase):
     def test_it_accepts_any_iterable_not_only_a_list(self):
         train, validation = split(iter(self.items), held_out=5, seed=0)
         self.assertEqual(len(train) + len(validation), len(self.items))
+
+
+class UnionTest(unittest.TestCase):
+    def test_the_union_deduplicates_the_task_overlap(self):
+        names = ["single", "no-carry", "double", "triple"]
+        sizes = sum(len(examples(name)) for name in names)
+        union = union_examples(names)
+        self.assertLess(len(union), sizes)
+        self.assertEqual(len(union), 11_000)
+        self.assertEqual(len({item.prompt for item in union}), len(union))
+
+    def test_a_single_digit_sum_appears_once_even_though_two_tasks_contain_it(self):
+        union = union_examples(["single", "double"])
+        self.assertEqual([item.prompt for item in union].count("What is 2 + 3?"), 1)
+
+    def test_no_tasks_is_refused(self):
+        with self.assertRaises(TaskError):
+            union_examples([])
+
+
+class MultiTaskSplitTest(unittest.TestCase):
+    def setUp(self):
+        self.names = ["single", "no-carry", "double", "triple"]
+        self.train, self.validation = split_tasks(self.names, held_out_per_task=50, seed=0)
+        self.train_prompts = {item.prompt for item in self.train}
+
+    def test_no_held_question_reaches_the_training_set(self):
+        for name, items in self.validation.items():
+            for item in items:
+                self.assertNotIn(item.prompt, self.train_prompts, (name, item.prompt))
+
+    def test_a_question_held_out_for_one_task_vanishes_from_the_others(self):
+        """A small sum is also a large task's question; leaking it would fake the score."""
+        held_for_single = {item.prompt for item in self.validation["single"]}
+        self.assertTrue(held_for_single)
+        self.assertFalse(held_for_single & self.train_prompts)
+
+    def test_every_validation_question_belongs_to_its_own_task(self):
+        for name, items in self.validation.items():
+            task_prompts = {item.prompt for item in examples(name)}
+            for item in items:
+                self.assertIn(item.prompt, task_prompts, name)
+
+    def test_each_task_contributes_at_least_the_requested_questions(self):
+        for name in self.names:
+            self.assertGreaterEqual(len(self.validation[name]), 50, name)
+
+    def test_the_split_is_deterministic(self):
+        again = split_tasks(self.names, held_out_per_task=50, seed=0)
+        self.assertEqual([item.prompt for item in again[0]],
+                         [item.prompt for item in self.train])
+
+    def test_a_different_seed_withholds_different_questions(self):
+        other = split_tasks(self.names, held_out_per_task=50, seed=1)[1]
+        self.assertNotEqual({item.prompt for item in other["double"]},
+                            {item.prompt for item in self.validation["double"]})
+
+    def test_no_tasks_is_refused(self):
+        with self.assertRaises(TaskError):
+            split_tasks([], held_out_per_task=1, seed=0)
+
+    def test_a_single_task_still_splits_cleanly(self):
+        """The guard must test the training set, not the task's whole question list."""
+        train, validation = split_tasks(["single"], held_out_per_task=60, seed=0)
+        self.assertEqual(len(validation["single"]), 60)
+        self.assertEqual(len(train), 40)
+        self.assertFalse({item.prompt for item in train}
+                         & {item.prompt for item in validation["single"]})
+
+    def test_holding_out_more_than_a_task_has_is_refused(self):
+        with self.assertRaises(TaskError):
+            split_tasks(["triple"], held_out_per_task=len(examples("triple")), seed=0)
+
+    def test_a_negative_hold_out_is_refused(self):
+        with self.assertRaises(TaskError):
+            split_tasks(["single"], held_out_per_task=-1, seed=0)
 
 
 if __name__ == "__main__":
