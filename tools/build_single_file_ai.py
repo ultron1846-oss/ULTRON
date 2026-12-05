@@ -73,6 +73,22 @@ MODULES = (
     "number_theory",
     "units",
     "physical_constants",
+    "stoichiometry",
+    # The curriculum names these as the checkers for their topics
+    # (see ultron_core/curriculum.py TOPIC_MODULES); a checker the bundle cannot
+    # reach is not a foundation, so they are bundled rather than merely present.
+    "column_arithmetic",
+    "math_parser",
+    "math_ir",
+    "verification",
+    "symbolic",
+    "polynomial",
+    "polynomial_verifier",
+    "algebraic",
+    "algebraic_arithmetic",
+    "squarefree",
+    "formal_proof",
+    "math_solver_tool",
     "exact_rational",
     "dataset_math_validation",
     "data_generation",

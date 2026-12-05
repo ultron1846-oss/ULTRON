@@ -637,7 +637,7 @@ def _bareiss(matrix: list[list[int]]) -> int:
 # --------------------------------------------------------------------------- #
 
 
-def evaluate(coefficients: Sequence[Fraction], point) -> Fraction:
+def evaluate_polynomial(coefficients: Sequence[Fraction], point) -> Fraction:
     """Horner evaluation of a polynomial given constant-term first."""
     point = _exact(point, where="evaluation point")
     total = Fraction(0)
@@ -710,7 +710,7 @@ def _first_rational_root(coefficients: Sequence[Fraction]) -> Fraction | None:
             candidates.add(Fraction(numerator, denominator))
             candidates.add(Fraction(-numerator, denominator))
     for candidate in sorted(candidates):
-        if evaluate(coefficients, candidate) == 0:
+        if evaluate_polynomial(coefficients, candidate) == 0:
             return candidate
     return None
 
