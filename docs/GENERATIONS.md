@@ -497,6 +497,59 @@ which would have allowed budget + 1 samples. Three tests now pin: a verified dra
 exactly one call and generates nothing else, a wrong draft falls through to sampling, and
 an empty draft abstains when nothing verifies.
 
+## Generation 11 — decoding throughput, and a defect the benchmark found
+
+**Start review** of the decode path found three decoders doing almost the same thing
+(`generate`, `generate_batch`, `sample_batch`) and no measurement of any of them on this
+machine. The arithmetic is easy to bound - two flops per parameter per token - but the
+prompt says tokens per second before and after, so the numbers had to exist first.
+
+**What was built.** `tools/decode_bench.py`: prefill, steps and Python overhead separated,
+throughput measured for a single sequence, for bucketed batches from 8 to 256 rows, and for
+n samples of one prompt, best of three runs each.
+
+**Measured, before the fix** (830k parameters, six new tokens, two threads):
+
+| Mode | Tokens | Seconds | Tokens/s |
+|---|---:|---:|---:|
+| `generate`, 8 prompts one at a time | 48 | 0.127 | 378 |
+| `generate_batch`, 8 rows | 48 | 0.024 | 2,013 |
+| `generate_batch`, 32 rows | 192 | 0.032 | 5,994 |
+| `generate_batch`, 128 rows | 768 | 0.123 | 6,226 |
+| `generate_batch`, 256 rows | 1,536 | 0.177 | **8,660** |
+| `sample_batch`, n=1 | 6 | 0.016 | 369 |
+| `sample_batch`, n=20 | 120 | 0.030 | 4,037 |
+
+Batching is the whole story: 32x the rows buys 7.5x the throughput, and a single sequence
+one at a time is 23x slower per token than the same work batched. Nothing here is a
+kernel-level win - the matmuls are already BLAS-bound - so the remaining lever is doing
+less work, which is where the interesting finding came from.
+
+**The defect.** The first run of the bench reported `sample_batch, n=1` at 71 tokens/s -
+five times slower than greedy decoding of the same prompt, which is impossible for the same
+forward pass. The cause was in Gen 9's code: `sample_batch` had no `max_new_tokens`
+argument at all. It decoded until the end tag or the context limit, so a caller asking for
+six tokens got fifty-four. `make_many_solver` had been asking for six on every question
+since Gen 9 and silently spending nine times the compute.
+
+Fixed - the budget is now a parameter, validated against the context, and the caller passes
+the budget it computed - the same benchmark gives 369 tokens/s at n=1 (5.2x) and 4,037 at
+n=20 (5.1x). The end-to-end effect on a previous generation's tool:
+
+| `selective_eval --batched`, 426 questions | Wall clock | Coverage | Precision |
+|---|---:|---:|---:|
+| Gen 9, unbounded sampling | 4.33 s | 0.966 / 0.969 / 0.917 / 0.983 | 1.000 |
+| Gen 11, bounded | **3.08 s** | 0.966 / 0.969 / 0.917 / 0.983 | 1.000 |
+
+Identical answers, 1.4x faster, and the batched path is now genuinely faster than the
+sequential one (3.54 s) rather than slower than it. That inverts the conclusion written
+down in Gen 9, which said the batched path was not worth using with early exit. The
+conclusion was right about the sampling and wrong about the defect underneath it.
+
+**End review** added the invariant that would have caught this immediately: `sample_batch`
+refuses a continuation that would exceed the context, and a test asserts that a budget of
+four produces at most four tokens rather than "until something stops it".
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -518,6 +571,8 @@ an empty draft abstains when nothing verifies.
   and the sampling path Gens 1–3 use is 3.2x faster.
 - **Generation 10: done** — coverage 0.915 → 0.967 at precision 1.000, with the cost curve
   and a knee at budget 10; Gen 1's loop is 4.2x faster.
-- Generations 11–12: **not done.** 11 (decoding efficiency) is partly answered by
-  `generate_batch` and `sample_batch` and needs a before/after throughput table on the
-  served stack, 12 needs the benchmark registry. Generation 11 comes next.
+- **Generation 11: done** — 378 tokens/s for one sequence, 8,660 batched; a real defect in
+  Gen 9's sampler (no token bound) found by the benchmark and fixed, worth 5.2x on the
+  affected path.
+- **Generation 12:** not done — needs the benchmark registry, which is the next session's
+  work.
