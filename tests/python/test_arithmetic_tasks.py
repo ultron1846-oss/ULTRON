@@ -11,6 +11,7 @@ from ultron_core.arithmetic_tasks import (
     ArithmeticTask,
     TaskError,
     addition_prompt,
+    carry_working,
     examples,
     split,
     split_tasks,
@@ -33,6 +34,32 @@ class TaskDefinitionTest(unittest.TestCase):
     def test_a_prompt_reads_the_way_a_person_would_ask_it(self):
         self.assertEqual(addition_prompt((2, 3)), "What is 2 + 3?")
         self.assertEqual(addition_prompt((7, 8, 9)), "What is 7 + 8 + 9?")
+
+    def test_the_carry_task_really_carries(self):
+        for left, right in TASKS["carry"].operands:
+            self.assertGreaterEqual(left % 10 + right % 10, 10, (left, right))
+
+    def test_the_carry_and_carry_scratch_tasks_ask_the_same_question(self):
+        plain = examples("carry")
+        working = examples("carry-scratch")
+        self.assertEqual([item.prompt for item in plain], [item.prompt for item in working])
+        self.assertNotEqual(plain[0].answer, working[0].answer)
+
+    def test_the_working_shows_the_carry_the_tens_column_needs(self):
+        self.assertEqual(carry_working(47, 85), "7+5=12 c1; 4+8+1=13; 132")
+        self.assertEqual(carry_working(11, 19), "1+9=10 c1; 1+1+1=3; 30")
+
+    def test_every_carry_transcript_recomputes_to_its_answer(self):
+        for left, right in TASKS["carry"].operands[:200]:
+            units, tens, total = carry_working(left, right).split("; ")
+            self.assertEqual(total, str(left + right))
+            self.assertEqual(int(units.split("=")[-1].split(" ")[0]), left % 10 + right % 10)
+            self.assertEqual(int(tens.split("=")[-1]),
+                             left // 10 + right // 10 + (left % 10 + right % 10) // 10)
+
+    def test_working_above_two_digits_is_refused(self):
+        with self.assertRaises(TaskError):
+            carry_working(347, 285)
 
     def test_the_no_carry_task_really_does_not_carry(self):
         for left, right in TASKS["no-carry"].operands:

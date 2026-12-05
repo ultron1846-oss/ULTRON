@@ -21,6 +21,7 @@ __all__ = [
     "TaskError",
     "TASKS",
     "addition_prompt",
+    "carry_working",
     "examples",
     "split",
     "split_tasks",
@@ -52,7 +53,7 @@ class ArithmeticTask:
             raise TaskError(f"task {self.name!r} has no operands")
         if self.prompt_style not in ("sum", "two_step"):
             raise TaskError(f"unknown prompt style {self.prompt_style!r}")
-        if self.answer_style not in ("value", "scratchpad"):
+        if self.answer_style not in ("value", "scratchpad", "carry"):
             raise TaskError(f"unknown answer style {self.answer_style!r}")
         expected = 4 if self.prompt_style == "two_step" else 2
         for operand in self.operands:
@@ -73,6 +74,10 @@ class ArithmeticTask:
         return addition_prompt(operands)
 
     def answer(self, operands: tuple[int, ...]) -> str:
+        if self.answer_style == "carry":
+            if len(operands) != 2:
+                raise TaskError(f"carry working needs two operands, got {len(operands)}")
+            return carry_working(operands[0], operands[1])
         if self.prompt_style == "two_step":
             left, right, third, fourth = operands
             first, second = left + right, third + fourth
@@ -86,6 +91,25 @@ class ArithmeticTask:
     def examples(self) -> list[InstructionExample]:
         return [InstructionExample(self.question(operand), self.answer(operand))
                 for operand in self.operands]
+
+
+def carry_working(left: int, right: int) -> str:
+    """The column-by-column working for a two-digit addition, carry included.
+
+    Written so the second line cannot be completed without the first: the tens column is
+    ``4+8+1=13`` only if the units column produced a carry. A transcript that guesses the
+    result without computing the carry gets the middle number wrong.
+    """
+    if not (0 <= left < 100 and 0 <= right < 100):
+        raise TaskError(f"carry working is defined for two-digit operands, got {left}, {right}")
+    units = left % 10 + right % 10
+    carry = units // 10
+    tens = left // 10 + right // 10 + carry
+    first = f"{left % 10}+{right % 10}={units}"
+    if carry:
+        first += f" c{carry}"
+    second = f"{left // 10}+{right // 10}" + (f"+{carry}" if carry else "") + f"={tens}"
+    return f"{first}; {second}; {left + right}"
 
 
 def addition_prompt(operands: Sequence[int]) -> str:
@@ -113,6 +137,13 @@ def _no_carry_operands() -> tuple[tuple[int, ...], ...]:
                  if left % 10 + right % 10 < 10)
 
 
+def _carry_operands() -> tuple[tuple[int, ...], ...]:
+    """Two-digit sums whose units column carries into the tens column."""
+    return tuple((left, right)
+                 for left in range(10, 100) for right in range(10, 100)
+                 if left % 10 + right % 10 >= 10)
+
+
 TASKS: dict[str, ArithmeticTask] = {
     "single": ArithmeticTask("single", _operands(terms=2, limit=10),
                              "two single-digit terms"),
@@ -122,6 +153,11 @@ TASKS: dict[str, ArithmeticTask] = {
                                "two two-digit terms whose units digits do not carry"),
     "triple": ArithmeticTask("triple", _operands(terms=3, limit=10),
                              "three single-digit terms"),
+    "carry": ArithmeticTask("carry", _carry_operands(),
+                            "two two-digit terms whose units digits carry"),
+    "carry-scratch": ArithmeticTask("carry-scratch", _carry_operands(),
+                                    "two two-digit carries, working written column by column",
+                                    answer_style="carry"),
     "two-step": ArithmeticTask("two-step", _operands(terms=4, limit=10),
                                "two sums, multiplied", prompt_style="two_step"),
     "two-step-scratch": ArithmeticTask("two-step-scratch", _operands(terms=4, limit=10),
