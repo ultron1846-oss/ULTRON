@@ -71,6 +71,8 @@ MODULES = (
     "problem",
     "exact_linear_algebra",
     "number_theory",
+    "units",
+    "physical_constants",
     "exact_rational",
     "dataset_math_validation",
     "data_generation",

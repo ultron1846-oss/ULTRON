@@ -25,29 +25,31 @@ Contents, in dependency order:
    1234  ultron_core/dataset_resource_limits.py
    1288  ultron_core/decoding.py
    1399  ultron_core/exact_linear_algebra.py
-   2210  ultron_core/exact_rational.py
-   2357  ultron_core/math_tokenizer.py
-   2643  ultron_core/memory.py
-   2730  ultron_core/number_theory.py
-   3370  ultron_core/precision.py
-   3406  ultron_core/predictive.py
-   3466  ultron_core/problem.py
-   3703  ultron_core/resource_monitor.py
-   4020  ultron_core/resumable_sampler.py
-   4115  ultron_core/routing.py
-   4227  ultron_core/sampling.py
-   4417  ultron_core/schedule.py
-   4533  ultron_core/config.py
-   4670  ultron_core/dataset_math_validation.py
-   4867  ultron_core/checkpoint.py
-   5448  ultron_core/data_generation.py
-   6457  ultron_core/model.py
-   6890  ultron_core/training.py
-   7780  ultron_core/compress/report.py
-   7961  ultron_core/dataset_split_manifest.py
-   8368  ultron_core/inference.py
-   8813  ultron_core/indexed_verified_dataset.py
-   9203  ultron_core/verified_dataset.py
+   2215  ultron_core/exact_rational.py
+   2362  ultron_core/math_tokenizer.py
+   2648  ultron_core/memory.py
+   2735  ultron_core/number_theory.py
+   3375  ultron_core/precision.py
+   3411  ultron_core/predictive.py
+   3471  ultron_core/problem.py
+   3708  ultron_core/resource_monitor.py
+   4025  ultron_core/resumable_sampler.py
+   4120  ultron_core/routing.py
+   4232  ultron_core/sampling.py
+   4422  ultron_core/schedule.py
+   4538  ultron_core/units.py
+   5197  ultron_core/config.py
+   5334  ultron_core/dataset_math_validation.py
+   5531  ultron_core/physical_constants.py
+   5787  ultron_core/checkpoint.py
+   6368  ultron_core/data_generation.py
+   7377  ultron_core/model.py
+   7810  ultron_core/training.py
+   8700  ultron_core/compress/report.py
+   8881  ultron_core/dataset_split_manifest.py
+   9288  ultron_core/inference.py
+   9733  ultron_core/indexed_verified_dataset.py
+  10123  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -1521,7 +1523,7 @@ a parallel code path that might disagree.
 
 _exact_linear_algebra__all__ = [
     "LinearAlgebraError",
-    "DimensionError",
+    "ShapeError",
     "SingularMatrixError",
     "Matrix",
     "RREFResult",
@@ -1549,8 +1551,13 @@ class LinearAlgebraError(ValueError):
     """Base class for every refusal raised by this module."""
 
 
-class DimensionError(LinearAlgebraError):
-    """Raised when shapes do not line up."""
+class ShapeError(LinearAlgebraError):
+    """Raised when matrix shapes do not line up.
+
+    Named for shape rather than dimension on purpose: a *dimension* error belongs
+    to physical units, and the two must not share a name in the single-file core
+    where both modules live in one namespace.
+    """
 
 
 class SingularMatrixError(LinearAlgebraError):
@@ -1562,7 +1569,7 @@ class SingularMatrixError(LinearAlgebraError):
 # --------------------------------------------------------------------------- #
 
 
-def _exact(value, *, where: str = "entry") -> Fraction:
+def _exact_linear_algebra_exact(value, *, where: str = "entry") -> Fraction:
     """Coerce to Fraction, refusing anything that would lose information.
 
     ``bool`` is rejected even though it subclasses ``int``: a matrix built from
@@ -1682,10 +1689,10 @@ class Matrix:
                 entries = list(row)
             except TypeError as error:
                 raise TypeError("each row must be a sequence of numbers") from error
-            grid.append([_exact(value) for value in entries])
+            grid.append([_exact_linear_algebra_exact(value) for value in entries])
         width = len(grid[0]) if grid else 0
         if any(len(row) != width for row in grid):
-            raise DimensionError("all rows must have the same length")
+            raise ShapeError("all rows must have the same length")
         _dimension(len(grid), name="rows")
         _dimension(width, name="columns")
         object.__setattr__(self, "_rows", len(grid))
@@ -1801,7 +1808,7 @@ class Matrix:
         if not isinstance(other, Matrix):
             raise TypeError(f"{operation} needs a Matrix")
         if self.shape != other.shape:
-            raise DimensionError(
+            raise ShapeError(
                 f"{operation} needs equal shapes, got {self.shape} and {other.shape}"
             )
         return other
@@ -1824,7 +1831,7 @@ class Matrix:
         return Matrix([[-entry for entry in self.row(index)] for index in range(self._rows)])
 
     def scale(self, factor) -> "Matrix":
-        factor = _exact(factor, where="scale factor")
+        factor = _exact_linear_algebra_exact(factor, where="scale factor")
         return Matrix([[entry * factor for entry in self.row(index)]
                        for index in range(self._rows)])
 
@@ -1839,7 +1846,7 @@ class Matrix:
         if not isinstance(other, Matrix):
             raise TypeError("matmul needs a Matrix")
         if self._cols != other._rows:
-            raise DimensionError(
+            raise ShapeError(
                 f"cannot multiply {self.shape} by {other.shape}: {self._cols} != {other._rows}"
             )
         result = []
@@ -1862,7 +1869,7 @@ class Matrix:
         if exponent < 0:
             raise ValueError("invert first, then raise to a positive power")
         if not self.is_square:
-            raise DimensionError("only square matrices have powers")
+            raise ShapeError("only square matrices have powers")
         result, base = identity(self._rows), self
         while exponent:
             if exponent & 1:
@@ -1877,7 +1884,7 @@ class Matrix:
 
     def trace(self) -> Fraction:
         if not self.is_square:
-            raise DimensionError("trace is defined for square matrices only")
+            raise ShapeError("trace is defined for square matrices only")
         return sum((self[i, i] for i in range(self._rows)), Fraction(0))
 
     # -- echelon form ------------------------------------------------------ #
@@ -1953,7 +1960,7 @@ class Matrix:
         out, which is the same algorithm plus one multiplication.
         """
         if not self.is_square:
-            raise DimensionError("determinant is defined for square matrices only")
+            raise ShapeError("determinant is defined for square matrices only")
         size = self._rows
         if size == 0:
             # The empty product convention: det() = 1 keeps det(AB) = det(A)det(B).
@@ -1978,10 +1985,10 @@ class Matrix:
     def inverse(self) -> "Matrix":
         """The two-sided inverse, or :class:`SingularMatrixError`."""
         if not self.is_square:
-            raise DimensionError("only square matrices have inverses")
+            raise ShapeError("only square matrices have inverses")
         size = self._rows
         if size == 0:
-            raise DimensionError("the empty matrix has no inverse")
+            raise ShapeError("the empty matrix has no inverse")
         augmented = [list(self.row(index))
                      + [Fraction(int(index == c)) for c in range(size)]
                      for index in range(size)]
@@ -2023,9 +2030,9 @@ class Matrix:
     def _coerce_rhs(self, rhs) -> tuple[Fraction, ...]:
         if isinstance(rhs, Matrix):
             if rhs.cols != 1:
-                raise DimensionError("right-hand side matrix must have one column")
+                raise ShapeError("right-hand side matrix must have one column")
             if rhs.rows != self._rows:
-                raise DimensionError(
+                raise ShapeError(
                     f"right-hand side has {rhs.rows} rows, matrix has {self._rows}"
                 )
             return tuple(rhs.column(0))
@@ -2036,10 +2043,10 @@ class Matrix:
         except TypeError as error:
             raise TypeError("right-hand side must be a sequence of numbers") from error
         if len(entries) != self._rows:
-            raise DimensionError(
+            raise ShapeError(
                 f"right-hand side has {len(entries)} entries, matrix has {self._rows} rows"
             )
-        return tuple(_exact(value, where="right-hand side entry") for value in entries)
+        return tuple(_exact_linear_algebra_exact(value, where="right-hand side entry") for value in entries)
 
     # -- characteristic polynomial ----------------------------------------- #
 
@@ -2050,7 +2057,7 @@ class Matrix:
         A, which needs no symbolic determinant and stays exact at every step.
         """
         if not self.is_square:
-            raise DimensionError("characteristic polynomial needs a square matrix")
+            raise ShapeError("characteristic polynomial needs a square matrix")
         size = self._rows
         coefficients = [Fraction(1)]
         auxiliary = identity(size)
@@ -2110,7 +2117,7 @@ def _bareiss(matrix: list[list[int]]) -> int:
 
 def evaluate(coefficients: Sequence[Fraction], point) -> Fraction:
     """Horner evaluation of a polynomial given constant-term first."""
-    point = _exact(point, where="evaluation point")
+    point = _exact_linear_algebra_exact(point, where="evaluation point")
     total = Fraction(0)
     for coefficient in reversed(coefficients):
         total = total * point + coefficient
@@ -2125,7 +2132,7 @@ def rational_roots(coefficients: Sequence[Fraction]) -> tuple[Fraction, ...]:
     term and ``q`` dividing the leading coefficient. Deflation then repeats the
     search on the quotient, which is how multiplicity is found.
     """
-    entries = [_exact(value, where="coefficient") for value in coefficients]
+    entries = [_exact_linear_algebra_exact(value, where="coefficient") for value in coefficients]
     if not entries:
         raise ValueError("a polynomial needs at least one coefficient")
     while len(entries) > 1 and entries[-1] == 0:
@@ -2243,7 +2250,7 @@ def solve(matrix, rhs) -> tuple[Fraction, ...]:
 def check_determinant(matrix, claimed) -> Fraction:
     """Return the true determinant, refusing a claim that disagrees with it."""
     truth = _as_matrix(matrix).determinant()
-    claimed = _exact(claimed, where="claimed determinant")
+    claimed = _exact_linear_algebra_exact(claimed, where="claimed determinant")
     if claimed != truth:
         raise LinearAlgebraError(f"claimed determinant {claimed} is not {truth}")
     return truth
@@ -2258,9 +2265,9 @@ def check_inverse(matrix, candidate) -> Matrix:
     source = _as_matrix(matrix)
     candidate = _as_matrix(candidate)
     if not source.is_square:
-        raise DimensionError("only square matrices have two-sided inverses")
+        raise ShapeError("only square matrices have two-sided inverses")
     if candidate.shape != source.shape:
-        raise DimensionError(
+        raise ShapeError(
             f"candidate shape {candidate.shape} does not match {source.shape}"
         )
     if not (source.matmul(candidate).is_identity() and candidate.matmul(source).is_identity()):
@@ -2274,7 +2281,7 @@ def check_solution(matrix, rhs, candidate) -> tuple[Fraction, ...]:
     vector = source._coerce_rhs(rhs)
     values = source._coerce_rhs(candidate)
     if len(values) != source.cols:
-        raise DimensionError(
+        raise ShapeError(
             f"candidate has {len(values)} entries, matrix has {source.cols} columns"
         )
     product = tuple(
@@ -4597,6 +4604,664 @@ def learning_rate_at(base_rate: float, schedule: LRSchedule, step: int) -> float
     return float(base_rate) * schedule.multiplier(step)
 
 # ============================================================================
+# from ultron_core/units.py
+# ============================================================================
+
+"""Exact quantities and dimensional analysis.
+
+A physics answer is not a number, it is a number with a dimension. ``9.8`` is not
+an answer; ``9.8 m/s^2`` is. That difference is the reason this module exists,
+and it is the reason the module is exact.
+
+Two failures this prevents
+--------------------------
+
+**Dimensionally wrong answers that look right.** ``F = m v`` is a plausible
+transcription of Newton's second law and has the wrong dimension: force is
+``M L T^-2`` and ``m v`` is ``M L T^-1``. Any checker that compares strings
+accepts it. Every addition in this module refuses mismatched dimensions, and
+every formula the physics generators will build is checked dimensionally before
+it can reach a dataset.
+
+**Unit confusion inside a computation.** ``3 km + 200 m`` is ``3200 m``, not
+``203``. Quantities carry their scale, so arithmetic converts before it adds and
+the caller never has to remember which unit a variable was in.
+
+Why exact arithmetic
+--------------------
+
+A magnitude is a :class:`fractions.Fraction`, never a float. ``0.1 + 0.2`` is
+``3/10`` because the decimal text is parsed as written, not as the nearest binary
+float. This matters because a generated answer is compared against a recomputed
+one: if either side rounds, the comparison is a coin flip, and ULTRON's whole
+verification story depends on comparisons that are decidable.
+
+What is deliberately not here
+-----------------------------
+
+**Irrational unit scales.** Every conversion factor is rational, so ``eV`` to
+joules is exact (the elementary charge has been exact since the 2019 SI
+redefinition) but degrees to radians is not offered at all, because it needs pi
+and this module does not traffic in approximations. Angles are handled where
+they belong, in trigonometry, not in a unit table that would have to lie.
+
+**Uncertainty propagation.** Measured constants carry an uncertainty; this module
+records whether a constant is *exact by definition* or *measured*, and refuses to
+pretend the measured ones are precise to the last digit. Propagating uncertainties
+is a different module's job, and doing it badly here would be worse than not
+doing it.
+"""
+
+
+
+_units__all__ = [
+    "UnitError",
+    "DimensionError",
+    "Dimension",
+    "Unit",
+    "Quantity",
+    "DIMENSIONLESS",
+    "unit",
+    "quantity",
+    "parse",
+]
+
+#: The seven SI base dimensions, in the order used by :class:`Dimension`.
+BASE_DIMENSIONS = (
+    "length",        # L  metre
+    "mass",          # M  kilogram
+    "time",          # T  second
+    "current",       # I  ampere
+    "temperature",   # K  kelvin
+    "amount",        # N  mole
+    "luminosity",    # J  candela
+)
+
+#: Short symbols for printing a dimension compactly.
+_BASE_SYMBOLS = ("L", "M", "T", "I", "K", "N", "J")
+
+
+class UnitError(ValueError):
+    """Raised for an unknown unit, a malformed expression, or a bad scale."""
+
+
+class DimensionError(UnitError):
+    """Raised when an operation needs dimensions that do not match."""
+
+
+def _units_exact(value, *, where: str = "value") -> Fraction:
+    """Coerce to Fraction without ever rounding."""
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int) and not isinstance(value, bool):
+        return Fraction(value)
+    if isinstance(value, str):
+        return _parse_decimal(value, where=where)
+    raise TypeError(f"{where} must be an int, Fraction or decimal string, not {type(value).__name__}")
+
+
+def _parse_decimal(text: str, *, where: str = "value") -> Fraction:
+    """Parse a decimal or scientific-notation string exactly.
+
+    ``"9.81"`` becomes ``981/100``; ``"1.6e-19"`` becomes ``16/100000000000000000000``.
+    A float would have made both of those approximate the moment it was created.
+    """
+    cleaned = text.strip().replace("_", "")
+    match = re.fullmatch(r"([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?", cleaned)
+    if not match or not cleaned:
+        raise UnitError(f"{where} is not a decimal number: {text!r}")
+    sign, whole, fractional, exponent = match.groups()
+    whole = whole or "0"
+    fractional = fractional or ""
+    numerator = int(whole + fractional)
+    denominator = 10 ** len(fractional)
+    if exponent:
+        power = int(exponent)
+        if power >= 0:
+            numerator *= 10 ** power
+        else:
+            denominator *= 10 ** (-power)
+    if sign == "-":
+        numerator = -numerator
+    return Fraction(numerator, denominator)
+
+
+# --------------------------------------------------------------------------- #
+# dimension
+# --------------------------------------------------------------------------- #
+
+
+@dataclass(frozen=True)
+class Dimension:
+    """Exponents of the seven SI base dimensions.
+
+    Exponents are rational so that ``sqrt`` of an area is expressible, which is
+    the one place a physics problem legitimately needs a fractional power. The
+    tuple is ordered as :data:`BASE_DIMENSIONS`.
+    """
+
+    exponents: tuple[Fraction, ...]
+
+    def __post_init__(self) -> None:
+        if len(self.exponents) != len(BASE_DIMENSIONS):
+            raise UnitError(f"a dimension needs {len(BASE_DIMENSIONS)} exponents")
+        object.__setattr__(self, "exponents", tuple(
+            _units_exact(exponent, where="dimension exponent") for exponent in self.exponents
+        ))
+
+    @classmethod
+    def base(cls, name: str) -> "Dimension":
+        if name not in BASE_DIMENSIONS:
+            raise UnitError(f"unknown base dimension {name!r}")
+        exponents = [Fraction(0)] * len(BASE_DIMENSIONS)
+        exponents[BASE_DIMENSIONS.index(name)] = Fraction(1)
+        return cls(tuple(exponents))
+
+    @property
+    def is_dimensionless(self) -> bool:
+        return all(exponent == 0 for exponent in self.exponents)
+
+    def __mul__(self, other: "Dimension") -> "Dimension":
+        if not isinstance(other, Dimension):
+            raise TypeError("dimensions multiply with dimensions")
+        return Dimension(tuple(a + b for a, b in zip(self.exponents, other.exponents)))
+
+    def __truediv__(self, other: "Dimension") -> "Dimension":
+        if not isinstance(other, Dimension):
+            raise TypeError("dimensions divide by dimensions")
+        return Dimension(tuple(a - b for a, b in zip(self.exponents, other.exponents)))
+
+    def __pow__(self, power) -> "Dimension":
+        exponent = _units_exact(power, where="dimension power")
+        return Dimension(tuple(e * exponent for e in self.exponents))
+
+    def __str__(self) -> str:
+        if self.is_dimensionless:
+            return "1"
+        parts = []
+        for symbol, exponent in zip(_BASE_SYMBOLS, self.exponents):
+            if exponent == 0:
+                continue
+            if exponent == 1:
+                parts.append(symbol)
+            elif exponent.denominator == 1:
+                parts.append(f"{symbol}^{exponent.numerator}")
+            else:
+                parts.append(f"{symbol}^{exponent.numerator}/{exponent.denominator}")
+        return " ".join(parts)
+
+    def __repr__(self) -> str:
+        return f"Dimension({str(self)!r})"
+
+
+DIMENSIONLESS = Dimension((Fraction(0),) * len(BASE_DIMENSIONS))
+
+
+# --------------------------------------------------------------------------- #
+# unit registry
+# --------------------------------------------------------------------------- #
+
+
+def _dim(**exponents) -> Dimension:
+    values = [Fraction(0)] * len(BASE_DIMENSIONS)
+    for name, power in exponents.items():
+        if name not in BASE_DIMENSIONS:
+            raise UnitError(f"unknown base dimension {name!r}")
+        values[BASE_DIMENSIONS.index(name)] = Fraction(power)
+    return Dimension(tuple(values))
+
+
+#: symbol -> (scale to SI, dimension). Every scale is an exact rational.
+_BASE_UNITS: dict[str, tuple[Fraction, Dimension]] = {
+    "m": (Fraction(1), _dim(length=1)),
+    "kg": (Fraction(1), _dim(mass=1)),
+    "s": (Fraction(1), _dim(time=1)),
+    "A": (Fraction(1), _dim(current=1)),
+    "K": (Fraction(1), _dim(temperature=1)),
+    "mol": (Fraction(1), _dim(amount=1)),
+    "cd": (Fraction(1), _dim(luminosity=1)),
+    # Angles: a degree is 1/360 of a turn, and this module does not convert to
+    # radians because that needs pi. They are dimensionless with scale 1.
+    "rad": (Fraction(1), DIMENSIONLESS),
+}
+
+_DERIVED_UNITS: dict[str, tuple[Fraction, Dimension]] = {
+    "g": (Fraction(1, 1000), _dim(mass=1)),
+    "N": (Fraction(1), _dim(mass=1, length=1, time=-2)),
+    "J": (Fraction(1), _dim(mass=1, length=2, time=-2)),
+    "W": (Fraction(1), _dim(mass=1, length=2, time=-3)),
+    "Pa": (Fraction(1), _dim(mass=1, length=-1, time=-2)),
+    "Hz": (Fraction(1), _dim(time=-1)),
+    "C": (Fraction(1), _dim(current=1, time=1)),
+    "V": (Fraction(1), _dim(mass=1, length=2, time=-3, current=-1)),
+    "F": (Fraction(1), _dim(mass=-1, length=-2, time=4, current=2)),
+    "ohm": (Fraction(1), _dim(mass=1, length=2, time=-3, current=-2)),
+    "S": (Fraction(1), _dim(mass=-1, length=-2, time=3, current=2)),
+    "Wb": (Fraction(1), _dim(mass=1, length=2, time=-2, current=-1)),
+    "T": (Fraction(1), _dim(mass=1, time=-2, current=-1)),
+    "H": (Fraction(1), _dim(mass=1, length=2, time=-2, current=-2)),
+    "lm": (Fraction(1), _dim(luminosity=1)),
+    "lx": (Fraction(1), _dim(luminosity=1, length=-2)),
+    "Bq": (Fraction(1), _dim(time=-1)),
+    "Gy": (Fraction(1), _dim(length=2, time=-2)),
+    "Sv": (Fraction(1), _dim(length=2, time=-2)),
+    "kat": (Fraction(1), _dim(amount=1, time=-1)),
+    # Time units that are exact by definition.
+    "min": (Fraction(60), _dim(time=1)),
+    "h": (Fraction(3600), _dim(time=1)),
+    "day": (Fraction(86400), _dim(time=1)),
+    # Volume and area conveniences.
+    "L": (Fraction(1, 1000), _dim(length=3)),
+    "t": (Fraction(1000), _dim(mass=1)),
+    "bar": (Fraction(100000), _dim(mass=1, length=-1, time=-2)),
+    "eV": (Fraction(1602176634, 10 ** 28), _dim(mass=1, length=2, time=-2)),
+    # Energy units that are products of base units but are written as one word.
+    "Wh": (Fraction(3600), _dim(mass=1, length=2, time=-2)),
+    "cal": (Fraction(4184, 1000), _dim(mass=1, length=2, time=-2)),
+    # Pressure units that predate SI and are still in every textbook.
+    "atm": (Fraction(101325), _dim(mass=1, length=-1, time=-2)),
+    "torr": (Fraction(101325, 760), _dim(mass=1, length=-1, time=-2)),
+    # Imperial units appear in physics problems often enough to be worth exact
+    # rational scales. They are exact by definition, not measured.
+    "ft": (Fraction(3048, 10000), _dim(length=1)),
+    "inch": (Fraction(254, 10000), _dim(length=1)),
+    "mile": (Fraction(1609344, 1000), _dim(length=1)),
+    "lb": (Fraction(45359237, 10 ** 8), _dim(mass=1)),
+    "knot": (Fraction(463, 900), _dim(length=1, time=-1)),
+}
+
+#: SI prefixes as exact rationals. ``mu`` is spelled three ways because the
+#: micro sign and the Greek letter look identical in most editors.
+_PREFIXES: dict[str, Fraction] = {
+    "Y": Fraction(10 ** 24), "Z": Fraction(10 ** 21), "E": Fraction(10 ** 18),
+    "P": Fraction(10 ** 15), "T": Fraction(10 ** 12), "G": Fraction(10 ** 9),
+    "M": Fraction(10 ** 6), "k": Fraction(10 ** 3), "h": Fraction(10 ** 2),
+    "da": Fraction(10), "d": Fraction(1, 10), "c": Fraction(1, 100),
+    "m": Fraction(1, 1000), "u": Fraction(1, 10 ** 6), "mu": Fraction(1, 10 ** 6),
+    "μ": Fraction(1, 10 ** 6), "n": Fraction(1, 10 ** 9), "p": Fraction(1, 10 ** 12),
+    "f": Fraction(1, 10 ** 15), "a": Fraction(1, 10 ** 18),
+}
+
+#: Prefixes are not applied to units where the result would be ambiguous or is
+#: conventionally written differently (``kg`` is itself the base unit, so ``mkg``
+#: would be a trap).
+_NO_PREFIX = {"kg", "min", "h", "day", "bar", "L", "t", "eV", "rad"}
+
+_UNIT_PATTERN = re.compile(r"^([A-Za-zμ]+)(?:\^(-?\d+))?$")
+
+
+def _lookup(symbol: str) -> tuple[Fraction, Dimension]:
+    """Resolve a single unit symbol, with an optional SI prefix."""
+    if symbol in _BASE_UNITS:
+        return _BASE_UNITS[symbol]
+    if symbol in _DERIVED_UNITS:
+        return _DERIVED_UNITS[symbol]
+    if symbol not in _NO_PREFIX:
+        # Longest prefix first so ``da`` beats ``d``.
+        for prefix in sorted(_PREFIXES, key=len, reverse=True):
+            if symbol.startswith(prefix) and symbol != prefix:
+                remainder = symbol[len(prefix):]
+                if remainder in _BASE_UNITS or remainder in _DERIVED_UNITS:
+                    if remainder in _NO_PREFIX:
+                        continue
+                    scale, dimension = _lookup(remainder)
+                    return _PREFIXES[prefix] * scale, dimension
+    raise UnitError(f"unknown unit {symbol!r}")
+
+
+# --------------------------------------------------------------------------- #
+# units
+# --------------------------------------------------------------------------- #
+
+
+@dataclass(frozen=True)
+class Unit:
+    """A unit: how much of the SI base it is worth, and of what dimension."""
+
+    symbol: str
+    scale: Fraction
+    dimension: Dimension
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.symbol, str) or not self.symbol.strip():
+            raise UnitError("a unit needs a non-empty symbol")
+        object.__setattr__(self, "scale", _units_exact(self.scale, where="unit scale"))
+        if self.scale == 0:
+            raise UnitError("a unit scale cannot be zero")
+        if not isinstance(self.dimension, Dimension):
+            raise TypeError("dimension must be a Dimension")
+
+    def __mul__(self, other: "Unit") -> "Unit":
+        if not isinstance(other, Unit):
+            raise TypeError("units multiply with units")
+        return Unit(
+            symbol=f"{self.symbol}*{other.symbol}",
+            scale=self.scale * other.scale,
+            dimension=self.dimension * other.dimension,
+        )
+
+    def __truediv__(self, other: "Unit") -> "Unit":
+        if not isinstance(other, Unit):
+            raise TypeError("units divide by units")
+        return Unit(
+            symbol=f"{self.symbol}/{other.symbol}",
+            scale=self.scale / other.scale,
+            dimension=self.dimension / other.dimension,
+        )
+
+    def __pow__(self, power: int) -> "Unit":
+        if isinstance(power, bool) or not isinstance(power, int):
+            raise TypeError("a unit power must be an integer")
+        if power == 1:
+            return self
+        return Unit(symbol=f"{self.symbol}^{power}",
+                    scale=self.scale ** power,
+                    dimension=self.dimension ** power)
+
+    def __str__(self) -> str:
+        return self.symbol
+
+
+_TOKEN = re.compile(r"\s*(\()|\)|\*|/|\^|([A-Za-zμ]+)|(-?\d+)")
+
+
+def _tokenize(text: str) -> list[tuple[str, str]]:
+    """Split a unit expression into ``(kind, value)`` tokens.
+
+    A hand-written scanner rather than a regex split, because ``kg`` and ``kg^2``
+    and ``(kg*m)`` all have to survive and the error messages need to say where
+    the expression stopped making sense.
+    """
+    tokens: list[tuple[str, str]] = []
+    position = 0
+    while position < len(text):
+        match = _TOKEN.match(text, position)
+        if not match:
+            raise UnitError(f"unexpected character {text[position]!r} in unit {text!r}")
+        position = match.end()
+        if match.group(1):
+            tokens.append(("(", "("))
+        elif match.group(0).strip() == ")":
+            tokens.append((")", ")"))
+        elif match.group(0).strip() == "*":
+            tokens.append(("*", "*"))
+        elif match.group(0).strip() == "/":
+            tokens.append(("/", "/"))
+        elif match.group(0).strip() == "^":
+            tokens.append(("^", "^"))
+        elif match.group(2):
+            tokens.append(("name", match.group(2)))
+        elif match.group(3):
+            tokens.append(("number", match.group(3)))
+        else:  # pragma: no cover - kept so a future token cannot fall through
+            raise UnitError(f"cannot tokenise {text!r}")
+    return tokens
+
+
+class _UnitParser:
+    """Recursive descent over a unit expression.
+
+    ``*`` and ``/`` are left-associative, so ``kg/m/s`` means ``(kg/m)/s`` - the
+    only reading under which the expression has one meaning. Parentheses group,
+    as in ``J/(mol*K)``, which is how physics writes a compound denominator.
+    """
+
+    def __init__(self, tokens: list[tuple[str, str]], text: str) -> None:
+        self.tokens = tokens
+        self.position = 0
+        self.text = text
+
+    def peek(self) -> str | None:
+        return self.tokens[self.position][0] if self.position < len(self.tokens) else None
+
+    def take(self, kind: str) -> tuple[str, str]:
+        if self.peek() != kind:
+            raise UnitError(f"expected {kind} in unit {self.text!r}")
+        token = self.tokens[self.position]
+        self.position += 1
+        return token
+
+    def parse(self) -> Unit:
+        if not self.tokens:
+            raise UnitError("empty unit expression")
+        result = self.expression()
+        if self.position != len(self.tokens):
+            raise UnitError(f"trailing text in unit {self.text!r}")
+        return result
+
+    def expression(self) -> Unit:
+        result = self.term()
+        while self.peek() in ("*", "/"):
+            operator = self.take(self.peek())
+            other = self.term()
+            result = result * other if operator[0] == "*" else result / other
+        return result
+
+    def term(self) -> Unit:
+        if self.peek() == "(":
+            self.take("(")
+            inner = self.expression()
+            self.take(")")
+            factor = inner
+        elif self.peek() == "name":
+            symbol = self.take("name")[1]
+            scale, dimension = _lookup(symbol)
+            factor = Unit(symbol, scale, dimension)
+        elif self.peek() == "number":
+            # A bare number is a scale factor: ``10^3 m`` and ``1`` are both legal.
+            number = int(self.take("number")[1])
+            factor = Unit(str(number), Fraction(number), DIMENSIONLESS)
+        else:
+            raise UnitError(f"unexpected token in unit {self.text!r}")
+        if self.peek() == "^":
+            self.take("^")
+            exponent = self.take("number")[1]
+            factor = factor ** int(exponent)
+        return factor
+
+
+def unit(text: str) -> Unit:
+    """Parse a unit expression such as ``"kg*m/s^2"``, ``"km/h"`` or ``"J/(mol*K)"``."""
+    if not isinstance(text, str) or not text.strip():
+        raise UnitError("a unit expression must be a non-empty string")
+    cleaned = text.strip().replace("·", "*").replace(" ", "").replace("**", "^")
+    if cleaned == "1":
+        return Unit("1", Fraction(1), DIMENSIONLESS)
+    return _UnitParser(_tokenize(cleaned), cleaned).parse()
+
+
+# --------------------------------------------------------------------------- #
+# quantities
+# --------------------------------------------------------------------------- #
+
+
+class Quantity:
+    """An exact magnitude together with its unit.
+
+    Magnitudes are Fractions, so nothing is rounded on the way in or out. The
+    displayed unit is kept as written by the caller so that ``3 km`` prints as
+    ``3 km`` rather than as ``3000 m``, while comparisons and arithmetic use the
+    SI value underneath.
+    """
+
+    __slots__ = ("_value", "_unit")
+
+    def __init__(self, value, unit_expression: Unit | str):
+        self._value = _units_exact(value)
+        self._unit = unit_expression if isinstance(unit_expression, Unit) else unit(unit_expression)
+
+    # -- accessors --------------------------------------------------------- #
+
+    @property
+    def value(self) -> Fraction:
+        return self._value
+
+    @property
+    def unit(self) -> Unit:
+        return self._unit
+
+    @property
+    def dimension(self) -> Dimension:
+        return self._unit.dimension
+
+    @property
+    def si_value(self) -> Fraction:
+        """The magnitude expressed in SI base units."""
+        return self._value * self._unit.scale
+
+    def is_dimensionless(self) -> bool:
+        return self._unit.dimension.is_dimensionless
+
+    # -- conversion -------------------------------------------------------- #
+
+    def to(self, target: Unit | str) -> "Quantity":
+        """Re-express in another unit of the same dimension."""
+        target = target if isinstance(target, Unit) else unit(target)
+        if target.dimension != self._unit.dimension:
+            raise DimensionError(
+                f"cannot convert {self._unit.symbol} ({self._unit.dimension}) "
+                f"to {target.symbol} ({target.dimension})"
+            )
+        return Quantity(self.si_value / target.scale, target)
+
+    def to_si(self) -> "Quantity":
+        """The same quantity in the seven base units."""
+        return Quantity(self.si_value, Unit(_si_symbol(self._unit.dimension),
+                                            Fraction(1), self._unit.dimension))
+
+    # -- arithmetic -------------------------------------------------------- #
+
+    def _check_compatible(self, other: "Quantity", *, operation: str) -> "Quantity":
+        if not isinstance(other, Quantity):
+            raise TypeError(f"{operation} needs a Quantity")
+        if other.dimension != self.dimension:
+            raise DimensionError(
+                f"cannot {operation} {self.dimension} and {other.dimension}"
+            )
+        return other
+
+    def __add__(self, other: "Quantity") -> "Quantity":
+        other = self._check_compatible(other, operation="add")
+        return Quantity(self._value + other.si_value / self._unit.scale, self._unit)
+
+    def __sub__(self, other: "Quantity") -> "Quantity":
+        other = self._check_compatible(other, operation="subtract")
+        return Quantity(self._value - other.si_value / self._unit.scale, self._unit)
+
+    def __neg__(self) -> "Quantity":
+        return Quantity(-self._value, self._unit)
+
+    def __mul__(self, other) -> "Quantity":
+        if isinstance(other, Quantity):
+            return Quantity(self._value * other._value, self._unit * other._unit)
+        return Quantity(self._value * _units_exact(other, where="scalar"), self._unit)
+
+    __rmul__ = __mul__
+
+    def __truediv__(self, other) -> "Quantity":
+        if isinstance(other, Quantity):
+            return Quantity(self._value / other._value, self._unit / other._unit)
+        if other == 0:
+            raise ZeroDivisionError("division of a quantity by zero")
+        return Quantity(self._value / _units_exact(other, where="scalar"), self._unit)
+
+    def __rtruediv__(self, other) -> "Quantity":
+        return Quantity(_units_exact(other, where="scalar") / self._value,
+                        Unit("1", Fraction(1), DIMENSIONLESS) / self._unit)
+
+    def __pow__(self, power: int) -> "Quantity":
+        if isinstance(power, bool) or not isinstance(power, int):
+            raise TypeError("a quantity power must be an integer")
+        return Quantity(self._value ** power, self._unit ** power)
+
+    # -- comparison -------------------------------------------------------- #
+
+    def __eq__(self, other) -> bool:
+        if not isinstance(other, Quantity):
+            return NotImplemented
+        return (self.dimension == other.dimension
+                and self.si_value == other.si_value)
+
+    def __hash__(self) -> int:
+        return hash((self.si_value, self.dimension))
+
+    def __lt__(self, other: "Quantity") -> bool:
+        other = self._check_compatible(other, operation="compare")
+        return self.si_value < other.si_value
+
+    def __le__(self, other: "Quantity") -> bool:
+        other = self._check_compatible(other, operation="compare")
+        return self.si_value <= other.si_value
+
+    def __gt__(self, other: "Quantity") -> bool:
+        other = self._check_compatible(other, operation="compare")
+        return self.si_value > other.si_value
+
+    def __ge__(self, other: "Quantity") -> bool:
+        other = self._check_compatible(other, operation="compare")
+        return self.si_value >= other.si_value
+
+    # -- display ----------------------------------------------------------- #
+
+    def __repr__(self) -> str:
+        return f"Quantity({self._value!r}, {self._unit.symbol!r})"
+
+    def __str__(self) -> str:
+        if self._unit.symbol in ("1", ""):
+            return str(self._value)
+        return f"{self._value} {self._unit.symbol}"
+
+    def decimal(self, places: int = 6) -> str:
+        """Render as a decimal with a fixed number of places, for readability only.
+
+        The rendering is a presentation convenience; the value itself is never
+        rounded, and a caller who needs the exact number uses :attr:`value`.
+        """
+        if isinstance(places, bool) or not isinstance(places, int) or places < 0:
+            raise ValueError("places must be a non-negative integer")
+        scaled = self._value * (10 ** places)
+        rounded = round(scaled)
+        sign = "-" if rounded < 0 else ""
+        whole, fraction = divmod(abs(rounded), 10 ** places)
+        text = f"{sign}{whole}.{fraction:0{places}d}" if places else f"{sign}{whole}"
+        return text if self._unit.symbol in ("1", "") else f"{text} {self._unit.symbol}"
+
+
+def _si_symbol(dimension: Dimension) -> str:
+    """A compact symbol for a dimension in SI base units."""
+    parts = []
+    for symbol, exponent in zip(("m", "kg", "s", "A", "K", "mol", "cd"),
+                                dimension.exponents):
+        if exponent == 0:
+            continue
+        parts.append(symbol if exponent == 1 else f"{symbol}^{exponent.numerator}"
+                     if exponent.denominator == 1 else f"{symbol}^({exponent})")
+    return "*".join(parts) if parts else "1"
+
+
+# --------------------------------------------------------------------------- #
+# parsing a written quantity
+# --------------------------------------------------------------------------- #
+
+_QUANTITY_PATTERN = re.compile(r"^([+-]?[\d.]+(?:[eE][+-]?\d+)?)\s*([A-Za-zμ/*^·\s\d-]*)$")
+
+
+def parse(text: str) -> Quantity:
+    """Parse ``"9.81 m/s^2"``, ``"3 km"`` or ``"42"`` into a Quantity."""
+    if not isinstance(text, str) or not text.strip():
+        raise UnitError("a quantity needs text")
+    match = _QUANTITY_PATTERN.fullmatch(text.strip())
+    if not match:
+        raise UnitError(f"cannot parse quantity {text!r}")
+    number, unit_text = match.groups()
+    unit_text = unit_text.strip()
+    return Quantity(_parse_decimal(number), unit_text or "1")
+
+
+def quantity(value, unit_expression: Unit | str = "1") -> Quantity:
+    return Quantity(value, unit_expression)
+
+# ============================================================================
 # from ultron_core/config.py
 # ============================================================================
 
@@ -4927,6 +5592,261 @@ def validate_generated_math_sample(row: object) -> bool:
         )
     except (ArithmeticError, KeyError, TypeError, ValueError, json.JSONDecodeError):
         return False
+
+# ============================================================================
+# from ultron_core/physical_constants.py
+# ============================================================================
+
+"""Physical constants, with exactness recorded rather than assumed.
+
+Since the 2019 redefinition of the SI, seven constants are **exact by
+definition**: the speed of light, Planck's constant, the elementary charge, the
+Boltzmann constant, the Avogadro constant, the caesium hyperfine frequency, and
+the luminous efficacy. Everything else is *measured*, with an uncertainty that a
+generated problem must not pretend away.
+
+That distinction is the whole point of this module. ``c = 299792458 m/s`` is not
+an approximation of anything - it is the definition. ``G = 6.67430e-11`` is a
+measurement with a relative uncertainty of about 2.2e-5, and a problem that uses
+it to six significant figures is claiming precision the constant does not have.
+
+Why it belongs here
+-------------------
+
+ULTRON's rule is that an answer is either exact or refused. Constants are where
+that rule is easiest to break by accident: write ``g = 9.81`` and a student's
+answer of ``9.80665`` marks wrong, while writing ``g = 9.80665`` and treating it
+as measured is a smaller lie but still a lie. Each constant here therefore
+carries:
+
+* its :class:`~ultron_core.units.Quantity` value, exact as a rational;
+* whether it is exact by definition;
+* for measured constants, the relative uncertainty as a rational, so a checker
+  can decide whether two answers agree *within* the stated precision.
+
+The values are the CODATA 2018 adjustments, which are the ones the 2019 SI makes
+canonical.
+
+Absent on purpose: hbar, the Stefan-Boltzmann constant, and the permittivity of
+free space's closed forms all carry a factor of pi. Their values are irrational,
+so any finite decimal for them is an approximation, and this module does not
+store approximations in a table that claims to hold exact numbers. A caller who
+needs them multiplies the exact constants by pi at the point of use, where the
+approximation is visible.
+"""
+
+
+
+
+_physical_constants__all__ = [
+    "Constant",
+    "UnknownConstant",
+    "CONSTANTS",
+    "EXACT_CONSTANTS",
+    "MEASURED_CONSTANTS",
+    "lookup",
+    "constants_matching",
+    "describe",
+]
+
+
+class UnknownConstant(KeyError):
+    """Raised when a constant name or symbol is not in the table."""
+
+
+@dataclass(frozen=True)
+class Constant:
+    """A named physical constant with its value, unit, and status."""
+
+    name: str
+    symbol: str
+    value: Fraction
+    unit: str
+    exact: bool
+    relative_uncertainty: Fraction | None = None
+    note: str = ""
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.name, str) or not self.name.strip():
+            raise ValueError("a constant needs a name")
+        if not isinstance(self.symbol, str) or not self.symbol.strip():
+            raise ValueError("a constant needs a symbol")
+        if not isinstance(self.unit, str):
+            raise TypeError("unit must be a unit expression string")
+        if not isinstance(self.exact, bool):
+            raise TypeError("exact must be a boolean")
+        if self.exact and self.relative_uncertainty is not None:
+            raise ValueError(
+                f"{self.name} cannot be both exact and uncertain; "
+                "an exact constant has no uncertainty to state"
+            )
+        if not self.exact and self.relative_uncertainty is None:
+            raise ValueError(
+                f"{self.name} is measured, so it must carry an uncertainty; "
+                "omitting it would present a measurement as a definition"
+            )
+        if self.relative_uncertainty is not None:
+            if not (0 < self.relative_uncertainty < 1):
+                raise ValueError("relative uncertainty must lie strictly between 0 and 1")
+        # Fail here rather than at first use if the unit expression is nonsense.
+        unit(self.unit)
+
+    @property
+    def quantity(self):
+        """The constant as a :class:`~ultron_core.units.Quantity`."""
+        pass  # local import keeps the module graph acyclic
+        return Quantity(self.value, self.unit)
+
+    @property
+    def dimension(self):
+        return unit(self.unit).dimension
+
+    def to_dict(self) -> dict:
+        return {
+            "name": self.name,
+            "symbol": self.symbol,
+            "value": str(self.value),
+            "unit": self.unit,
+            "exact": self.exact,
+            "relative_uncertainty": (None if self.relative_uncertainty is None
+                                     else str(self.relative_uncertainty)),
+            "note": self.note,
+        }
+
+    def __str__(self) -> str:
+        status = "exact" if self.exact else f"measured ±{float(self.relative_uncertainty):.1e} rel."
+        return f"{self.symbol} = {self.value} {self.unit} ({status})"
+
+
+def _physical_constants_exact(text: str) -> Fraction:
+    """Parse a decimal literal into an exact Fraction."""
+    pass
+    return _parse_decimal(text, where="constant value")
+
+
+#: The seven defining constants of the 2019 SI, plus definitions of convenience
+#: that are exact by convention (standard gravity, standard atmosphere).
+_EXACT: tuple[Constant, ...] = (
+    Constant("speed of light in vacuum", "c", _physical_constants_exact("299792458"), "m/s", True,
+             note="defining constant of the SI since 1983"),
+    Constant("Planck constant", "h", _physical_constants_exact("6.62607015e-34"), "J*s", True,
+             note="defining constant of the 2019 SI"),
+    Constant("elementary charge", "e", _physical_constants_exact("1.602176634e-19"), "C", True,
+             note="defining constant of the 2019 SI"),
+    Constant("Boltzmann constant", "k_B", _physical_constants_exact("1.380649e-23"), "J/K", True,
+             note="defining constant of the 2019 SI"),
+    Constant("Avogadro constant", "N_A", _physical_constants_exact("6.02214076e23"), "1/mol", True,
+             note="defining constant of the 2019 SI"),
+    Constant("caesium hyperfine frequency", "dv_Cs", _physical_constants_exact("9192631770"), "Hz", True,
+             note="defines the second"),
+    Constant("luminous efficacy", "K_cd", _physical_constants_exact("683"), "lm/W", True,
+             note="defines the candela"),
+    Constant("standard gravity", "g_n", _physical_constants_exact("9.80665"), "m/s^2", True,
+             note="exact by convention (CGPM 1901), not a measurement"),
+    Constant("standard atmosphere", "atm", _physical_constants_exact("101325"), "Pa", True,
+             note="exact by definition"),
+    # Computed from the defining constants rather than copied from a table:
+    # copying loses digits, and then the identity a test should check is false.
+    Constant("molar gas constant", "R", _physical_constants_exact("6.02214076e23") * _physical_constants_exact("1.380649e-23"),
+             "J/(mol*K)", True, note="N_A k_B, computed exactly from both factors"),
+    Constant("Faraday constant", "F", _physical_constants_exact("6.02214076e23") * _physical_constants_exact("1.602176634e-19"),
+             "C/mol", True, note="N_A e, computed exactly from both factors"),
+)
+
+#: Measured constants. Each carries the relative standard uncertainty from the
+#: CODATA 2018 adjustment.
+_MEASURED: tuple[Constant, ...] = (
+    Constant("gravitational constant", "G", _physical_constants_exact("6.67430e-11"),
+             "m^3/(kg*s^2)", False, _physical_constants_exact("2.2e-5"),
+             note="the least precisely known constant in physics"),
+    Constant("electron mass", "m_e", _physical_constants_exact("9.1093837015e-31"), "kg", False,
+             _physical_constants_exact("3.0e-10")),
+    Constant("proton mass", "m_p", _physical_constants_exact("1.67262192369e-27"), "kg", False,
+             _physical_constants_exact("3.1e-10")),
+    Constant("neutron mass", "m_n", _physical_constants_exact("1.67492749804e-27"), "kg", False,
+             _physical_constants_exact("5.7e-10")),
+    Constant("atomic mass constant", "u", _physical_constants_exact("1.66053906660e-27"), "kg", False,
+             _physical_constants_exact("3.0e-10")),
+    Constant("vacuum permittivity", "eps_0", _physical_constants_exact("8.8541878128e-12"),
+             "F/m", False, _physical_constants_exact("1.5e-10"),
+             note="measured since 2019: it follows from the fine-structure constant"),
+    Constant("vacuum permeability", "mu_0", _physical_constants_exact("1.25663706212e-6"),
+             "H/m", False, _physical_constants_exact("1.5e-10"),
+             note="no longer exact: the 2019 SI decoupled it from the ampere"),
+    Constant("fine-structure constant", "alpha", _physical_constants_exact("7.2973525693e-3"),
+             "1", False, _physical_constants_exact("1.5e-10")),
+    Constant("Bohr radius", "a_0", _physical_constants_exact("5.29177210903e-11"), "m", False,
+             _physical_constants_exact("1.5e-10")),
+    Constant("Rydberg constant", "R_inf", _physical_constants_exact("10973731.568160"), "1/m", False,
+             _physical_constants_exact("1.9e-12")),
+    Constant("Newtonian constant uncertainty carrier", "g_local",
+             _physical_constants_exact("9.80665"), "m/s^2", False, _physical_constants_exact("1e-3"),
+             note="placeholder for local gravity; the standard value is exact (g_n), "
+                  "a local measurement is not"),
+)
+
+
+def _merge(*groups: Iterable[Constant]) -> tuple[Constant, ...]:
+    merged: list[Constant] = []
+    seen_names: set[str] = set()
+    seen_symbols: set[str] = set()
+    for group in groups:
+        for constant in group:
+            if constant.symbol in seen_symbols:
+                raise ValueError(f"duplicate constant symbol {constant.symbol!r}")
+            if constant.name in seen_names:
+                raise ValueError(f"duplicate constant name {constant.name!r}")
+            seen_symbols.add(constant.symbol)
+            seen_names.add(constant.name)
+            merged.append(constant)
+    return tuple(merged)
+
+
+#: Every constant, exact ones first.
+CONSTANTS: tuple[Constant, ...] = _merge(_EXACT, _MEASURED)
+EXACT_CONSTANTS: tuple[Constant, ...] = _merge(_EXACT)
+MEASURED_CONSTANTS: tuple[Constant, ...] = _merge(_MEASURED)
+
+_BY_SYMBOL = {constant.symbol: constant for constant in CONSTANTS}
+_BY_NAME = {constant.name: constant for constant in CONSTANTS}
+
+
+def lookup(identifier: str) -> Constant:
+    """Find a constant by symbol or by name.
+
+    Symbols are case-sensitive and deliberately so: ``c`` is the speed of light
+    and ``C`` is the coulomb, ``h`` is Planck's constant and ``H`` is the henry.
+    """
+    if not isinstance(identifier, str) or not identifier.strip():
+        raise UnknownConstant("constant lookup needs a symbol or name")
+    key = identifier.strip()
+    if key in _BY_SYMBOL:
+        return _BY_SYMBOL[key]
+    if key in _BY_NAME:
+        return _BY_NAME[key]
+    lowered = key.casefold()
+    for name, constant in _BY_NAME.items():
+        if name.casefold() == lowered:
+            return constant
+    raise UnknownConstant(f"no constant named or symbolised {identifier!r}")
+
+
+def constants_matching(dimension) -> tuple[Constant, ...]:
+    """Every constant with the given dimension, for generating problems."""
+    return tuple(constant for constant in CONSTANTS if constant.dimension == dimension)
+
+
+def describe() -> dict:
+    """A summary suitable for a manifest: counts and the exact/measured split."""
+    return {
+        "total": len(CONSTANTS),
+        "exact": len(EXACT_CONSTANTS),
+        "measured": len(MEASURED_CONSTANTS),
+        "symbols": [constant.symbol for constant in CONSTANTS],
+        "source": "CODATA 2018 adjustment; the 2019 SI defining constants",
+        "claim": "values are exact rationals; measured constants carry a relative "
+                 "uncertainty and are not presented as exact",
+    }
 
 # ============================================================================
 # from ultron_core/checkpoint.py
