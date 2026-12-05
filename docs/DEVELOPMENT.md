@@ -80,3 +80,25 @@ namespace, so two public names must not collide. That has forced several
 renames (`entropy` → `shannon_entropy`, `evaluate` → `evaluate_polynomial`,
 `DimensionError` → `ShapeError`), and each one was a genuine ambiguity rather
 than an inconvenience.
+
+## The ten-minute sweep
+
+`tools/repo_sweep.py` is a structural linter with no opinions about style: it
+finds the shapes that predict maintenance cost — functions over 60 lines, nesting
+deeper than four levels, more than six parameters, duplicated function bodies,
+`except: pass`, mutable defaults, wildcard imports, `print()` in library code —
+and sorts them into **error** (blocks CI) and **warning** (reported, not blocking).
+
+It runs on every pull request, and `.github/workflows/repo-sweep.yml` runs it
+every ten minutes on `main`. GitHub's scheduler is best-effort, so treat the
+interval as "at least every ten minutes under normal load" rather than a
+guarantee.
+
+```bash
+python tools/repo_sweep.py --check        # non-zero if any error-severity finding
+python tools/repo_sweep.py --top 40       # worst warnings first
+python tools/repo_sweep.py --json r.json  # full machine-readable report
+```
+
+There is deliberately no autofix. A tool that rewrites code it does not
+understand hides spaghetti instead of removing it.
