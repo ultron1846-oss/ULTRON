@@ -273,7 +273,8 @@ TOPICS: tuple[Topic, ...] = (
        "Lyapunov exponents are floating-point estimates by nature"),
 
     _t("Game Theory", "mathematics", ("Probability", "Optimization"), "recomputed", (),
-       "small finite games give exact rational equilibria"),
+       "game_theory.py: saddle points by maximin/minimax, mixed values by exact "
+       "support enumeration, and every equilibrium re-checked against all strategies"),
 
     _t("Optimization", "mathematics", ("Linear Algebra", "Calculus"), "reference",
        ("unconstrained_optimization", "network_optimization", "linear_programming"),
@@ -433,6 +434,7 @@ TOPIC_MODULES: dict[str, tuple[str, ...]] = {
     "Probability": ("exact_rational",),
     "Statistics": ("exact_rational",),
     "Information Theory": ("information_theory",),
+    "Game Theory": ("game_theory", "exact_rational"),
     "Algorithms": ("math_solver_tool",),
     "Stoichiometry": ("stoichiometry",),
     "Classical Mechanics": ("mechanics", "units", "physical_constants"),
