@@ -98,6 +98,7 @@ FLOPs accounting that makes the gap concrete is in the scaling section of
 | Repair loop over refuted answers | Implemented, **null** | `docs/GENERATIONS.md` Gen 3: 404 vs 403 answered at equal budget; escalation helps weak tasks, hurts strong ones |
 | Engine as a solver | **Measured** | `expected_answer()` exact to the fraction; routing answers 426/426 with zero model calls |
 | Verifier-gated answering (precision at coverage) | **Measured** | `docs/GENERATIONS.md`: precision 1.000 at 0.800–0.983 coverage on 426 withheld questions |
+| Benchmark registry | **Enforced** | `benchmarks/registry.json` + `tools/benchmarks.py`: nine numbers with their commands, revisions and checkpoints; `verify` runs in `tools/preflight.py`; `reproduce` re-runs one and compares |
 | Decode throughput | **Measured** | `tools/decode_bench.py`: 378 tokens/s for one sequence one at a time, 8,660 for 256 batched rows; 7.5x throughput for 32x the work; `sample_batch` 5.2x faster after its unbounded-decode defect was fixed |
 | Abstention frontier at fixed precision | **Measured** | `tools/abstention_eval.py`: coverage 0.915 → 0.967 at precision 1.000 as the budget goes 1 → 20, for 1.00 → 1.83 mean calls; the frontier's knee is at 10 |
 | Batched greedy in the guard loop | **Measured** | `answer_with_guarantee(..., draft=...)`: the 426-question run takes 0.84 s against 3.54 s (4.2x) at precision 1.000, coverage differing by one question from floating-point rounding |

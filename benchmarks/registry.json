@@ -1,0 +1,101 @@
+{
+  "format": 1,
+  "benchmarks": [
+    {
+      "name": "gate-honest-accepted",
+      "value": 6,
+      "unit": "/6 tasks",
+      "command": "tools/repair_gate_eval.py --out {out}",
+      "key": "accepted.honest",
+      "out": "/tmp/ultron-reg-gate",
+      "revision": "389519e",
+      "checkpoint": null,
+      "notes": "gate accepts every honest patch on six seeded bugs",
+      "tolerance": 0.0
+    },
+    {
+      "name": "gate-special-case-rejected",
+      "value": 0,
+      "unit": "/6 tasks",
+      "command": "tools/repair_gate_eval.py --out {out}",
+      "key": "accepted.special-case",
+      "out": "/tmp/ultron-reg-gate",
+      "revision": "389519e",
+      "checkpoint": null,
+      "notes": "held-out suite rejects special-casing the visible inputs",
+      "tolerance": 0.0
+    },
+    {
+      "name": "summary-worst-ratio",
+      "value": 11.183,
+      "unit": "x",
+      "command": "tools/summary_eval.py --out {out}",
+      "key": "worst_ratio",
+      "out": "/tmp/ultron-reg-summary",
+      "revision": "389519e",
+      "checkpoint": null,
+      "notes": "unittest output to budgeted summary, worst case",
+      "tolerance": 0.0
+    },
+    {
+      "name": "abstention-coverage-budget-20",
+      "value": 0.967,
+      "unit": "",
+      "command": "tools/abstention_eval.py --budgets 1,3,5,10,20 --out {out}",
+      "key": "condition.20.coverage",
+      "out": "/tmp/ultron-abstention-reg",
+      "revision": "389519e",
+      "checkpoint": "/tmp/ultron-mixed",
+      "notes": "coverage at precision 1.000, budget 20",
+      "tolerance": 0.0
+    },
+    {
+      "name": "decode-tokens-per-second-batched",
+      "value": 8659.9,
+      "unit": "tok/s",
+      "command": "tools/decode_bench.py --checkpoint /tmp/ultron-mixed --prompts 256 --out {out}",
+      "key": "rows.generate_batch, 256 prompts.tokens_per_second",
+      "out": "/tmp/ultron-decode-reg",
+      "revision": "389519e",
+      "checkpoint": "/tmp/ultron-mixed",
+      "notes": "256 batched rows; machine-dependent, hence the wide tolerance",
+      "tolerance": 800.0
+    },
+    {
+      "name": "replay-retention",
+      "value": 0.98,
+      "unit": "",
+      "command": "tools/replay_eval.py --out {out}",
+      "key": "arms.replay.retention",
+      "out": "/tmp/ultron-replay-reg",
+      "revision": "389519e",
+      "checkpoint": null,
+      "notes": "earlier task retained after sequential training with 25% replay",
+      "tolerance": 0.0
+    },
+    {
+      "name": "carry-in-distribution",
+      "value": 1.0,
+      "unit": "",
+      "command": "tools/carry_eval.py --steps 2500 --out {out}",
+      "key": "arms.carry.sets.in-distribution.accuracy",
+      "out": "/tmp/ultron-carry-reg",
+      "revision": "389519e",
+      "checkpoint": null,
+      "notes": "carry scratchpad on withheld carrying pairs",
+      "tolerance": 0.0
+    },
+    {
+      "name": "carry-ood-no-carry",
+      "value": 0.0,
+      "unit": "",
+      "command": "tools/carry_eval.py --steps 2500 --out {out}",
+      "key": "arms.carry.sets.no-carry.accuracy",
+      "out": "/tmp/ultron-carry-reg",
+      "revision": "389519e",
+      "checkpoint": null,
+      "notes": "the documented transfer failure: zero on an unseen condition",
+      "tolerance": 0.0
+    }
+  ]
+}

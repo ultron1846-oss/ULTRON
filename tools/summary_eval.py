@@ -13,6 +13,7 @@ value. A failure counts as retained only if every one of them is still in the su
 
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import textwrap
@@ -116,8 +117,12 @@ def _retained(run: TestRun, summary: str) -> tuple[int, int]:
     return kept, total
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    argv = argv or []
+    out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else \
+        Path("/tmp/ultron-summary-eval")
     command = [PYTHON, "-m", "unittest", "discover", "-s", "."]
+    rows: list[dict[str, object]] = []
     print(f"{'case':<28}{'raw':>8}{'summary':>9}{'ratio':>8}{'fields kept':>13}{'bounded':>9}")
     ratios: dict[int, float] = {}
     fields_ok = True
@@ -127,6 +132,8 @@ def main() -> int:
         ratio = len(run.output) / max(len(summary), 1)
         kept, total = _retained(run, summary)
         ratios[depth] = ratio
+        rows.append({"case": f"depth {depth}", "raw": len(run.output), "summary": len(summary),
+                     "ratio": round(ratio, 3), "kept": kept, "total": total})
         fields_ok &= kept == total
         print(f"stack depth {depth:<14}{len(run.output):>8}{len(summary):>9}{ratio:>7.1f}x"
               f"{kept:>8}/{total:<4}{'yes' if len(summary) <= 800 else 'NO':>9}")
@@ -141,10 +148,14 @@ def main() -> int:
     print("      growing with depth; these rows are the leanest realistic harness.")
     print(f"ratio at depth 20: {ratios[20]:.1f}x, at depth 40: {ratios[40]:.1f}x (criterion 10x)")
     sizes_ok = ratios[40] >= 10.0
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "metrics.json").write_text(
+        json.dumps({"rows": rows, "worst_ratio": round(min(ratios.values()), 3)}, indent=2),
+        encoding="utf-8")
     print("verdict:", "pass" if fields_ok and sizes_ok else
           ("fields lost" if not fields_ok else "compression short at depth 40"))
     return 0 if fields_ok and sizes_ok else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
