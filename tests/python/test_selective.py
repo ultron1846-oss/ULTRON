@@ -184,3 +184,26 @@ class RiskCoverageTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PrecomputedDraftTest(unittest.TestCase):
+    """The batched greedy pass hands its answer over instead of regenerating it."""
+
+    def test_a_verified_draft_costs_one_call_and_no_extra_generation(self):
+        def explode(question, temperature):  # must not be called
+            raise AssertionError("solve was called despite a usable draft")
+
+        answer = answer_with_guarantee("What is 2 + 2?", explode, n=5, draft="4")
+        self.assertTrue(answer.verified)
+        self.assertEqual(answer.text, "4")
+        self.assertEqual(answer.calls, 1)
+
+    def test_a_wrong_draft_falls_through_to_sampling(self):
+        answer = answer_with_guarantee("What is 2 + 2?", lambda q, t: "4", n=5, draft="5")
+        self.assertTrue(answer.verified)
+        self.assertEqual(answer.text, "4")
+        self.assertEqual(answer.calls, 2)
+
+    def test_an_empty_draft_abstains_when_nothing_else_verifies(self):
+        answer = answer_with_guarantee("What is 2 + 2?", lambda q, t: "7", n=3, draft="")
+        self.assertTrue(answer.abstained)

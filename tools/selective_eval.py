@@ -43,6 +43,8 @@ def main(argv: list[str] | None = None) -> int:
                         default="guarantee",
                         help="guarantee: verified sampling; repair: avoids refuted answers; "
                              "engine: exact engine first")
+    parser.add_argument("--batched-greedy", action="store_true",
+                        help="generate every greedy draft in one batched pass")
     parser.add_argument("--no-greedy", action="store_true",
                         help="skip the greedy first attempt, so n samples are always drawn")
     parser.add_argument("--batched", action="store_true",
@@ -66,6 +68,16 @@ def main(argv: list[str] | None = None) -> int:
                                  "temperature": args.temperature, "conditions": {}}
     answerer = {"engine": answer_with_engine, "repair": repair_loop,
                 "guarantee": answer_with_guarantee}[args.strategy]
+    drafts = None
+    if args.batched_greedy and not args.no_greedy:
+        questions = [question for task in tasks for question, _ in withheld[task]]
+        prompts = [tokenizer.encode(harness.CHAT.prompt_text(harness._Example(q, "")))
+                   for q in questions]
+        rows = model.generate_batch(prompts, max_new_tokens=6,
+                                    eos_token_id=tokenizer.special_id(harness.CHAT.end_tag))
+        decoded = [tokenizer.decode(row, skip_special_tokens=True) for row in rows]
+        drafts = dict(zip(questions, decoded))
+        print(f"batched {len(drafts)} greedy drafts")
     extra = ({"solve_many": solve_many}
              if solve_many is not None and args.strategy == "guarantee" else {})
     if args.no_greedy:
@@ -74,9 +86,12 @@ def main(argv: list[str] | None = None) -> int:
     for task in tasks:
         results = []
         for question, reference in withheld[task]:
+            per_question = dict(extra)
+            if drafts is not None:
+                per_question["draft"] = drafts.get(question)
             answer = answerer(
                 question, solve, n=args.n, temperature=args.temperature,
-                budget=CallBudget(limit=args.n), **extra)
+                budget=CallBudget(limit=args.n), **per_question)
             results.append((answer, reference))
         scores = risk_coverage(results)
         calls = sum(answer.calls for answer, _ in results) / len(results)
