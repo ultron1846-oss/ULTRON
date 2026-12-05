@@ -112,6 +112,10 @@ def main(argv: list[str] | None = None) -> int:
         "accuracy_after": after["accuracy"],
         "correct_before": before["correct"],
         "correct_after": after["correct"],
+        # Exactly which examples were withheld, so an evaluation can score only those
+        # instead of sampling pairs that may have been trained on.
+        "held_out_set": [{"prompt": example.prompt, "answer": example.answer}
+                         for example in validation],
         "sample_rows": after["rows"][:10],
         "checkpoint": str(checkpoint),
     }

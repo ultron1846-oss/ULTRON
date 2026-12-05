@@ -64,6 +64,8 @@ MODULES = (
     "pretrain",
     "config_schema",
     "scale",
+    "reasoning_protocol",
+    "test_time",
     "sft",
     "model",
     "sampling",

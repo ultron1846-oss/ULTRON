@@ -41,66 +41,68 @@ Contents, in dependency order:
    6087  ultron_core/problem.py
    6324  ultron_core/quantities.py
    6405  ultron_core/quantization.py
-   6704  ultron_core/resource_monitor.py
-   7021  ultron_core/resumable_sampler.py
-   7116  ultron_core/routing.py
-   7228  ultron_core/sampling.py
-   7418  ultron_core/schedule.py
-   7534  ultron_core/speculative.py
-   8020  ultron_core/stoichiometry.py
-   9002  ultron_core/training_stability.py
-   9705  ultron_core/units.py
-  10365  ultron_core/compress/__init__.py
-  10379  ultron_core/compress/pipeline.py
-  10615  ultron_core/config.py
-  10752  ultron_core/data_pipeline.py
-  10967  ultron_core/dataset_math_validation.py
-  11164  ultron_core/game_theory.py
-  11721  ultron_core/genetics.py
-  12057  ultron_core/information_theory.py
-  12486  ultron_core/latent_attention.py
-  12907  ultron_core/long_context.py
-  13203  ultron_core/math_parser.py
-  13611  ultron_core/mechanics.py
-  14107  ultron_core/mlp_moe.py
-  14591  ultron_core/physical_constants.py
-  14847  ultron_core/polynomial.py
-  15552  ultron_core/serving_scheduler.py
-  15978  ultron_core/thermochemistry.py
-  16183  ultron_core/transformer_block.py
-  16464  ultron_core/verification.py
-  16634  ultron_core/algebraic.py
-  16975  ultron_core/astronomy.py
-  17244  ultron_core/checkpoint.py
-  17825  ultron_core/circuits.py
-  18177  ultron_core/data_generation.py
-  19186  ultron_core/electrostatics.py
-  19359  ultron_core/equilibrium.py
-  19624  ultron_core/fluids.py
-  19896  ultron_core/heat_transfer.py
-  20205  ultron_core/lm.py
-  20498  ultron_core/magnetism.py
-  20816  ultron_core/model.py
-  21249  ultron_core/nuclear.py
-  21502  ultron_core/polynomial_verifier.py
-  21675  ultron_core/quantum.py
-  21964  ultron_core/relativity.py
-  22246  ultron_core/statistical_mechanics.py
-  22484  ultron_core/symbolic.py
-  22617  ultron_core/thermodynamics.py
-  22992  ultron_core/training.py
-  23882  ultron_core/waves.py
-  24168  ultron_core/algebraic_arithmetic.py
-  24511  ultron_core/compress/report.py
-  24692  ultron_core/dataset_split_manifest.py
-  25099  ultron_core/inference.py
-  25544  ultron_core/math_solver_tool.py
-  25755  ultron_core/pretrain.py
-  26170  ultron_core/scale.py
-  26533  ultron_core/sft.py
-  26832  ultron_core/squarefree.py
-  26992  ultron_core/indexed_verified_dataset.py
-  27382  ultron_core/verified_dataset.py
+   6704  ultron_core/reasoning_protocol.py
+   6979  ultron_core/resource_monitor.py
+   7296  ultron_core/resumable_sampler.py
+   7391  ultron_core/routing.py
+   7503  ultron_core/sampling.py
+   7693  ultron_core/schedule.py
+   7809  ultron_core/speculative.py
+   8295  ultron_core/stoichiometry.py
+   9277  ultron_core/training_stability.py
+   9980  ultron_core/units.py
+  10640  ultron_core/compress/__init__.py
+  10654  ultron_core/compress/pipeline.py
+  10890  ultron_core/config.py
+  11027  ultron_core/data_pipeline.py
+  11242  ultron_core/dataset_math_validation.py
+  11439  ultron_core/game_theory.py
+  11996  ultron_core/genetics.py
+  12332  ultron_core/information_theory.py
+  12761  ultron_core/latent_attention.py
+  13182  ultron_core/long_context.py
+  13478  ultron_core/math_parser.py
+  13886  ultron_core/mechanics.py
+  14382  ultron_core/mlp_moe.py
+  14866  ultron_core/physical_constants.py
+  15122  ultron_core/polynomial.py
+  15827  ultron_core/serving_scheduler.py
+  16253  ultron_core/thermochemistry.py
+  16458  ultron_core/transformer_block.py
+  16739  ultron_core/verification.py
+  16909  ultron_core/algebraic.py
+  17250  ultron_core/astronomy.py
+  17519  ultron_core/checkpoint.py
+  18100  ultron_core/circuits.py
+  18452  ultron_core/data_generation.py
+  19461  ultron_core/electrostatics.py
+  19634  ultron_core/equilibrium.py
+  19899  ultron_core/fluids.py
+  20171  ultron_core/heat_transfer.py
+  20480  ultron_core/lm.py
+  20773  ultron_core/magnetism.py
+  21091  ultron_core/model.py
+  21524  ultron_core/nuclear.py
+  21777  ultron_core/polynomial_verifier.py
+  21950  ultron_core/quantum.py
+  22239  ultron_core/relativity.py
+  22521  ultron_core/statistical_mechanics.py
+  22759  ultron_core/symbolic.py
+  22892  ultron_core/thermodynamics.py
+  23267  ultron_core/training.py
+  24157  ultron_core/waves.py
+  24443  ultron_core/algebraic_arithmetic.py
+  24786  ultron_core/compress/report.py
+  24967  ultron_core/dataset_split_manifest.py
+  25374  ultron_core/inference.py
+  25819  ultron_core/math_solver_tool.py
+  26030  ultron_core/pretrain.py
+  26445  ultron_core/scale.py
+  26808  ultron_core/sft.py
+  27107  ultron_core/squarefree.py
+  27267  ultron_core/indexed_verified_dataset.py
+  27657  ultron_core/test_time.py
+  28028  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -6820,6 +6822,280 @@ def kv_cache_quantization_bytes(
     code_bytes = (values * bits + 7) // 8
     scale_bytes = 2 * layers * sequence * 4  # one fp32 scale per row per side
     return int(code_bytes + scale_bytes)
+
+# ============================================================================
+# from ultron_core/reasoning_protocol.py
+# ============================================================================
+
+"""The adversarial self-correction protocol, as validated configuration.
+
+A protocol is a *prompt contract*: a fixed sequence of phases that a reasoning system
+must walk through before it is allowed to answer. Keeping it in JSON rather than in a
+string literal inside the model loop buys three things that matter:
+
+* **It can be tested without a model.** The phases, their order, their required vectors
+  and the output rules are data, so a test can assert that red-teaming exists, that at
+  least three hypotheses are demanded, and that the synthesis phase is last.
+* **It can be edited without touching code.** Changing how the critic is asked to behave
+  is a configuration change with a schema version, not a source change that silently
+  alters every run.
+* **It cannot smuggle in claims.** The loader refuses a protocol that omits the
+  anti-fabrication rule, because a "reasoning" prompt that permits invented citations is
+  worse than no prompt at all.
+
+What this module deliberately does **not** do is call a model. :func:`render_task`
+produces the text; who runs it is the caller's business. That separation is what lets the
+same protocol drive a local model, a hosted API, or a deterministic solver in tests.
+"""
+
+
+
+_reasoning_protocol__all__ = [
+    "ProtocolError",
+    "PROTOCOL_SCHEMA_VERSION",
+    "FORBIDDEN_WITHOUT",
+    "REQUIRED_PHASES",
+    "REQUIRED_VECTORS",
+    "Phase",
+    "ReasoningProtocol",
+    "load_protocol",
+    "protocol_from_dict",
+    "render_system_prompt",
+    "render_task",
+    "default_protocol",
+]
+
+PROTOCOL_SCHEMA_VERSION = 1
+
+#: The phases every protocol must contain, in this order. Removing one is not a stylistic
+#: choice: the hypotheses phase is what produces alternatives, and the red-team phase is
+#: what attacks them.
+REQUIRED_PHASES = ("decomposition", "hypotheses", "red_team", "synthesis")
+
+#: Four attack vectors, as in the protocol this was built from. Each is a distinct way an
+#: answer can be wrong, and a protocol that checks only one of them is a checklist with a
+#: hole in it.
+REQUIRED_VECTORS = ("logic", "edge", "incompleteness", "hallucination")
+
+#: A protocol without this rule can instruct a model to invent citations and still pass
+#: every other check.
+FORBIDDEN_WITHOUT = "fabricate"
+
+
+class ProtocolError(ValueError):
+    """A protocol payload cannot be honoured."""
+
+
+@dataclass(frozen=True)
+class Phase:
+    """One step: what it is called, what it must produce, and how it is attacked."""
+
+    name: str
+    title: str
+    instructions: tuple[str, ...]
+    vectors: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not self.name.strip():
+            raise ProtocolError("a phase needs a name")
+        if not self.instructions:
+            raise ProtocolError(f"phase {self.name!r} has no instructions")
+        if any(not instruction.strip() for instruction in self.instructions):
+            raise ProtocolError(f"phase {self.name!r} has an empty instruction")
+
+    def render(self) -> str:
+        """The phase as the text a model would read."""
+        lines = [f"### {self.title}"]
+        lines.extend(f"- {instruction}" for instruction in self.instructions)
+        if self.vectors:
+            lines.append("- Attack on every vector:")
+            lines.extend(f"  {index}. {vector}"
+                         for index, vector in enumerate(self.vectors, start=1))
+        return "\n".join(lines)
+
+
+@dataclass(frozen=True)
+class ReasoningProtocol:
+    """A complete, ordered prompt contract."""
+
+    system: str
+    phases: tuple[Phase, ...]
+    output_rules: tuple[str, ...]
+    min_hypotheses: int = 3
+    schema_version: int = PROTOCOL_SCHEMA_VERSION
+
+    def __post_init__(self) -> None:
+        if self.schema_version != PROTOCOL_SCHEMA_VERSION:
+            raise ProtocolError(f"schema_version must be {PROTOCOL_SCHEMA_VERSION}")
+        if not self.system.strip():
+            raise ProtocolError("the system prompt cannot be empty")
+        names = tuple(phase.name for phase in self.phases)
+        if names != REQUIRED_PHASES:
+            raise ProtocolError(
+                f"phases must be exactly {list(REQUIRED_PHASES)} in order, got {list(names)}"
+            )
+        if self.min_hypotheses < 2:
+            raise ProtocolError("at least two hypotheses are required to have a choice")
+        red_team = next(phase for phase in self.phases if phase.name == "red_team")
+        if len(red_team.vectors) < len(REQUIRED_VECTORS):
+            raise ProtocolError(
+                f"red-teaming needs at least {len(REQUIRED_VECTORS)} vectors, "
+                f"got {len(red_team.vectors)}"
+            )
+        joined = " ".join(red_team.vectors).lower()
+        missing = [vector for vector in REQUIRED_VECTORS if vector not in joined]
+        if missing:
+            raise ProtocolError(f"red-teaming is missing the vectors {missing}")
+        rules = " ".join(self.output_rules).lower()
+        if FORBIDDEN_WITHOUT not in rules:
+            raise ProtocolError(
+                "the output rules must forbid fabricated claims; a protocol that permits "
+                "invention is worse than no protocol"
+            )
+
+    def phase(self, name: str) -> Phase:
+        for phase in self.phases:
+            if phase.name == name:
+                return phase
+        raise ProtocolError(f"no phase named {name!r}")
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "schema_version": self.schema_version,
+            "phases": [phase.name for phase in self.phases],
+            "vectors": list(self.phase("red_team").vectors),
+            "min_hypotheses": self.min_hypotheses,
+            "characters": len(render_system_prompt(self)),
+        }
+
+
+def _require_list(payload: Mapping[str, Any], key: str) -> list[Any]:
+    if key not in payload:
+        raise ProtocolError(f"missing field {key!r}")
+    value = payload[key]
+    if not isinstance(value, list) or not value:
+        raise ProtocolError(f"{key} must be a non-empty list")
+    return value
+
+
+def _require_str(payload: Mapping[str, Any], key: str) -> str:
+    if key not in payload:
+        raise ProtocolError(f"missing field {key!r}")
+    value = payload[key]
+    if not isinstance(value, str) or not value.strip():
+        raise ProtocolError(f"{key} must be a non-empty string")
+    return value
+
+
+def protocol_from_dict(payload: Mapping[str, Any]) -> ReasoningProtocol:
+    """Validate a decoded payload into a frozen protocol."""
+    if not isinstance(payload, Mapping):
+        raise ProtocolError("a protocol must be a JSON object")
+    allowed = {"schema_version", "system", "phases", "output_rules", "min_hypotheses"}
+    unknown = [key for key in payload if key not in allowed]
+    if unknown:
+        raise ProtocolError(f"unknown keys {unknown}")
+    version = payload.get("schema_version", PROTOCOL_SCHEMA_VERSION)
+    if isinstance(version, bool) or not isinstance(version, int):
+        raise ProtocolError("schema_version must be an integer")
+
+    phases: list[Phase] = []
+    for entry in _require_list(payload, "phases"):
+        if not isinstance(entry, Mapping):
+            raise ProtocolError("each phase must be an object")
+        allowed_phase = {"name", "title", "instructions", "vectors"}
+        extra = [key for key in entry if key not in allowed_phase]
+        if extra:
+            raise ProtocolError(f"unknown phase keys {extra}")
+        instructions = _require_list(entry, "instructions")
+        if any(not isinstance(item, str) for item in instructions):
+            raise ProtocolError("phase instructions must be strings")
+        vectors = entry.get("vectors", [])
+        if not isinstance(vectors, list) or any(not isinstance(item, str) for item in vectors):
+            raise ProtocolError("phase vectors must be a list of strings")
+        phases.append(Phase(
+            name=_require_str(entry, "name"),
+            title=_require_str(entry, "title"),
+            instructions=tuple(instructions),
+            vectors=tuple(vectors),
+        ))
+
+    rules = _require_list(payload, "output_rules")
+    if any(not isinstance(item, str) for item in rules):
+        raise ProtocolError("output rules must be strings")
+    min_hypotheses = payload.get("min_hypotheses", 3)
+    if isinstance(min_hypotheses, bool) or not isinstance(min_hypotheses, int):
+        raise ProtocolError("min_hypotheses must be an integer")
+    return ReasoningProtocol(
+        system=_require_str(payload, "system"),
+        phases=tuple(phases),
+        output_rules=tuple(rules),
+        min_hypotheses=min_hypotheses,
+        schema_version=version,
+    )
+
+
+def load_protocol(path: str | Path) -> ReasoningProtocol:
+    """Read and validate a protocol file."""
+    target = Path(path)
+    try:
+        text = target.read_text(encoding="utf-8")
+    except OSError as error:
+        raise ProtocolError(f"cannot read protocol {target}: {error}") from error
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise ProtocolError(f"{target} is not valid JSON: {error}") from error
+    return protocol_from_dict(payload)
+
+
+def render_system_prompt(protocol: ReasoningProtocol) -> str:
+    """The whole protocol as one system message, phases included."""
+    parts = [protocol.system, ""]
+    for phase in protocol.phases:
+        parts.append(phase.render())
+        parts.append("")
+    parts.append("### Output rules")
+    parts.extend(f"- {rule}" for rule in protocol.output_rules)
+    return "\n".join(parts).strip()
+
+
+def render_task(protocol: ReasoningProtocol, question: str) -> str:
+    """A user message that restates the phases, for chat models that ignore a system turn.
+
+    ``question`` is passed through unchanged: the protocol may not rewrite the user's
+    problem, which would be the subtle way to answer a different question.
+    """
+    if not isinstance(question, str) or not question.strip():
+        raise ProtocolError("the question cannot be empty")
+    return f"{render_system_prompt(protocol)}\n\n### Question\n{question}"
+
+
+def default_protocol() -> ReasoningProtocol:
+    """The shipped protocol, so a caller without a file gets the same object."""
+    return protocol_from_dict({
+        "schema_version": PROTOCOL_SCHEMA_VERSION,
+        "system": "You are a multi-stage reasoning system. You never trust your first "
+                  "intuition. Work through the phases, then answer.",
+        "min_hypotheses": 3,
+        "phases": [
+            {"name": "decomposition", "title": "First-principles decomposition",
+             "instructions": ["State the exact goal.", "List the hidden constraints.",
+                              "Separate facts from assumptions."]},
+            {"name": "hypotheses", "title": "Divergent hypothesis generation",
+             "instructions": ["Give three approaches.", "Name each one's weakest link."]},
+            {"name": "red_team", "title": "Adversarial red-teaming",
+             "instructions": ["Attack the leading approach until no critical flaw remains."],
+             "vectors": ["logic and arithmetic", "edge cases", "incompleteness",
+                         "hallucination"]},
+            {"name": "synthesis", "title": "Synthesis",
+             "instructions": ["Close the thinking block.", "Give only the verified answer."]},
+        ],
+        "output_rules": [
+            "Never fabricate a citation, an API or a number.",
+            "Recompute arithmetic with a tool.",
+        ],
+    })
 
 # ============================================================================
 # from ultron_core/resource_monitor.py
@@ -27439,6 +27715,376 @@ class VerifiedIndexedSplitStore:
             self.close()
         except Exception:
             pass
+
+# ============================================================================
+# from ultron_core/test_time.py
+# ============================================================================
+
+"""Spend compute at inference time instead of hoping one sample is right.
+
+A single greedy sample is one draw from a distribution. Test-time compute turns that into
+a search, and search only pays when there is something to check the results against. That
+is the whole design here:
+
+* **A verifier is mandatory for selection.** It returns one of three answers - verified,
+  refuted, or abstained - and an abstention is not a pass. A verifier that silently called
+  unknown answers correct would turn this module into an expensive way to be wrong.
+* **Best-of-N stops early.** The first verified candidate ends the search, so an easy
+  question costs one sample and only hard ones spend the budget.
+* **The critic sees the verdict, not just the draft.** A critique that begins "the tool
+  recomputed this and disagreed" is worth more than a generic "check your work".
+* **Budgets are spent, not assumed.** Every model call is charged to a
+  :class:`CallBudget`. The search stops when the budget runs out - which is what a serving
+  system needs - and an attempt to overdraw raises :class:`BudgetError`, so a bug in the
+  loop cannot quietly exceed the spend a caller authorised.
+
+Nothing here imports a model. ``solve``, ``critique`` and ``refine`` are callables, which
+is what makes the module testable with stubs and usable with the local model, a hosted
+API, or a deterministic solver.
+"""
+
+
+
+
+_test_time__all__ = [
+    "TestTimeError",
+    "BudgetError",
+    "Verdict",
+    "Candidate",
+    "Outcome",
+    "CallBudget",
+    "arithmetic_verifier",
+    "always_abstain",
+    "majority",
+    "summarise",
+    "best_of_n",
+    "critic_refine",
+    "ensemble",
+]
+
+#: A solver takes (question, temperature) and returns text.
+Solver = Callable[[str, float], str]
+#: A critic takes (question, draft, verdict) and returns what is wrong with the draft.
+Critic = Callable[[str, str, "Verdict"], str]
+#: A refiner takes (question, draft, critique) and returns a new draft.
+Refiner = Callable[[str, str, str], str]
+
+
+class TestTimeError(ValueError):
+    """A test-time request cannot be honoured."""
+
+
+class BudgetError(RuntimeError):
+    """The call budget is exhausted; continuing would silently change the experiment."""
+
+
+@dataclass(frozen=True)
+class Verdict:
+    """What a verifier concluded about one candidate answer."""
+
+    checked: bool
+    correct: bool | None
+    reason: str
+    source: str = "verifier"
+
+    def __post_init__(self) -> None:
+        if not self.checked and self.correct is not None:
+            raise TestTimeError("an unchecked verdict cannot claim correctness")
+        if not isinstance(self.reason, str):
+            raise TestTimeError("a verdict needs a reason")
+
+    @property
+    def abstained(self) -> bool:
+        return not self.checked
+
+    @property
+    def score(self) -> float:
+        """Selection score: verified 1.0, refuted 0.0, abstained 0.0 without credit."""
+        return 1.0 if self.correct is True else 0.0
+
+
+def _exact_checker(question: str, answer: str) -> Mapping[str, Any]:
+    """The repository's exact arithmetic checker, imported on demand.
+
+    Imported here rather than at module scope so the single-file bundle - which
+    cannot carry `answer_checking` without renaming six public names in older
+    modules - still imports cleanly. A build without the checker abstains; it
+    never guesses.
+    """
+    from importlib import import_module
+
+    module = import_module("ultron_core.answer_checking")
+    return module.identify_and_check(question, answer)
+
+
+def arithmetic_verifier(question: str, answer: str) -> Verdict:
+    """Adapt the repository's exact arithmetic checker into a :class:`Verdict`.
+
+    ``identify_and_check`` returns a dictionary with three states. The mapping is
+    deliberate: ``verified`` becomes ``correct=True``, a disagreement becomes
+    ``correct=False``, and *no checker recognised this* becomes an abstention rather than
+    a failure, because a verifier that cannot parse a question has not refuted anything.
+    """
+    if not isinstance(question, str) or not isinstance(answer, str):
+        raise TestTimeError("question and answer must be strings")
+    if not answer.strip():
+        return Verdict(checked=False, correct=None, reason="empty answer",
+                       source="arithmetic")
+    try:
+        result = _exact_checker(question, answer)
+    except ImportError:  # the bundle: no exact checker alongside it
+        return Verdict(checked=False, correct=None, source="unavailable",
+                       reason="no exact checker in this build; abstaining")
+    if not result.get("checked"):
+        return Verdict(checked=False, correct=None,
+                       reason=str(result.get("reason", "unchecked")), source="arithmetic")
+    return Verdict(checked=True, correct=bool(result.get("verified")),
+                   reason=str(result.get("reason", "")),
+                   source=str(result.get("checker") or "arithmetic"))
+
+
+def always_abstain(question: str, answer: str) -> Verdict:
+    """A verifier for experiments that must not use any checking signal."""
+    return Verdict(checked=False, correct=None, reason="abstained by policy", source="none")
+
+
+@dataclass
+class CallBudget:
+    """Counts model calls and refuses to exceed them."""
+
+    limit: int
+    used: int = 0
+
+    def __post_init__(self) -> None:
+        if self.limit < 1:
+            raise TestTimeError("a budget needs at least one call")
+        if self.used < 0 or self.used > self.limit:
+            raise TestTimeError("used calls must lie in [0, limit]")
+
+    def spend(self, amount: int = 1) -> None:
+        if amount < 1:
+            raise TestTimeError("a call costs at least one unit")
+        if self.used + amount > self.limit:
+            raise BudgetError(f"budget of {self.limit} calls exhausted at {self.used}")
+        self.used += amount
+
+    @property
+    def remaining(self) -> int:
+        return self.limit - self.used
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """One generated answer and what the verifier made of it."""
+
+    text: str
+    verdict: Verdict
+    source: str = "solver"
+    call_index: int = 0
+
+    @property
+    def normalised(self) -> str:
+        return normalise_answer(self.text)
+
+
+@dataclass
+class Outcome:
+    """The chosen answer plus every candidate that was considered."""
+
+    answer: str
+    candidates: list[Candidate] = field(default_factory=list)
+    calls: int = 0
+    strategy: str = "single"
+
+    @property
+    def verified(self) -> bool:
+        return any(candidate.verdict.correct is True for candidate in self.candidates)
+
+    @property
+    def oracle_pass(self) -> bool:
+        """Whether *any* candidate was correct: the ceiling N samples can reach."""
+        return self.verified
+
+    def summary(self) -> dict[str, float | str | bool]:
+        return {
+            "strategy": self.strategy,
+            "calls": float(self.calls),
+            "candidates": float(len(self.candidates)),
+            "verified": self.verified,
+            "answer": self.answer,
+        }
+
+
+def majority(candidates: Sequence[Candidate]) -> str:
+    """The most common normalised answer; ties go to the earliest candidate.
+
+    Ties are broken by first appearance rather than arbitrarily so that the same
+    candidates always produce the same answer, which matters when a report compares two
+    runs.
+    """
+    if not candidates:
+        raise TestTimeError("no candidates to vote on")
+    counts: dict[str, int] = {}
+    for candidate in candidates:
+        counts[candidate.normalised] = counts.get(candidate.normalised, 0) + 1
+    best = max(counts.values())
+    for candidate in candidates:
+        if counts[candidate.normalised] == best:
+            return candidate.text
+    raise TestTimeError("unreachable: every candidate was counted")
+
+
+def best_of_n(
+    question: str,
+    solve: Solver,
+    *,
+    n: int = 4,
+    temperature: float = 0.8,
+    verifier: Callable[[str, str], Verdict] = arithmetic_verifier,
+    budget: CallBudget | None = None,
+    early_exit: bool = True,
+) -> Outcome:
+    """Sample up to ``n`` answers and keep the best verified one.
+
+    With ``early_exit`` the search stops at the first verified answer, so the mean number
+    of calls is far below ``n`` on easy questions. Without it every sample is generated,
+    which is what an oracle-pass measurement needs.
+    """
+    if n < 1:
+        raise TestTimeError("n must be at least 1")
+    if not 0.0 <= temperature <= 4.0:
+        raise TestTimeError("temperature must lie in [0, 4]")
+    if not callable(solve):
+        raise TestTimeError("solve must be callable")
+    spent = budget if budget is not None else CallBudget(limit=n if early_exit else n)
+    outcome = Outcome(answer="", strategy="best_of_n")
+    for index in range(n):
+        if spent.remaining < 1:
+            break
+        spent.spend()
+        text = solve(question, temperature)
+        verdict = verifier(question, text)
+        candidate = Candidate(text=text, verdict=verdict, call_index=index)
+        outcome.candidates.append(candidate)
+        if early_exit and verdict.correct is True:
+            outcome.answer = text
+            break
+    outcome.calls = spent.used
+    if not outcome.answer:
+        # A verified candidate always beats a plurality: two identical wrong answers are
+        # not evidence, and the entire point of paying for the verifier is to prefer it.
+        verified = [candidate for candidate in outcome.candidates
+                    if candidate.verdict.correct is True]
+        outcome.answer = verified[0].text if verified else majority(outcome.candidates)
+    return outcome
+
+
+def critic_refine(
+    question: str,
+    generate: Solver,
+    critique: Critic,
+    refine: Refiner,
+    *,
+    rounds: int = 2,
+    temperature: float = 0.0,
+    verifier: Callable[[str, str], Verdict] = arithmetic_verifier,
+    budget: CallBudget | None = None,
+) -> Outcome:
+    """Draft, attack, revise - stopping as soon as the verifier agrees.
+
+    The critic is handed the verdict so that a refutation is part of the critique text.
+    A loop whose critic never learns the answer was wrong can talk for ten rounds without
+    moving.
+    """
+    if rounds < 0:
+        raise TestTimeError("rounds cannot be negative")
+    for function, name in ((generate, "generate"), (critique, "critique"), (refine, "refine")):
+        if not callable(function):
+            raise TestTimeError(f"{name} must be callable")
+    spent = budget if budget is not None else CallBudget(limit=1 + 2 * rounds)
+    outcome = Outcome(answer="", strategy="critic_refine")
+
+    spent.spend()
+    draft = generate(question, temperature)
+    verdict = verifier(question, draft)
+    outcome.candidates.append(Candidate(text=draft, verdict=verdict, source="draft"))
+
+    for round_index in range(rounds):
+        if verdict.correct is True:
+            break
+        if spent.remaining < 2:
+            break
+        spent.spend()
+        review = critique(question, draft, verdict)
+        spent.spend()
+        draft = refine(question, draft, review)
+        verdict = verifier(question, draft)
+        outcome.candidates.append(
+            Candidate(text=draft, verdict=verdict, source=f"refine_{round_index + 1}")
+        )
+
+    outcome.answer = draft
+    outcome.calls = spent.used
+    return outcome
+
+
+def ensemble(
+    question: str,
+    solvers: Mapping[str, Solver],
+    *,
+    verifier: Callable[[str, str], Verdict] = arithmetic_verifier,
+    budget: CallBudget | None = None,
+    order: Sequence[str] | None = None,
+) -> Outcome:
+    """Ask several independent solvers and keep the first verified answer.
+
+    This is the honest form of "route to several models": the solvers are named callables,
+    so the same code drives the local model, the exact engine, or anything else a caller
+    registers. When no solver is verified, the majority of their answers wins.
+    """
+    if not solvers:
+        raise TestTimeError("an ensemble needs at least one solver")
+    names = list(order) if order else list(solvers)
+    missing = [name for name in names if name not in solvers]
+    if missing:
+        raise TestTimeError(f"unknown solvers in order: {missing}")
+    spent = budget if budget is not None else CallBudget(limit=len(names))
+    outcome = Outcome(answer="", strategy="ensemble")
+    for index, name in enumerate(names):
+        if spent.remaining < 1:
+            break
+        spent.spend()
+        text = solvers[name](question, 0.0)
+        verdict = verifier(question, text)
+        outcome.candidates.append(
+            Candidate(text=text, verdict=verdict, source=name, call_index=index)
+        )
+        if verdict.correct is True:
+            outcome.answer = text
+            break
+    outcome.calls = spent.used
+    if not outcome.answer:
+        verified = [candidate for candidate in outcome.candidates
+                    if candidate.verdict.correct is True]
+        outcome.answer = verified[0].text if verified else majority(outcome.candidates)
+    return outcome
+
+
+#: Answers are compared after normalisation, so a stray full stop does not split a vote.
+_ANSWER_PATTERN = re.compile(r"\s+")
+
+
+def summarise(outcomes: Sequence[Outcome]) -> dict[str, float]:
+    """Aggregate a batch of outcomes into the numbers a report quotes."""
+    if not outcomes:
+        raise TestTimeError("no outcomes to summarise")
+    total = len(outcomes)
+    return {
+        "questions": float(total),
+        "verified_rate": sum(1 for outcome in outcomes if outcome.verified) / total,
+        "mean_calls": sum(outcome.calls for outcome in outcomes) / total,
+        "max_calls": float(max(outcome.calls for outcome in outcomes)),
+    }
 
 # ============================================================================
 # from ultron_core/verified_dataset.py

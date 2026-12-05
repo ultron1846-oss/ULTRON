@@ -92,6 +92,10 @@ FLOPs accounting that makes the gap concrete is in the scaling section of
 | Supervised fine-tuning on instructions | Absent | The `SFT` label appears in the roadmap only; nothing in the run uses instruction data |
 | Preference optimisation (DPO/PPO) | Absent | No preference dataset, no reward model |
 | RL with verifiable rewards | Absent | The verifiers exist (`ultron_core/curriculum.py`, Level-1 maths tools); nothing yet scores a sampled completion against them |
+| Adversarial self-correction protocol (4 phases) | Implemented | `ultron_core/reasoning_protocol.py`, validated; not measured (needs a model that follows prose) |
+| Test-time compute: best-of-N with verifier | **Measured** | `docs/TEST_TIME_COMPUTE.md`: 0.033 → 0.100 on three-term sums, equalling the oracle ceiling |
+| Generator–critic–refiner | Implemented | `ultron_core/test_time.py::critic_refine`, unit-tested with scripted critics |
+| Ensemble across solvers | Implemented | `ultron_core/test_time.py::ensemble`, callable registry; no provider SDK exists here |
 | Chain-of-thought distillation | Absent | — |
 | Tool use / retrieval during generation | Absent from the model | The deterministic maths engine is separate code, not a model capability |
 
