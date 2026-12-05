@@ -28,6 +28,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from fractions import Fraction
+from .quantities import exact_fraction
 
 from .mechanics import InexactValue
 from .physical_constants import lookup
@@ -69,22 +70,8 @@ class AstronomyError(ValueError):
 
 
 def _exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise AstronomyError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise AstronomyError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise AstronomyError(f"{where}: {value!r} is not exact") from None
-    raise AstronomyError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=AstronomyError, noun="quantities", hint="so distances stay exact")
 
 
 def _positive(value, where: str) -> Fraction:

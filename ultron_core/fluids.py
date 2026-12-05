@@ -27,6 +27,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from fractions import Fraction
+from .quantities import exact_fraction
 
 from .mechanics import InexactValue
 
@@ -60,22 +61,8 @@ class FluidError(ValueError):
 
 
 def _exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise FluidError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise FluidError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise FluidError(f"{where}: {value!r} is not exact") from None
-    raise FluidError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=FluidError, noun="quantities", hint="so the flow stays exact")
 
 
 def _positive(value, where: str) -> Fraction:

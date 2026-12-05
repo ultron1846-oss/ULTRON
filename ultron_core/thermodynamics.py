@@ -24,6 +24,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from fractions import Fraction
+from .quantities import exact_fraction
 from typing import Iterable, Sequence
 
 from .mechanics import InexactValue
@@ -73,22 +74,8 @@ class ThermodynamicsError(ValueError):
 
 
 def _exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise ThermodynamicsError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise ThermodynamicsError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise ThermodynamicsError(f"{where}: {value!r} is not an exact number") from None
-    raise ThermodynamicsError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=ThermodynamicsError, noun="quantities", hint="so the cycle stays exact")
 
 
 def kelvin(value) -> Fraction:

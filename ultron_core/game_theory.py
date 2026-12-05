@@ -36,6 +36,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from fractions import Fraction
+from .quantities import exact_fraction
 from typing import Iterable, Sequence
 
 from .exact_linear_algebra import SingularMatrixError, solve
@@ -60,23 +61,8 @@ class GameTheoryError(ValueError):
 
 
 def _exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise GameTheoryError(f"{where}: booleans are not payoffs")
-    if isinstance(value, float):
-        raise GameTheoryError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string "
-            "so equilibria stay exact"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise GameTheoryError(f"{where}: {value!r} is not an exact number") from None
-    raise GameTheoryError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=GameTheoryError, noun="payoffs", hint="so equilibria stay exact")
 
 
 @dataclass(frozen=True)

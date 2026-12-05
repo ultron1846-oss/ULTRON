@@ -37,6 +37,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from fractions import Fraction
+from .quantities import exact_fraction
 from itertools import product
 from typing import Mapping, Sequence
 
@@ -62,23 +63,8 @@ class GeneticsError(ValueError):
 
 
 def _exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise GeneticsError(f"{where}: booleans are not frequencies")
-    if isinstance(value, float):
-        raise GeneticsError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string "
-            "so probabilities stay exact"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise GeneticsError(f"{where}: {value!r} is not an exact number") from None
-    raise GeneticsError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=GeneticsError, noun="frequencies", hint="so probabilities stay exact")
 
 
 def _check_genotype(genotype: str, where: str = "genotype") -> str:
