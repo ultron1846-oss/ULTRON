@@ -307,8 +307,9 @@ TOPICS: tuple[Topic, ...] = (
        "KCL and KVL; field integrals over simple geometries are exact, general "
        "fields are numeric"),
 
-    _t("Optics", "physics", ("Electromagnetism",), "reference", (),
-       "ray optics is exact geometry; wave optics is numeric"),
+    _t("Optics", "physics", ("Electromagnetism",), "recomputed", ("waves",),
+       "waves.py: critical-angle sines and lens imaging are exact; wave optics is "
+       "numeric and the generator therefore asks only for sines"),
 
     _t("Acoustics", "physics", ("Classical Mechanics",), "reference", (),
        "waves.py: harmonics, beats and Doppler shifts are exact ratios"),
@@ -316,7 +317,8 @@ TOPICS: tuple[Topic, ...] = (
     _t("Fluid Dynamics", "physics", ("Multivariable Calculus", "Differential Equations"),
        "reference", (), "only the closed-form cases are checkable"),
 
-    _t("Relativity", "physics", ("Classical Mechanics", "Electromagnetism"), "reference", (),
+    _t("Relativity", "physics", ("Classical Mechanics", "Electromagnetism"), "recomputed",
+       ("relativity",),
        "Lorentz algebra is exact; general relativity is numeric"),
 
     _t("Quantum Mechanics", "physics", ("Linear Algebra", "Differential Equations"),

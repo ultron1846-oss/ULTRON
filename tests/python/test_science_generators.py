@@ -19,8 +19,10 @@ from tools.science_generators import (  # noqa: E402
     circuits_problems,
     mechanics_problems,
     quantum_problems,
+    relativity_problems,
     stoichiometry_problems,
     thermodynamics_problems,
+    waves_problems,
 )
 from tools.science_generators.mechanics_problems import (  # noqa: E402
     MechanicsProblem,
@@ -186,7 +188,7 @@ class RegistryTest(unittest.TestCase):
 
     def test_registry_exists_and_lists_topics(self):
         self.assertIn("topics", self.registry)
-        self.assertEqual(len(self.registry["topics"]), 6)
+        self.assertEqual(len(self.registry["topics"]), 8)
 
     def test_topics_match_the_modules(self):
         from tools.science_generators import (
@@ -202,7 +204,9 @@ class RegistryTest(unittest.TestCase):
                                     genetics_problems.TOPIC,
                                     thermodynamics_problems.TOPIC,
                                     circuits_problems.TOPIC,
-                                    quantum_problems.TOPIC})
+                                    quantum_problems.TOPIC,
+                                    waves_problems.TOPIC,
+                                    relativity_problems.TOPIC})
 
     def test_every_claim_of_validation_is_backed(self):
         for entry in self.registry["topics"]:
@@ -449,3 +453,87 @@ class QuantumGeneratorTest(unittest.TestCase):
     def test_seed_range_enforced(self):
         with self.assertRaises(ValueError):
             quantum_problems.generate(3, seed=quantum_problems.MAX_SEED)
+
+
+class WavesGeneratorTest(unittest.TestCase):
+    def test_generates_and_verifies(self):
+        problems = waves_problems.generate(20)
+        self.assertEqual(len(problems), 20)
+        for problem in problems:
+            if hasattr(problem, "sine"):
+                self.assertTrue(waves_problems.verify_critical_angle_problem(problem))
+            else:
+                self.assertTrue(waves_problems.verify_lens_problem(problem))
+
+    def test_deterministic(self):
+        first = [p.to_dict() for p in waves_problems.generate(6, seed=3)]
+        second = [p.to_dict() for p in waves_problems.generate(6, seed=3)]
+        self.assertEqual(first, second)
+
+    def test_critical_sines_are_proper_fractions(self):
+        for problem in waves_problems.generate(20):
+            if hasattr(problem, "sine"):
+                self.assertGreater(problem.sine, 0)
+                self.assertLess(problem.sine, 1)
+
+    def test_real_images_are_positive(self):
+        for problem in waves_problems.generate(20):
+            if hasattr(problem, "image_distance"):
+                self.assertGreater(problem.image_distance, 0)
+                self.assertLess(problem.magnification, 0)
+
+    def test_lens_answers_satisfy_the_equation(self):
+        for problem in waves_problems.generate(10):
+            if hasattr(problem, "focal_length"):
+                self.assertEqual(
+                    Fraction(1, problem.focal_length),
+                    Fraction(1, problem.object_distance) + Fraction(1, problem.image_distance),
+                )
+
+    def test_seed_bounds(self):
+        with self.assertRaises(ValueError):
+            waves_problems.generate(2, seed=waves_problems.MAX_SEED)
+        with self.assertRaises(ValueError):
+            waves_problems.generate(-1)
+
+
+class RelativityGeneratorTest(unittest.TestCase):
+    def test_generates_and_verifies(self):
+        problems = relativity_problems.generate(20)
+        self.assertEqual(len(problems), 20)
+        for problem in problems:
+            if hasattr(problem, "result_beta"):
+                self.assertTrue(relativity_problems.verify_addition_problem(problem))
+            else:
+                self.assertTrue(relativity_problems.verify_dilation_problem(problem))
+
+    def test_deterministic(self):
+        first = [p.to_dict() for p in relativity_problems.generate(6, seed=7)]
+        second = [p.to_dict() for p in relativity_problems.generate(6, seed=7)]
+        self.assertEqual(first, second)
+
+    def test_no_result_reaches_light_speed(self):
+        for problem in relativity_problems.generate(30):
+            if hasattr(problem, "result_beta"):
+                self.assertLess(problem.result_beta, 1)
+
+    def test_composition_exceeds_both_inputs(self):
+        for problem in relativity_problems.generate(20):
+            if hasattr(problem, "result_beta"):
+                self.assertGreater(problem.result_beta, problem.first_beta)
+                self.assertGreater(problem.result_beta, problem.second_beta)
+
+    def test_dilation_is_larger_than_proper_time(self):
+        for problem in relativity_problems.generate(20):
+            if hasattr(problem, "dilated_time"):
+                self.assertGreater(problem.dilated_time, problem.proper_time)
+
+    def test_gamma_matches_its_beta(self):
+        for problem in relativity_problems.generate(20):
+            if hasattr(problem, "gamma"):
+                b = float(problem.beta)
+                self.assertAlmostEqual(1 / (1 - b * b) ** 0.5, float(problem.gamma), places=9)
+
+    def test_seed_bounds(self):
+        with self.assertRaises(ValueError):
+            relativity_problems.generate(2, seed=relativity_problems.MAX_SEED)
