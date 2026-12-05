@@ -275,13 +275,26 @@ class HeldOutLoaderTest(unittest.TestCase):
 
     def test_it_returns_the_recorded_prompts_and_answers(self):
         held_out_questions = self._loader()
-        payload = {"held_out_set": [{"prompt": "What is 2 + 3?", "answer": "5"},
+        payload = {"task_key": "single",
+                   "held_out_set": [{"prompt": "What is 2 + 3?", "answer": "5"},
                                     {"prompt": "What is 4 + 4?", "answer": "8"}]}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory, "metrics.json")
             path.write_text(json.dumps(payload), encoding="utf-8")
-            self.assertEqual(held_out_questions(path),
-                             [("What is 2 + 3?", "5"), ("What is 4 + 4?", "8")])
+            task, questions = held_out_questions(path)
+            self.assertEqual(task, "single")
+            self.assertEqual(questions, [("What is 2 + 3?", "5"), ("What is 4 + 4?", "8")])
+
+    def test_a_metrics_file_naming_an_unknown_task_is_refused(self):
+        held_out_questions = self._loader()
+        payload = {"task_key": "quadratic",
+                   "held_out_set": [{"prompt": "What is 2 + 3?", "answer": "5"}]}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory, "metrics.json")
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaises(SystemExit) as raised:
+                held_out_questions(path)
+            self.assertIn("quadratic", str(raised.exception))
 
     def test_a_metrics_file_without_the_key_is_refused(self):
         held_out_questions = self._loader()
@@ -295,7 +308,8 @@ class HeldOutLoaderTest(unittest.TestCase):
         held_out_questions = self._loader()
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory, "metrics.json")
-            path.write_text(json.dumps({"held_out_set": []}), encoding="utf-8")
+            path.write_text(json.dumps({"task_key": "single", "held_out_set": []}),
+                            encoding="utf-8")
             with self.assertRaises(SystemExit):
                 held_out_questions(path)
 

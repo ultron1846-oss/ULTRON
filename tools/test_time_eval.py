@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import sys
 import time
 from pathlib import Path
@@ -34,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import torch  # noqa: E402
 
+from ultron_core.arithmetic_tasks import TASKS as TASK_SPECS, examples  # noqa: E402
 from ultron_core.bpe import BPETokenizer  # noqa: E402
 from ultron_core.lm import LMConfig, UltronLM  # noqa: E402
 from ultron_core.sft import ChatFormat, exact_match  # noqa: E402
@@ -61,7 +63,7 @@ def make_solver(model: UltronLM, tokenizer: BPETokenizer, seed: int):
 
     def solve(question: str, temperature: float) -> str:
         prompt_ids = tokenizer.encode(CHAT.prompt_text(_Example(question, "")))
-        budget = min(4, model.config.context - len(prompt_ids))
+        budget = min(6, model.config.context - len(prompt_ids))
         if budget < 1:
             return ""
         generator = torch.Generator().manual_seed(seed + len(question) if temperature else seed)
@@ -96,19 +98,12 @@ TASKS = {
 
 
 def questions_for(task: str, held_out: int, seed: int) -> list[tuple[str, str]]:
-    """A fixed sample of questions for one task shape."""
-    if task not in TASKS:
-        raise SystemExit(f"unknown task {task!r}; choose from {sorted(TASKS)}")
-    label, operands = TASKS[task]
-    del label
-    generator = torch.Generator().manual_seed(seed)
-    order = torch.randperm(len(operands), generator=generator).tolist()[:held_out]
-    questions = []
-    for index in order:
-        values = operands[index]
-        expression = " + ".join(str(value) for value in values)
-        questions.append((f"What is {expression}?", str(sum(values))))
-    return questions
+    """A fixed sample of questions for one shared arithmetic task."""
+    if task not in TASK_SPECS:
+        raise SystemExit(f"unknown task {task!r}; choose from {sorted(TASK_SPECS)}")
+    items = examples(task)
+    order = random.Random(seed).sample(range(len(items)), min(held_out, len(items)))
+    return [(items[index].prompt, items[index].answer) for index in order]
 
 
 def score(predictions: list[str], references: list[str]) -> float:
@@ -140,7 +135,6 @@ def evaluate(questions: list[tuple[str, str]], solve, *, n: int, early_exit: boo
         calls += outcome.calls
         oracle += int(outcome.oracle_pass)
         verdicts.extend(candidate.verdict for candidate in outcome.candidates)
-        del index
     elapsed = time.monotonic() - started
     checked = [verdict for verdict in verdicts if verdict.checked]
     return {
@@ -172,13 +166,16 @@ def greedy(model, tokenizer, questions, seed: int) -> dict:
     }
 
 
-def held_out_questions(path: Path) -> list[tuple[str, str]]:
-    """The exact questions a fine-tuning run withheld, from its metrics file."""
+def held_out_questions(path: Path) -> tuple[str, list[tuple[str, str]]]:
+    """The exact questions a fine-tuning run withheld, and the task they belong to."""
     payload = json.loads(path.read_text(encoding="utf-8"))
-    examples = payload.get("held_out_set")
-    if not isinstance(examples, list) or not examples:
+    withheld = payload.get("held_out_set")
+    if not isinstance(withheld, list) or not withheld:
         raise SystemExit(f"{path} does not record its held-out examples")
-    return [(str(item["prompt"]), str(item["answer"])) for item in examples]
+    task = payload.get("task_key")
+    if task not in TASK_SPECS:
+        raise SystemExit(f"{path} does not name a known task (got {task!r})")
+    return task, [(str(item["prompt"]), str(item["answer"])) for item in withheld]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -202,14 +199,16 @@ def main(argv: list[str] | None = None) -> int:
         "n": args.n,
         "conditions": {},
     }
+    withheld_task, withheld = (None, [])
     if args.pairs_from:
-        withheld = held_out_questions(Path(args.pairs_from))
-        print(f"\nscoring {len(withheld)} examples the fine-tuning run never saw")
+        withheld_task, withheld = held_out_questions(Path(args.pairs_from))
+        print(f"\nscoring {len(withheld)} {withheld_task} examples the fine-tuning "
+              "run never saw")
     for task in ("single", "triple", "double"):
-        label = TASKS[task][0]
-        if task == "single" and args.pairs_from:
+        label = TASK_SPECS[task].description
+        if task == withheld_task:
             questions = withheld
-            label = "single-digit pairs (exactly the held-out set)"
+            label = f"{label} (exactly the held-out set)"
         else:
             questions = questions_for(task, args.held_out, seed=args.seed + len(task))
         baseline = greedy(model, tokenizer, questions, seed=args.seed + len(task))
