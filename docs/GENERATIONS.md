@@ -180,6 +180,45 @@ work it should refuse:
 
 Twenty tests cover the module.
 
+## Generation 5 — summaries that fit
+
+**Start review found four defects in the Gen 4 summary code:** there was no size bound at
+all, so a single assertion on a 2,000-element list produced a "summary" as large as the
+output it replaced; the expected/actual line repeated values the assertion message already
+carried; absolute container paths leaked into every entry and changed between runs; and an
+exception was rendered identically to a wrong value, so a reader could not tell whether to
+look for a bug or a missing key.
+
+**What was built.** `summarise` now takes a hard character `budget` (800), a per-message
+`width` (120) and a `limit`, reserves room for its own "and N more" line, clips every
+field, shows paths relative to the tree, marks `ERROR` for raised exceptions, and adds the
+expected/actual pair only when the message does not already contain it. The module prefix
+in a unittest test id (`test_calc.BrokenTest.test_adds`) duplicates the file name and is
+dropped, not lost.
+
+**Measured.** `tools/summary_eval.py`, six genuine failing tests in a real suite:
+
+| Stack depth in the traceback | Raw output | Summary | Ratio | Decisive fields kept |
+|---:|---:|---:|---:|---:|
+| 5 | 4,876 | 436 | 11.2× | 6/6 |
+| 10 | 4,882 | 436 | 11.2× | 6/6 |
+| 20 | 4,888 | 436 | 11.2× | 6/6 |
+| 40 | 4,888 | 436 | 11.2× | 6/6 |
+
+The ratio does not grow with depth because CPython collapses repeated recursive frames, so
+these rows are the *leanest* realistic harness; output from pytest with real source frames
+is considerably larger for the same failures. Against the criterion - at least 10× smaller
+while keeping every decisive field - the leanest case passes at 11.2×, and the worst case
+tried (one assertion against two 2,000-element lists, 906 characters of output) is reduced
+to 110 characters, well inside the budget. That case is only 8.2× because the raw output is
+already small; what it tests is the ceiling, not the ratio.
+
+**End review found one defect:** the "and N more" line was appended *after* the budget had
+been spent, so a summary could exceed its own ceiling by the length of the line announcing
+that it had run out of room. Room is now reserved before the first entry; a test with 20
+failures and a 120-character budget asserts the ceiling holds. Twenty-six tests cover the
+module.
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -188,7 +227,9 @@ Twenty tests cover the module.
 - **Generation 3: done** — code landed; measurement is a documented null.
 - **Generation 4: done** — gate built and measured (6/6 honest, 0/6 on three cheats); the
   control shows the held-out suite is what stops the special-case cheat.
-- Generations 5–12: **not done.** Reasons are specific, not vague: 5 refines the failure
-  summaries Generation 4 now produces, 6–9 need training runs of 10–20 minutes each, 11
-  needs a batched decoder, 12 needs the registry. None is blocked; each is a session's
-  work. Generation 5 comes next.
+- **Generation 5: done** — 11.2× compression on the leanest harness with all decisive
+  fields retained; pathological output bounded at 110 characters.
+- Generations 6–12: **not done.** Reasons are specific, not vague: 6–9 need training runs
+  of 10–20 minutes each (one per generation, and each must be measured on held-out data
+  before it can be called done), 11 needs a batched decoder, 12 needs the registry. None is
+  blocked; each is its own session's work. Generation 6 comes next.
