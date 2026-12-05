@@ -363,7 +363,8 @@ TOPICS: tuple[Topic, ...] = (
 
     # -- life sciences ----------------------------------------------------- #
     _t("Cell Biology", "biology", ("Biochemistry",), "sourced", (), ""),
-    _t("Genetics", "biology", ("Molecular Biology",), "recomputed", (),
+    _t("Genetics", "biology", ("Molecular Biology",), "recomputed",
+       ("genetics",),
        "genetics.py: crosses, dominance and Hardy-Weinberg are exact rational "
        "probability; linkage, penetrance and epistasis are deliberately absent"),
     _t("Molecular Biology", "biology", ("Biochemistry",), "sourced", (), ""),
