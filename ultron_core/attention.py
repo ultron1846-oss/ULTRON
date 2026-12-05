@@ -295,7 +295,28 @@ class GroupedQueryAttention(nn.Module):
         # without a cache - a prefill into a fresh cache is still a prefix. A single
         # query (decode) has no future inside the block to hide, so no mask is
         # needed and the kernel takes the cheaper path.
-        is_causal = attention_mask is None and length > 1
+        #
+        # A cache makes the query count and the key count differ, and the fused
+        # causal path assumes they are equal: it aligns query i with key i, which
+        # for a chunked prefill would let early queries see keys from their own
+        # future. Chunked prefill therefore builds an explicit offset mask.
+        key_length = key.shape[-2]
+        if attention_mask is not None:
+            is_causal = False
+        elif length > key_length:
+            raise AttentionError(
+                f"{length} queries but only {key_length} keys: a cache cannot lose tokens"
+            )
+        elif length > 1 and length == key_length:
+            is_causal = True
+        elif length > 1:
+            offset = key_length - length
+            rows = torch.arange(length, device=query.device).unsqueeze(1)
+            columns = torch.arange(key_length, device=query.device).unsqueeze(0)
+            attention_mask = columns <= rows + offset
+            is_causal = False
+        else:
+            is_causal = False
         self._sdpa_calls += 1
         attended = F.scaled_dot_product_attention(
             query, key, value,

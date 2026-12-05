@@ -1,0 +1,296 @@
+"""The language model itself: embeddings, the verified stack, and a tied head.
+
+Everything in this file is assembly, deliberately. The block, the attention, the
+normaliser and the caches were each verified on their own; what can still go wrong
+here is the *connection* between them, and each connection is asserted in the tests:
+
+* the token embedding and the output head share one matrix, so the model cannot
+  grow a second vocabulary-sized parameter block, and gradients from both paths
+  accumulate into the same tensor;
+* position *t* predicts token *t+1* and nothing later - a leak here trains a model
+  that looks excellent and knows nothing;
+* a cached decode step produces the same logits as recomputing the whole prefix,
+  which is the only way to know the cache is wired to the right layer;
+* initialisation is the truncated-normal-plus-residual-scaling recipe from
+  :mod:`ultron_core.training_stability`, not torch's default.
+
+The output of :meth:`UltronLM.loss` is the number the training loop minimises and
+the number a report should quote: cross-entropy in nats per token, from which
+perplexity is ``exp(loss)`` and bits per token is ``loss / ln 2``.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import torch
+import torch.nn.functional as F
+from torch import nn
+
+from .attention import parameter_count
+from .transformer_block import BlockConfig, TransformerStack
+from .training_stability import init_transformer, lm_z_loss
+
+__all__ = [
+    "LMError",
+    "LMConfig",
+    "UltronLM",
+    "bits_per_token",
+    "perplexity",
+    "token_accuracy",
+]
+
+
+class LMError(ValueError):
+    """A model configuration or input cannot be honoured."""
+
+
+@dataclass(frozen=True)
+class LMConfig:
+    """Everything needed to build the model; small by default so a CPU run works."""
+
+    vocab_size: int
+    hidden_size: int = 128
+    num_layers: int = 4
+    num_heads: int = 4
+    num_kv_heads: int = 1
+    intermediate_size: int | None = None
+    context: int = 64
+    rope_base: float = 10_000.0
+    qk_norm: bool = True
+    tied_embeddings: bool = True
+    init_std: float = 0.02
+    z_loss_coef: float = 0.0
+
+    def __post_init__(self) -> None:
+        if self.vocab_size <= 0:
+            raise LMError("vocab_size must be positive")
+        if self.hidden_size <= 0:
+            raise LMError("hidden_size must be positive")
+        if self.num_layers <= 0:
+            raise LMError("num_layers must be positive")
+        if self.hidden_size % self.num_heads:
+            raise LMError("hidden_size must divide into num_heads")
+        if self.num_heads % self.num_kv_heads:
+            raise LMError("num_kv_heads must divide num_heads")
+        if self.context <= 1:
+            raise LMError("context must exceed 1")
+        if self.init_std <= 0:
+            raise LMError("init_std must be positive")
+        if self.z_loss_coef < 0:
+            raise LMError("z_loss_coef cannot be negative")
+
+    def block(self) -> BlockConfig:
+        return BlockConfig(
+            hidden_size=self.hidden_size,
+            num_heads=self.num_heads,
+            num_kv_heads=self.num_kv_heads,
+            intermediate_size=self.intermediate_size,
+            max_sequence_length=self.context,
+            rope_base=self.rope_base,
+            qk_norm=self.qk_norm,
+        )
+
+    def as_dict(self) -> dict[str, float | int | bool | None]:
+        return {
+            "vocab_size": self.vocab_size,
+            "hidden_size": self.hidden_size,
+            "num_layers": self.num_layers,
+            "num_heads": self.num_heads,
+            "num_kv_heads": self.num_kv_heads,
+            "intermediate_size": self.intermediate_size,
+            "context": self.context,
+            "rope_base": self.rope_base,
+            "qk_norm": self.qk_norm,
+            "tied_embeddings": self.tied_embeddings,
+            "init_std": self.init_std,
+            "z_loss_coef": self.z_loss_coef,
+        }
+
+
+class UltronLM(nn.Module):
+    """A decoder-only language model built from the verified stack."""
+
+    def __init__(self, config: LMConfig, seed: int | None = None):
+        super().__init__()
+        self.config = config
+        if seed is not None:
+            torch.manual_seed(seed)
+        self.embed = nn.Embedding(config.vocab_size, config.hidden_size)
+        # The stack already ends in a final RMSNorm; a second one here would
+        # normalise an already-normalised stream and hide a wiring mistake.
+        self.stack = TransformerStack(config.block(), config.num_layers)
+        if config.tied_embeddings:
+            self.lm_head = None
+        else:
+            self.lm_head = nn.Linear(config.hidden_size, config.vocab_size, bias=False)
+        self.reset_parameters()
+
+    # -- construction ----------------------------------------------------------
+
+    def reset_parameters(self) -> None:
+        census = init_transformer(
+            self.stack, depth=self.config.num_layers, std=self.config.init_std,
+            embedding_std=self.config.init_std,
+        )
+        del census
+        with torch.no_grad():
+            nn.init.trunc_normal_(
+                self.embed.weight, mean=0.0, std=self.config.init_std,
+                a=-3 * self.config.init_std, b=3 * self.config.init_std,
+            )
+            if self.lm_head is not None:
+                nn.init.trunc_normal_(
+                    self.lm_head.weight, mean=0.0, std=self.config.init_std,
+                    a=-3 * self.config.init_std, b=3 * self.config.init_std,
+                )
+
+    # -- forward ---------------------------------------------------------------
+
+    def _logits_from_hidden(self, hidden: torch.Tensor) -> torch.Tensor:
+        weight = self.embed.weight if self.lm_head is None else self.lm_head.weight
+        return F.linear(hidden, weight)
+
+    def forward(
+        self,
+        tokens: torch.Tensor,
+        targets: torch.Tensor | None = None,
+        caches: list | None = None,
+        positions: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor | None]:
+        """Return ``(logits, loss)``; ``loss`` is ``None`` when no targets are given."""
+        if tokens.dim() != 2:
+            raise LMError("tokens must be [batch, sequence]")
+        if tokens.shape[1] > self.config.context:
+            raise LMError(
+                f"sequence of {tokens.shape[1]} exceeds context {self.config.context}"
+            )
+        if int(tokens.max()) >= self.config.vocab_size or int(tokens.min()) < 0:
+            raise LMError("token id outside the vocabulary")
+        hidden = self.stack(self.embed(tokens), caches=caches, positions=positions)
+        logits = self._logits_from_hidden(hidden)
+        if targets is None:
+            return logits, None
+        if targets.shape != tokens.shape:
+            raise LMError("targets must have the same shape as tokens")
+        loss = F.cross_entropy(
+            logits.reshape(-1, logits.shape[-1]).float(),
+            targets.reshape(-1),
+            ignore_index=-100,
+        )
+        if self.config.z_loss_coef:
+            loss = loss + lm_z_loss(logits, self.config.z_loss_coef)
+        return logits, loss
+
+    @torch.no_grad()
+    def loss(self, tokens: torch.Tensor, targets: torch.Tensor) -> float:
+        _, value = self.forward(tokens, targets)
+        return float(value)
+
+    # -- generation ------------------------------------------------------------
+
+    @torch.no_grad()
+    def generate(
+        self,
+        prompt: list[int] | torch.Tensor,
+        max_new_tokens: int = 32,
+        temperature: float = 0.0,
+        top_k: int | None = None,
+        eos_token_id: int | None = None,
+        generator: torch.Generator | None = None,
+    ) -> list[int]:
+        """Greedy (``temperature=0``) or sampled continuation, using the KV cache."""
+        if max_new_tokens < 0:
+            raise LMError("max_new_tokens cannot be negative")
+        if max_new_tokens + (len(prompt) if not isinstance(prompt, torch.Tensor) else prompt.shape[-1]) > self.config.context:
+            raise LMError("the continuation would exceed the model context")
+        ids = torch.as_tensor(prompt, dtype=torch.long).reshape(1, -1)
+        if ids.numel() == 0:
+            raise LMError("prompt cannot be empty")
+        caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context)
+        logits, _ = self.forward(ids, caches=caches, positions=torch.arange(ids.shape[1]))
+        produced: list[int] = []
+        for _ in range(max_new_tokens):
+            next_logits = logits[:, -1, :].float()
+            if temperature <= 0:
+                token = int(next_logits.argmax(dim=-1))
+            else:
+                scaled = next_logits / temperature
+                if top_k is not None and top_k > 0:
+                    values, indices = torch.topk(scaled, min(top_k, scaled.shape[-1]))
+                    choice = torch.multinomial(
+                        torch.softmax(values, dim=-1), 1, generator=generator
+                    )
+                    token = int(indices[0, int(choice)])
+                else:
+                    token = int(torch.multinomial(
+                        torch.softmax(scaled, dim=-1), 1, generator=generator
+                    ))
+            produced.append(token)
+            if eos_token_id is not None and token == eos_token_id:
+                break
+            step = torch.tensor([[token]], dtype=torch.long)
+            logits, _ = self.forward(
+                step, caches=caches, positions=torch.tensor([caches[0].length])
+            )
+        return produced
+
+    # -- accounting ------------------------------------------------------------
+
+    def parameter_count(self) -> int:
+        """Unique parameters: a tied head must not be counted twice."""
+        seen: set[int] = set()
+        total = 0
+        for parameter in self.parameters():
+            if id(parameter) in seen:
+                continue
+            seen.add(id(parameter))
+            total += parameter.numel()
+        return total
+
+    def parameter_report(self) -> dict[str, int]:
+        return {
+            "embedding": parameter_count(self.embed),
+            "stack": parameter_count(self.stack),
+            "head": 0 if self.lm_head is None else parameter_count(self.lm_head),
+            "unique": self.parameter_count(),
+        }
+
+    def cache_bytes_per_token(self, dtype_bytes: int = 2) -> int:
+        return self.stack.cache_bytes_per_token(dtype_bytes)
+
+    def extra_repr(self) -> str:
+        return (
+            f"vocab={self.config.vocab_size}, hidden={self.config.hidden_size}, "
+            f"layers={self.config.num_layers}, params={self.parameter_count():,}"
+        )
+
+
+def bits_per_token(loss_nats: float) -> float:
+    """Convert a cross-entropy in nats to bits: the unit a report should quote."""
+    if not math.isfinite(loss_nats):
+        raise LMError("loss must be finite")
+    return loss_nats / math.log(2.0)
+
+
+def perplexity(loss_nats: float) -> float:
+    """``exp(loss)``: the effective branching factor per token."""
+    if not math.isfinite(loss_nats):
+        raise LMError("loss must be finite")
+    if loss_nats > 50:
+        return float("inf")
+    return math.exp(loss_nats)
+
+
+def token_accuracy(logits: torch.Tensor, targets: torch.Tensor) -> float:
+    """Fraction of positions where the argmax matches the target (ignoring -100)."""
+    if logits.dim() != 3 or targets.dim() != 2:
+        raise LMError("expected logits [B, T, V] and targets [B, T]")
+    if logits.shape[:2] != targets.shape:
+        raise LMError("logits and targets disagree on batch or sequence")
+    predictions = logits.detach().argmax(dim=-1)
+    mask = targets != -100
+    if not bool(mask.any()):
+        return 0.0
+    return float((predictions[mask] == targets[mask]).float().mean())

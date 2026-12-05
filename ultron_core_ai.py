@@ -15,90 +15,97 @@ sampled tokens, same decode results.
 
 Contents, in dependency order:
       0  ultron_core/attention.py
-    374  ultron_core/automata.py
-   1022  ultron_core/column_arithmetic.py
-   1411  ultron_core/compress/artifact.py
-   1578  ultron_core/compress/expert_usage.py
-   1683  ultron_core/compress/experts.py
-   1894  ultron_core/compress/low_rank.py
-   2055  ultron_core/compress/quantization.py
-   2180  ultron_core/data_state.py
-   2395  ultron_core/dataset_resource_limits.py
-   2449  ultron_core/decoding.py
-   2560  ultron_core/exact_linear_algebra.py
-   3380  ultron_core/exact_rational.py
-   3527  ultron_core/formal_proof.py
-   3609  ultron_core/math_ir.py
-   3731  ultron_core/math_tokenizer.py
-   4017  ultron_core/memory.py
-   4104  ultron_core/muon.py
-   4382  ultron_core/number_theory.py
-   5024  ultron_core/paged_kv_cache.py
-   5354  ultron_core/precision.py
-   5390  ultron_core/predictive.py
-   5450  ultron_core/problem.py
-   5687  ultron_core/quantities.py
-   5768  ultron_core/quantization.py
-   6067  ultron_core/resource_monitor.py
-   6384  ultron_core/resumable_sampler.py
-   6479  ultron_core/routing.py
-   6591  ultron_core/sampling.py
-   6781  ultron_core/schedule.py
-   6897  ultron_core/speculative.py
-   7383  ultron_core/stoichiometry.py
-   8365  ultron_core/training_stability.py
-   9068  ultron_core/units.py
-   9728  ultron_core/compress/__init__.py
-   9742  ultron_core/compress/pipeline.py
-   9978  ultron_core/config.py
-  10115  ultron_core/dataset_math_validation.py
-  10312  ultron_core/game_theory.py
-  10869  ultron_core/genetics.py
-  11205  ultron_core/information_theory.py
-  11634  ultron_core/latent_attention.py
-  12055  ultron_core/math_parser.py
-  12463  ultron_core/mechanics.py
-  12959  ultron_core/mlp_moe.py
-  13443  ultron_core/physical_constants.py
-  13699  ultron_core/polynomial.py
-  14404  ultron_core/serving_scheduler.py
-  14830  ultron_core/thermochemistry.py
-  15035  ultron_core/transformer_block.py
-  15316  ultron_core/verification.py
-  15486  ultron_core/algebraic.py
-  15827  ultron_core/astronomy.py
-  16096  ultron_core/checkpoint.py
-  16677  ultron_core/circuits.py
-  17029  ultron_core/data_generation.py
-  18038  ultron_core/electrostatics.py
-  18211  ultron_core/equilibrium.py
-  18476  ultron_core/fluids.py
-  18748  ultron_core/heat_transfer.py
-  19057  ultron_core/magnetism.py
-  19375  ultron_core/model.py
-  19808  ultron_core/nuclear.py
-  20061  ultron_core/polynomial_verifier.py
-  20234  ultron_core/quantum.py
-  20523  ultron_core/relativity.py
-  20805  ultron_core/statistical_mechanics.py
-  21043  ultron_core/symbolic.py
-  21176  ultron_core/thermodynamics.py
-  21551  ultron_core/training.py
-  22441  ultron_core/waves.py
-  22727  ultron_core/algebraic_arithmetic.py
-  23070  ultron_core/compress/report.py
-  23251  ultron_core/dataset_split_manifest.py
-  23658  ultron_core/inference.py
-  24103  ultron_core/math_solver_tool.py
-  24314  ultron_core/squarefree.py
-  24474  ultron_core/indexed_verified_dataset.py
-  24864  ultron_core/verified_dataset.py
+    395  ultron_core/automata.py
+   1043  ultron_core/bpe.py
+   1350  ultron_core/column_arithmetic.py
+   1739  ultron_core/compress/artifact.py
+   1906  ultron_core/compress/expert_usage.py
+   2011  ultron_core/compress/experts.py
+   2222  ultron_core/compress/low_rank.py
+   2383  ultron_core/compress/quantization.py
+   2508  ultron_core/data_state.py
+   2723  ultron_core/dataset_resource_limits.py
+   2777  ultron_core/decoding.py
+   2888  ultron_core/exact_linear_algebra.py
+   3708  ultron_core/exact_rational.py
+   3855  ultron_core/formal_proof.py
+   3937  ultron_core/math_ir.py
+   4059  ultron_core/math_tokenizer.py
+   4345  ultron_core/memory.py
+   4432  ultron_core/muon.py
+   4710  ultron_core/number_theory.py
+   5352  ultron_core/paged_kv_cache.py
+   5682  ultron_core/precision.py
+   5718  ultron_core/predictive.py
+   5778  ultron_core/problem.py
+   6015  ultron_core/quantities.py
+   6096  ultron_core/quantization.py
+   6395  ultron_core/resource_monitor.py
+   6712  ultron_core/resumable_sampler.py
+   6807  ultron_core/routing.py
+   6919  ultron_core/sampling.py
+   7109  ultron_core/schedule.py
+   7225  ultron_core/speculative.py
+   7711  ultron_core/stoichiometry.py
+   8693  ultron_core/training_stability.py
+   9396  ultron_core/units.py
+  10056  ultron_core/compress/__init__.py
+  10070  ultron_core/compress/pipeline.py
+  10306  ultron_core/config.py
+  10443  ultron_core/data_pipeline.py
+  10658  ultron_core/dataset_math_validation.py
+  10855  ultron_core/game_theory.py
+  11412  ultron_core/genetics.py
+  11748  ultron_core/information_theory.py
+  12177  ultron_core/latent_attention.py
+  12598  ultron_core/long_context.py
+  12894  ultron_core/math_parser.py
+  13302  ultron_core/mechanics.py
+  13798  ultron_core/mlp_moe.py
+  14282  ultron_core/physical_constants.py
+  14538  ultron_core/polynomial.py
+  15243  ultron_core/serving_scheduler.py
+  15669  ultron_core/thermochemistry.py
+  15874  ultron_core/transformer_block.py
+  16155  ultron_core/verification.py
+  16325  ultron_core/algebraic.py
+  16666  ultron_core/astronomy.py
+  16935  ultron_core/checkpoint.py
+  17516  ultron_core/circuits.py
+  17868  ultron_core/data_generation.py
+  18877  ultron_core/electrostatics.py
+  19050  ultron_core/equilibrium.py
+  19315  ultron_core/fluids.py
+  19587  ultron_core/heat_transfer.py
+  19896  ultron_core/lm.py
+  20189  ultron_core/magnetism.py
+  20507  ultron_core/model.py
+  20940  ultron_core/nuclear.py
+  21193  ultron_core/polynomial_verifier.py
+  21366  ultron_core/quantum.py
+  21655  ultron_core/relativity.py
+  21937  ultron_core/statistical_mechanics.py
+  22175  ultron_core/symbolic.py
+  22308  ultron_core/thermodynamics.py
+  22683  ultron_core/training.py
+  23573  ultron_core/waves.py
+  23859  ultron_core/algebraic_arithmetic.py
+  24202  ultron_core/compress/report.py
+  24383  ultron_core/dataset_split_manifest.py
+  24790  ultron_core/inference.py
+  25235  ultron_core/math_solver_tool.py
+  25446  ultron_core/pretrain.py
+  25861  ultron_core/scale.py
+  26224  ultron_core/squarefree.py
+  26384  ultron_core/indexed_verified_dataset.py
+  26774  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
 
 import math
 import torch
+import json
 import re
 import hashlib
 import hmac
@@ -108,7 +115,6 @@ import pickle
 import tempfile
 import copy
 import subprocess
-import json
 import random
 import shutil
 import sys
@@ -121,9 +127,9 @@ from dataclasses import dataclass, field, replace, asdict
 from torch import nn
 from torch.nn import functional as F
 from typing import Iterable, Iterator, Mapping, Sequence, Any, Callable
+from collections import Counter, deque
 from pathlib import Path
 from threading import Lock
-from collections import Counter, deque
 from fractions import Fraction
 from enum import Enum
 from types import MappingProxyType
@@ -431,7 +437,28 @@ class GroupedQueryAttention(nn.Module):
         # without a cache - a prefill into a fresh cache is still a prefix. A single
         # query (decode) has no future inside the block to hide, so no mask is
         # needed and the kernel takes the cheaper path.
-        is_causal = attention_mask is None and length > 1
+        #
+        # A cache makes the query count and the key count differ, and the fused
+        # causal path assumes they are equal: it aligns query i with key i, which
+        # for a chunked prefill would let early queries see keys from their own
+        # future. Chunked prefill therefore builds an explicit offset mask.
+        key_length = key.shape[-2]
+        if attention_mask is not None:
+            is_causal = False
+        elif length > key_length:
+            raise AttentionError(
+                f"{length} queries but only {key_length} keys: a cache cannot lose tokens"
+            )
+        elif length > 1 and length == key_length:
+            is_causal = True
+        elif length > 1:
+            offset = key_length - length
+            rows = torch.arange(length, device=query.device).unsqueeze(1)
+            columns = torch.arange(key_length, device=query.device).unsqueeze(0)
+            attention_mask = columns <= rows + offset
+            is_causal = False
+        else:
+            is_causal = False
         self._sdpa_calls += 1
         attended = F.scaled_dot_product_attention(
             query, key, value,
@@ -1155,6 +1182,312 @@ def words_up_to(machine: DFA | NFA, length: int) -> Iterator[str]:
             yield prefix
             next_frontier.extend(prefix + symbol for symbol in alphabet)
         frontier = next_frontier
+
+# ============================================================================
+# from ultron_core/bpe.py
+# ============================================================================
+
+"""Byte-level BPE: a tokenizer that can represent any input, including ones it never saw.
+
+A word-level vocabulary has an out-of-vocabulary problem, and a character vocabulary
+has a sequence-length problem. Byte-level BPE has neither: the base alphabet is the
+256 byte values, so every string in every language - and every emoji, and every
+malformed UTF-8 fragment scraped from the web - is representable, while frequent
+byte sequences are merged into single tokens so text stays short.
+
+This is the standard algorithm (Sennrich et al.; GPT-2's byte variant):
+
+1. pretokenise the corpus into chunks with a regex, so merges never cross a space or
+   a digit boundary ("the" and " the" stay different tokens, and "12345" does not
+   fuse into a token that only occurs once);
+2. start with each chunk as a tuple of byte ids;
+3. repeatedly merge the most frequent adjacent pair across all chunks, weighting by
+   how often each chunk occurs;
+4. encode by applying the merges in learned order.
+
+The implementation here is the *incremental* one: pair counts are maintained
+incrementally and only the chunks containing the winning pair are rewritten, so a
+vocabulary of a few thousand merges trains in seconds instead of re-counting every
+pair after every merge. :func:`train_bpe` on the repository's own documentation is
+the fixture the tests use, and the round-trip property is asserted on text the
+trainer never saw.
+"""
+
+
+
+_bpe__all__ = [
+    "BPEError",
+    "BPETokenizer",
+    "pretokenize",
+    "train_bpe",
+    "corpus_token_count",
+    "DEFAULT_PRETOKEN_PATTERN",
+]
+
+#: Split on whitespace runs, word runs and punctuation runs. Keeping the leading
+#: space attached to a word is what lets " the" become one token, which is where a
+#: large share of English tokens go.
+DEFAULT_PRETOKEN_PATTERN = r"\s+|\w+|[^\w\s]"
+
+
+class BPEError(ValueError):
+    """A tokenizer configuration or input cannot be handled."""
+
+
+def pretokenize(text: str, pattern: str = DEFAULT_PRETOKEN_PATTERN) -> list[str]:
+    """Split ``text`` into the chunks the merge loop operates inside of."""
+    if not isinstance(text, str):
+        raise BPEError("pretokenize expects a string")
+    if not pattern:
+        raise BPEError("pattern cannot be empty")
+    return re.findall(pattern, text)
+
+
+@dataclass
+class BPETokenizer:
+    """Merges, special tokens, and the byte fallback that makes this lossless."""
+
+    merges: list[tuple[int, int]] = field(default_factory=list)
+    specials: list[str] = field(default_factory=list)
+    pattern: str = DEFAULT_PRETOKEN_PATTERN
+    _ranks: dict[tuple[int, int], int] = field(default_factory=dict, init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        self._rebuild()
+
+    def _rebuild(self) -> None:
+        self._ranks = {pair: rank for rank, pair in enumerate(self.merges)}
+
+    # -- vocabulary ------------------------------------------------------------
+
+    @property
+    def vocab_size(self) -> int:
+        return 256 + len(self.merges) + len(self.specials)
+
+    @property
+    def eos_token_id(self) -> int | None:
+        """The id of ``<|endoftext|>`` when it is a special token, else ``None``."""
+        return self.special_id("<|endoftext|>")
+
+    def special_id(self, token: str) -> int | None:
+        if token not in self.specials:
+            return None
+        return 256 + len(self.merges) + self.specials.index(token)
+
+    def token_bytes(self, token_id: int) -> bytes:
+        """The byte string a token stands for; specials map to their literal text."""
+        if token_id < 0:
+            raise BPEError("token ids are non-negative")
+        if token_id < 256:
+            return bytes([token_id])
+        if token_id < 256 + len(self.merges):
+            left, right = self.merges[token_id - 256]
+            return self.token_bytes(left) + self.token_bytes(right)
+        index = token_id - 256 - len(self.merges)
+        if index >= len(self.specials):
+            raise BPEError(f"token id {token_id} is outside the vocabulary")
+        return self.specials[index].encode("utf-8")
+
+    # -- encoding --------------------------------------------------------------
+
+    def _merge_chunk(self, ids: list[int]) -> list[int]:
+        if len(ids) < 2:
+            return ids
+        while True:
+            best_rank = None
+            best_index = -1
+            for index in range(len(ids) - 1):
+                rank = self._ranks.get((ids[index], ids[index + 1]))
+                if rank is not None and (best_rank is None or rank < best_rank):
+                    best_rank = rank
+                    best_index = index
+            if best_rank is None:
+                return ids
+            ids = (
+                ids[:best_index]
+                + [256 + best_rank]
+                + ids[best_index + 2:]
+            )
+
+    def encode(self, text: str) -> list[int]:
+        """Encode ``text``; specials are matched literally wherever they appear."""
+        if not isinstance(text, str):
+            raise BPEError("encode expects a string")
+        if not self.specials:
+            return self._encode_plain(text)
+        # Split around specials so they are never merged into ordinary bytes.
+        pattern = "(" + "|".join(re.escape(token) for token in self.specials) + ")"
+        pieces = re.split(pattern, text)
+        ids: list[int] = []
+        for piece in pieces:
+            if not piece:
+                continue
+            special = self.special_id(piece)
+            if special is not None:
+                ids.append(special)
+            else:
+                ids.extend(self._encode_plain(piece))
+        return ids
+
+    def _encode_plain(self, text: str) -> list[int]:
+        ids: list[int] = []
+        for chunk in pretokenize(text, self.pattern):
+            ids.extend(self._merge_chunk(list(chunk.encode("utf-8"))))
+        return ids
+
+    def encode_batch(self, texts: list[str]) -> list[list[int]]:
+        return [self.encode(text) for text in texts]
+
+    # -- decoding --------------------------------------------------------------
+
+    def decode(self, ids: list[int], skip_special_tokens: bool = False) -> str:
+        """Decode ids back to text; invalid UTF-8 is replaced, never raised."""
+        if not isinstance(ids, (list, tuple)):
+            raise BPEError("decode expects a sequence of ids")
+        payload = bytearray()
+        for token_id in ids:
+            token_id = int(token_id)
+            if skip_special_tokens and token_id >= 256 + len(self.merges):
+                continue
+            payload.extend(self.token_bytes(token_id))
+        return payload.decode("utf-8", errors="replace")
+
+    # -- persistence -----------------------------------------------------------
+
+    def to_dict(self) -> dict:
+        return {
+            "version": 1,
+            "merges": [[left, right] for left, right in self.merges],
+            "specials": list(self.specials),
+            "pattern": self.pattern,
+        }
+
+    def save(self, path: str | Path) -> None:
+        Path(path).write_text(json.dumps(self.to_dict()), encoding="utf-8")
+
+    @classmethod
+    def load(cls, path: str | Path) -> "BPETokenizer":
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+        if payload.get("version") != 1:
+            raise BPEError(f"unsupported tokenizer version {payload.get('version')!r}")
+        merges = [tuple(int(value) for value in pair) for pair in payload["merges"]]
+        return cls(
+            merges=merges,
+            specials=list(payload.get("specials", [])),
+            pattern=payload.get("pattern", DEFAULT_PRETOKEN_PATTERN),
+        )
+
+    # -- measurement -----------------------------------------------------------
+
+    def compression(self, text: str) -> float:
+        """Characters per token on ``text``: the number that decides context cost."""
+        ids = self.encode(text)
+        if not ids:
+            return 0.0
+        return len(text) / len(ids)
+
+    def describe(self) -> dict[str, float]:
+        return {
+            "vocab_size": float(self.vocab_size),
+            "merges": float(len(self.merges)),
+            "specials": float(len(self.specials)),
+        }
+
+
+def _chunk_counts(text: str, pattern: str) -> Counter[tuple[int, ...]]:
+    counts: Counter[tuple[int, ...]] = Counter()
+    for chunk in pretokenize(text, pattern):
+        counts[tuple(chunk.encode("utf-8"))] += 1
+    return counts
+
+
+def train_bpe(
+    text: str,
+    vocab_size: int = 1024,
+    *,
+    specials: list[str] | None = None,
+    pattern: str = DEFAULT_PRETOKEN_PATTERN,
+    max_chunks: int = 50_000,
+) -> BPETokenizer:
+    """Learn merges until the vocabulary reaches ``vocab_size``.
+
+    ``max_chunks`` keeps only the most frequent distinct chunks, which is what makes
+    training on a large corpus practical: a chunk that occurs once contributes one
+    pair count and can never win a merge for long, but it costs a rewrite every time
+    its pairs do win.
+    """
+    specials = list(specials or [])
+    if not isinstance(text, str) or not text:
+        raise BPEError("training needs a non-empty corpus")
+    if vocab_size <= 256 + len(specials):
+        raise BPEError("vocab_size must exceed the byte alphabet plus the specials")
+    for token in specials:
+        if token in text:
+            # Specials must be split out before counting, or their bytes get merged.
+            text = text.replace(token, " ")
+    counts = _chunk_counts(text, pattern)
+    if not counts:
+        raise BPEError("corpus produced no chunks")
+    if len(counts) > max_chunks:
+        counts = Counter(dict(counts.most_common(max_chunks)))
+
+    words: list[list[int]] = [list(chunk) for chunk in counts]
+    weights: list[int] = list(counts.values())
+    pair_counts: Counter[tuple[int, int]] = Counter()
+    pair_words: dict[tuple[int, int], set[int]] = {}
+    for index, word in enumerate(words):
+        weight = weights[index]
+        for left, right in zip(word, word[1:]):
+            pair_counts[(left, right)] += weight
+            pair_words.setdefault((left, right), set()).add(index)
+
+    merges: list[tuple[int, int]] = []
+    target = vocab_size - 256 - len(specials)
+    while len(merges) < target and pair_counts:
+        # Deterministic tie-break: higher count, then the lexicographically smaller
+        # pair. Without it the same corpus can produce different vocabularies.
+        best = max(pair_counts, key=lambda pair: (pair_counts[pair], -pair[0], -pair[1]))
+        if pair_counts[best] <= 0:
+            break
+        new_id = 256 + len(merges)
+        merges.append(best)
+        affected = pair_words.pop(best, set())
+        pair_counts.pop(best, None)
+        for index in affected:
+            word = words[index]
+            weight = weights[index]
+            old_pairs = list(zip(word, word[1:]))
+            merged: list[int] = []
+            position = 0
+            while position < len(word):
+                if (
+                    position + 1 < len(word)
+                    and word[position] == best[0]
+                    and word[position + 1] == best[1]
+                ):
+                    merged.append(new_id)
+                    position += 2
+                else:
+                    merged.append(word[position])
+                    position += 1
+            new_pairs = list(zip(merged, merged[1:]))
+            for pair in old_pairs:
+                pair_counts[pair] -= weight
+                bucket = pair_words.get(pair)
+                if bucket is not None:
+                    bucket.discard(index)
+                    if not bucket:
+                        pair_words.pop(pair, None)
+            words[index] = merged
+            for pair in new_pairs:
+                pair_counts[pair] += weight
+                pair_words.setdefault(pair, set()).add(index)
+    return BPETokenizer(merges=merges, specials=specials, pattern=pattern)
+
+
+def corpus_token_count(tokenizer: BPETokenizer, texts: list[str]) -> int:
+    """Total tokens these texts cost: the number a training budget is built on."""
+    return sum(len(tokenizer.encode(text)) for text in texts)
 
 # ============================================================================
 # from ultron_core/column_arithmetic.py
@@ -10215,6 +10548,220 @@ def count_parameters(config: NeuroSparseConfig) -> int:
     return total - config.num_layers * frozen_per_block
 
 # ============================================================================
+# from ultron_core/data_pipeline.py
+# ============================================================================
+
+"""Corpus → token ids → packed training windows, deterministically.
+
+Three things decide whether a training run is reproducible, and all three are easy
+to get subtly wrong:
+
+* **Splitting by document, not by character.** A character-level split leaks the
+  second half of a document into validation, where the first half was trained on.
+  This module splits at document boundaries and refuses to build a validation set
+  that shares a document with training.
+* **Packing.** Sequences shorter than the context window waste compute on padding,
+  and padding participates in the loss unless it is masked. Concatenating documents
+  with an end-of-text token between them fills every window completely and needs no
+  padding mask at all, because every position is a real token.
+* **Shifted targets.** ``y`` is ``x`` moved one to the left, so position *t* predicts
+  token *t+1*; an off-by-one here trains a model to copy its input and the loss
+  looks fine while the model learns nothing.
+"""
+
+
+
+
+
+_data_pipeline__all__ = [
+    "DataError",
+    "DocumentSet",
+    "TokenWindows",
+    "load_documents",
+    "split_documents",
+    "encode_documents",
+    "pack_tokens",
+    "window_count",
+    "packing_efficiency",
+]
+
+
+class DataError(ValueError):
+    """A corpus or batching request cannot be honoured."""
+
+
+@dataclass(frozen=True)
+class DocumentSet:
+    """Documents for training and validation, kept apart by construction."""
+
+    train: list[str]
+    validation: list[str]
+
+    @property
+    def train_chars(self) -> int:
+        return sum(len(text) for text in self.train)
+
+    @property
+    def validation_chars(self) -> int:
+        return sum(len(text) for text in self.validation)
+
+    def describe(self) -> dict[str, float]:
+        return {
+            "train_documents": float(len(self.train)),
+            "validation_documents": float(len(self.validation)),
+            "train_chars": float(self.train_chars),
+            "validation_chars": float(self.validation_chars),
+        }
+
+
+def load_documents(paths: list[str | Path], min_chars: int = 1) -> list[str]:
+    """Read every file in ``paths``; directories are searched recursively for text."""
+    if not paths:
+        raise DataError("no paths given")
+    documents: list[str] = []
+    for raw in paths:
+        path = Path(raw)
+        if path.is_dir():
+            candidates = sorted(p for p in path.rglob("*") if p.is_file())
+        elif path.is_file():
+            candidates = [path]
+        else:
+            raise DataError(f"{path} does not exist")
+        for candidate in candidates:
+            if candidate.suffix.lower() not in {".md", ".txt", ".rst", ".py", ".json"}:
+                continue
+            try:
+                text = candidate.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError):
+                continue
+            if len(text) >= min_chars:
+                documents.append(text)
+    if not documents:
+        raise DataError("no readable document found")
+    return documents
+
+
+def split_documents(
+    documents: list[str], validation_fraction: float = 0.1, seed: int = 0
+) -> DocumentSet:
+    """Hold out whole documents, shuffled deterministically."""
+    if not documents:
+        raise DataError("nothing to split")
+    if not 0.0 < validation_fraction < 1.0:
+        raise DataError("validation_fraction must lie in (0, 1)")
+    if len(documents) < 2:
+        raise DataError("need at least two documents to hold one out")
+    order = torch.randperm(len(documents), generator=torch.Generator().manual_seed(seed)).tolist()
+    shuffled = [documents[index] for index in order]
+    held = max(1, int(round(len(shuffled) * validation_fraction)))
+    held = min(held, len(shuffled) - 1)
+    return DocumentSet(train=shuffled[held:], validation=shuffled[:held])
+
+
+def encode_documents(
+    tokenizer: BPETokenizer, documents: list[str], separator_id: int | None = None
+) -> list[int]:
+    """Tokenise and concatenate, with ``separator_id`` between documents.
+
+    ``separator_id=None`` concatenates without any separator; callers that want the
+    usual document boundary pass ``tokenizer.eos_token_id`` explicitly, so the
+    default cannot quietly insert a token the caller did not ask for.
+    """
+    if separator_id is not None and not 0 <= separator_id < tokenizer.vocab_size:
+        raise DataError("separator id is outside the vocabulary")
+    ids: list[int] = []
+    for document in documents:
+        try:
+            ids.extend(tokenizer.encode(document))
+        except BPEError as error:  # pragma: no cover - defensive
+            raise DataError(str(error)) from error
+        if separator_id is not None:
+            ids.append(separator_id)
+    return ids
+
+
+def window_count(tokens: int, context: int) -> int:
+    """Complete, non-overlapping windows of ``context + 1`` tokens that fit."""
+    if context <= 0:
+        raise DataError("context must be positive")
+    if tokens < 0:
+        raise DataError("tokens cannot be negative")
+    return tokens // (context + 1)
+
+
+def packing_efficiency(tokens: int, context: int) -> float:
+    """Fraction of tokens that end up inside a window rather than in the tail."""
+    if tokens <= 0:
+        raise DataError("tokens must be positive")
+    windows = window_count(tokens, context)
+    if not windows:
+        return 0.0
+    return (windows * (context + 1)) / tokens
+
+
+def pack_tokens(ids: list[int], context: int) -> torch.Tensor:
+    """Return an ``[windows, context + 1]`` tensor of overlapping-free windows."""
+    if context <= 0:
+        raise DataError("context must be positive")
+    if len(ids) < context + 1:
+        raise DataError(f"{len(ids)} tokens cannot fill one window of {context + 1}")
+    stream = torch.tensor(ids, dtype=torch.long)
+    windows = window_count(len(ids), context)
+    usable = windows * (context + 1)
+    return stream[:usable].view(windows, context + 1)
+
+
+class TokenWindows:
+    """Packed windows with deterministic, epoch-dependent shuffling."""
+
+    def __init__(self, windows: torch.Tensor):
+        if windows.dim() != 2:
+            raise DataError("windows must be 2-D")
+        if windows.shape[1] < 2:
+            raise DataError("a window needs at least one input and one target")
+        self.windows = windows
+
+    def __len__(self) -> int:
+        return self.windows.shape[0]
+
+    @property
+    def context(self) -> int:
+        return self.windows.shape[1] - 1
+
+    @property
+    def tokens(self) -> int:
+        return int(self.windows.numel())
+
+    def batch(self, index: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Inputs and shifted targets for a set of window indices."""
+        if index.numel() == 0:
+            raise DataError("empty batch")
+        if int(index.max()) >= len(self) or int(index.min()) < 0:
+            raise DataError("window index out of range")
+        chosen = self.windows.index_select(0, index)
+        return chosen[:, :-1], chosen[:, 1:]
+
+    def batches(self, batch_size: int, seed: int = 0, epoch: int = 0):
+        """Yield ``(inputs, targets)`` batches; the last partial batch is dropped."""
+        if batch_size <= 0:
+            raise DataError("batch_size must be positive")
+        return self._batches(batch_size, seed, epoch)
+
+    def _batches(self, batch_size: int, seed: int, epoch: int):
+        generator = torch.Generator().manual_seed(seed + 1_000_003 * epoch)
+        order = torch.randperm(len(self), generator=generator)
+        usable = (len(self) // batch_size) * batch_size
+        for start in range(0, usable, batch_size):
+            yield self.batch(order[start:start + batch_size])
+
+    def summary(self) -> dict[str, float]:
+        return {
+            "windows": float(len(self)),
+            "context": float(self.context),
+            "tokens": float(self.tokens),
+        }
+
+# ============================================================================
 # from ultron_core/dataset_math_validation.py
 # ============================================================================
 
@@ -12148,6 +12695,301 @@ def explicit_space_flops(sequence: int, heads: int, head_dim: int, rank: int, ro
     if sequence <= 0:
         raise LatentAttentionError("sequence must be positive")
     return sequence * heads * head_dim * rank + sequence * heads * (head_dim + rope_dim)
+
+# ============================================================================
+# from ultron_core/long_context.py
+# ============================================================================
+
+"""Sliding-window attention with sinks: constant cache, bounded receptive field.
+
+Full attention costs memory in the sequence length, which is why a 128k context
+needs tens of gigabytes of cache. Sliding-window attention (Mistral, Gemma 2/3)
+caps each token's attention to the last ``window`` positions, so the cache is
+``O(window)`` rather than ``O(sequence)`` and a long generation is as cheap at
+step 100,000 as at step 100.
+
+The window alone is not enough. A token at the start of a document holds the
+instruction, the system prompt, the first mention of a name; a pure window forgets
+it forever after ``window`` tokens. StreamingLLM's observation is that keeping the
+first few positions ("attention sinks") plus the recent window preserves quality:
+those early tokens absorb the unused attention mass, and they are the cheapest
+possible long-range memory because there are only a handful of them.
+
+Two quantities decide whether a window is adequate, and both are computed here:
+
+* **Cache size**: ``2 · layers · kv_heads · head_dim · (window + sinks)`` bytes,
+  independent of how long the sequence runs. Measured against a full cache at 128k
+  tokens, a 4,096-token window is a 32x reduction.
+* **Receptive field**: after ``L`` layers each token can be influenced by
+  ``1 + L · (window - 1)`` positions, because each layer widens the reachable set
+  by ``window - 1``. That is the number that says how many layers a 4,096-token
+  window needs before the whole context is reachable - and it is exact for a
+  windowed stack, not an estimate, which lets a test assert it.
+
+Deliberately absent: any kernel. The mask is dense and small; the point of the
+module is the eviction policy and the arithmetic.
+"""
+
+
+
+
+
+_long_context__all__ = [
+    "LongContextError",
+    "WindowConfig",
+    "SlidingWindowCache",
+    "windowed_attention_mask",
+    "receptive_field",
+    "layers_for_context",
+    "windowed_cache_bytes",
+    "full_cache_bytes",
+    "memory_reduction",
+    "evict_window",
+    "influence_spread",
+    "sink_positions",
+    "explain_window",
+]
+
+
+class LongContextError(AttentionError):
+    """A long-context configuration cannot work."""
+
+
+@dataclass(frozen=True)
+class WindowConfig:
+    """Window geometry.
+
+    ``window`` counts the recent positions a token may attend to, including
+    itself; ``sinks`` is how many of the earliest positions are pinned.
+    """
+
+    window: int = 4096
+    sinks: int = 4
+    num_layers: int = 32
+    num_kv_heads: int = 8
+    head_dim: int = 128
+    dtype_bytes: int = 2
+
+    def __post_init__(self) -> None:
+        for name in ("window", "num_layers", "num_kv_heads", "head_dim", "dtype_bytes"):
+            if getattr(self, name) <= 0:
+                raise LongContextError(f"{name} must be positive")
+        if self.sinks < 0:
+            raise LongContextError("sinks cannot be negative")
+        if self.sinks > self.window:
+            raise LongContextError("sinks cannot exceed the window")
+
+    @property
+    def cache_tokens(self) -> int:
+        """Positions the cache must hold: the window plus the pinned sink tokens."""
+        return self.window + self.sinks
+
+
+def sink_positions(config: WindowConfig) -> list[int]:
+    """The pinned positions: the first ``sinks`` tokens of the sequence."""
+    return list(range(config.sinks))
+
+
+def windowed_attention_mask(
+    sequence: int, window: int, sinks: int = 0
+) -> torch.Tensor:
+    """Boolean ``[sequence, sequence]`` mask: recent window plus pinned sinks.
+
+    Row ``i`` may attend to columns ``[0, sinks)`` and ``[max(0, i - window + 1), i]``.
+    Both ranges are causal by construction, so no separate causal mask is needed.
+    """
+    if sequence <= 0:
+        raise LongContextError("sequence must be positive")
+    if window <= 0:
+        raise LongContextError("window must be positive")
+    if sinks < 0:
+        raise LongContextError("sinks cannot be negative")
+    if sinks > window:
+        raise LongContextError("sinks cannot exceed the window")
+    rows = torch.arange(sequence).unsqueeze(1)
+    columns = torch.arange(sequence).unsqueeze(0)
+    recent = (columns <= rows) & (columns > rows - window)
+    # Sinks are causal too: the first row must not see a sink it has not reached.
+    pinned = (columns < sinks) & (columns <= rows)
+    return recent | pinned
+
+
+def receptive_field(layers: int, window: int) -> int:
+    """Positions a token can be influenced by after ``layers`` windowed layers.
+
+    Layer one reaches ``window`` positions; every further layer extends the reach by
+    ``window - 1``, because the furthest token it can see already reaches
+    ``window - 1`` back from itself.
+    """
+    if layers <= 0:
+        raise LongContextError("layers must be positive")
+    if window <= 0:
+        raise LongContextError("window must be positive")
+    return 1 + layers * (window - 1)
+
+
+def layers_for_context(context: int, window: int) -> int:
+    """Layers needed before the whole ``context`` is reachable."""
+    if context <= 0:
+        raise LongContextError("context must be positive")
+    if window <= 1:
+        raise LongContextError("a window of 1 can never widen the receptive field")
+    if context == 1:
+        return 1
+    return math.ceil((context - 1) / (window - 1))
+
+
+def windowed_cache_bytes(config: WindowConfig, sequence: int | None = None) -> int:
+    """Bytes of a sliding-window cache, independent of ``sequence`` once it is long.
+
+    ``sequence`` is accepted only so a caller can pass the current length; the
+    result is ``min(sequence, window + sinks)`` positions, which is the point.
+    """
+    held = config.cache_tokens
+    if sequence is not None:
+        if sequence < 0:
+            raise LongContextError("sequence cannot be negative")
+        held = min(sequence, held)
+    return 2 * config.num_layers * config.num_kv_heads * config.head_dim * held * config.dtype_bytes
+
+
+def full_cache_bytes(config: WindowConfig, sequence: int) -> int:
+    """Bytes of a full attention cache over the same sequence."""
+    if sequence <= 0:
+        raise LongContextError("sequence must be positive")
+    return 2 * config.num_layers * config.num_kv_heads * config.head_dim * sequence * config.dtype_bytes
+
+
+def memory_reduction(config: WindowConfig, sequence: int) -> float:
+    """How many times smaller the windowed cache is at ``sequence`` tokens."""
+    return full_cache_bytes(config, sequence) / windowed_cache_bytes(config, sequence)
+
+
+def evict_window(
+    keys: torch.Tensor, values: torch.Tensor, window: int, sinks: int = 0
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Keep the pinned sinks and the most recent ``window`` positions.
+
+    ``keys`` and ``values`` are ``[..., sequence, dim]``. The result is
+    ``[..., min(sequence, window + sinks), dim]``, with the sink block first and the
+    recent block after it, which is the layout a rolling cache uses.
+    """
+    if window <= 0:
+        raise LongContextError("window must be positive")
+    if sinks < 0:
+        raise LongContextError("sinks cannot be negative")
+    if sinks > window:
+        raise LongContextError("sinks cannot exceed the window")
+    if keys.shape != values.shape:
+        raise LongContextError("keys and values must have the same shape")
+    if keys.dim() != 4:
+        raise LongContextError("keys must be [batch, heads, tokens, head_dim]")
+    sequence = keys.shape[-2]
+    if sequence <= window + sinks:
+        return keys, values
+    sink_keys = keys[..., :sinks, :] if sinks else keys[..., :0, :]
+    recent_keys = keys[..., sequence - window:, :]
+    sink_values = values[..., :sinks, :] if sinks else values[..., :0, :]
+    recent_values = values[..., sequence - window:, :]
+    return (
+        torch.cat([sink_keys, recent_keys], dim=-2),
+        torch.cat([sink_values, recent_values], dim=-2),
+    )
+
+
+class SlidingWindowCache:
+    """A rolling cache: sinks are pinned, everything else is a moving window.
+
+    Written as a class rather than a function because the interesting behaviour is
+    the boundary: when the window slides, the sink block must *not* slide, and the
+    concatenation order must keep real positions recoverable.
+    """
+
+    def __init__(self, config: WindowConfig, batch_size: int = 1, dtype: torch.dtype = torch.float32):
+        if batch_size <= 0:
+            raise LongContextError("batch_size must be positive")
+        self.config = config
+        self.batch_size = batch_size
+        self.dtype = dtype
+        shape = (batch_size, config.num_kv_heads, 0, config.head_dim)
+        self.keys = torch.zeros(shape, dtype=dtype)
+        self.values = torch.zeros(shape, dtype=dtype)
+        self.sink_keys: torch.Tensor | None = None
+        self.sink_values: torch.Tensor | None = None
+        self.total_tokens = 0
+
+    def append(self, keys: torch.Tensor, values: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Add positions, evicting old ones; return the cache view to attend over."""
+        if keys.shape != values.shape:
+            raise LongContextError("keys and values must have the same shape")
+        if keys.dim() != 4:
+            raise LongContextError("keys must be [batch, heads, tokens, head_dim]")
+        if self.sink_keys is None:
+            self.sink_keys = keys[..., : self.config.sinks, :].clone()
+            self.sink_values = values[..., : self.config.sinks, :].clone()
+            start = min(self.config.sinks, keys.shape[-2])
+            keys = keys[..., start:, :]
+            values = values[..., start:, :]
+        self.keys = torch.cat([self.keys, keys], dim=-2)
+        self.values = torch.cat([self.values, values], dim=-2)
+        self.total_tokens += keys.shape[-2]
+        if self.keys.shape[-2] > self.config.window:
+            self.keys = self.keys[..., -self.config.window:, :]
+            self.values = self.values[..., -self.config.window:, :]
+        return self.view()
+
+    def view(self) -> tuple[torch.Tensor, torch.Tensor]:
+        """Sinks first, then the window: the order a rolling attention expects."""
+        if self.sink_keys is None:
+            return self.keys, self.values
+        return (
+            torch.cat([self.sink_keys, self.keys], dim=-2),
+            torch.cat([self.sink_values, self.values], dim=-2),
+        )
+
+    @property
+    def held_tokens(self) -> int:
+        sinks = 0 if self.sink_keys is None else self.sink_keys.shape[-2]
+        return sinks + self.keys.shape[-2]
+
+    def nbytes(self) -> int:
+        held = self.held_tokens
+        return 2 * self.batch_size * self.config.num_kv_heads * held * self.config.head_dim * 4
+
+    def reset(self) -> None:
+        shape = (self.batch_size, self.config.num_kv_heads, 0, self.config.head_dim)
+        self.keys = torch.zeros(shape, dtype=self.dtype)
+        self.values = torch.zeros(shape, dtype=self.dtype)
+        self.sink_keys = None
+        self.sink_values = None
+        self.total_tokens = 0
+
+
+def influence_spread(layers: int, window: int, sequence: int) -> list[int]:
+    """For each position, how many positions can influence it after ``layers`` layers.
+
+    Computed by multiplying the boolean influence matrix once per layer, which makes
+    the closed form (:func:`receptive_field`) checkable rather than asserted.
+    """
+    if sequence <= 0:
+        raise LongContextError("sequence must be positive")
+    mask = windowed_attention_mask(sequence, window)
+    # A token influences itself and everything it attends to; compose the relation.
+    reach = mask.clone()
+    for _ in range(layers - 1):
+        reach = torch.clamp(reach.float() @ mask.float(), max=1.0).bool()
+    return [int(row.sum()) for row in reach]
+
+
+def explain_window(window: int, sinks: int, layers: int) -> dict[str, float]:
+    """The numbers a reader wants before choosing a window, in one dict."""
+    config = WindowConfig(window=window, sinks=sinks, num_layers=layers)
+    return {
+        "cache_tokens": float(config.cache_tokens),
+        "receptive_field": float(receptive_field(layers, window)),
+        "reduction_at_128k": float(memory_reduction(config, 131072)),
+        "layers_for_128k": float(layers_for_context(131072, window)),
+    }
 
 # ============================================================================
 # from ultron_core/math_parser.py
@@ -19134,6 +19976,298 @@ def lmtd(hot_in, hot_out, cold_in, cold_out) -> InexactValue:
     )
 
 # ============================================================================
+# from ultron_core/lm.py
+# ============================================================================
+
+"""The language model itself: embeddings, the verified stack, and a tied head.
+
+Everything in this file is assembly, deliberately. The block, the attention, the
+normaliser and the caches were each verified on their own; what can still go wrong
+here is the *connection* between them, and each connection is asserted in the tests:
+
+* the token embedding and the output head share one matrix, so the model cannot
+  grow a second vocabulary-sized parameter block, and gradients from both paths
+  accumulate into the same tensor;
+* position *t* predicts token *t+1* and nothing later - a leak here trains a model
+  that looks excellent and knows nothing;
+* a cached decode step produces the same logits as recomputing the whole prefix,
+  which is the only way to know the cache is wired to the right layer;
+* initialisation is the truncated-normal-plus-residual-scaling recipe from
+  :mod:`ultron_core.training_stability`, not torch's default.
+
+The output of :meth:`UltronLM.loss` is the number the training loop minimises and
+the number a report should quote: cross-entropy in nats per token, from which
+perplexity is ``exp(loss)`` and bits per token is ``loss / ln 2``.
+"""
+
+
+
+
+
+_lm__all__ = [
+    "LMError",
+    "LMConfig",
+    "UltronLM",
+    "bits_per_token",
+    "perplexity",
+    "token_accuracy",
+]
+
+
+class LMError(ValueError):
+    """A model configuration or input cannot be honoured."""
+
+
+@dataclass(frozen=True)
+class LMConfig:
+    """Everything needed to build the model; small by default so a CPU run works."""
+
+    vocab_size: int
+    hidden_size: int = 128
+    num_layers: int = 4
+    num_heads: int = 4
+    num_kv_heads: int = 1
+    intermediate_size: int | None = None
+    context: int = 64
+    rope_base: float = 10_000.0
+    qk_norm: bool = True
+    tied_embeddings: bool = True
+    init_std: float = 0.02
+    z_loss_coef: float = 0.0
+
+    def __post_init__(self) -> None:
+        if self.vocab_size <= 0:
+            raise LMError("vocab_size must be positive")
+        if self.hidden_size <= 0:
+            raise LMError("hidden_size must be positive")
+        if self.num_layers <= 0:
+            raise LMError("num_layers must be positive")
+        if self.hidden_size % self.num_heads:
+            raise LMError("hidden_size must divide into num_heads")
+        if self.num_heads % self.num_kv_heads:
+            raise LMError("num_kv_heads must divide num_heads")
+        if self.context <= 1:
+            raise LMError("context must exceed 1")
+        if self.init_std <= 0:
+            raise LMError("init_std must be positive")
+        if self.z_loss_coef < 0:
+            raise LMError("z_loss_coef cannot be negative")
+
+    def block(self) -> BlockConfig:
+        return BlockConfig(
+            hidden_size=self.hidden_size,
+            num_heads=self.num_heads,
+            num_kv_heads=self.num_kv_heads,
+            intermediate_size=self.intermediate_size,
+            max_sequence_length=self.context,
+            rope_base=self.rope_base,
+            qk_norm=self.qk_norm,
+        )
+
+    def as_dict(self) -> dict[str, float | int | bool | None]:
+        return {
+            "vocab_size": self.vocab_size,
+            "hidden_size": self.hidden_size,
+            "num_layers": self.num_layers,
+            "num_heads": self.num_heads,
+            "num_kv_heads": self.num_kv_heads,
+            "intermediate_size": self.intermediate_size,
+            "context": self.context,
+            "rope_base": self.rope_base,
+            "qk_norm": self.qk_norm,
+            "tied_embeddings": self.tied_embeddings,
+            "init_std": self.init_std,
+            "z_loss_coef": self.z_loss_coef,
+        }
+
+
+class UltronLM(nn.Module):
+    """A decoder-only language model built from the verified stack."""
+
+    def __init__(self, config: LMConfig, seed: int | None = None):
+        super().__init__()
+        self.config = config
+        if seed is not None:
+            torch.manual_seed(seed)
+        self.embed = nn.Embedding(config.vocab_size, config.hidden_size)
+        # The stack already ends in a final RMSNorm; a second one here would
+        # normalise an already-normalised stream and hide a wiring mistake.
+        self.stack = TransformerStack(config.block(), config.num_layers)
+        if config.tied_embeddings:
+            self.lm_head = None
+        else:
+            self.lm_head = nn.Linear(config.hidden_size, config.vocab_size, bias=False)
+        self.reset_parameters()
+
+    # -- construction ----------------------------------------------------------
+
+    def reset_parameters(self) -> None:
+        census = init_transformer(
+            self.stack, depth=self.config.num_layers, std=self.config.init_std,
+            embedding_std=self.config.init_std,
+        )
+        del census
+        with torch.no_grad():
+            nn.init.trunc_normal_(
+                self.embed.weight, mean=0.0, std=self.config.init_std,
+                a=-3 * self.config.init_std, b=3 * self.config.init_std,
+            )
+            if self.lm_head is not None:
+                nn.init.trunc_normal_(
+                    self.lm_head.weight, mean=0.0, std=self.config.init_std,
+                    a=-3 * self.config.init_std, b=3 * self.config.init_std,
+                )
+
+    # -- forward ---------------------------------------------------------------
+
+    def _logits_from_hidden(self, hidden: torch.Tensor) -> torch.Tensor:
+        weight = self.embed.weight if self.lm_head is None else self.lm_head.weight
+        return F.linear(hidden, weight)
+
+    def forward(
+        self,
+        tokens: torch.Tensor,
+        targets: torch.Tensor | None = None,
+        caches: list | None = None,
+        positions: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor | None]:
+        """Return ``(logits, loss)``; ``loss`` is ``None`` when no targets are given."""
+        if tokens.dim() != 2:
+            raise LMError("tokens must be [batch, sequence]")
+        if tokens.shape[1] > self.config.context:
+            raise LMError(
+                f"sequence of {tokens.shape[1]} exceeds context {self.config.context}"
+            )
+        if int(tokens.max()) >= self.config.vocab_size or int(tokens.min()) < 0:
+            raise LMError("token id outside the vocabulary")
+        hidden = self.stack(self.embed(tokens), caches=caches, positions=positions)
+        logits = self._logits_from_hidden(hidden)
+        if targets is None:
+            return logits, None
+        if targets.shape != tokens.shape:
+            raise LMError("targets must have the same shape as tokens")
+        loss = F.cross_entropy(
+            logits.reshape(-1, logits.shape[-1]).float(),
+            targets.reshape(-1),
+            ignore_index=-100,
+        )
+        if self.config.z_loss_coef:
+            loss = loss + lm_z_loss(logits, self.config.z_loss_coef)
+        return logits, loss
+
+    @torch.no_grad()
+    def loss(self, tokens: torch.Tensor, targets: torch.Tensor) -> float:
+        _, value = self.forward(tokens, targets)
+        return float(value)
+
+    # -- generation ------------------------------------------------------------
+
+    @torch.no_grad()
+    def generate(
+        self,
+        prompt: list[int] | torch.Tensor,
+        max_new_tokens: int = 32,
+        temperature: float = 0.0,
+        top_k: int | None = None,
+        eos_token_id: int | None = None,
+        generator: torch.Generator | None = None,
+    ) -> list[int]:
+        """Greedy (``temperature=0``) or sampled continuation, using the KV cache."""
+        if max_new_tokens < 0:
+            raise LMError("max_new_tokens cannot be negative")
+        if max_new_tokens + (len(prompt) if not isinstance(prompt, torch.Tensor) else prompt.shape[-1]) > self.config.context:
+            raise LMError("the continuation would exceed the model context")
+        ids = torch.as_tensor(prompt, dtype=torch.long).reshape(1, -1)
+        if ids.numel() == 0:
+            raise LMError("prompt cannot be empty")
+        caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context)
+        logits, _ = self.forward(ids, caches=caches, positions=torch.arange(ids.shape[1]))
+        produced: list[int] = []
+        for _ in range(max_new_tokens):
+            next_logits = logits[:, -1, :].float()
+            if temperature <= 0:
+                token = int(next_logits.argmax(dim=-1))
+            else:
+                scaled = next_logits / temperature
+                if top_k is not None and top_k > 0:
+                    values, indices = torch.topk(scaled, min(top_k, scaled.shape[-1]))
+                    choice = torch.multinomial(
+                        torch.softmax(values, dim=-1), 1, generator=generator
+                    )
+                    token = int(indices[0, int(choice)])
+                else:
+                    token = int(torch.multinomial(
+                        torch.softmax(scaled, dim=-1), 1, generator=generator
+                    ))
+            produced.append(token)
+            if eos_token_id is not None and token == eos_token_id:
+                break
+            step = torch.tensor([[token]], dtype=torch.long)
+            logits, _ = self.forward(
+                step, caches=caches, positions=torch.tensor([caches[0].length])
+            )
+        return produced
+
+    # -- accounting ------------------------------------------------------------
+
+    def parameter_count(self) -> int:
+        """Unique parameters: a tied head must not be counted twice."""
+        seen: set[int] = set()
+        total = 0
+        for parameter in self.parameters():
+            if id(parameter) in seen:
+                continue
+            seen.add(id(parameter))
+            total += parameter.numel()
+        return total
+
+    def parameter_report(self) -> dict[str, int]:
+        return {
+            "embedding": parameter_count(self.embed),
+            "stack": parameter_count(self.stack),
+            "head": 0 if self.lm_head is None else parameter_count(self.lm_head),
+            "unique": self.parameter_count(),
+        }
+
+    def cache_bytes_per_token(self, dtype_bytes: int = 2) -> int:
+        return self.stack.cache_bytes_per_token(dtype_bytes)
+
+    def extra_repr(self) -> str:
+        return (
+            f"vocab={self.config.vocab_size}, hidden={self.config.hidden_size}, "
+            f"layers={self.config.num_layers}, params={self.parameter_count():,}"
+        )
+
+
+def bits_per_token(loss_nats: float) -> float:
+    """Convert a cross-entropy in nats to bits: the unit a report should quote."""
+    if not math.isfinite(loss_nats):
+        raise LMError("loss must be finite")
+    return loss_nats / math.log(2.0)
+
+
+def perplexity(loss_nats: float) -> float:
+    """``exp(loss)``: the effective branching factor per token."""
+    if not math.isfinite(loss_nats):
+        raise LMError("loss must be finite")
+    if loss_nats > 50:
+        return float("inf")
+    return math.exp(loss_nats)
+
+
+def token_accuracy(logits: torch.Tensor, targets: torch.Tensor) -> float:
+    """Fraction of positions where the argmax matches the target (ignoring -100)."""
+    if logits.dim() != 3 or targets.dim() != 2:
+        raise LMError("expected logits [B, T, V] and targets [B, T]")
+    if logits.shape[:2] != targets.shape:
+        raise LMError("logits and targets disagree on batch or sequence")
+    predictions = logits.detach().argmax(dim=-1)
+    mask = targets != -100
+    if not bool(mask.any()):
+        return 0.0
+    return float((predictions[mask] == targets[mask]).float().mean())
+
+# ============================================================================
 # from ultron_core/magnetism.py
 # ============================================================================
 
@@ -24373,6 +25507,782 @@ def run_math_solver(arguments: dict[str, Any]) -> dict[str, Any]:
         "value": _format_fraction(value),
         "exact": True,
     }
+
+# ============================================================================
+# from ultron_core/pretrain.py
+# ============================================================================
+
+"""The training loop: Muon on the matrices, AdamW on everything else, one schedule.
+
+A training loop is where a model library becomes a model. Everything it needs is
+already in this package - the block, the optimiser, the stabilisers - and the things
+that can go wrong here are procedural:
+
+* **Learning-rate schedule applied to every group.** Two optimisers with two
+  schedules drift apart; a warmup that reaches the embedding but not the matrices
+  leaves half the model at full rate on step one.
+* **Clipping before the step, not after.** A clip applied after the parameters move
+  has clipped nothing.
+* **Checkpoint that restores the optimiser.** Saving weights only means a resumed run
+  restarts with zero momentum, which shows up as a loss spike exactly at the resume.
+* **Loss spikes skipped, not obeyed.** One bad batch can wreck a step; the guard
+  from :mod:`ultron_core.training_stability` makes that step a no-op.
+
+The loop records one row per logging interval: step, loss, learning rate, gradient
+norm, tokens seen and tokens per second. That is the smallest set that can be plotted
+into a loss curve and audited afterwards.
+"""
+
+
+
+
+
+_pretrain__all__ = [
+    "TrainError",
+    "TrainConfig",
+    "TrainRecord",
+    "TrainHistory",
+    "Trainer",
+    "bits_per_token_from_loss",
+    "check_finite_model",
+    "loss_improvement",
+    "windows_from_tokens",
+]
+
+
+class TrainError(ValueError):
+    """A training configuration or checkpoint cannot be honoured."""
+
+
+@dataclass(frozen=True)
+class TrainConfig:
+    """Hyperparameters for one pretraining run."""
+
+    steps: int = 200
+    batch_size: int = 8
+    learning_rate: float = 3e-3
+    muon_learning_rate: float | None = None
+    warmup_steps: int = 0
+    min_lr_ratio: float = 0.1
+    weight_decay: float = 0.01
+    grad_clip: float = 1.0
+    log_every: int = 10
+    eval_every: int = 50
+    eval_batches: int = 4
+    skip_spikes: bool = False
+    spike_factor: float = 2.0
+    seed: int = 0
+    threads: int = 0
+
+    def __post_init__(self) -> None:
+        if self.steps < 1:
+            raise TrainError("steps must be at least 1")
+        if self.batch_size < 1:
+            raise TrainError("batch_size must be at least 1")
+        if self.learning_rate <= 0:
+            raise TrainError("learning_rate must be positive")
+        if self.muon_learning_rate is not None and self.muon_learning_rate <= 0:
+            raise TrainError("muon_learning_rate must be positive")
+        if self.warmup_steps < 0 or self.warmup_steps > self.steps:
+            raise TrainError("warmup_steps must lie in [0, steps]")
+        if not 0.0 <= self.min_lr_ratio < 1.0:
+            raise TrainError("min_lr_ratio must lie in [0, 1)")
+        if self.grad_clip <= 0:
+            raise TrainError("grad_clip must be positive")
+        if self.log_every < 1 or self.eval_every < 1:
+            raise TrainError("logging intervals must be positive")
+        if self.eval_batches < 1:
+            raise TrainError("eval_batches must be positive")
+        if self.spike_factor <= 1.0:
+            raise TrainError("spike_factor must exceed 1")
+        if self.threads < 0:
+            raise TrainError("threads cannot be negative")
+
+
+@dataclass
+class TrainRecord:
+    """One logged interval."""
+
+    step: int
+    loss: float
+    learning_rate: float
+    grad_norm: float
+    tokens: int
+    elapsed: float
+    skipped: int = 0
+
+    @property
+    def tokens_per_second(self) -> float:
+        return 0.0 if self.elapsed <= 0 else self.tokens / self.elapsed
+
+
+@dataclass
+class TrainHistory:
+    """Every recorded interval, plus the summary a report quotes."""
+
+    records: list[TrainRecord] = field(default_factory=list)
+    evaluations: list[tuple[int, float]] = field(default_factory=list)
+    skipped_steps: int = 0
+
+    def add(self, record: TrainRecord) -> None:
+        self.records.append(record)
+
+    @property
+    def first_loss(self) -> float:
+        return self.records[0].loss if self.records else 0.0
+
+    @property
+    def last_loss(self) -> float:
+        return self.records[-1].loss if self.records else 0.0
+
+    @property
+    def best_loss(self) -> float:
+        return min((record.loss for record in self.records), default=0.0)
+
+    @property
+    def tokens(self) -> int:
+        return sum(record.tokens for record in self.records)
+
+    @property
+    def elapsed(self) -> float:
+        return sum(record.elapsed for record in self.records)
+
+    @property
+    def tokens_per_second(self) -> float:
+        return 0.0 if self.elapsed <= 0 else self.tokens / self.elapsed
+
+    def summary(self) -> dict[str, float]:
+        return {
+            "records": float(len(self.records)),
+            "first_loss": self.first_loss,
+            "last_loss": self.last_loss,
+            "best_loss": self.best_loss,
+            "skipped_steps": float(self.skipped_steps),
+            "tokens": float(self.tokens),
+            "elapsed": self.elapsed,
+            "tokens_per_second": 0.0 if self.elapsed <= 0 else self.tokens / self.elapsed,
+            "final_eval_loss": self.evaluations[-1][1] if self.evaluations else 0.0,
+        }
+
+
+class Trainer:
+    """Owns the optimisers, the schedule, the guard and the checkpoint."""
+
+    def __init__(
+        self,
+        model: UltronLM,
+        config: TrainConfig,
+        train_windows: TokenWindows,
+        validation_windows: TokenWindows | None = None,
+    ):
+        if not isinstance(model, UltronLM):
+            raise TrainError("Trainer expects an UltronLM")
+        if len(train_windows) == 0:
+            raise TrainError("training needs at least one window")
+        self.model = model
+        self.config = config
+        self.train_windows = train_windows
+        self.validation_windows = validation_windows
+        if config.threads:
+            torch.set_num_threads(config.threads)
+        torch.manual_seed(config.seed)
+        self.history = TrainHistory()
+        self.clipper = GradientClipper(max_norm=config.grad_clip, history_size=64)
+        self.guard = LossSpikeGuard(factor=config.spike_factor, min_history=3) if config.skip_spikes else None
+
+        matrices, others = split_parameters(model)
+        if not matrices:
+            raise TrainError("no matrix parameters found for Muon")
+        self.muon = Muon(matrices, lr=config.muon_learning_rate or config.learning_rate,
+                         weight_decay=config.weight_decay)
+        self.adamw = torch.optim.AdamW(
+            others, lr=config.learning_rate, weight_decay=config.weight_decay,
+            betas=(0.9, 0.95), eps=1e-8,
+        )
+        self.step_count = 0
+
+    # -- schedule --------------------------------------------------------------
+
+    @property
+    def base_rates(self) -> tuple[float, float]:
+        return (
+            self.config.muon_learning_rate or self.config.learning_rate,
+            self.config.learning_rate,
+        )
+
+    def learning_rates(self, step: int) -> tuple[float, float]:
+        """Muon and AdamW rates at ``step``; one schedule drives both."""
+        muon_base, adamw_base = self.base_rates
+        schedule = warmup_cosine(
+            step, self.config.warmup_steps, self.config.steps,
+            peak=1.0, min_ratio=self.config.min_lr_ratio,
+        )
+        return muon_base * schedule, adamw_base * schedule
+
+    def _apply_schedule(self, step: int) -> float:
+        muon_lr, adamw_lr = self.learning_rates(step)
+        for group in self.muon.param_groups:
+            group["lr"] = muon_lr
+        for group in self.adamw.param_groups:
+            group["lr"] = adamw_lr
+        return adamw_lr
+
+    # -- one step --------------------------------------------------------------
+
+    def train_step(self, inputs: torch.Tensor, targets: torch.Tensor) -> tuple[float, float, bool]:
+        """Run one optimisation step; return ``(loss, grad_norm, skipped)``."""
+        self._apply_schedule(self.step_count)
+        self.model.train()
+        _, loss = self.model(inputs, targets)
+        if loss is None or not torch.isfinite(loss):
+            raise TrainError("the loss became non-finite")
+        loss_value = float(loss.detach())
+        skip = bool(self.guard is not None and self.guard.observe(loss_value))
+        self.muon.zero_grad(set_to_none=True)
+        self.adamw.zero_grad(set_to_none=True)
+        loss.backward()
+        norm = float(total_grad_norm(self.model.parameters()))
+        if skip:
+            # The guard only ever sees the loss, so a skipped step still has to
+            # clear the gradients it accumulated.
+            self.muon.zero_grad(set_to_none=True)
+            self.adamw.zero_grad(set_to_none=True)
+            self.history.skipped_steps += 1
+            self.step_count += 1
+            return loss_value, norm, True
+        self.clipper.clip(self.model.parameters())
+        self.muon.step()
+        self.adamw.step()
+        self.step_count += 1
+        return loss_value, norm, False
+
+    # -- evaluation ------------------------------------------------------------
+
+    @torch.no_grad()
+    def evaluate(self) -> float:
+        """Mean loss over ``eval_batches`` validation batches."""
+        windows = self.validation_windows or self.train_windows
+        self.model.eval()
+        losses = []
+        for index, (inputs, targets) in enumerate(
+            windows.batches(self.config.batch_size, seed=self.config.seed + 7, epoch=0)
+        ):
+            if index >= self.config.eval_batches:
+                break
+            _, loss = self.model(inputs, targets)
+            losses.append(float(loss))
+        if not losses:
+            raise TrainError("validation produced no batches")
+        return sum(losses) / len(losses)
+
+    # -- the run ---------------------------------------------------------------
+
+    def run(self) -> TrainHistory:
+        """Train for ``config.steps`` steps, logging and evaluating on schedule."""
+        batch_iterator = self._batches()
+        step = 0
+        loss_sum = 0.0
+        norm_sum = 0.0
+        tokens = 0
+        skipped = 0
+        since_log = 0
+        started = time.time()
+        while step < self.config.steps:
+            inputs, targets = next(batch_iterator)
+            loss, norm, was_skipped = self.train_step(inputs, targets)
+            loss_sum += loss
+            norm_sum += norm
+            tokens += int(inputs.numel())
+            skipped += int(was_skipped)
+            since_log += 1
+            step += 1
+            if since_log == self.config.log_every or step == self.config.steps:
+                self.history.add(TrainRecord(
+                    step=step,
+                    loss=loss_sum / since_log,
+                    learning_rate=self.learning_rates(step)[1],
+                    grad_norm=norm_sum / since_log,
+                    tokens=tokens,
+                    elapsed=time.time() - started,
+                    skipped=skipped,
+                ))
+                loss_sum = 0.0
+                norm_sum = 0.0
+                tokens = 0
+                skipped = 0
+                since_log = 0
+                started = time.time()
+            if step % self.config.eval_every == 0 or step == self.config.steps:
+                if self.validation_windows is not None:
+                    self.history.evaluations.append((step, self.evaluate()))
+        return self.history
+
+    def _batches(self):
+        """Endless deterministic stream of batches, reshuffled every epoch."""
+        epoch = 0
+        while True:
+            produced = False
+            for inputs, targets in self.train_windows.batches(
+                self.config.batch_size, seed=self.config.seed, epoch=epoch
+            ):
+                produced = True
+                yield inputs, targets
+            if not produced:
+                raise TrainError(
+                    f"batch_size {self.config.batch_size} exceeds the {len(self.train_windows)}"
+                    " available windows"
+                )
+            epoch += 1
+
+    # -- checkpointing ---------------------------------------------------------
+
+    def save(self, path: str | Path) -> Path:
+        """Write weights, both optimiser states, the step and both configs."""
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        torch.save(
+            {
+                "format": 1,
+                "model": self.model.state_dict(),
+                "muon": self.muon.state_dict(),
+                "adamw": self.adamw.state_dict(),
+                "step": self.step_count,
+                "lm_config": asdict(self.model.config),
+                "train_config": asdict(self.config),
+                "history": [asdict(record) for record in self.history.records],
+            },
+            target,
+        )
+        return target
+
+    @classmethod
+    def load(
+        cls,
+        path: str | Path,
+        train_windows: TokenWindows,
+        validation_windows: TokenWindows | None = None,
+    ) -> "Trainer":
+        """Rebuild a trainer whose next step continues the saved run."""
+        payload = torch.load(Path(path), map_location="cpu", weights_only=False)
+        if payload.get("format") != 1:
+            raise TrainError(f"unsupported checkpoint format {payload.get('format')!r}")
+        model = UltronLM(LMConfig(**payload["lm_config"]))
+        model.load_state_dict(payload["model"])
+        trainer = cls(model, TrainConfig(**payload["train_config"]), train_windows, validation_windows)
+        trainer.muon.load_state_dict(payload["muon"])
+        trainer.adamw.load_state_dict(payload["adamw"])
+        trainer.step_count = int(payload["step"])
+        for row in payload.get("history", []):
+            trainer.history.add(TrainRecord(**row))
+        return trainer
+
+    def parameter_report(self) -> dict[str, float]:
+        return {
+            "parameters": float(self.model.parameter_count()),
+            "muon_tensors": float(len(self.muon.param_groups[0]["params"])),
+            "adamw_tensors": float(len(self.adamw.param_groups[0]["params"])),
+            "context": float(self.train_windows.context),
+            "windows": float(len(self.train_windows)),
+        }
+
+
+def loss_improvement(history: TrainHistory) -> float:
+    """Fraction of the first loss that the last loss removed.
+
+    The one number that answers "did it learn anything": a loop that runs without
+    error and shows 0.02 here has trained nothing.
+    """
+    if not history.records:
+        raise TrainError("history is empty")
+    first = history.records[0].loss
+    if first <= 0:
+        raise TrainError("first loss must be positive")
+    return 1.0 - history.records[-1].loss / first
+
+
+def bits_per_token_from_loss(loss_nats: float) -> float:
+    if not math.isfinite(loss_nats):
+        raise TrainError("loss must be finite")
+    return loss_nats / math.log(2.0)
+
+
+def check_finite_model(model: nn.Module) -> None:
+    """Raise if any parameter went non-finite; catches a diverged run early."""
+    for name, parameter in model.named_parameters():
+        if not torch.isfinite(parameter).all():
+            raise TrainError(f"parameter {name} is not finite")
+
+
+def windows_from_tokens(ids: list[int], context: int) -> TokenWindows:
+    """Convenience wrapper so a caller does not import the pipeline too."""
+    pass
+
+    try:
+        return TokenWindows(pack_tokens(ids, context))
+    except DataError as error:
+        raise TrainError(str(error)) from error
+
+# ============================================================================
+# from ultron_core/scale.py
+# ============================================================================
+
+"""Parameter, memory and FLOP accounting for models too large to allocate here.
+
+The question this module answers is the one that decides whether a model can exist at
+all: *how many bytes and how many FLOPs does a configuration of this shape need?*
+It answers it three ways, each checkable against the others:
+
+* **Analytically** - :func:`parameter_breakdown` derives every parameter from the
+  configuration with the same rules the modules use (SwiGLU rounds its width, GQA
+  shrinks the K/V projections, a tied head is counted once).
+* **By construction** - :func:`build_meta_model` instantiates the model on torch's
+  ``meta`` device, which allocates shapes but no storage, and reports the parameter
+  count torch itself believes. A disagreement with the analytic count is a bug in one
+  of the two, and the tests require exact agreement.
+* **By footprint** - :func:`training_footprint` adds the optimiser state, gradients and
+  an explicitly-modelled activation allowance, so "does this fit in the machine" has an
+  arithmetic answer instead of an opinion.
+
+A multi-billion-parameter model can be *described* this way on a laptop. It cannot be
+*optimised* on one, and :func:`feasibility` is the function that says so with numbers
+rather than adjectives.
+"""
+
+
+
+
+
+_scale__all__ = [
+    "ScaleError",
+    "Footprint",
+    "ScalingPoint",
+    "parameter_breakdown",
+    "predicted_loss",
+    "resolve_intermediate_size",
+    "verify_parameter_count",
+    "build_meta_model",
+    "forward_flops_per_token",
+    "training_flops",
+    "chinchilla_tokens",
+    "activation_bytes",
+    "training_footprint",
+    "available_memory_bytes",
+    "feasibility",
+    "fit_scaling_law",
+    "preset",
+    "PRESETS",
+]
+
+
+class ScaleError(ValueError):
+    """A configuration cannot be costed."""
+
+
+def resolve_intermediate_size(hidden_size: int, explicit: int | None = None) -> int:
+    """The SwiGLU width the module will actually build, without building it on CPU.
+
+    Constructing the module on the meta device borrows the rounding rule from the code
+    that owns it, so this cannot drift from what training would allocate.
+    """
+    if explicit is not None:
+        return explicit
+    with torch.device("meta"):
+        return SwiGLU(hidden_size).intermediate_size
+
+
+def parameter_breakdown(config: LMConfig) -> dict[str, int]:
+    """Exact parameter count per component, from the configuration alone."""
+    hidden = config.hidden_size
+    head_dim = hidden // config.num_heads
+    intermediate = resolve_intermediate_size(hidden, config.intermediate_size)
+    attention = (
+        2 * hidden * hidden
+        + 2 * hidden * config.num_kv_heads * head_dim
+    )
+    feed_forward = 3 * hidden * intermediate
+    block_norms = 2 * hidden
+    qk_norms = 2 * head_dim
+    per_block = attention + feed_forward + block_norms + qk_norms
+    embedding = config.vocab_size * hidden
+    head = 0 if config.tied_embeddings else config.vocab_size * hidden
+    total = embedding + head + config.num_layers * per_block + hidden
+    return {
+        "embedding": embedding,
+        "head": head,
+        "per_block": per_block,
+        "attention": config.num_layers * attention,
+        "feed_forward": config.num_layers * feed_forward,
+        "norms": config.num_layers * block_norms + config.num_layers * qk_norms + hidden,
+        "total": total,
+    }
+
+
+def build_meta_model(config: LMConfig) -> UltronLM:
+    """Instantiate the model's shapes without allocating storage."""
+    with torch.device("meta"):
+        model = UltronLM(config)
+    devices = {parameter.device.type for parameter in model.parameters()}
+    if devices != {"meta"}:
+        raise ScaleError(f"expected a meta-device model, got {sorted(devices)}")
+    return model
+
+
+def verify_parameter_count(config: LMConfig) -> tuple[int, int]:
+    """Return ``(analytic, torch)``; the two must be equal, and the tests insist."""
+    analytic = parameter_breakdown(config)["total"]
+    actual = build_meta_model(config).parameter_count()
+    return analytic, actual
+
+
+@dataclass(frozen=True)
+class Footprint:
+    """Bytes a training run needs, by component, for one configuration."""
+
+    weights: int
+    gradients: int
+    optimiser: int
+    activations: int
+
+    @property
+    def total(self) -> int:
+        return self.weights + self.gradients + self.optimiser + self.activations
+
+    def as_dict(self) -> dict[str, int]:
+        return {
+            "weights": self.weights,
+            "gradients": self.gradients,
+            "optimiser": self.optimiser,
+            "activations": self.activations,
+            "total": self.total,
+        }
+
+    def gib(self) -> dict[str, float]:
+        return {name: value / 2**30 for name, value in self.as_dict().items()}
+
+
+def forward_flops_per_token(config: LMConfig) -> int:
+    """Forward-pass FLOPs per token: the matrix multiplies plus the attention term.
+
+    ``2 · N`` is the usual approximation for the dense matmuls. Attention adds two
+    products per key per layer - ``QKᵀ`` and ``AV`` - over the context, which only
+    dominates at long sequence lengths, so it is computed rather than ignored.
+    """
+    hidden = config.hidden_size
+    head_dim = hidden // config.num_heads
+    dense = 2 * parameter_breakdown(config)["total"]
+    key_width = config.num_kv_heads * head_dim
+    attention = 4 * config.num_layers * config.context * (hidden + key_width)
+    return dense + attention
+
+
+def training_flops(config: LMConfig, tokens: int, *, include_attention: bool = True) -> int:
+    """Total training FLOPs for ``tokens`` tokens: ``6 · N · D`` plus attention."""
+    if tokens <= 0:
+        raise ScaleError("tokens must be positive")
+    parameters = parameter_breakdown(config)["total"]
+    core = 6 * parameters * tokens
+    if not include_attention:
+        return core
+    return core + 3 * tokens * (forward_flops_per_token(config) - 2 * parameters)
+
+
+def chinchilla_tokens(parameters: int, ratio: float = 20.0) -> int:
+    """Compute-optimal token count: the ``~20 tokens per parameter`` rule of thumb."""
+    if parameters <= 0:
+        raise ScaleError("parameters must be positive")
+    if ratio <= 0:
+        raise ScaleError("ratio must be positive")
+    return int(parameters * ratio)
+
+
+def activation_bytes(
+    config: LMConfig,
+    batch_size: int,
+    sequence: int,
+    *,
+    bytes_per_element: int = 2,
+    checkpointing: bool = True,
+    per_token_live: int = 10,
+) -> int:
+    """An explicit, conservative allowance for live activations.
+
+    With activation checkpointing only layer boundaries stay alive, so the stored set is
+    ``2 · batch · sequence · hidden`` values per layer boundary and a small number of
+    buffers per token while a block runs. ``per_token_live`` is the number of
+    hidden-sized buffers the block holds at once (Q, K, V, attention output, the two
+    SwiGLU halves, the residual); it is stated rather than hidden so the estimate can be
+    argued with.
+    """
+    if batch_size <= 0 or sequence <= 0:
+        raise ScaleError("batch size and sequence must be positive")
+    if bytes_per_element <= 0:
+        raise ScaleError("bytes per element must be positive")
+    hidden = config.hidden_size
+    layers_alive = 2 if checkpointing else config.num_layers
+    stored = batch_size * sequence * hidden * bytes_per_element * layers_alive
+    live = batch_size * sequence * hidden * bytes_per_element * per_token_live
+    return stored + live
+
+
+def training_footprint(
+    config: LMConfig,
+    batch_size: int,
+    sequence: int,
+    *,
+    weights_bytes: int = 2,
+    master_bytes: int = 4,
+    gradient_bytes: int = 2,
+    moment_bytes: int = 4,
+    checkpointing: bool = True,
+) -> Footprint:
+    """Bytes needed to train, in mixed precision by default.
+
+    The default is the standard AMP layout: bf16 weights for the forward pass, an fp32
+    master copy for the update, bf16 gradients and two moments kept in fp32's
+    compressed form (``moment_bytes`` per moment). Setting every argument to 4 gives the
+    plain fp32 layout, which is what :func:`parameter_breakdown` arithmetic predicts
+    (16 bytes per parameter with AdamW's two moments).
+    """
+    parameters = parameter_breakdown(config)["total"]
+    weights = parameters * weights_bytes
+    gradients = parameters * gradient_bytes
+    # In a plain fp32 run the weights *are* the master copy; counting a separate
+    # master would claim 20 bytes per parameter where AdamW needs 16.
+    optimiser = parameters * (max(0, master_bytes - weights_bytes) + 2 * moment_bytes)
+    activations = activation_bytes(
+        config, batch_size, sequence, bytes_per_element=weights_bytes,
+        checkpointing=checkpointing,
+    )
+    return Footprint(weights=weights, gradients=gradients, optimiser=optimiser,
+                     activations=activations)
+
+
+def available_memory_bytes(path: str | Path = "/proc/meminfo") -> int:
+    """Bytes the kernel says are available without swapping."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError as error:
+        raise ScaleError(f"cannot read memory information: {error}") from error
+    for line in text.splitlines():
+        if line.startswith("MemAvailable:"):
+            kilobytes = int(line.split()[1])
+            return kilobytes * 1024
+    raise ScaleError("MemAvailable is missing from the memory information")
+
+
+def feasibility(
+    config: LMConfig,
+    batch_size: int,
+    sequence: int,
+    *,
+    available_bytes: int | None = None,
+    **footprint_kwargs,
+) -> dict[str, float | str]:
+    """Compare the training footprint with the memory the machine actually has."""
+    footprint = training_footprint(config, batch_size, sequence, **footprint_kwargs)
+    available = available_memory_bytes() if available_bytes is None else available_bytes
+    if available <= 0:
+        raise ScaleError("available memory must be positive")
+    ratio = footprint.total / available
+    if ratio <= 1.0:
+        verdict = "fits"
+    elif ratio <= 4.0:
+        verdict = "does not fit; would need paging or a smaller batch"
+    else:
+        verdict = "does not fit by a wide margin; needs different hardware"
+    return {
+        "parameters": float(parameter_breakdown(config)["total"]),
+        "required_bytes": float(footprint.total),
+        "available_bytes": float(available),
+        "ratio": ratio,
+        "verdict": verdict,
+    }
+
+
+@dataclass(frozen=True)
+class ScalingPoint:
+    """One measured (parameters, training tokens, held-out loss) triple."""
+
+    parameters: float
+    tokens: float
+    loss: float
+
+    def __post_init__(self) -> None:
+        if self.parameters <= 0 or self.tokens <= 0:
+            raise ScaleError("parameters and tokens must be positive")
+        if not math.isfinite(self.loss):
+            raise ScaleError("loss must be finite")
+
+
+def fit_scaling_law(points: list[ScalingPoint]) -> dict[str, float]:
+    """Fit ``L = E + A · N^-α`` to measured points, by exhaustive α search.
+
+    Three parameters, a handful of noisy points: the fit is descriptive, not
+    predictive. It is reported with its residuals and R², and the caller is expected to
+    say so wherever the numbers are quoted.
+    """
+    if len(points) < 3:
+        raise ScaleError("a three-parameter fit needs at least three points")
+    sizes = torch.tensor([point.parameters for point in points], dtype=torch.float64)
+    losses = torch.tensor([point.loss for point in points], dtype=torch.float64)
+    best: tuple[float, float, float, float] | None = None
+    low, high = 0.02, 1.18
+    for step in range(2001):
+        alpha = low + step * ((high - low) / 2000)
+        feature = sizes.pow(-alpha)
+        design = torch.stack([torch.ones_like(feature), feature], dim=1)
+        solution = torch.linalg.lstsq(design, losses.unsqueeze(1)).solution.squeeze(1)
+        irreducible, coefficient = float(solution[0]), float(solution[1])
+        prediction = irreducible + coefficient * feature
+        residual = float(((losses - prediction) ** 2).sum())
+        if best is None or residual < best[0]:
+            best = (residual, irreducible, coefficient, alpha)
+    assert best is not None
+    residual, irreducible, coefficient, alpha = best
+    prediction = irreducible + coefficient * sizes.pow(-alpha)
+    total_variance = float(((losses - losses.mean()) ** 2).sum())
+    r_squared = 1.0 - residual / total_variance if total_variance > 0 else 1.0
+    if coefficient == 0.0:
+        raise ScaleError("degenerate fit: the size term vanished")
+    # An optimum sitting on the edge of the search range means the data did not
+    # determine the exponent; extrapolating from such a fit is numerology.
+    boundary = alpha <= low + 1e-3 or alpha >= high - 1e-3
+    return {
+        "at_search_boundary": 1.0 if boundary else 0.0,
+        "irreducible_loss": irreducible,
+        "coefficient": coefficient,
+        "exponent": alpha,
+        "r_squared": r_squared,
+        "rms_residual": math.sqrt(residual / len(points)),
+        "points": float(len(points)),
+        "largest_parameters": float(sizes.max()),
+        "predicted_at_largest": float(prediction.max()),
+    }
+
+
+def predicted_loss(fit: dict[str, float], parameters: float) -> float:
+    """Evaluate a fitted law; extrapolation beyond the measured range is a guess."""
+    if parameters <= 0:
+        raise ScaleError("parameters must be positive")
+    return fit["irreducible_loss"] + fit["coefficient"] * parameters ** (-fit["exponent"])
+
+
+#: Reference configurations, matching the shapes modern small models use, so a report
+#: can compare like with like instead of inventing a shape.
+PRESETS: dict[str, LMConfig] = {
+    "1b": LMConfig(vocab_size=32_000, hidden_size=2048, num_layers=24, num_heads=16,
+                   num_kv_heads=4, context=2048),
+    "3b": LMConfig(vocab_size=32_000, hidden_size=3072, num_layers=26, num_heads=24,
+                   num_kv_heads=8, context=2048),
+    "7b": LMConfig(vocab_size=32_000, hidden_size=4096, num_layers=32, num_heads=32,
+                   num_kv_heads=8, context=2048),
+}
+
+
+def preset(name: str) -> LMConfig:
+    if name not in PRESETS:
+        raise ScaleError(f"unknown preset {name!r}; choose from {sorted(PRESETS)}")
+    return PRESETS[name]
 
 # ============================================================================
 # from ultron_core/squarefree.py
