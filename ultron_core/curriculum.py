@@ -49,6 +49,7 @@ from dataclasses import dataclass, field, replace
 from typing import Iterator
 
 __all__ = [
+    "iter_topics",
     "CurriculumError",
     "Topic",
     "VerificationTier",
@@ -456,14 +457,19 @@ TOPIC_MODULES: dict[str, tuple[str, ...]] = {
     "Stoichiometry": ("stoichiometry",),
     "Classical Mechanics": ("mechanics", "units", "physical_constants"),
     "Thermodynamics": ("thermodynamics", "units", "physical_constants"),
-    "Electromagnetism": ("circuits", "electrostatics", "units"),
+    "Electromagnetism": ("circuits", "electrostatics", "magnetism", "units"),
+    "Quantum Mechanics": ("quantum",),
+    "Relativity": ("relativity",),
+    "Fluid Dynamics": ("fluids",),
+    "Astrophysics": ("relativity", "quantum"),
     "Optics": ("waves",),
     "Acoustics": ("waves",),
-    "Atomic Structure": ("electrostatics",),
+    "Atomic Structure": ("electrostatics", "quantum"),
     "Physical Chemistry": ("thermodynamics", "equilibrium"),
     "Analytical Chemistry": ("stoichiometry", "equilibrium"),
     "Electrochemistry": ("electrostatics", "equilibrium"),
-    "Quantum Mechanics": ("units", "physical_constants"),
+    "Meteorology": ("heat_transfer", "thermodynamics"),
+    "Geology": ("fluids",),
 }
 
 TOPICS = tuple(

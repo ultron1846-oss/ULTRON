@@ -363,7 +363,7 @@ def stefan_boltzmann_power(area, temperature, emissivity=1) -> InexactValue:
     The Stefan-Boltzmann constant contains pi, so this cannot be rational; the
     value is computed from the published constant and reported as inexact.
     """
-    sigma = lookup("stefan-boltzmann").value if _has_sigma() else Fraction(0)
+    sigma = _sigma()
     area_value = _exact(area, "area")
     temperature_value = kelvin(temperature)
     epsilon = _exact(emissivity, "emissivity")
@@ -375,10 +375,16 @@ def stefan_boltzmann_power(area, temperature, emissivity=1) -> InexactValue:
     )
 
 
-def _has_sigma() -> bool:
-    """Whether the constants table carries the Stefan-Boltzmann constant."""
-    try:
-        lookup("stefan-boltzmann")
-    except Exception:
-        return False
+def _sigma() -> Fraction:
+    """The Stefan-Boltzmann constant, derived rather than looked up.
+
+    It is absent from the constants table because it contains pi^5 and therefore
+    has no exact value; computing it here from k, h and c (all exact by
+    definition) puts the single rounding at the point of use. Returning zero when
+    the table lacked it - which this used to do - silently turned every radiated
+    power into zero.
+    """
+    from .heat_transfer import stefan_boltzmann_constant
+
+    return stefan_boltzmann_constant().approx
     return True

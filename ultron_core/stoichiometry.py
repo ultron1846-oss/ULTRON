@@ -38,6 +38,8 @@ from fractions import Fraction
 from typing import Iterable, Mapping
 
 __all__ = [
+    "LimitingResult",
+    "mass_from_moles",
     "FORMULA_ERROR",
     "AtomicWeight",
     "Composition",

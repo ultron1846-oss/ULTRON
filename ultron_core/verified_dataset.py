@@ -16,7 +16,15 @@ from .dataset_split_manifest import (
 # Re-exported as a deliberate test seam: test_verified_dataset.py patches
 # ultron_core.verified_dataset.load_verified_split_rows_by_split to prove the
 # combined loader path is never used.
-__all__ = ["load_verified_split_rows_by_split"]
+__all__ = [
+    "load_verified_split_rows_by_split",
+    "IndexedVerifiedMathDataset",
+    "VerifiedMathDataset",
+    "build_verified_split_loader",
+    "build_verified_split_loaders",
+    "close_verified_split_loaders",
+    "collate_verified_math_batch",
+]
 from .math_tokenizer import MathTokenizer, MathVocabulary, TokenLimitExceeded
 from .resumable_sampler import ResumableRandomSampler
 from .indexed_verified_dataset import VerifiedIndexedSplitStore

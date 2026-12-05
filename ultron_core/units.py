@@ -50,6 +50,7 @@ from fractions import Fraction
 import re
 
 __all__ = [
+    "BASE_DIMENSIONS",
     "UnitError",
     "DimensionError",
     "Dimension",

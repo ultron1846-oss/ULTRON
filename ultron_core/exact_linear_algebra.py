@@ -44,6 +44,10 @@ import math
 from typing import Iterable, Sequence
 
 __all__ = [
+    "MAX_BITS",
+    "MAX_DIMENSION",
+    "evaluate_polynomial",
+    "rational_roots",
     "LinearAlgebraError",
     "ShapeError",
     "SingularMatrixError",
