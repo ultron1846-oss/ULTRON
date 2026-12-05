@@ -45,7 +45,7 @@ __all__ = [
 ]
 
 #: Bumped whenever the key set changes; a stale file must fail, not half-apply.
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 MODEL_KEYS = (
     "vocab_size",
@@ -54,6 +54,8 @@ MODEL_KEYS = (
     "num_layers",
     "num_heads",
     "num_kv_heads",
+    "intermediate_size",
+    "rope_base",
 )
 
 TRAINING_KEYS = (
@@ -123,6 +125,8 @@ class ModelSettings:
     num_layers: int = 4
     num_heads: int = 4
     num_kv_heads: int = 1
+    intermediate_size: int | None = None
+    rope_base: float = 10_000.0
 
     def __post_init__(self) -> None:
         if not 256 + 1 <= self.vocab_size <= 200_000:
@@ -143,6 +147,10 @@ class ModelSettings:
             )
         if self.num_heads % self.num_kv_heads:
             raise ConfigError("num_kv_heads must divide num_heads")
+        if self.intermediate_size is not None and not 8 <= self.intermediate_size <= 262_144:
+            raise ConfigError("intermediate_size must be in [8, 262144] or null (the 8/3 rule)")
+        if not 1.0 <= self.rope_base <= 10_000_000.0:
+            raise ConfigError("rope_base must be in [1, 1e7]")
 
     def as_dict(self) -> dict[str, int]:
         return {key: getattr(self, key) for key in MODEL_KEYS}
@@ -157,7 +165,9 @@ class ModelSettings:
             num_layers=self.num_layers,
             num_heads=self.num_heads,
             num_kv_heads=self.num_kv_heads,
+            intermediate_size=self.intermediate_size,
             context=self.context,
+            rope_base=self.rope_base,
         )
 
 
@@ -266,6 +276,9 @@ def from_dict(payload: Mapping[str, Any]) -> TrainingRunConfig:
         num_layers=_require_int(model_payload, "num_layers", 1, 256),
         num_heads=_require_int(model_payload, "num_heads", 1, 256),
         num_kv_heads=_require_int(model_payload, "num_kv_heads", 1, 256),
+        intermediate_size=(None if model_payload["intermediate_size"] is None
+                           else _require_int(model_payload, "intermediate_size", 8, 262_144)),
+        rope_base=_require_float(model_payload, "rope_base", 1.0, 1e7),
     )
     training = RunSettings(
         steps=_require_int(training_payload, "steps", 1, 10_000_000),

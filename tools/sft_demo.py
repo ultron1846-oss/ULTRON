@@ -22,9 +22,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from ultron_core.bpe import train_bpe  # noqa: E402
-from ultron_core.lm import LMConfig, UltronLM  # noqa: E402
 from ultron_core.pretrain import TrainConfig, Trainer, loss_improvement  # noqa: E402
 from ultron_core.arithmetic_tasks import TASKS, split_tasks  # noqa: E402
+from ultron_core.lm import LMConfig, UltronLM, suggest_head_count  # noqa: E402
 from ultron_core.sft import (  # noqa: E402
     ChatFormat,
     build_windows,
@@ -50,6 +50,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--layers", type=int, default=4)
     parser.add_argument("--context", type=int, default=48)
     parser.add_argument("--vocab", type=int, default=320)
+    parser.add_argument("--heads", type=int, default=None,
+                        help="attention heads; derived from the width when omitted")
+    parser.add_argument("--kv-heads", type=int, default=None,
+                        help="key/value heads; a quarter of the query heads when omitted")
+    parser.add_argument("--intermediate-size", type=int, default=None,
+                        help="MLP width; the 8/3 rule when omitted")
+    parser.add_argument("--rope-base", type=float, default=10_000.0)
     parser.add_argument("--lr", type=float, default=3e-3)
     parser.add_argument("--held-out", type=int, default=40)
     parser.add_argument("--seed", type=int, default=0)
@@ -75,12 +82,13 @@ def main(argv: list[str] | None = None) -> int:
     tokenizer = train_bpe(corpus, vocab_size=args.vocab, specials=chat.specials())
 
     windows = build_windows(tokenizer, train, args.context, chat)
-    model = UltronLM(
-        LMConfig(vocab_size=tokenizer.vocab_size, hidden_size=args.hidden,
-                 num_layers=args.layers, num_heads=4, num_kv_heads=1,
-                 context=args.context),
-        seed=args.seed,
-    )
+    heads = args.heads if args.heads is not None else suggest_head_count(args.hidden)
+    kv_heads = args.kv_heads if args.kv_heads is not None else max(1, heads // 4)
+    config = LMConfig(vocab_size=tokenizer.vocab_size, hidden_size=args.hidden,
+                      num_layers=args.layers, num_heads=heads, num_kv_heads=kv_heads,
+                      intermediate_size=args.intermediate_size,
+                      context=args.context, rope_base=args.rope_base)
+    model = UltronLM(config, seed=args.seed)
     before = score_tasks(model, tokenizer, validation, chat)
 
     trainer = Trainer(
@@ -112,6 +120,11 @@ def main(argv: list[str] | None = None) -> int:
         "windows": len(windows),
         "answer_tokens": int(windows.tokens),
         "model": model.parameter_report(),
+        "lm_config": {"vocab_size": config.vocab_size, "hidden_size": config.hidden_size,
+                      "num_layers": config.num_layers, "num_heads": config.num_heads,
+                      "num_kv_heads": config.num_kv_heads,
+                      "intermediate_size": config.intermediate_size,
+                      "context": config.context, "rope_base": config.rope_base},
         "steps": args.steps,
         "tokens": history.tokens,
         "tokens_per_second": history.tokens_per_second,

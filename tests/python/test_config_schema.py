@@ -79,7 +79,9 @@ class StructureTest(unittest.TestCase):
 
     def test_the_wrong_schema_version_is_refused(self):
         with self.assertRaises(ConfigError):
-            from_dict(payload(schema_version=2))
+            from_dict(payload(schema_version=SCHEMA_VERSION + 1))
+        with self.assertRaises(ConfigError):
+            from_dict(payload(schema_version=SCHEMA_VERSION - 1))
         with self.assertRaises(ConfigError):
             from_dict(payload(schema_version=True))
 
