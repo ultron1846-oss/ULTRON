@@ -52,6 +52,7 @@ MODULES = (
     "muon",
     "mlp_moe",
     "training_stability",
+    "speculative",
     "model",
     "sampling",
     "decoding",
