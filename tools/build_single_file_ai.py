@@ -62,6 +62,7 @@ MODULES = (
     "data_pipeline",
     "lm",
     "pretrain",
+    "config_schema",
     "scale",
     "sft",
     "model",

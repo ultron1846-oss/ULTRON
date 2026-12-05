@@ -23,83 +23,84 @@ Contents, in dependency order:
    2011  ultron_core/compress/experts.py
    2222  ultron_core/compress/low_rank.py
    2383  ultron_core/compress/quantization.py
-   2508  ultron_core/data_state.py
-   2723  ultron_core/dataset_resource_limits.py
-   2777  ultron_core/decoding.py
-   2888  ultron_core/exact_linear_algebra.py
-   3708  ultron_core/exact_rational.py
-   3855  ultron_core/formal_proof.py
-   3937  ultron_core/math_ir.py
-   4059  ultron_core/math_tokenizer.py
-   4345  ultron_core/memory.py
-   4432  ultron_core/muon.py
-   4710  ultron_core/number_theory.py
-   5352  ultron_core/paged_kv_cache.py
-   5682  ultron_core/precision.py
-   5718  ultron_core/predictive.py
-   5778  ultron_core/problem.py
-   6015  ultron_core/quantities.py
-   6096  ultron_core/quantization.py
-   6395  ultron_core/resource_monitor.py
-   6712  ultron_core/resumable_sampler.py
-   6807  ultron_core/routing.py
-   6919  ultron_core/sampling.py
-   7109  ultron_core/schedule.py
-   7225  ultron_core/speculative.py
-   7711  ultron_core/stoichiometry.py
-   8693  ultron_core/training_stability.py
-   9396  ultron_core/units.py
-  10056  ultron_core/compress/__init__.py
-  10070  ultron_core/compress/pipeline.py
-  10306  ultron_core/config.py
-  10443  ultron_core/data_pipeline.py
-  10658  ultron_core/dataset_math_validation.py
-  10855  ultron_core/game_theory.py
-  11412  ultron_core/genetics.py
-  11748  ultron_core/information_theory.py
-  12177  ultron_core/latent_attention.py
-  12598  ultron_core/long_context.py
-  12894  ultron_core/math_parser.py
-  13302  ultron_core/mechanics.py
-  13798  ultron_core/mlp_moe.py
-  14282  ultron_core/physical_constants.py
-  14538  ultron_core/polynomial.py
-  15243  ultron_core/serving_scheduler.py
-  15669  ultron_core/thermochemistry.py
-  15874  ultron_core/transformer_block.py
-  16155  ultron_core/verification.py
-  16325  ultron_core/algebraic.py
-  16666  ultron_core/astronomy.py
-  16935  ultron_core/checkpoint.py
-  17516  ultron_core/circuits.py
-  17868  ultron_core/data_generation.py
-  18877  ultron_core/electrostatics.py
-  19050  ultron_core/equilibrium.py
-  19315  ultron_core/fluids.py
-  19587  ultron_core/heat_transfer.py
-  19896  ultron_core/lm.py
-  20189  ultron_core/magnetism.py
-  20507  ultron_core/model.py
-  20940  ultron_core/nuclear.py
-  21193  ultron_core/polynomial_verifier.py
-  21366  ultron_core/quantum.py
-  21655  ultron_core/relativity.py
-  21937  ultron_core/statistical_mechanics.py
-  22175  ultron_core/symbolic.py
-  22308  ultron_core/thermodynamics.py
-  22683  ultron_core/training.py
-  23573  ultron_core/waves.py
-  23859  ultron_core/algebraic_arithmetic.py
-  24202  ultron_core/compress/report.py
-  24383  ultron_core/dataset_split_manifest.py
-  24790  ultron_core/inference.py
-  25235  ultron_core/math_solver_tool.py
-  25446  ultron_core/pretrain.py
-  25861  ultron_core/scale.py
-  26224  ultron_core/sft.py
-  26523  ultron_core/squarefree.py
-  26683  ultron_core/indexed_verified_dataset.py
-  27073  ultron_core/verified_dataset.py
+   2508  ultron_core/config_schema.py
+   2817  ultron_core/data_state.py
+   3032  ultron_core/dataset_resource_limits.py
+   3086  ultron_core/decoding.py
+   3197  ultron_core/exact_linear_algebra.py
+   4017  ultron_core/exact_rational.py
+   4164  ultron_core/formal_proof.py
+   4246  ultron_core/math_ir.py
+   4368  ultron_core/math_tokenizer.py
+   4654  ultron_core/memory.py
+   4741  ultron_core/muon.py
+   5019  ultron_core/number_theory.py
+   5661  ultron_core/paged_kv_cache.py
+   5991  ultron_core/precision.py
+   6027  ultron_core/predictive.py
+   6087  ultron_core/problem.py
+   6324  ultron_core/quantities.py
+   6405  ultron_core/quantization.py
+   6704  ultron_core/resource_monitor.py
+   7021  ultron_core/resumable_sampler.py
+   7116  ultron_core/routing.py
+   7228  ultron_core/sampling.py
+   7418  ultron_core/schedule.py
+   7534  ultron_core/speculative.py
+   8020  ultron_core/stoichiometry.py
+   9002  ultron_core/training_stability.py
+   9705  ultron_core/units.py
+  10365  ultron_core/compress/__init__.py
+  10379  ultron_core/compress/pipeline.py
+  10615  ultron_core/config.py
+  10752  ultron_core/data_pipeline.py
+  10967  ultron_core/dataset_math_validation.py
+  11164  ultron_core/game_theory.py
+  11721  ultron_core/genetics.py
+  12057  ultron_core/information_theory.py
+  12486  ultron_core/latent_attention.py
+  12907  ultron_core/long_context.py
+  13203  ultron_core/math_parser.py
+  13611  ultron_core/mechanics.py
+  14107  ultron_core/mlp_moe.py
+  14591  ultron_core/physical_constants.py
+  14847  ultron_core/polynomial.py
+  15552  ultron_core/serving_scheduler.py
+  15978  ultron_core/thermochemistry.py
+  16183  ultron_core/transformer_block.py
+  16464  ultron_core/verification.py
+  16634  ultron_core/algebraic.py
+  16975  ultron_core/astronomy.py
+  17244  ultron_core/checkpoint.py
+  17825  ultron_core/circuits.py
+  18177  ultron_core/data_generation.py
+  19186  ultron_core/electrostatics.py
+  19359  ultron_core/equilibrium.py
+  19624  ultron_core/fluids.py
+  19896  ultron_core/heat_transfer.py
+  20205  ultron_core/lm.py
+  20498  ultron_core/magnetism.py
+  20816  ultron_core/model.py
+  21249  ultron_core/nuclear.py
+  21502  ultron_core/polynomial_verifier.py
+  21675  ultron_core/quantum.py
+  21964  ultron_core/relativity.py
+  22246  ultron_core/statistical_mechanics.py
+  22484  ultron_core/symbolic.py
+  22617  ultron_core/thermodynamics.py
+  22992  ultron_core/training.py
+  23882  ultron_core/waves.py
+  24168  ultron_core/algebraic_arithmetic.py
+  24511  ultron_core/compress/report.py
+  24692  ultron_core/dataset_split_manifest.py
+  25099  ultron_core/inference.py
+  25544  ultron_core/math_solver_tool.py
+  25755  ultron_core/pretrain.py
+  26170  ultron_core/scale.py
+  26533  ultron_core/sft.py
+  26832  ultron_core/squarefree.py
+  26992  ultron_core/indexed_verified_dataset.py
+  27382  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -2641,6 +2642,314 @@ def simulate_int8_quantization(
         "calibration_data_generated": False,
         "quality_claim": False,
     }
+
+# ============================================================================
+# from ultron_core/config_schema.py
+# ============================================================================
+
+"""One validated home for the knobs that decide how a model is built and trained.
+
+Before this module, the model shape and the training hyperparameters lived in three
+places at once: the arguments of ``tools/train_ultron.py``, the defaults of
+``LMConfig`` and ``TrainConfig``, and whatever a caller passed on the command line. That
+is survivable for one script and poisonous for two, because nothing stops the command
+line from describing a model the code cannot build (heads that do not divide the width)
+or a run that cannot learn (a zero learning rate).
+
+The rules here are deliberately strict, and they mirror the browser's
+``runtime-config.js``:
+
+* the file must carry the exact key set of the schema version - an unknown key is an
+  error, not a field to ignore, because a typo that silently does nothing is worse than
+  a crash;
+* every value is range-checked with a message that names the field and the range;
+* the resolved settings are frozen dataclasses, so a trainer cannot be reconfigured by
+  accident halfway through a run;
+* :func:`load_config` is the only thing that touches the filesystem, so the rest of the
+  module is trivially testable.
+
+A configuration file is data. It cannot authorise anything: there is no key here that
+turns on remote execution or training of a model the caller did not ask for.
+"""
+
+
+
+_config_schema__all__ = [
+    "ConfigError",
+    "MODEL_KEYS",
+    "TRAINING_KEYS",
+    "SCHEMA_VERSION",
+    "ModelSettings",
+    "RunSettings",
+    "TrainingRunConfig",
+    "from_dict",
+    "load_config",
+    "default_config",
+]
+
+#: Bumped whenever the key set changes; a stale file must fail, not half-apply.
+SCHEMA_VERSION = 1
+
+MODEL_KEYS = (
+    "vocab_size",
+    "context",
+    "hidden_size",
+    "num_layers",
+    "num_heads",
+    "num_kv_heads",
+)
+
+TRAINING_KEYS = (
+    "steps",
+    "batch_size",
+    "learning_rate",
+    "warmup_steps",
+    "weight_decay",
+    "grad_clip",
+    "eval_fraction",
+    "eval_batches",
+    "seed",
+    "threads",
+)
+
+
+class ConfigError(ValueError):
+    """A configuration payload cannot be honoured."""
+
+
+def _require_int(payload: Mapping[str, Any], name: str, minimum: int, maximum: int) -> int:
+    if name not in payload:
+        raise ConfigError(f"missing field {name!r}")
+    value = payload[name]
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ConfigError(f"{name} must be an integer, got {type(value).__name__}")
+    if not minimum <= value <= maximum:
+        raise ConfigError(f"{name} must be in [{minimum}, {maximum}], got {value}")
+    return value
+
+
+def _require_float(payload: Mapping[str, Any], name: str, minimum: float,
+                   maximum: float, *, exclusive_min: bool = False) -> float:
+    if name not in payload:
+        raise ConfigError(f"missing field {name!r}")
+    value = payload[name]
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ConfigError(f"{name} must be a number, got {type(value).__name__}")
+    value = float(value)
+    if not math.isfinite(value):
+        raise ConfigError(f"{name} must be finite")
+    low_ok = value > minimum if exclusive_min else value >= minimum
+    if not low_ok or value > maximum:
+        operator = ">" if exclusive_min else ">="
+        raise ConfigError(f"{name} must be {operator} {minimum} and <= {maximum}, got {value}")
+    return value
+
+
+def _require_exact_keys(payload: Mapping[str, Any], keys: tuple[str, ...], where: str) -> None:
+    if not isinstance(payload, Mapping):
+        raise ConfigError(f"{where} must be an object")
+    missing = [key for key in keys if key not in payload]
+    unknown = [key for key in payload if key not in keys]
+    if missing:
+        raise ConfigError(f"{where} is missing {missing}")
+    if unknown:
+        raise ConfigError(f"{where} has unknown keys {unknown}; schema version {SCHEMA_VERSION}")
+
+
+@dataclass(frozen=True)
+class ModelSettings:
+    """The shape of the network; everything that changes the parameter count."""
+
+    vocab_size: int = 1024
+    context: int = 64
+    hidden_size: int = 128
+    num_layers: int = 4
+    num_heads: int = 4
+    num_kv_heads: int = 1
+
+    def __post_init__(self) -> None:
+        if not 256 + 1 <= self.vocab_size <= 200_000:
+            raise ConfigError("vocab_size must be in [257, 200000]: 256 byte tokens plus specials")
+        if not 2 <= self.context <= 131_072:
+            raise ConfigError("context must be in [2, 131072]")
+        if not 8 <= self.hidden_size <= 16_384:
+            raise ConfigError("hidden_size must be in [8, 16384]")
+        if not 1 <= self.num_layers <= 256:
+            raise ConfigError("num_layers must be in [1, 256]")
+        if not 1 <= self.num_heads <= 256:
+            raise ConfigError("num_heads must be in [1, 256]")
+        if not 1 <= self.num_kv_heads <= self.num_heads:
+            raise ConfigError("num_kv_heads must be in [1, num_heads]")
+        if self.hidden_size % self.num_heads:
+            raise ConfigError(
+                f"hidden_size {self.hidden_size} does not divide into {self.num_heads} heads"
+            )
+        if self.num_heads % self.num_kv_heads:
+            raise ConfigError("num_kv_heads must divide num_heads")
+
+    def as_dict(self) -> dict[str, int]:
+        return {key: getattr(self, key) for key in MODEL_KEYS}
+
+    def lm_config(self):
+        """The ``LMConfig`` this describes; imported lazily to keep this module light."""
+        pass
+
+        return LMConfig(
+            vocab_size=self.vocab_size,
+            hidden_size=self.hidden_size,
+            num_layers=self.num_layers,
+            num_heads=self.num_heads,
+            num_kv_heads=self.num_kv_heads,
+            context=self.context,
+        )
+
+
+@dataclass(frozen=True)
+class RunSettings:
+    """Everything that decides how the run proceeds, but not what it can represent."""
+
+    steps: int = 1200
+    batch_size: int = 8
+    learning_rate: float = 3e-3
+    warmup_steps: int = 60
+    weight_decay: float = 0.01
+    grad_clip: float = 1.0
+    eval_fraction: float = 0.1
+    eval_batches: int = 16
+    seed: int = 0
+    threads: int = 2
+
+    def __post_init__(self) -> None:
+        if not 1 <= self.steps <= 10_000_000:
+            raise ConfigError("steps must be in [1, 10000000]")
+        if not 1 <= self.batch_size <= 4096:
+            raise ConfigError("batch_size must be in [1, 4096]")
+        if not 0 < self.learning_rate <= 1.0:
+            raise ConfigError("learning_rate must be in (0, 1]")
+        if not 0 <= self.warmup_steps <= self.steps:
+            raise ConfigError(
+                f"warmup_steps ({self.warmup_steps}) must be in [0, steps ({self.steps})]"
+            )
+        if not 0.0 <= self.weight_decay < 1.0:
+            raise ConfigError("weight_decay must be in [0, 1)")
+        if not 0 < self.grad_clip <= 1e6:
+            raise ConfigError("grad_clip must be in (0, 1e6]")
+        if not 0.0 < self.eval_fraction < 1.0:
+            raise ConfigError("eval_fraction must be in (0, 1)")
+        if not 1 <= self.eval_batches <= 100_000:
+            raise ConfigError("eval_batches must be in [1, 100000]")
+        if not 0 <= self.seed <= 2**31 - 1:
+            raise ConfigError("seed must be in [0, 2**31-1]")
+        if not 0 <= self.threads <= 1024:
+            raise ConfigError("threads must be in [0, 1024] (0 means torch decides)")
+
+    def as_dict(self) -> dict[str, float | int]:
+        return {key: getattr(self, key) for key in TRAINING_KEYS}
+
+    def train_config(self):
+        """The ``TrainConfig`` this describes, matching the trainer's own names."""
+        pass
+
+        return TrainConfig(
+            steps=self.steps,
+            batch_size=self.batch_size,
+            learning_rate=self.learning_rate,
+            warmup_steps=self.warmup_steps,
+            weight_decay=self.weight_decay,
+            grad_clip=self.grad_clip,
+            seed=self.seed,
+            threads=self.threads,
+        )
+
+
+@dataclass(frozen=True)
+class TrainingRunConfig:
+    """A schema-versioned pair of settings."""
+
+    model: ModelSettings
+    training: RunSettings
+    schema_version: int = SCHEMA_VERSION
+
+    def __post_init__(self) -> None:
+        if self.schema_version != SCHEMA_VERSION:
+            raise ConfigError(
+                f"schema_version must be {SCHEMA_VERSION}, got {self.schema_version}"
+            )
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "schema_version": self.schema_version,
+            "model": self.model.as_dict(),
+            "training": self.training.as_dict(),
+        }
+
+    def describe(self) -> dict[str, Any]:
+        """A flat, printable summary - the thing a run should log."""
+        summary: dict[str, Any] = {"schema_version": self.schema_version}
+        summary.update({f"model.{key}": value for key, value in self.model.as_dict().items()})
+        summary.update({f"training.{key}": value
+                        for key, value in self.training.as_dict().items()})
+        return summary
+
+
+def from_dict(payload: Mapping[str, Any]) -> TrainingRunConfig:
+    """Validate a decoded JSON payload into frozen settings."""
+    if not isinstance(payload, Mapping):
+        raise ConfigError("configuration must be a JSON object")
+    _require_exact_keys(payload, ("schema_version", "model", "training"), "configuration")
+    version = _require_int(payload, "schema_version", SCHEMA_VERSION, SCHEMA_VERSION)
+    model_payload = payload["model"]
+    training_payload = payload["training"]
+    _require_exact_keys(model_payload, MODEL_KEYS, "model")
+    _require_exact_keys(training_payload, TRAINING_KEYS, "training")
+    model = ModelSettings(
+        vocab_size=_require_int(model_payload, "vocab_size", 257, 200_000),
+        context=_require_int(model_payload, "context", 2, 131_072),
+        hidden_size=_require_int(model_payload, "hidden_size", 8, 16_384),
+        num_layers=_require_int(model_payload, "num_layers", 1, 256),
+        num_heads=_require_int(model_payload, "num_heads", 1, 256),
+        num_kv_heads=_require_int(model_payload, "num_kv_heads", 1, 256),
+    )
+    training = RunSettings(
+        steps=_require_int(training_payload, "steps", 1, 10_000_000),
+        batch_size=_require_int(training_payload, "batch_size", 1, 4096),
+        learning_rate=_require_float(training_payload, "learning_rate", 0.0, 1.0,
+                                     exclusive_min=True),
+        warmup_steps=_require_int(training_payload, "warmup_steps", 0, 10_000_000),
+        weight_decay=_require_float(training_payload, "weight_decay", 0.0, 1.0),
+        grad_clip=_require_float(training_payload, "grad_clip", 0.0, 1e6, exclusive_min=True),
+        eval_fraction=_require_float(training_payload, "eval_fraction", 0.0, 1.0,
+                                     exclusive_min=True),
+        eval_batches=_require_int(training_payload, "eval_batches", 1, 100_000),
+        seed=_require_int(training_payload, "seed", 0, 2**31 - 1),
+        threads=_require_int(training_payload, "threads", 0, 1024),
+    )
+    if training.weight_decay >= 1.0:
+        raise ConfigError("weight_decay must be in [0, 1)")
+    if training.eval_fraction >= 1.0:
+        raise ConfigError("eval_fraction must be in (0, 1)")
+    if training.warmup_steps > training.steps:
+        raise ConfigError("warmup_steps cannot exceed steps")
+    return TrainingRunConfig(model=model, training=training, schema_version=version)
+
+
+def load_config(path: str | Path) -> TrainingRunConfig:
+    """Read and validate a JSON configuration file."""
+    target = Path(path)
+    try:
+        text = target.read_text(encoding="utf-8")
+    except OSError as error:
+        raise ConfigError(f"cannot read configuration {target}: {error}") from error
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise ConfigError(f"{target} is not valid JSON: {error}") from error
+    return from_dict(payload)
+
+
+def default_config() -> TrainingRunConfig:
+    """The shipped defaults, so a caller without a file gets the same object."""
+    return TrainingRunConfig(model=ModelSettings(), training=RunSettings())
 
 # ============================================================================
 # from ultron_core/data_state.py

@@ -47,6 +47,7 @@ if str(REPOSITORY_ROOT) not in sys.path:  # pragma: no cover - script shim
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from tools.import_open_math_dataset import resolve_commit, sha256_of  # noqa: E402
+from tools.retry_fetch import open_with_retry  # noqa: E402
 
 TOOL_VERSION = "1.0.0"
 REPO = "deepmind/mathematics_dataset"
@@ -201,8 +202,15 @@ def _fetch_archive(commit: str) -> bytes:
     import urllib.request
 
     url = f"https://codeload.github.com/{REPO}/tar.gz/{commit}"
-    with urllib.request.urlopen(url, timeout=120) as response:  # noqa: S310 - pinned host
-        return response.read()
+
+    def attempt(target: str, timeout: float = 120) -> object:
+        return urllib.request.urlopen(target, timeout=timeout)  # noqa: S310 - pinned host
+
+    # One archive per run and it is the expensive part: retry it rather than
+    # re-running the whole import because a mirror blipped.
+    response = open_with_retry(url, opener=attempt, timeout=120)
+    with response:  # type: ignore[union-attr]
+        return response.read()  # type: ignore[union-attr]
 
 
 # --------------------------------------------------------------------------- #
