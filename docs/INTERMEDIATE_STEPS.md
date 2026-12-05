@@ -80,7 +80,12 @@ The scratchpad hypothesis says intermediate text helps because it turns one hard
 into several easy ones. Two designs would test it where the direct model is weak:
 
 1. **Sample efficiency** - train both styles on 500 expressions instead of 10,000 and see
-   whether the scratchpad reaches usable accuracy with less data. Not run.
+   whether the scratchpad reaches usable accuracy with less data. **Run in Generation 7**
+   (`tools/sample_efficiency.py`, `docs/GENERATIONS.md`): at 10% of the data (980
+   expressions) the scratchpad reaches 0.990 and the direct style 0.265; at 100% the direct
+   style reaches 0.920. The scratchpad's advantage is real on this task, but its answers
+   are 23.5 tokens against 2.2, so the comparison also spends more supervised tokens per
+   example - the generation writes down exactly which part of the win that accounts for.
 2. **A task with genuine intermediate state** - multi-digit addition with carry chains,
    where the carry must be remembered between columns. Not run.
 
