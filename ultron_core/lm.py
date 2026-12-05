@@ -244,11 +244,17 @@ class UltronLM(nn.Module):
         prompt: list[int],
         n: int,
         temperature: float = 1.0,
+        max_new_tokens: int = 32,
         top_k: int | None = None,
         eos_token_id: int | None = None,
         generator: torch.Generator | None = None,
     ) -> list[list[int]]:
         """``n`` independent samples for one prompt, decoded together.
+
+        ``max_new_tokens`` is required in spirit even though it has a default: the first
+        version of this method had no bound at all and decoded until the end tag or the
+        context limit, which quietly spent nine times the requested compute and returned
+        continuations no caller wanted.
 
         Best-of-N sampling used to call ``generate`` n times, paying a separate prefill
         for the same prompt each time. The prompt is identical for every row, so the
@@ -261,15 +267,17 @@ class UltronLM(nn.Module):
             raise LMError("sampling needs a positive temperature")
         if not prompt:
             raise LMError("prompt cannot be empty")
-        if len(prompt) + 1 > self.config.context:
-            raise LMError("the prompt exceeds the model context")
+        if max_new_tokens < 0:
+            raise LMError("max_new_tokens cannot be negative")
+        if len(prompt) + max_new_tokens > self.config.context:
+            raise LMError("the continuation would exceed the model context")
         ids = torch.as_tensor([list(prompt)] * n, dtype=torch.long)
         caches = self.stack.new_caches(batch_size=n, max_sequence_length=self.config.context)
         logits, _ = self.forward(ids, caches=caches, positions=torch.arange(len(prompt)))
         produced: list[list[int]] = [[] for _ in range(n)]
         finished = [False] * n
-        while True:
-            if all(finished) or caches[0].length >= self.config.context:
+        for _ in range(max_new_tokens):
+            if all(finished):
                 break
             scaled = logits[:, -1, :].float() / temperature
             if top_k is not None and top_k > 0:

@@ -102,7 +102,8 @@ def make_many_solver(model: UltronLM, tokenizer: BPETokenizer, seed: int):
         if budget < 1 or n < 1:
             return []
         generator = torch.Generator().manual_seed(seed * 1_000_003 + len(question) * 7919)
-        rows = model.sample_batch(prompt_ids, n, temperature=temperature, top_k=40,
+        rows = model.sample_batch(prompt_ids, n, temperature=temperature,
+                                  max_new_tokens=budget, top_k=40,
                                   eos_token_id=tokenizer.special_id(CHAT.end_tag),
                                   generator=generator)
         return [tokenizer.decode(row, skip_special_tokens=True) for row in rows]

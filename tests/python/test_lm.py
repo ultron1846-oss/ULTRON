@@ -243,30 +243,38 @@ class BatchSamplingTest(unittest.TestCase):
         self.model = UltronLM(small_config(context=24), seed=3)
 
     def test_one_draw_per_row_and_each_row_is_its_own_sample(self):
-        rows = self.model.sample_batch([1, 2, 3], 6, temperature=1.0,
+        rows = self.model.sample_batch([1, 2, 3], 6, temperature=1.0, max_new_tokens=5,
                                        generator=torch.Generator().manual_seed(0))
         self.assertEqual(len(rows), 6)
         self.assertGreater(len({tuple(row) for row in rows}), 1)
 
     def test_the_same_seed_draws_the_same_batch(self):
-        first = self.model.sample_batch([1, 2], 4, temperature=1.0,
+        first = self.model.sample_batch([1, 2], 4, temperature=1.0, max_new_tokens=5,
                                         generator=torch.Generator().manual_seed(5))
-        second = self.model.sample_batch([1, 2], 4, temperature=1.0,
+        second = self.model.sample_batch([1, 2], 4, temperature=1.0, max_new_tokens=5,
                                          generator=torch.Generator().manual_seed(5))
         self.assertEqual(first, second)
 
     def test_a_batch_of_samples_refuses_what_sampling_refuses(self):
         with self.assertRaises(LMError):
-            self.model.sample_batch([1], 0)
+            self.model.sample_batch([1], 0, max_new_tokens=3)
         with self.assertRaises(LMError):
-            self.model.sample_batch([1], 3, temperature=0.0)
+            self.model.sample_batch([1], 3, temperature=0.0, max_new_tokens=3)
         with self.assertRaises(LMError):
-            self.model.sample_batch([], 2)
+            self.model.sample_batch([], 2, max_new_tokens=3)
+        with self.assertRaises(LMError):
+            self.model.sample_batch([1], 2, max_new_tokens=-1)
 
-    def test_samples_never_exceed_the_context(self):
-        rows = self.model.sample_batch([1] * 20, 2, temperature=1.0,
+    def test_samples_stop_at_the_requested_budget(self):
+        # The first version had no bound and decoded to the context limit: nine times the
+        # requested compute on the benchmark, with continuations nobody asked for.
+        rows = self.model.sample_batch([1, 2], 3, temperature=1.0, max_new_tokens=4,
                                        generator=torch.Generator().manual_seed(1))
-        self.assertTrue(all(len(row) <= 24 - 20 for row in rows))
+        self.assertTrue(all(len(row) <= 4 for row in rows))
+
+    def test_a_budget_that_overflows_the_context_is_refused(self):
+        with self.assertRaises(LMError):
+            self.model.sample_batch([1] * 20, 2, max_new_tokens=10)
 
 
 class MetricTest(unittest.TestCase):
