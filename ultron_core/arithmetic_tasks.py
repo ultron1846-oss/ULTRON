@@ -10,6 +10,7 @@ its decimal value, so the ground truth is computed, never tabulated.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Iterable, Sequence
 
@@ -24,6 +25,7 @@ __all__ = [
     "split",
     "split_tasks",
     "union_examples",
+    "final_integer",
 ]
 
 
@@ -38,24 +40,51 @@ class ArithmeticTask:
     name: str
     operands: tuple[tuple[int, ...], ...]
     description: str
+    #: How the question is asked: a sum of the operands, or a product of two sums.
+    prompt_style: str = "sum"
+    #: How the answer is written: just the value, or the working then the value.
+    answer_style: str = "value"
 
     def __post_init__(self) -> None:
         if not self.name.strip():
             raise TaskError("a task needs a name")
         if not self.operands:
             raise TaskError(f"task {self.name!r} has no operands")
+        if self.prompt_style not in ("sum", "two_step"):
+            raise TaskError(f"unknown prompt style {self.prompt_style!r}")
+        if self.answer_style not in ("value", "scratchpad"):
+            raise TaskError(f"unknown answer style {self.answer_style!r}")
+        expected = 4 if self.prompt_style == "two_step" else 2
         for operand in self.operands:
-            if len(operand) < 2:
-                raise TaskError(f"task {self.name!r} has an operand tuple of one value")
+            if len(operand) < expected:
+                raise TaskError(
+                    f"task {self.name!r} needs operands of {expected} values, got {len(operand)}")
 
     def __len__(self) -> int:
         return len(self.operands)
 
     def prompts(self) -> list[str]:
-        return [addition_prompt(operand) for operand in self.operands]
+        return [self.question(operand) for operand in self.operands]
+
+    def question(self, operands: tuple[int, ...]) -> str:
+        if self.prompt_style == "two_step":
+            left, right, third, fourth = operands
+            return f"What is ({left} + {right}) * ({third} + {fourth})?"
+        return addition_prompt(operands)
+
+    def answer(self, operands: tuple[int, ...]) -> str:
+        if self.prompt_style == "two_step":
+            left, right, third, fourth = operands
+            first, second = left + right, third + fourth
+            total = first * second
+            if self.answer_style == "scratchpad":
+                return (f"{left}+{right}={first}; {third}+{fourth}={second}; "
+                        f"{first}*{second}={total}; {total}")
+            return str(total)
+        return str(sum(operands))
 
     def examples(self) -> list[InstructionExample]:
-        return [InstructionExample(addition_prompt(operand), str(sum(operand)))
+        return [InstructionExample(self.question(operand), self.answer(operand))
                 for operand in self.operands]
 
 
@@ -93,6 +122,11 @@ TASKS: dict[str, ArithmeticTask] = {
                                "two two-digit terms whose units digits do not carry"),
     "triple": ArithmeticTask("triple", _operands(terms=3, limit=10),
                              "three single-digit terms"),
+    "two-step": ArithmeticTask("two-step", _operands(terms=4, limit=10),
+                               "two sums, multiplied", prompt_style="two_step"),
+    "two-step-scratch": ArithmeticTask("two-step-scratch", _operands(terms=4, limit=10),
+                                       "two sums, multiplied, with the working shown",
+                                       prompt_style="two_step", answer_style="scratchpad"),
 }
 
 
@@ -121,6 +155,19 @@ def split(items: Iterable[InstructionExample], held_out: int, seed: int) -> tupl
     train = [item for index, item in enumerate(items) if index not in chosen]
     validation = [items[index] for index in sorted(chosen)]
     return train, validation
+
+
+def final_integer(text: str) -> str:
+    """The last integer written in a piece of working, or an empty string.
+
+    A scratchpad answer ends in its result, so the last number is the answer. Scoring
+    on it separates "worked the problem correctly" from "wrote the taught text
+    exactly", which is the point of teaching intermediate steps at all.
+    """
+    if not isinstance(text, str):
+        raise TaskError("text must be a string")
+    numbers = re.findall(r"-?\d+", text)
+    return numbers[-1] if numbers else ""
 
 
 def union_examples(names: Sequence[str]) -> list[InstructionExample]:

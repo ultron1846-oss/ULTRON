@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from ultron_core.bpe import train_bpe  # noqa: E402
 from ultron_core.pretrain import TrainConfig, Trainer, loss_improvement  # noqa: E402
-from ultron_core.arithmetic_tasks import TASKS, split_tasks  # noqa: E402
+from ultron_core.arithmetic_tasks import TASKS, final_integer, split_tasks  # noqa: E402
 from ultron_core.lm import LMConfig, UltronLM, suggest_head_count  # noqa: E402
 from ultron_core.sft import (  # noqa: E402
     ChatFormat,
@@ -31,9 +31,12 @@ from ultron_core.sft import (  # noqa: E402
     evaluate_answers,
 )
 
-def score_tasks(model, tokenizer, validation: dict, chat) -> dict:
+def score_tasks(model, tokenizer, validation: dict, chat, *, max_new_tokens: int = 6,
+                extractor=None) -> dict:
     """Accuracy per task, plus the count-weighted overall figure."""
-    by_task = {name: evaluate_answers(model, tokenizer, items, chat, max_new_tokens=6)
+    by_task = {name: evaluate_answers(model, tokenizer, items, chat,
+                                      max_new_tokens=max_new_tokens,
+                                      answer_extractor=extractor)
                for name, items in validation.items() if items}
     correct = sum(result["correct"] for result in by_task.values())
     total = sum(len(items) for items in validation.values())
@@ -57,6 +60,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--intermediate-size", type=int, default=None,
                         help="MLP width; the 8/3 rule when omitted")
     parser.add_argument("--rope-base", type=float, default=10_000.0)
+    parser.add_argument("--max-new-tokens", type=int, default=6,
+                        help="generation budget at evaluation; a scratchpad needs more")
+    parser.add_argument("--score-by", choices=("exact", "final"), default="exact",
+                        help="score the whole answer, or only its final number")
     parser.add_argument("--lr", type=float, default=3e-3)
     parser.add_argument("--held-out", type=int, default=40)
     parser.add_argument("--seed", type=int, default=0)
@@ -89,7 +96,9 @@ def main(argv: list[str] | None = None) -> int:
                       intermediate_size=args.intermediate_size,
                       context=args.context, rope_base=args.rope_base)
     model = UltronLM(config, seed=args.seed)
-    before = score_tasks(model, tokenizer, validation, chat)
+    extractor = final_integer if args.score_by == "final" else None
+    before = score_tasks(model, tokenizer, validation, chat,
+                         max_new_tokens=args.max_new_tokens, extractor=extractor)
 
     trainer = Trainer(
         model,
@@ -100,7 +109,8 @@ def main(argv: list[str] | None = None) -> int:
         windows,
     )
     history = trainer.run()
-    after = score_tasks(model, tokenizer, validation, chat)
+    after = score_tasks(model, tokenizer, validation, chat,
+                        max_new_tokens=args.max_new_tokens, extractor=extractor)
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

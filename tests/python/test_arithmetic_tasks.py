@@ -1,11 +1,13 @@
 """Tests for the arithmetic task definitions every measurement draws on."""
 
 import random
+import re
 import unittest
 
 from ultron_core.answer_checking import identify_and_check
 from ultron_core.arithmetic_tasks import (
     TASKS,
+    final_integer,
     ArithmeticTask,
     TaskError,
     addition_prompt,
@@ -36,15 +38,40 @@ class TaskDefinitionTest(unittest.TestCase):
         for left, right in TASKS["no-carry"].operands:
             self.assertLess(left % 10 + right % 10, 10, (left, right))
 
-    def test_every_label_survives_the_exact_checker(self):
+    def test_every_plain_sum_label_survives_the_exact_checker(self):
         """The dataset's answers are recomputed independently, not trusted."""
         generator = random.Random(0)
-        for name in TASKS:
+        for name, task in TASKS.items():
+            if task.prompt_style != "sum" or task.answer_style != "value":
+                continue
             items = examples(name)
             for item in generator.sample(items, min(150, len(items))):
                 verdict = identify_and_check(item.prompt, item.answer)
                 self.assertTrue(verdict["checked"], item)
                 self.assertTrue(verdict["verified"], item)
+
+    def test_two_step_labels_are_the_product_of_their_two_sums(self):
+        pattern = re.compile(r"\((\d+) \+ (\d+)\) \* \((\d+) \+ (\d+)\)")
+        generator = random.Random(0)
+        for name in ("two-step", "two-step-scratch"):
+            items = examples(name)
+            for item in generator.sample(items, min(200, len(items))):
+                left, right, third, fourth = map(int, pattern.search(item.prompt).groups())
+                expected = (left + right) * (third + fourth)
+                self.assertEqual(final_integer(item.answer), str(expected), item)
+
+    def test_scratchpad_working_shows_both_sums_before_the_answer(self):
+        task = TASKS["two-step-scratch"]
+        for operands in random.Random(1).sample(task.operands, 100):
+            left, right, third, fourth = operands
+            answer = task.answer(operands)
+            self.assertIn(f"{left}+{right}={left + right}", answer)
+            self.assertIn(f"{third}+{fourth}={third + fourth}", answer)
+            self.assertTrue(answer.endswith(str((left + right) * (third + fourth))))
+
+    def test_the_two_styles_ask_the_same_question(self):
+        direct, shown = TASKS["two-step"], TASKS["two-step-scratch"]
+        self.assertEqual(direct.prompts(), shown.prompts())
 
     def test_an_unknown_task_is_refused_and_says_what_exists(self):
         with self.assertRaises(TaskError) as raised:
@@ -96,6 +123,17 @@ class SplitTest(unittest.TestCase):
     def test_it_accepts_any_iterable_not_only_a_list(self):
         train, validation = split(iter(self.items), held_out=5, seed=0)
         self.assertEqual(len(train) + len(validation), len(self.items))
+
+
+class FinalIntegerTest(unittest.TestCase):
+    def test_it_returns_the_last_number_of_a_worked_answer(self):
+        self.assertEqual(final_integer("8+9=17; 2+0=2; 17*2=34; 34"), "34")
+
+    def test_text_without_a_number_is_empty(self):
+        self.assertEqual(final_integer("no numbers here"), "")
+
+    def test_a_negative_result_is_returned_with_its_sign(self):
+        self.assertEqual(final_integer("5-7=-2"), "-2")
 
 
 class UnionTest(unittest.TestCase):

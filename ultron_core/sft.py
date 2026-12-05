@@ -24,6 +24,7 @@ trainer only ever sees ``(inputs, targets)``, and the masking lives in the targe
 from __future__ import annotations
 
 import re
+from typing import Callable
 from dataclasses import dataclass, field
 
 import torch
@@ -265,8 +266,16 @@ def evaluate_answers(
     format: ChatFormat | None = None,
     max_new_tokens: int = 16,
     limit: int | None = None,
+    answer_extractor: Callable[[str], str] | None = None,
 ) -> dict[str, object]:
-    """Greedy generation on every example, scored by exact match."""
+    """Greedy generation on every example, scored by exact match.
+
+    ``answer_extractor`` maps a generated answer to the part that is actually scored.
+    A scratchpad answer shows its working before the result, so scoring the whole text
+    would mark a correct computation wrong for a stray character; extracting the final
+    number scores the answer instead of the transcript.
+    """
+    extract = answer_extractor or (lambda text: text)
     if not examples:
         raise SFTError("no examples to evaluate")
     chat = format or ChatFormat()
@@ -287,7 +296,7 @@ def evaluate_answers(
         produced = model.generate(prompt_ids, max_new_tokens=budget,
                                   eos_token_id=end_id)
         text = tokenizer.decode(produced, skip_special_tokens=True)
-        correct = exact_match(text, example.answer)
+        correct = exact_match(extract(text), extract(example.answer))
         pairs.append((text, example.answer))
         rows.append({"prompt": example.prompt, "reference": example.answer,
                      "prediction": text, "correct": correct})

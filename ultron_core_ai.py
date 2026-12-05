@@ -98,10 +98,10 @@ Contents, in dependency order:
   25778  ultron_core/pretrain.py
   26193  ultron_core/scale.py
   26556  ultron_core/sft.py
-  26855  ultron_core/squarefree.py
-  27015  ultron_core/indexed_verified_dataset.py
-  27405  ultron_core/test_time.py
-  27776  ultron_core/verified_dataset.py
+  26863  ultron_core/squarefree.py
+  27023  ultron_core/indexed_verified_dataset.py
+  27413  ultron_core/test_time.py
+  27784  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -26883,8 +26883,16 @@ def evaluate_answers(
     format: ChatFormat | None = None,
     max_new_tokens: int = 16,
     limit: int | None = None,
+    answer_extractor: Callable[[str], str] | None = None,
 ) -> dict[str, object]:
-    """Greedy generation on every example, scored by exact match."""
+    """Greedy generation on every example, scored by exact match.
+
+    ``answer_extractor`` maps a generated answer to the part that is actually scored.
+    A scratchpad answer shows its working before the result, so scoring the whole text
+    would mark a correct computation wrong for a stray character; extracting the final
+    number scores the answer instead of the transcript.
+    """
+    extract = answer_extractor or (lambda text: text)
     if not examples:
         raise SFTError("no examples to evaluate")
     chat = format or ChatFormat()
@@ -26905,7 +26913,7 @@ def evaluate_answers(
         produced = model.generate(prompt_ids, max_new_tokens=budget,
                                   eos_token_id=end_id)
         text = tokenizer.decode(produced, skip_special_tokens=True)
-        correct = exact_match(text, example.answer)
+        correct = exact_match(extract(text), extract(example.answer))
         pairs.append((text, example.answer))
         rows.append({"prompt": example.prompt, "reference": example.answer,
                      "prediction": text, "correct": correct})
