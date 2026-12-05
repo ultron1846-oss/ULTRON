@@ -45,6 +45,8 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 if str(REPOSITORY_ROOT) not in sys.path:  # pragma: no cover - script import shim
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
+from tools.retry_fetch import open_with_retry  # noqa: E402
+
 IMPORTER_VERSION = "1.0.0"
 API = "https://api.github.com"
 CODELOAD = "https://codeload.github.com"
@@ -147,8 +149,17 @@ def _eval_node(node, depth: int) -> Fraction:
 # --------------------------------------------------------------------------- #
 
 def _opener(url: str, timeout: int = 60):
+    """Open a pinned URL, retrying transient failures.
+
+    The retry lives here rather than at every call site so that a caller passing its
+    own ``opener`` (the tests do) keeps full control of the attempt count.
+    """
     request = urllib.request.Request(url, headers={"User-Agent": f"ultron-importer/{IMPORTER_VERSION}"})
-    return urllib.request.urlopen(request, timeout=timeout)
+
+    def attempt(_url: str, timeout: float = 60) -> object:
+        return urllib.request.urlopen(request, timeout=timeout)
+
+    return open_with_retry(url, opener=attempt, timeout=timeout)
 
 
 def resolve_commit(repo: str, ref: str = "master", opener=None) -> str:

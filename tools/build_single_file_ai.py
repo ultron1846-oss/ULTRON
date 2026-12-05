@@ -63,6 +63,8 @@ MODULES = (
     "lm",
     "pretrain",
     "scale",
+    "reasoning_protocol",
+    "test_time",
     "sft",
     "model",
     "sampling",
