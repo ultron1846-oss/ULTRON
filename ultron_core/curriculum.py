@@ -356,8 +356,9 @@ TOPICS: tuple[Topic, ...] = (
     _t("Electrochemistry", "chemistry", ("Physical Chemistry", "Electromagnetism"),
        "reference", (), "Nernst-equation arithmetic is exact at stated conditions"),
 
-    _t("Thermochemistry", "chemistry", ("Thermodynamics", "Stoichiometry"), "reference", (),
-       "enthalpy bookkeeping is exact arithmetic over tabulated values"),
+    _t("Thermochemistry", "chemistry", ("Thermodynamics", "Stoichiometry"), "reference",
+       (), "thermochemistry.py: Hess's law over sourced formation enthalpies; the "
+       "arithmetic is exact, the data is a published table"),
 
     # -- life sciences ----------------------------------------------------- #
     _t("Cell Biology", "biology", ("Biochemistry",), "sourced", (), ""),
@@ -440,6 +441,7 @@ TOPIC_MODULES: dict[str, tuple[str, ...]] = {
     "Game Theory": ("game_theory", "exact_rational"),
     "Automata Theory": ("automata",),
     "Genetics": ("genetics",),
+    "Thermochemistry": ("thermochemistry",),
     "Algorithms": ("math_solver_tool",),
     "Stoichiometry": ("stoichiometry",),
     "Classical Mechanics": ("mechanics", "units", "physical_constants"),

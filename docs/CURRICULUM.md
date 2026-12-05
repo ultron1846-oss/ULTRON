@@ -191,6 +191,25 @@ What is deliberately absent: linkage, penetrance, epistasis, population
 structure. Those change the answer in ways not derivable from first principles,
 and an exact answer to the wrong model is still wrong.
 
+## Thermochemistry: sourced data, exact arithmetic
+
+The clearest case of the distinction the whole curriculum rests on:
+
+```python
+from ultron_core.thermochemistry import enthalpy_of_reaction
+
+enthalpy_of_reaction(
+    [("CH4", "g", 1), ("O2", "g", 2)],
+    [("CO2", "g", 1), ("H2O", "l", 2)],
+)                                     # -890.3 kJ/mol, exactly
+```
+
+The formation enthalpies are **measured** - they cannot be recomputed, and the
+table says so. The Hess's-law combination over them is **exact** rational
+arithmetic, so a closed cycle sums to exactly zero rather than to within a
+tolerance, and scaling a reaction scales its enthalpy exactly. A lookup for a
+compound outside the table raises instead of guessing.
+
 ## What does not exist yet, plainly
 
 - 69 topics have no generator. Physics now has one checker (mechanics) but still
