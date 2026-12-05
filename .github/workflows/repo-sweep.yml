@@ -1,0 +1,59 @@
+name: Repo sweep
+
+# A ten-minute watchdog against spaghetti code. GitHub schedules this
+# best-effort: the scheduler can delay a run under load, and scheduled workflows
+# only fire on the default branch, so this watches main rather than every branch.
+# Pull requests run the same sweep in the python-core job, where it blocks.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: repo-sweep-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # The sweep is pure AST work: no dependencies, no network, no model.
+      - name: Sweep the repository
+        run: |
+          set -o pipefail
+          python tools/repo_sweep.py --check --top 40 \
+            --json repo-sweep-report.json | tee /tmp/sweep.log
+
+      - name: Annotate the summary
+        if: always()
+        run: |
+          head -3 /tmp/sweep.log | while IFS= read -r line; do
+            [ -n "$line" ] && echo "::notice title=repo sweep::$line"
+          done || true
+
+      - name: Annotate error-severity findings
+        if: always()
+        run: |
+          sed -n '/^ERRORS/,/^$/p' /tmp/sweep.log | head -20 | while IFS= read -r line; do
+            [ -n "$line" ] && echo "::error title=repo sweep::$line"
+          done || true
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repo-sweep-report
+          path: repo-sweep-report.json
+          if-no-files-found: warn
