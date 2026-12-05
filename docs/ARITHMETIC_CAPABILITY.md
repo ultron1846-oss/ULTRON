@@ -92,6 +92,41 @@ digit patterns to place than the 0-198 range of two-digit addition.
 The lesson for the roadmap is that difficulty must be measured per task rather than assumed
 from how a human would order them.
 
+## One model, four shapes
+
+Training each shape separately answers "can it learn this?", not "what does Ultron do?".
+One run now covers all four: 10,762 training questions drawn from every task, 10,000 steps,
+10 minutes on two cores, and 426 entirely withheld questions (60 single, 128 no-carry,
+178 double, 60 triple).
+
+| Task | Held-out questions | Accuracy |
+|---|---:|---:|
+| two single-digit terms | 60 | 0.783 |
+| two-digit, no carrying | 128 | 0.938 |
+| three single-digit terms | 60 | 0.983 |
+| two two-digit terms | 178 | 0.921 |
+
+Holding out is **global by prompt**: because "What is 2 + 3?" is both a single-digit and a
+two-digit question, withholding it for one task removes it from every task's training set.
+Without that rule, the two-digit score would quietly include questions trained on as
+single-digit ones.
+
+### What the numbers mean, and what they do not
+
+- **Multi-task training helped the large task.** Two-digit accuracy went from 0.880
+  (trained alone, 8,000 steps, 200 held out) to 0.921 (trained with the others, 10,000
+  steps, 178 held out). The step count differs too, so this is encouraging rather than
+  clean evidence that mixing tasks is what helped.
+- **The small task did not collapse; it improved on what that data can do alone.** Against
+  a control trained on only the 40 remaining single-digit questions for 2,000 steps - the
+  same 60 held-out questions - accuracy was **0.067**. The multi-task model scores 0.783 on
+  those questions because the two-digit data teaches the arithmetic that 40 small examples
+  cannot. The older single-task figure of 0.840 was measured on a different, smaller
+  held-out set (25 questions) and is not directly comparable.
+- **Best-of-5 buys nothing here**, for the same reason as before: greedy is already at or
+  near what the sampler can find, and hotter sampling loses questions (three-term drops
+  from 0.983 to 0.933). With verifier coverage at 1.00, all the loss is in sampling.
+
 ## Test-time compute on the new capability
 
 The same checkpoint, the same three conditions as `docs/TEST_TIME_COMPUTE.md`, on the 200
@@ -129,4 +164,10 @@ python3 tools/sft_demo.py --task double --steps 8000 --batch-size 8 \
     --hidden 128 --layers 4 --held-out 200 --out /tmp/ultron-2digit
 python3 tools/test_time_eval.py --checkpoint /tmp/ultron-2digit \
     --pairs-from /tmp/ultron-2digit/metrics.json --n 5 --held-out 100
+
+# one model, four shapes
+python3 tools/sft_demo.py --tasks single,no-carry,double,triple --steps 10000 \
+    --batch-size 8 --hidden 128 --layers 4 --held-out 60 --out /tmp/ultron-mixed
+python3 tools/test_time_eval.py --checkpoint /tmp/ultron-mixed \
+    --pairs-from /tmp/ultron-mixed/metrics.json --n 5
 ```

@@ -22,6 +22,8 @@ __all__ = [
     "addition_prompt",
     "examples",
     "split",
+    "split_tasks",
+    "union_examples",
 ]
 
 
@@ -118,6 +120,58 @@ def split(items: Iterable[InstructionExample], held_out: int, seed: int) -> tupl
     chosen = set(order[:held_out])
     train = [item for index, item in enumerate(items) if index not in chosen]
     validation = [items[index] for index in sorted(chosen)]
+    return train, validation
+
+
+def union_examples(names: Sequence[str]) -> list[InstructionExample]:
+    """Every example from several tasks, deduplicated by prompt.
+
+    The tasks overlap: "What is 2 + 3?" is both a single-digit sum and a two-digit
+    one. Training on the raw concatenation would weight such questions twice, so
+    the union keeps the first occurrence.
+    """
+    if not names:
+        raise TaskError("at least one task is required")
+    seen: dict[str, InstructionExample] = {}
+    ordered: list[InstructionExample] = []
+    for name in names:
+        for item in examples(name):
+            if item.prompt not in seen:
+                seen[item.prompt] = item
+                ordered.append(item)
+    return ordered
+
+
+def split_tasks(names: Sequence[str], held_out_per_task: int, seed: int) -> tuple[
+        list[InstructionExample], dict[str, list[InstructionExample]]]:
+    """Split several tasks together, holding questions out by prompt across all of them.
+
+    Returns ``(train, validation_by_task)``. A question is either trained on or withheld
+    everywhere it appears: because a single-digit sum is also a two-digit sum, holding
+    one out for the small task must remove it from the large task's training set, or the
+    "held out" score would be a memory test.
+    """
+    if not names:
+        raise TaskError("at least one task is required")
+    held: dict[str, InstructionExample] = {}
+    for offset, name in enumerate(names):
+        items = examples(name)
+        if held_out_per_task < 0:
+            raise TaskError("held_out cannot be negative")
+        if held_out_per_task >= len(items):
+            raise TaskError(f"cannot hold out {held_out_per_task} of {len(items)} {name}")
+        order = _permutation(len(items), seed + offset)
+        for index in order[:held_out_per_task]:
+            item = items[index]
+            held.setdefault(item.prompt, item)
+
+    validation: dict[str, list[InstructionExample]] = {}
+    for name in names:
+        prompts = {item.prompt for item in examples(name)} & set(held)
+        validation[name] = [held[prompt] for prompt in sorted(prompts)]
+    train = [item for item in union_examples(names) if item.prompt not in held]
+    if {item.prompt for item in train} & set(held):
+        raise TaskError("a withheld question survived into the training set")
     return train, validation
 
 

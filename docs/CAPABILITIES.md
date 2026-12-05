@@ -92,6 +92,7 @@ FLOPs accounting that makes the gap concrete is in the scaling section of
 | Supervised fine-tuning on instructions | **Measured** | `ultron_core/sft.py` + `tools/sft_demo.py`: answer-only loss; single-digit addition 0.000 → 0.840 on held-out questions |
 | Two-digit addition | **Measured** | `docs/ARITHMETIC_CAPABILITY.md`: 0.000 → 0.880 on 200 unseen sums; 4,000 steps reached 0.455 |
 | Three-term addition | **Measured** | `docs/ARITHMETIC_CAPABILITY.md`: 0.010 → 0.990 on 100 unseen questions, 3,000 steps |
+| One model across four arithmetic shapes | **Measured** | single 0.783, no-carry 0.938, triple 0.983, double 0.921 on 426 withheld questions, trained together |
 | Preference optimisation (DPO/PPO) | Absent | No preference dataset, no reward model |
 | RL with verifiable rewards | Absent | The verifiers exist (`ultron_core/curriculum.py`, Level-1 maths tools); nothing yet scores a sampled completion against them |
 | Adversarial self-correction protocol (4 phases) | Implemented | `ultron_core/reasoning_protocol.py`, validated; not measured (needs a model that follows prose) |
@@ -150,10 +151,9 @@ Ordered by cost, cheapest first:
 
 1. **A curriculum beyond two-digit addition** — instruction data and an SFT pass exist
    (`tools/sft_demo.py`), single-digit addition is at 0.840 and two-digit at 0.880 on held-out
-   questions (`docs/ARITHMETIC_CAPABILITY.md`), as is three-term addition at 0.990 - each
-   trained separately. The next step is not another single-step sum but one task across all
-   shapes, and then a task that needs intermediate steps. Cheap on CPU: the two-digit run
-   took 8 minutes.
+   questions (`docs/ARITHMETIC_CAPABILITY.md`), three-term addition at 0.983, and one model
+   now carries all four shapes at once. The next step is a task that needs intermediate
+   steps - a scratchpad or multi-step problem - rather than a wider single-step sum.
 2. **Verifier-scored RL** — sample completions, score with the existing Level-1
    checkers, use the score as a reward. The pieces exist; the loop does not.
 3. **Longer context** — train at 64, then continue at 512 with the windowed attention

@@ -24,12 +24,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from ultron_core.bpe import train_bpe  # noqa: E402
 from ultron_core.lm import LMConfig, UltronLM  # noqa: E402
 from ultron_core.pretrain import TrainConfig, Trainer, loss_improvement  # noqa: E402
-from ultron_core.arithmetic_tasks import TASKS, examples, split  # noqa: E402
+from ultron_core.arithmetic_tasks import TASKS, split_tasks  # noqa: E402
 from ultron_core.sft import (  # noqa: E402
     ChatFormat,
     build_windows,
     evaluate_answers,
 )
+
+def score_tasks(model, tokenizer, validation: dict, chat) -> dict:
+    """Accuracy per task, plus the count-weighted overall figure."""
+    by_task = {name: evaluate_answers(model, tokenizer, items, chat, max_new_tokens=6)
+               for name, items in validation.items() if items}
+    correct = sum(result["correct"] for result in by_task.values())
+    total = sum(len(items) for items in validation.values())
+    return {"by_task": by_task,
+            "overall": {"correct": correct, "total": total,
+                        "accuracy": correct / total if total else 0.0}}
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Supervised fine-tuning demo")
@@ -43,17 +54,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--held-out", type=int, default=40)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--threads", type=int, default=2)
-    parser.add_argument("--task", default="single",
-                        help="arithmetic task from ultron_core.arithmetic_tasks: "
+    parser.add_argument("--tasks", default="single",
+                        help="comma-separated tasks from ultron_core.arithmetic_tasks: "
                              "single, no-carry, double, triple")
+    parser.add_argument("--task", default=None,
+                        help="deprecated alias for --tasks with a single name")
     parser.add_argument("--out", default="/tmp/ultron-sft")
     args = parser.parse_args(argv)
 
     chat = ChatFormat()
-    if args.task not in TASKS:
-        raise SystemExit(f"unknown task {args.task!r}; choose from {sorted(TASKS)}")
-    task = TASKS[args.task].description
-    train, validation = split(examples(args.task), args.held_out, args.seed)
+    names = [name.strip() for name in (args.task or args.tasks).split(",") if name.strip()]
+    unknown = [name for name in names if name not in TASKS]
+    if not names or unknown:
+        raise SystemExit(f"unknown task(s) {unknown or names}; choose from {sorted(TASKS)}")
+    description = ", ".join(TASKS[name].description for name in names)
+    # One split across every task, so a question withheld for one shape is absent
+    # from the training set of all of them.
+    train, validation = split_tasks(names, args.held_out, args.seed)
     corpus = "".join(chat.prompt_text(pair) + chat.answer_text(pair) for pair in train)
     tokenizer = train_bpe(corpus, vocab_size=args.vocab, specials=chat.specials())
 
@@ -64,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
                  context=args.context),
         seed=args.seed,
     )
-    before = evaluate_answers(model, tokenizer, validation, chat, max_new_tokens=6)
+    before = score_tasks(model, tokenizer, validation, chat)
 
     trainer = Trainer(
         model,
@@ -75,21 +92,23 @@ def main(argv: list[str] | None = None) -> int:
         windows,
     )
     history = trainer.run()
-    after = evaluate_answers(model, tokenizer, validation, chat, max_new_tokens=6)
+    after = score_tasks(model, tokenizer, validation, chat)
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     tokenizer.save(out / "tokenizer.json")
     checkpoint = trainer.save(out / "checkpoint.pt")
     metrics = {
-        "task": f"{task} addition, answers held out by question",
-        "task_key": args.task,
+        "task": f"{description}, answers held out by question",
+        "tasks": names,
+        "task_key": names[0] if len(names) == 1 else None,
         "train_examples": len(train),
-        "held_out_examples": len(validation),
-        # Exactly which examples were withheld, so an evaluation can score only those
-        # instead of sampling pairs that may have been trained on.
-        "held_out_set": [{"prompt": example.prompt, "answer": example.answer}
-                         for example in validation],
+        "held_out_examples": sum(len(items) for items in validation.values()),
+        # Exactly which examples were withheld, per task, so an evaluation can score only
+        # those instead of sampling pairs that may have been trained on.
+        "held_out_by_task": {name: [{"prompt": item.prompt, "answer": item.answer}
+                                    for item in items]
+                             for name, items in validation.items()},
         "windows": len(windows),
         "answer_tokens": int(windows.tokens),
         "model": model.parameter_report(),
@@ -98,17 +117,20 @@ def main(argv: list[str] | None = None) -> int:
         "tokens_per_second": history.tokens_per_second,
         "loss": {"first": history.first_loss, "last": history.last_loss,
                  "improvement": loss_improvement(history)},
-        "accuracy_before": before["accuracy"],
-        "accuracy_after": after["accuracy"],
-        "correct_before": before["correct"],
-        "correct_after": after["correct"],
-        "sample_rows": after["rows"][:10],
+        "accuracy_before": before["overall"]["accuracy"],
+        "accuracy_after": after["overall"]["accuracy"],
+        "accuracy_by_task": {name: after["by_task"][name]["accuracy"] for name in names},
+        "correct_before": before["overall"]["correct"],
+        "correct_after": after["overall"]["correct"],
+        "held_out_by_task_size": {name: len(items) for name, items in validation.items()},
+        "sample_rows": {name: after["by_task"][name]["rows"][:3] for name in names},
         "checkpoint": str(checkpoint),
     }
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     print(json.dumps({key: metrics[key] for key in
-                      ("train_examples", "held_out_examples", "held_out_set", "model", "tokens",
-                       "tokens_per_second", "loss", "accuracy_before", "accuracy_after")},
+                      ("train_examples", "held_out_examples", "model", "tokens",
+                       "tokens_per_second", "loss", "accuracy_before", "accuracy_after",
+                       "accuracy_by_task")},
                      indent=2))
     return 0
 

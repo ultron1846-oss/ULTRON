@@ -166,16 +166,20 @@ def greedy(model, tokenizer, questions, seed: int) -> dict:
     }
 
 
-def held_out_questions(path: Path) -> tuple[str, list[tuple[str, str]]]:
-    """The exact questions a fine-tuning run withheld, and the task they belong to."""
+def held_out_sets(path: Path) -> dict[str, list[tuple[str, str]]]:
+    """The exact questions a fine-tuning run withheld, per task it trained on."""
     payload = json.loads(path.read_text(encoding="utf-8"))
-    withheld = payload.get("held_out_set")
-    if not isinstance(withheld, list) or not withheld:
-        raise SystemExit(f"{path} does not record its held-out examples")
-    task = payload.get("task_key")
-    if task not in TASK_SPECS:
-        raise SystemExit(f"{path} does not name a known task (got {task!r})")
-    return task, [(str(item["prompt"]), str(item["answer"])) for item in withheld]
+    by_task = payload.get("held_out_by_task")
+    if not isinstance(by_task, dict) or not by_task:
+        raise SystemExit(f"{path} does not record held-out examples per task")
+    sets: dict[str, list[tuple[str, str]]] = {}
+    for task, items in by_task.items():
+        if task not in TASK_SPECS:
+            raise SystemExit(f"{path} names an unknown task {task!r}")
+        if not isinstance(items, list) or not items:
+            raise SystemExit(f"{path} records no held-out examples for {task!r}")
+        sets[task] = [(str(item["prompt"]), str(item["answer"])) for item in items]
+    return sets
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -199,15 +203,15 @@ def main(argv: list[str] | None = None) -> int:
         "n": args.n,
         "conditions": {},
     }
-    withheld_task, withheld = (None, [])
+    withheld: dict[str, list[tuple[str, str]]] = {}
     if args.pairs_from:
-        withheld_task, withheld = held_out_questions(Path(args.pairs_from))
-        print(f"\nscoring {len(withheld)} {withheld_task} examples the fine-tuning "
-              "run never saw")
-    for task in ("single", "triple", "double"):
+        withheld = held_out_sets(Path(args.pairs_from))
+        print("\nscoring the questions the fine-tuning run never saw: "
+              + ", ".join(f"{task} {len(items)}" for task, items in withheld.items()))
+    for task in ("single", "no-carry", "triple", "double"):
         label = TASK_SPECS[task].description
-        if task == withheld_task:
-            questions = withheld
+        if task in withheld:
+            questions = withheld[task]
             label = f"{label} (exactly the held-out set)"
         else:
             questions = questions_for(task, args.held_out, seed=args.seed + len(task))
