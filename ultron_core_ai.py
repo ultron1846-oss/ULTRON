@@ -17,80 +17,81 @@ Contents, in dependency order:
       0  ultron_core/attention.py
     374  ultron_core/automata.py
    1022  ultron_core/column_arithmetic.py
-   1411  ultron_core/compress/__init__.py
-   1425  ultron_core/compress/artifact.py
-   1592  ultron_core/compress/expert_usage.py
-   1697  ultron_core/compress/experts.py
-   1908  ultron_core/compress/low_rank.py
-   2069  ultron_core/compress/pipeline.py
-   2305  ultron_core/compress/quantization.py
-   2430  ultron_core/data_state.py
-   2645  ultron_core/dataset_resource_limits.py
-   2699  ultron_core/decoding.py
-   2810  ultron_core/exact_linear_algebra.py
-   3630  ultron_core/exact_rational.py
-   3777  ultron_core/formal_proof.py
-   3859  ultron_core/math_ir.py
-   3981  ultron_core/math_tokenizer.py
-   4267  ultron_core/memory.py
-   4354  ultron_core/muon.py
-   4632  ultron_core/number_theory.py
-   5274  ultron_core/paged_kv_cache.py
-   5604  ultron_core/precision.py
-   5640  ultron_core/predictive.py
-   5700  ultron_core/problem.py
-   5937  ultron_core/quantities.py
-   6018  ultron_core/resource_monitor.py
-   6335  ultron_core/resumable_sampler.py
-   6430  ultron_core/routing.py
-   6542  ultron_core/sampling.py
-   6732  ultron_core/schedule.py
-   6848  ultron_core/speculative.py
-   7334  ultron_core/stoichiometry.py
-   8316  ultron_core/training_stability.py
-   9019  ultron_core/units.py
-   9679  ultron_core/config.py
-   9816  ultron_core/dataset_math_validation.py
-  10013  ultron_core/game_theory.py
-  10570  ultron_core/genetics.py
-  10906  ultron_core/information_theory.py
-  11335  ultron_core/latent_attention.py
-  11756  ultron_core/math_parser.py
-  12164  ultron_core/mechanics.py
-  12660  ultron_core/mlp_moe.py
-  13144  ultron_core/physical_constants.py
-  13400  ultron_core/polynomial.py
-  14105  ultron_core/thermochemistry.py
-  14310  ultron_core/transformer_block.py
-  14591  ultron_core/verification.py
-  14761  ultron_core/algebraic.py
-  15102  ultron_core/astronomy.py
-  15371  ultron_core/checkpoint.py
-  15952  ultron_core/circuits.py
-  16304  ultron_core/data_generation.py
-  17313  ultron_core/electrostatics.py
-  17486  ultron_core/equilibrium.py
-  17751  ultron_core/fluids.py
-  18023  ultron_core/heat_transfer.py
-  18332  ultron_core/magnetism.py
-  18650  ultron_core/model.py
-  19083  ultron_core/nuclear.py
-  19336  ultron_core/polynomial_verifier.py
-  19509  ultron_core/quantum.py
-  19798  ultron_core/relativity.py
-  20080  ultron_core/statistical_mechanics.py
-  20318  ultron_core/symbolic.py
-  20451  ultron_core/thermodynamics.py
-  20826  ultron_core/training.py
-  21716  ultron_core/waves.py
-  22002  ultron_core/algebraic_arithmetic.py
-  22345  ultron_core/compress/report.py
-  22526  ultron_core/dataset_split_manifest.py
-  22933  ultron_core/inference.py
-  23378  ultron_core/math_solver_tool.py
-  23589  ultron_core/squarefree.py
-  23749  ultron_core/indexed_verified_dataset.py
-  24139  ultron_core/verified_dataset.py
+   1411  ultron_core/compress/artifact.py
+   1578  ultron_core/compress/expert_usage.py
+   1683  ultron_core/compress/experts.py
+   1894  ultron_core/compress/low_rank.py
+   2055  ultron_core/compress/quantization.py
+   2180  ultron_core/data_state.py
+   2395  ultron_core/dataset_resource_limits.py
+   2449  ultron_core/decoding.py
+   2560  ultron_core/exact_linear_algebra.py
+   3380  ultron_core/exact_rational.py
+   3527  ultron_core/formal_proof.py
+   3609  ultron_core/math_ir.py
+   3731  ultron_core/math_tokenizer.py
+   4017  ultron_core/memory.py
+   4104  ultron_core/muon.py
+   4382  ultron_core/number_theory.py
+   5024  ultron_core/paged_kv_cache.py
+   5354  ultron_core/precision.py
+   5390  ultron_core/predictive.py
+   5450  ultron_core/problem.py
+   5687  ultron_core/quantities.py
+   5768  ultron_core/quantization.py
+   6067  ultron_core/resource_monitor.py
+   6384  ultron_core/resumable_sampler.py
+   6479  ultron_core/routing.py
+   6591  ultron_core/sampling.py
+   6781  ultron_core/schedule.py
+   6897  ultron_core/speculative.py
+   7383  ultron_core/stoichiometry.py
+   8365  ultron_core/training_stability.py
+   9068  ultron_core/units.py
+   9728  ultron_core/compress/__init__.py
+   9742  ultron_core/compress/pipeline.py
+   9978  ultron_core/config.py
+  10115  ultron_core/dataset_math_validation.py
+  10312  ultron_core/game_theory.py
+  10869  ultron_core/genetics.py
+  11205  ultron_core/information_theory.py
+  11634  ultron_core/latent_attention.py
+  12055  ultron_core/math_parser.py
+  12463  ultron_core/mechanics.py
+  12959  ultron_core/mlp_moe.py
+  13443  ultron_core/physical_constants.py
+  13699  ultron_core/polynomial.py
+  14404  ultron_core/thermochemistry.py
+  14609  ultron_core/transformer_block.py
+  14890  ultron_core/verification.py
+  15060  ultron_core/algebraic.py
+  15401  ultron_core/astronomy.py
+  15670  ultron_core/checkpoint.py
+  16251  ultron_core/circuits.py
+  16603  ultron_core/data_generation.py
+  17612  ultron_core/electrostatics.py
+  17785  ultron_core/equilibrium.py
+  18050  ultron_core/fluids.py
+  18322  ultron_core/heat_transfer.py
+  18631  ultron_core/magnetism.py
+  18949  ultron_core/model.py
+  19382  ultron_core/nuclear.py
+  19635  ultron_core/polynomial_verifier.py
+  19808  ultron_core/quantum.py
+  20097  ultron_core/relativity.py
+  20379  ultron_core/statistical_mechanics.py
+  20617  ultron_core/symbolic.py
+  20750  ultron_core/thermodynamics.py
+  21125  ultron_core/training.py
+  22015  ultron_core/waves.py
+  22301  ultron_core/algebraic_arithmetic.py
+  22644  ultron_core/compress/report.py
+  22825  ultron_core/dataset_split_manifest.py
+  23232  ultron_core/inference.py
+  23677  ultron_core/math_solver_tool.py
+  23888  ultron_core/squarefree.py
+  24048  ultron_core/indexed_verified_dataset.py
+  24438  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -1543,19 +1544,6 @@ def record(operator: str, a: int, b: int) -> ColumnRecord:
     )
 
 # ============================================================================
-# from ultron_core/compress.py
-# ============================================================================
-
-"""Opt-in model analysis and deployment-artifact compression utilities."""
-
-_compress__all__ = [
-    "ExpertUsageCounter", "parameter_report", "prune_experts", "merge_experts",
-    "LowRankLinear", "factorize_linear", "factorize_model",
-    "simulate_int8_quantization", "run_compression_pipeline", "load_compressed_model_artifact",
-    "save_compression_artifact", "load_compression_artifact",
-]
-
-# ============================================================================
 # from ultron_core/compress/artifact.py
 # ============================================================================
 
@@ -2193,241 +2181,6 @@ def factorize_model(model: nn.Module, *, max_relative_error: float = 0.05, targe
         "factorized_layer_count": len(transformed),
         "original_model_modified": False,
         "quality_claim": False,
-    }
-
-# ============================================================================
-# from ultron_core/compress/pipeline.py
-# ============================================================================
-
-"""Transactional orchestration for independent compression transformations."""
-
-
-
-
-
-def _manifest_options(options: Mapping[str, Any]) -> dict:
-    recorded = {}
-    for key, value in options.items():
-        if key == "sensitivity_inputs":
-            if not isinstance(value, Mapping):
-                raise TypeError("sensitivity_inputs must be a mapping")
-            recorded["sensitivity_input_layer_paths"] = sorted(value)
-        elif key == "usage" and isinstance(value, ExpertUsageCounter):
-            recorded[key] = value.snapshot()
-        else:
-            recorded[key] = value
-    return _json_safe(recorded, field="pipeline step options")
-
-
-def _dispatch_step(model: nn.Module, name: str, options: dict):
-    if name == "prune_experts":
-        return prune_experts(model, **options)
-    if name == "merge_experts":
-        return merge_experts(model, **options)
-    if name == "factorize":
-        return factorize_model(model, **options)
-    if name == "quantize_int8":
-        return simulate_int8_quantization(model, **options)
-    raise ValueError(f"unsupported compression step: {name}")
-
-
-def _model_counts(model: nn.Module) -> dict[str, int]:
-    total = trainable = 0
-    for parameter in model.parameters():
-        total += parameter.numel()
-        if parameter.requires_grad:
-            trainable += parameter.numel()
-    return {"total": total, "trainable": trainable, "frozen": total - trainable}
-
-
-
-def _state_tensor_bytes(model: nn.Module) -> int:
-    """Return logical state-dict tensor bytes (not RSS or serialized file size)."""
-    return sum(
-        value.numel() * value.element_size()
-        for value in model.state_dict().values()
-        if hasattr(value, "numel") and hasattr(value, "element_size")
-    )
-
-def run_compression_pipeline(
-    model: nn.Module,
-    steps: Sequence[Mapping[str, Any]],
-    *,
-    parent_checkpoint_id: str,
-    artifact_version: str = "1.0.0",
-    artifact_path: str | Path | None = None,
-) -> tuple[nn.Module, dict]:
-    """Apply transforms to copies; any error rolls the whole pipeline back.
-
-    Each step is a mapping with a name and optional options. Supported names
-    are prune_experts, merge_experts, factorize, and quantize_int8. A versioned
-    artifact is written only after every step succeeds, using an atomic file write.
-    """
-    if not isinstance(model, nn.Module):
-        raise TypeError("model must be a torch.nn.Module")
-    if isinstance(steps, (str, bytes)) or not isinstance(steps, Sequence) or not steps:
-        raise ValueError("steps must be a non-empty sequence")
-    if not isinstance(parent_checkpoint_id, str) or not parent_checkpoint_id.strip():
-        raise ValueError("parent_checkpoint_id must be a non-empty stable identifier")
-    version = _validate_artifact_version(artifact_version)
-
-    original_counts = _model_counts(model)
-    working = copy.deepcopy(model)
-    completed = []
-    current_step = None
-    try:
-        for index, specification in enumerate(steps):
-            if not isinstance(specification, Mapping):
-                raise TypeError(f"compression step {index} must be a mapping")
-            if set(specification) - {"name", "options"}:
-                raise ValueError(f"compression step {index} contains unknown fields")
-            name = specification.get("name")
-            options = specification.get("options", {})
-            if not isinstance(name, str) or not name:
-                raise ValueError(f"compression step {index} must have a name")
-            if not isinstance(options, Mapping):
-                raise TypeError(f"options for compression step {name!r} must be a mapping")
-            current_step = name
-            next_model, step_report = _dispatch_step(working, name, dict(options))
-            working = next_model
-            completed.append({
-                "name": name,
-                "options": _manifest_options(options),
-                "report": _json_safe(step_report, field=f"report for {name}"),
-            })
-
-        artifact_info = None
-        if artifact_path is not None:
-            artifact_info = save_compression_artifact(
-                artifact_path,
-                working,
-                parent_checkpoint_id=parent_checkpoint_id,
-                artifact_version=version,
-                compression_steps=completed,
-            )
-        source_state_bytes = _state_tensor_bytes(model)
-        result_state_bytes = _state_tensor_bytes(working)
-        artifact_file_bytes = (
-            Path(artifact_path).stat().st_size if artifact_path is not None else None
-        )
-        if artifact_info is not None:
-            artifact_info = {**artifact_info, "artifact_size_bytes": artifact_file_bytes}
-        size_report = {
-            "source_state_tensor_bytes": source_state_bytes,
-            "compressed_state_tensor_bytes": result_state_bytes,
-            "tensor_compression_ratio": (
-                source_state_bytes / result_state_bytes if result_state_bytes else None
-            ),
-            "tensor_size_reduction_fraction": (
-                1.0 - (result_state_bytes / source_state_bytes) if source_state_bytes else None
-            ),
-            "artifact_file_bytes": artifact_file_bytes,
-            "artifact_file_to_source_tensor_ratio": (
-                artifact_file_bytes / source_state_bytes
-                if artifact_file_bytes is not None and source_state_bytes
-                else None
-            ),
-            "measurement": (
-                "logical state-dict tensor bytes; artifact file bytes include metadata; "
-                "neither value measures process/device memory or runtime speed"
-            ),
-        }
-        return working, {
-            "success": True,
-            "rolled_back": False,
-            "completed_steps": len(completed),
-            "steps": completed,
-            "parent_checkpoint_id": parent_checkpoint_id,
-            "artifact_version": version,
-            "artifact": artifact_info,
-            "compression_size": size_report,
-            "parameter_counts_before": original_counts,
-            "parameter_counts_after": _model_counts(working),
-            "model_scope": "compressed_deployment_artifact",
-            "foundation_parameter_floor_applies": False,
-            "original_model_modified": False,
-            "quality_claim": False,
-            "speed_claim": False,
-            "memory_claim": False,
-        }
-    except Exception as exc:
-        return copy.deepcopy(model), {
-            "success": False,
-            "rolled_back": True,
-            "completed_steps": len(completed),
-            "steps": completed,
-            "failed_step": current_step,
-            "error": f"{type(exc).__name__}: {exc}",
-            "artifact_written": False,
-            "parameter_counts_before": original_counts,
-            "parameter_counts_after": original_counts,
-            "original_model_modified": False,
-        }
-
-
-
-def load_compressed_model_artifact(
-    path: str | Path,
-    parent_model: nn.Module,
-    *,
-    parent_checkpoint_id: str,
-) -> tuple[nn.Module, dict]:
-    """Rebuild a compressed model from its parent model and immutable artifact.
-
-    Compression operations are replayed from the artifact's ordered recipe,
-    then the integrity-checked state is loaded strictly. The parent model is
-    never modified. Quantization sensitivity inputs are measurement-only and
-    are not required to reconstruct the transformed weights.
-    """
-    if not isinstance(parent_model, nn.Module):
-        raise TypeError("parent_model must be a torch.nn.Module")
-    if not isinstance(parent_checkpoint_id, str) or not parent_checkpoint_id.strip():
-        raise ValueError("parent_checkpoint_id must be a non-empty stable identifier")
-    payload = load_compression_artifact(path)
-    if payload["parent_checkpoint_id"] != parent_checkpoint_id:
-        raise ValueError("compressed artifact parent checkpoint identifier does not match")
-
-    working = copy.deepcopy(parent_model)
-    replayed = []
-    for index, step in enumerate(payload["compression_steps"]):
-        if not isinstance(step, Mapping) or set(step) != {"name", "options", "report"}:
-            raise ValueError(f"compressed artifact step {index} is malformed")
-        name = step.get("name")
-        options = step.get("options")
-        if not isinstance(options, Mapping):
-            raise ValueError(f"compressed artifact options for step {index} are malformed")
-        replay_options = dict(options)
-        if name == "quantize_int8":
-            # The original artifact records which layers had caller-provided
-            # sensitivity inputs, not the input tensors themselves. Those
-            # inputs affect the report only, not the quantized weights.
-            paths = replay_options.pop("sensitivity_input_layer_paths", None)
-            if paths is not None and (
-                not isinstance(paths, list)
-                or any(not isinstance(item, str) for item in paths)
-            ):
-                raise ValueError("compressed artifact sensitivity layer paths are malformed")
-        next_model, _ = _dispatch_step(working, name, replay_options)
-        working = next_model
-        replayed.append(name)
-
-    if payload["config"] is not None:
-        config = getattr(working, "config", None)
-        if not callable(getattr(config, "to_dict", None)) or config.to_dict() != payload["config"]:
-            raise ValueError("replayed compression config does not match artifact config")
-    try:
-        working.load_state_dict(payload["model_state"], strict=True)
-    except (RuntimeError, KeyError, ValueError) as exc:
-        raise ValueError("compressed artifact state is incompatible with replayed architecture") from exc
-    return working, {
-        "success": True,
-        "parent_checkpoint_id": parent_checkpoint_id,
-        "artifact_version": payload["artifact_version"],
-        "replayed_steps": replayed,
-        "original_model_modified": False,
-        "quality_claim": False,
-        "speed_claim": False,
-        "memory_claim": False,
     }
 
 # ============================================================================
@@ -6127,6 +5880,304 @@ def is_exact_number(value: Any) -> bool:
     return False
 
 # ============================================================================
+# from ultron_core/quantization.py
+# ============================================================================
+
+"""Weight-only quantisation with the error it costs measured, not assumed.
+
+A 7B model in bf16 is 14 GB, which is the difference between one GPU and two. The
+standard fix is weight-only quantisation: keep the activations in bf16, store the
+weights in 8 or 4 bits plus a scale per channel (or per group of channels), and
+dequantise inside the matmul. Nothing about the architecture changes.
+
+The trade is exact and measurable, which is the point of this module:
+
+* **Bytes.** ``bits`` per weight instead of 16, plus ``32 / group_size`` bits of
+  scale per weight. At 4 bits with groups of 128 that is 4.25 bits, a 3.76x
+  reduction; the arithmetic is in :func:`quantized_bits_per_weight`.
+* **Error.** Rounding to a grid with step ``scale`` gives at most ``scale / 2``
+  error per weight. Per-channel scales make ``scale`` proportional to each
+  channel's own range instead of the tensor's, which is why per-channel beats
+  per-tensor by a wide margin on weights with a few loud channels. Both are
+  computed by :func:`quantize` and reported by :func:`quantization_error`.
+* **Groups.** Smaller groups shrink the error further at a small byte cost; the
+  tests assert the ordering (group 32 < group 128 < per-tensor) rather than a
+  specific number, because the constant depends on the weight distribution.
+
+Deliberately absent: any quantised *kernel*. Torch's CPU path would dequantise and
+call fp32 matmul, which is slower than bf16, so this module makes claims about
+memory and error - both hardware-independent - and says so.
+"""
+
+
+
+
+_quantization__all__ = [
+    "QuantizationError",
+    "QuantizedTensor",
+    "QuantizedLinear",
+    "quantize",
+    "dequantize",
+    "quantization_error",
+    "quantized_bits_per_weight",
+    "compression_factor",
+    "kv_cache_quantization_bytes",
+    "symmetric_scale",
+    "clip_outliers",
+    "ErrorReport",
+]
+
+
+class QuantizationError(ValueError):
+    """A quantisation request is invalid."""
+
+
+def symmetric_scale(weight: torch.Tensor, dim: int, eps: float = 1e-8) -> torch.Tensor:
+    """``max(|w|) / qmax`` along ``dim``: the tightest symmetric grid for the data."""
+    if weight.numel() == 0:
+        raise QuantizationError("cannot quantise an empty tensor")
+    return weight.detach().abs().amax(dim=dim, keepdim=True).clamp_min(eps)
+
+
+def _qmax(bits: int) -> int:
+    if bits not in (2, 3, 4, 5, 6, 8):
+        raise QuantizationError(f"unsupported bit width {bits}")
+    return 2 ** (bits - 1) - 1
+
+
+@dataclass(frozen=True)
+class QuantizedTensor:
+    """Integer codes plus the scales (and optional zeros) to undo the mapping."""
+
+    codes: torch.Tensor
+    scales: torch.Tensor
+    bits: int
+    group_size: int | None = None
+    shape: tuple[int, ...] = ()
+
+    @property
+    def original_shape(self) -> tuple[int, ...]:
+        return self.shape or tuple(self.codes.shape)
+
+    def nbytes(self) -> int:
+        """Bytes the codes need, at ``bits`` each, rounded up per row of codes."""
+        values = self.codes.numel()
+        code_bytes = (values * self.bits + 7) // 8
+        return int(code_bytes + self.scales.numel() * self.scales.element_size())
+
+    def dequantize(self) -> torch.Tensor:
+        return dequantize(self)
+
+
+def quantize(
+    weight: torch.Tensor,
+    bits: int = 8,
+    *,
+    group_size: int | None = None,
+    per_channel: bool = True,
+) -> QuantizedTensor:
+    """Round ``weight`` onto a symmetric integer grid.
+
+    ``per_channel=False`` uses a single scale for the whole tensor (the cheap,
+    lossy option); ``group_size`` splits the last dimension into blocks with their
+    own scale, which is what 4-bit formats like GGUF's ``Q4_K`` do.
+    """
+    if bits not in (2, 3, 4, 5, 6, 8):
+        raise QuantizationError(f"unsupported bit width {bits}")
+    if weight.numel() == 0:
+        raise QuantizationError("cannot quantise an empty tensor")
+    if group_size is not None and group_size <= 0:
+        raise QuantizationError("group_size must be positive")
+    value = weight.detach().float()
+    qmax = _qmax(bits)
+
+    if group_size is not None:
+        if value.shape[-1] % group_size:
+            raise QuantizationError(
+                f"last dimension {value.shape[-1]} is not a multiple of group_size {group_size}"
+            )
+        grouped = value.reshape(*value.shape[:-1], -1, group_size)
+        scales = symmetric_scale(grouped, dim=-1) / qmax
+        codes = (grouped / scales).round().clamp(-qmax - 1, qmax).to(torch.int8)
+        return QuantizedTensor(
+            codes=codes, scales=scales, bits=bits, group_size=group_size, shape=tuple(weight.shape)
+        )
+
+    if per_channel:
+        scales = symmetric_scale(value, dim=-1) / qmax
+    else:
+        scales = value.abs().max().clamp_min(1e-8).reshape(1) / qmax
+    codes = (value / scales).round().clamp(-qmax - 1, qmax).to(torch.int8)
+    return QuantizedTensor(codes=codes, scales=scales, bits=bits, shape=tuple(weight.shape))
+
+
+def dequantize(tensor: QuantizedTensor) -> torch.Tensor:
+    """Rebuild the float tensor the codes stand for."""
+    codes = tensor.codes.float()
+    if tensor.group_size is not None:
+        grouped = codes * tensor.scales
+        return grouped.reshape(*tensor.original_shape)
+    return codes * tensor.scales
+
+
+@dataclass(frozen=True)
+class ErrorReport:
+    """What a quantisation step cost in accuracy."""
+
+    max_abs: float
+    mean_abs: float
+    relative_frobenius: float
+    signal_to_noise_db: float
+    bits: int
+
+    def as_dict(self) -> dict[str, float]:
+        return {
+            "max_abs": self.max_abs,
+            "mean_abs": self.mean_abs,
+            "relative_frobenius": self.relative_frobenius,
+            "signal_to_noise_db": self.signal_to_noise_db,
+            "bits": float(self.bits),
+        }
+
+
+def quantization_error(weight: torch.Tensor, quantized: QuantizedTensor) -> ErrorReport:
+    """Compare a tensor with its dequantised self, in absolute and relative terms."""
+    reference = weight.detach().float()
+    rebuilt = dequantize(quantized).float()
+    difference = (reference - rebuilt).abs()
+    denominator = reference.norm().clamp_min(1e-12)
+    relative = float(difference.norm() / denominator)
+    signal = float(reference.norm().pow(2))
+    noise = float((reference - rebuilt).norm().pow(2))
+    snr = 10.0 * torch.log10(torch.tensor(max(signal, 1e-30) / max(noise, 1e-30)))
+    return ErrorReport(
+        max_abs=float(difference.max()),
+        mean_abs=float(difference.mean()),
+        relative_frobenius=relative,
+        signal_to_noise_db=float(snr),
+        bits=quantized.bits,
+    )
+
+
+def quantized_bits_per_weight(bits: int, group_size: int | None = None) -> float:
+    """Bits per weight including the scale: ``bits + 32 / group_size``."""
+    _qmax(bits)
+    if group_size is None:
+        return float(bits)
+    if group_size <= 0:
+        raise QuantizationError("group_size must be positive")
+    return bits + 32.0 / group_size
+
+
+def compression_factor(bits: int, group_size: int | None = None, reference_bits: int = 16) -> float:
+    """How many times smaller the weights are than ``reference_bits``-bit floats."""
+    if reference_bits <= 0:
+        raise QuantizationError("reference_bits must be positive")
+    return reference_bits / quantized_bits_per_weight(bits, group_size)
+
+
+def clip_outliers(weight: torch.Tensor, z: float = 6.0, dim: int = -1) -> torch.Tensor:
+    """Clamp extreme values to ``z`` robust standard deviations before quantising.
+
+    A single weight 20 standard deviations out stretches the scale for its whole
+    channel and coarsens every other weight in it. Clipping costs a little accuracy
+    on that one weight and buys resolution for thousands of others.
+
+    The spread is estimated from the median absolute deviation, not the standard
+    deviation: one outlier inflates ``std`` by enough that a ``4 sigma`` clamp sits
+    at 36 for a unit-variance row, which clamps nothing. ``1.4826 * MAD`` estimates
+    the same spread for Gaussian data and is unmoved by the value being clamped.
+    """
+    if z <= 0:
+        raise QuantizationError("z must be positive")
+    value = weight.detach().float()
+    median = value.median(dim=dim, keepdim=True).values
+    mad = (value - median).abs().median(dim=dim, keepdim=True).values.clamp_min(1e-12)
+    spread = 1.4826 * mad
+    return value.clamp(min=median - z * spread, max=median + z * spread)
+
+
+class QuantizedLinear(nn.Module):
+    """A linear layer whose weights live as integer codes.
+
+    The forward dequantises, so on CPU it is *not* faster than bf16 - the claim is
+    memory only. The module keeps a reference to the original float weight so a
+    test can bound the output error against the unquantised layer.
+    """
+
+    def __init__(
+        self,
+        in_features: int,
+        out_features: int,
+        bits: int = 8,
+        group_size: int | None = None,
+    ):
+        super().__init__()
+        if in_features <= 0 or out_features <= 0:
+            raise QuantizationError("layer sizes must be positive")
+        self.in_features = in_features
+        self.out_features = out_features
+        self.bits = bits
+        self.group_size = group_size
+        self.weight = nn.Parameter(torch.empty(out_features, in_features))
+        nn.init.kaiming_uniform_(self.weight, a=5 ** 0.5)
+        self.register_buffer("scales", torch.ones(out_features, 1), persistent=True)
+        self.register_buffer("codes", torch.zeros(out_features, in_features, dtype=torch.int8),
+                             persistent=True)
+        self.quantize_()
+
+    @torch.no_grad()
+    def quantize_(self, weight: torch.Tensor | None = None) -> None:
+        """(Re)quantise from ``weight`` or from the current float parameters."""
+        source = self.weight.detach() if weight is None else weight
+        packed = quantize(source, self.bits, group_size=self.group_size)
+        if packed.group_size is None:
+            self.codes = packed.codes
+            self.scales = packed.scales
+        else:
+            self.codes = packed.codes.reshape(self.out_features, -1)
+            self.scales = packed.scales.reshape(self.out_features, -1)
+
+
+    def dequantized_weight(self) -> torch.Tensor:
+        if self.group_size is None:
+            return self.codes.float() * self.scales
+        grouped = self.codes.view(self.out_features, -1, self.group_size).float() * self.scales.unsqueeze(-1)
+        return grouped.reshape(self.out_features, self.in_features)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return torch.nn.functional.linear(x, self.dequantized_weight().to(x.dtype))
+
+    def nbytes(self) -> int:
+        """Bytes the packed weights occupy, scales included."""
+        code_bytes = (self.codes.numel() * self.bits + 7) // 8
+        return int(code_bytes + self.scales.numel() * self.scales.element_size())
+
+    def reference_nbytes(self) -> int:
+        return self.weight.numel() * 2  # bf16
+
+
+def kv_cache_quantization_bytes(
+    layers: int, kv_heads: int, head_dim: int, sequence: int, bits: int = 8, batch: int = 1
+) -> int:
+    """Cache bytes when the keys and values are stored at ``bits`` instead of 16.
+
+    KV quantisation is a different trade from weight quantisation: it shrinks the
+    cache, which allows longer contexts and more concurrent sequences, and it
+    perturbs the *attention scores* rather than the weights, so the error shows up
+    as a small change in the softmax rather than in every logit.
+    """
+    for name, value in (("layers", layers), ("kv_heads", kv_heads), ("head_dim", head_dim),
+                        ("sequence", sequence), ("batch", batch)):
+        if value <= 0:
+            raise QuantizationError(f"{name} must be positive")
+    _qmax(bits)
+    values = 2 * layers * kv_heads * sequence * head_dim * batch
+    code_bytes = (values * bits + 7) // 8
+    scale_bytes = 2 * layers * sequence * 4  # one fp32 scale per row per side
+    return int(code_bytes + scale_bytes)
+
+# ============================================================================
 # from ultron_core/resource_monitor.py
 # ============================================================================
 
@@ -9777,6 +9828,254 @@ def parse(text: str) -> Quantity:
 
 def quantity(value, unit_expression: Unit | str = "1") -> Quantity:
     return Quantity(value, unit_expression)
+
+# ============================================================================
+# from ultron_core/compress.py
+# ============================================================================
+
+"""Opt-in model analysis and deployment-artifact compression utilities."""
+
+_compress__all__ = [
+    "ExpertUsageCounter", "parameter_report", "prune_experts", "merge_experts",
+    "LowRankLinear", "factorize_linear", "factorize_model",
+    "simulate_int8_quantization", "run_compression_pipeline", "load_compressed_model_artifact",
+    "save_compression_artifact", "load_compression_artifact",
+]
+
+# ============================================================================
+# from ultron_core/compress/pipeline.py
+# ============================================================================
+
+"""Transactional orchestration for independent compression transformations."""
+
+
+
+
+
+def _manifest_options(options: Mapping[str, Any]) -> dict:
+    recorded = {}
+    for key, value in options.items():
+        if key == "sensitivity_inputs":
+            if not isinstance(value, Mapping):
+                raise TypeError("sensitivity_inputs must be a mapping")
+            recorded["sensitivity_input_layer_paths"] = sorted(value)
+        elif key == "usage" and isinstance(value, ExpertUsageCounter):
+            recorded[key] = value.snapshot()
+        else:
+            recorded[key] = value
+    return _json_safe(recorded, field="pipeline step options")
+
+
+def _dispatch_step(model: nn.Module, name: str, options: dict):
+    if name == "prune_experts":
+        return prune_experts(model, **options)
+    if name == "merge_experts":
+        return merge_experts(model, **options)
+    if name == "factorize":
+        return factorize_model(model, **options)
+    if name == "quantize_int8":
+        return simulate_int8_quantization(model, **options)
+    raise ValueError(f"unsupported compression step: {name}")
+
+
+def _model_counts(model: nn.Module) -> dict[str, int]:
+    total = trainable = 0
+    for parameter in model.parameters():
+        total += parameter.numel()
+        if parameter.requires_grad:
+            trainable += parameter.numel()
+    return {"total": total, "trainable": trainable, "frozen": total - trainable}
+
+
+
+def _state_tensor_bytes(model: nn.Module) -> int:
+    """Return logical state-dict tensor bytes (not RSS or serialized file size)."""
+    return sum(
+        value.numel() * value.element_size()
+        for value in model.state_dict().values()
+        if hasattr(value, "numel") and hasattr(value, "element_size")
+    )
+
+def run_compression_pipeline(
+    model: nn.Module,
+    steps: Sequence[Mapping[str, Any]],
+    *,
+    parent_checkpoint_id: str,
+    artifact_version: str = "1.0.0",
+    artifact_path: str | Path | None = None,
+) -> tuple[nn.Module, dict]:
+    """Apply transforms to copies; any error rolls the whole pipeline back.
+
+    Each step is a mapping with a name and optional options. Supported names
+    are prune_experts, merge_experts, factorize, and quantize_int8. A versioned
+    artifact is written only after every step succeeds, using an atomic file write.
+    """
+    if not isinstance(model, nn.Module):
+        raise TypeError("model must be a torch.nn.Module")
+    if isinstance(steps, (str, bytes)) or not isinstance(steps, Sequence) or not steps:
+        raise ValueError("steps must be a non-empty sequence")
+    if not isinstance(parent_checkpoint_id, str) or not parent_checkpoint_id.strip():
+        raise ValueError("parent_checkpoint_id must be a non-empty stable identifier")
+    version = _validate_artifact_version(artifact_version)
+
+    original_counts = _model_counts(model)
+    working = copy.deepcopy(model)
+    completed = []
+    current_step = None
+    try:
+        for index, specification in enumerate(steps):
+            if not isinstance(specification, Mapping):
+                raise TypeError(f"compression step {index} must be a mapping")
+            if set(specification) - {"name", "options"}:
+                raise ValueError(f"compression step {index} contains unknown fields")
+            name = specification.get("name")
+            options = specification.get("options", {})
+            if not isinstance(name, str) or not name:
+                raise ValueError(f"compression step {index} must have a name")
+            if not isinstance(options, Mapping):
+                raise TypeError(f"options for compression step {name!r} must be a mapping")
+            current_step = name
+            next_model, step_report = _dispatch_step(working, name, dict(options))
+            working = next_model
+            completed.append({
+                "name": name,
+                "options": _manifest_options(options),
+                "report": _json_safe(step_report, field=f"report for {name}"),
+            })
+
+        artifact_info = None
+        if artifact_path is not None:
+            artifact_info = save_compression_artifact(
+                artifact_path,
+                working,
+                parent_checkpoint_id=parent_checkpoint_id,
+                artifact_version=version,
+                compression_steps=completed,
+            )
+        source_state_bytes = _state_tensor_bytes(model)
+        result_state_bytes = _state_tensor_bytes(working)
+        artifact_file_bytes = (
+            Path(artifact_path).stat().st_size if artifact_path is not None else None
+        )
+        if artifact_info is not None:
+            artifact_info = {**artifact_info, "artifact_size_bytes": artifact_file_bytes}
+        size_report = {
+            "source_state_tensor_bytes": source_state_bytes,
+            "compressed_state_tensor_bytes": result_state_bytes,
+            "tensor_compression_ratio": (
+                source_state_bytes / result_state_bytes if result_state_bytes else None
+            ),
+            "tensor_size_reduction_fraction": (
+                1.0 - (result_state_bytes / source_state_bytes) if source_state_bytes else None
+            ),
+            "artifact_file_bytes": artifact_file_bytes,
+            "artifact_file_to_source_tensor_ratio": (
+                artifact_file_bytes / source_state_bytes
+                if artifact_file_bytes is not None and source_state_bytes
+                else None
+            ),
+            "measurement": (
+                "logical state-dict tensor bytes; artifact file bytes include metadata; "
+                "neither value measures process/device memory or runtime speed"
+            ),
+        }
+        return working, {
+            "success": True,
+            "rolled_back": False,
+            "completed_steps": len(completed),
+            "steps": completed,
+            "parent_checkpoint_id": parent_checkpoint_id,
+            "artifact_version": version,
+            "artifact": artifact_info,
+            "compression_size": size_report,
+            "parameter_counts_before": original_counts,
+            "parameter_counts_after": _model_counts(working),
+            "model_scope": "compressed_deployment_artifact",
+            "foundation_parameter_floor_applies": False,
+            "original_model_modified": False,
+            "quality_claim": False,
+            "speed_claim": False,
+            "memory_claim": False,
+        }
+    except Exception as exc:
+        return copy.deepcopy(model), {
+            "success": False,
+            "rolled_back": True,
+            "completed_steps": len(completed),
+            "steps": completed,
+            "failed_step": current_step,
+            "error": f"{type(exc).__name__}: {exc}",
+            "artifact_written": False,
+            "parameter_counts_before": original_counts,
+            "parameter_counts_after": original_counts,
+            "original_model_modified": False,
+        }
+
+
+
+def load_compressed_model_artifact(
+    path: str | Path,
+    parent_model: nn.Module,
+    *,
+    parent_checkpoint_id: str,
+) -> tuple[nn.Module, dict]:
+    """Rebuild a compressed model from its parent model and immutable artifact.
+
+    Compression operations are replayed from the artifact's ordered recipe,
+    then the integrity-checked state is loaded strictly. The parent model is
+    never modified. Quantization sensitivity inputs are measurement-only and
+    are not required to reconstruct the transformed weights.
+    """
+    if not isinstance(parent_model, nn.Module):
+        raise TypeError("parent_model must be a torch.nn.Module")
+    if not isinstance(parent_checkpoint_id, str) or not parent_checkpoint_id.strip():
+        raise ValueError("parent_checkpoint_id must be a non-empty stable identifier")
+    payload = load_compression_artifact(path)
+    if payload["parent_checkpoint_id"] != parent_checkpoint_id:
+        raise ValueError("compressed artifact parent checkpoint identifier does not match")
+
+    working = copy.deepcopy(parent_model)
+    replayed = []
+    for index, step in enumerate(payload["compression_steps"]):
+        if not isinstance(step, Mapping) or set(step) != {"name", "options", "report"}:
+            raise ValueError(f"compressed artifact step {index} is malformed")
+        name = step.get("name")
+        options = step.get("options")
+        if not isinstance(options, Mapping):
+            raise ValueError(f"compressed artifact options for step {index} are malformed")
+        replay_options = dict(options)
+        if name == "quantize_int8":
+            # The original artifact records which layers had caller-provided
+            # sensitivity inputs, not the input tensors themselves. Those
+            # inputs affect the report only, not the quantized weights.
+            paths = replay_options.pop("sensitivity_input_layer_paths", None)
+            if paths is not None and (
+                not isinstance(paths, list)
+                or any(not isinstance(item, str) for item in paths)
+            ):
+                raise ValueError("compressed artifact sensitivity layer paths are malformed")
+        next_model, _ = _dispatch_step(working, name, replay_options)
+        working = next_model
+        replayed.append(name)
+
+    if payload["config"] is not None:
+        config = getattr(working, "config", None)
+        if not callable(getattr(config, "to_dict", None)) or config.to_dict() != payload["config"]:
+            raise ValueError("replayed compression config does not match artifact config")
+    try:
+        working.load_state_dict(payload["model_state"], strict=True)
+    except (RuntimeError, KeyError, ValueError) as exc:
+        raise ValueError("compressed artifact state is incompatible with replayed architecture") from exc
+    return working, {
+        "success": True,
+        "parent_checkpoint_id": parent_checkpoint_id,
+        "artifact_version": payload["artifact_version"],
+        "replayed_steps": replayed,
+        "original_model_modified": False,
+        "quality_claim": False,
+        "speed_claim": False,
+        "memory_claim": False,
+    }
 
 # ============================================================================
 # from ultron_core/config.py

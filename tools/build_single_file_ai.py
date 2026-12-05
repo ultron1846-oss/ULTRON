@@ -55,6 +55,7 @@ MODULES = (
     "speculative",
     "paged_kv_cache",
     "latent_attention",
+    "quantization",
     "model",
     "sampling",
     "decoding",
