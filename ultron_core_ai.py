@@ -35,60 +35,62 @@ Contents, in dependency order:
    4267  ultron_core/memory.py
    4354  ultron_core/muon.py
    4632  ultron_core/number_theory.py
-   5274  ultron_core/precision.py
-   5310  ultron_core/predictive.py
-   5370  ultron_core/problem.py
-   5607  ultron_core/quantities.py
-   5688  ultron_core/resource_monitor.py
-   6005  ultron_core/resumable_sampler.py
-   6100  ultron_core/routing.py
-   6212  ultron_core/sampling.py
-   6402  ultron_core/schedule.py
-   6518  ultron_core/speculative.py
-   7004  ultron_core/stoichiometry.py
-   7986  ultron_core/training_stability.py
-   8689  ultron_core/units.py
-   9349  ultron_core/config.py
-   9486  ultron_core/dataset_math_validation.py
-   9683  ultron_core/game_theory.py
-  10240  ultron_core/genetics.py
-  10576  ultron_core/information_theory.py
-  11005  ultron_core/math_parser.py
-  11413  ultron_core/mechanics.py
-  11909  ultron_core/mlp_moe.py
-  12393  ultron_core/physical_constants.py
-  12649  ultron_core/polynomial.py
-  13354  ultron_core/thermochemistry.py
-  13559  ultron_core/transformer_block.py
-  13840  ultron_core/verification.py
-  14010  ultron_core/algebraic.py
-  14351  ultron_core/astronomy.py
-  14620  ultron_core/checkpoint.py
-  15201  ultron_core/circuits.py
-  15553  ultron_core/data_generation.py
-  16562  ultron_core/electrostatics.py
-  16735  ultron_core/equilibrium.py
-  17000  ultron_core/fluids.py
-  17272  ultron_core/heat_transfer.py
-  17581  ultron_core/magnetism.py
-  17899  ultron_core/model.py
-  18332  ultron_core/nuclear.py
-  18585  ultron_core/polynomial_verifier.py
-  18758  ultron_core/quantum.py
-  19047  ultron_core/relativity.py
-  19329  ultron_core/statistical_mechanics.py
-  19567  ultron_core/symbolic.py
-  19700  ultron_core/thermodynamics.py
-  20075  ultron_core/training.py
-  20965  ultron_core/waves.py
-  21251  ultron_core/algebraic_arithmetic.py
-  21594  ultron_core/compress/report.py
-  21775  ultron_core/dataset_split_manifest.py
-  22182  ultron_core/inference.py
-  22627  ultron_core/math_solver_tool.py
-  22838  ultron_core/squarefree.py
-  22998  ultron_core/indexed_verified_dataset.py
-  23388  ultron_core/verified_dataset.py
+   5274  ultron_core/paged_kv_cache.py
+   5604  ultron_core/precision.py
+   5640  ultron_core/predictive.py
+   5700  ultron_core/problem.py
+   5937  ultron_core/quantities.py
+   6018  ultron_core/resource_monitor.py
+   6335  ultron_core/resumable_sampler.py
+   6430  ultron_core/routing.py
+   6542  ultron_core/sampling.py
+   6732  ultron_core/schedule.py
+   6848  ultron_core/speculative.py
+   7334  ultron_core/stoichiometry.py
+   8316  ultron_core/training_stability.py
+   9019  ultron_core/units.py
+   9679  ultron_core/config.py
+   9816  ultron_core/dataset_math_validation.py
+  10013  ultron_core/game_theory.py
+  10570  ultron_core/genetics.py
+  10906  ultron_core/information_theory.py
+  11335  ultron_core/latent_attention.py
+  11756  ultron_core/math_parser.py
+  12164  ultron_core/mechanics.py
+  12660  ultron_core/mlp_moe.py
+  13144  ultron_core/physical_constants.py
+  13400  ultron_core/polynomial.py
+  14105  ultron_core/thermochemistry.py
+  14310  ultron_core/transformer_block.py
+  14591  ultron_core/verification.py
+  14761  ultron_core/algebraic.py
+  15102  ultron_core/astronomy.py
+  15371  ultron_core/checkpoint.py
+  15952  ultron_core/circuits.py
+  16304  ultron_core/data_generation.py
+  17313  ultron_core/electrostatics.py
+  17486  ultron_core/equilibrium.py
+  17751  ultron_core/fluids.py
+  18023  ultron_core/heat_transfer.py
+  18332  ultron_core/magnetism.py
+  18650  ultron_core/model.py
+  19083  ultron_core/nuclear.py
+  19336  ultron_core/polynomial_verifier.py
+  19509  ultron_core/quantum.py
+  19798  ultron_core/relativity.py
+  20080  ultron_core/statistical_mechanics.py
+  20318  ultron_core/symbolic.py
+  20451  ultron_core/thermodynamics.py
+  20826  ultron_core/training.py
+  21716  ultron_core/waves.py
+  22002  ultron_core/algebraic_arithmetic.py
+  22345  ultron_core/compress/report.py
+  22526  ultron_core/dataset_split_manifest.py
+  22933  ultron_core/inference.py
+  23378  ultron_core/math_solver_tool.py
+  23589  ultron_core/squarefree.py
+  23749  ultron_core/indexed_verified_dataset.py
+  24139  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -5384,6 +5386,335 @@ def modular_sqrt(value: int, prime: int) -> int | None:
         c = factor * factor % prime
         m = index
     return min(root, prime - root)
+
+# ============================================================================
+# from ultron_core/paged_kv_cache.py
+# ============================================================================
+
+"""Paged KV cache with copy-on-write prefix sharing, and the waste it removes.
+
+A contiguous cache reserves ``max_sequence_length`` slots per sequence at the
+moment the sequence starts, because it cannot know how long the sequence will run.
+Most requests finish far short of the limit, so most of that reservation is never
+touched: at 512 reserved and 37 used, 93% of the memory is waste, and the waste is
+the reason a server can hold so few concurrent sequences.
+
+Paged attention (Kwon et al., vLLM) fixes that by splitting the cache into
+fixed-size blocks and giving a sequence only the blocks it has filled. Two
+properties fall out and both are measured here:
+
+* **Low internal waste.** A sequence wastes at most ``block_size - 1`` slots, so
+  the waste is bounded by 15/16 of one block rather than by the prompt-length
+  lottery. The test asserts the waste fraction against an analytic value and
+  compares it with the contiguous allocation for the same trace.
+* **Prefix sharing.** Requests that share a prompt (a system preamble, a shared
+  document, a beam) point at the *same* physical blocks. Blocks are reference
+  counted, and a write into a shared block copies it first, so sharing never
+  leaks one sequence's tokens into another's.
+
+The cache also exposes the numbers a scheduler needs - blocks in use, bytes
+allocated, bytes that exist once but are referenced many times - because "paged
+attention saves memory" is only useful if the saved bytes can be counted.
+
+Deliberately not here: kernels. The gather is an index and a reshape; the point of
+this module is the allocation policy, which is where the memory goes.
+"""
+
+
+
+
+_paged_kv_cache__all__ = [
+    "PagedCacheError",
+    "PageConfig",
+    "MemoryReport",
+    "PagedKVCache",
+    "block_count",
+    "contiguous_bytes",
+    "internal_waste",
+    "paged_bytes",
+    "wasted_fraction_for_lengths",
+    "contiguous_waste_fraction",
+]
+
+
+class PagedCacheError(ValueError):
+    """A paged-cache operation is invalid."""
+
+
+@dataclass(frozen=True)
+class PageConfig:
+    """Geometry of one layer's cache.
+
+    ``block_size`` is the number of tokens per physical block. Sixteen is the usual
+    choice: large enough that the per-block bookkeeping is negligible, small enough
+    that the last-block waste stays small.
+    """
+
+    block_size: int = 16
+    num_kv_heads: int = 8
+    head_dim: int = 128
+    dtype_bytes: int = 2
+
+    def __post_init__(self) -> None:
+        for name in ("block_size", "num_kv_heads", "head_dim", "dtype_bytes"):
+            if getattr(self, name) <= 0:
+                raise PagedCacheError(f"{name} must be positive")
+
+    @property
+    def per_token_bytes(self) -> int:
+        """Bytes for one token's keys and values in one layer."""
+        return 2 * self.num_kv_heads * self.head_dim * self.dtype_bytes
+
+    @property
+    def block_bytes(self) -> int:
+        return self.block_size * self.per_token_bytes
+
+
+def block_count(tokens: int, block_size: int) -> int:
+    """Blocks needed for ``tokens`` tokens: ``ceil(tokens / block_size)``."""
+    if tokens < 0:
+        raise PagedCacheError("tokens cannot be negative")
+    if block_size <= 0:
+        raise PagedCacheError("block_size must be positive")
+    return (tokens + block_size - 1) // block_size
+
+
+def internal_waste(tokens: int, block_size: int) -> int:
+    """Slots reserved but unused: ``blocks * block_size - tokens``."""
+    return block_count(tokens, block_size) * block_size - tokens
+
+
+def paged_bytes(sequence_lengths: list[int], config: PageConfig, layers: int = 1) -> int:
+    """Bytes a paged cache needs for these sequence lengths."""
+    if layers <= 0:
+        raise PagedCacheError("layers must be positive")
+    blocks = sum(block_count(length, config.block_size) for length in sequence_lengths)
+    return blocks * config.block_bytes * layers
+
+
+def contiguous_bytes(
+    sequence_lengths: list[int], config: PageConfig, max_length: int, layers: int = 1
+) -> int:
+    """Bytes a contiguous cache needs when every sequence reserves ``max_length``."""
+    if max_length <= 0:
+        raise PagedCacheError("max_length must be positive")
+    if layers <= 0:
+        raise PagedCacheError("layers must be positive")
+    return len(sequence_lengths) * max_length * config.per_token_bytes * layers
+
+
+@dataclass(frozen=True)
+class MemoryReport:
+    """What the cache currently holds, in blocks, tokens and bytes.
+
+    ``blocks`` and ``bytes_allocated`` are *physical*: a block shared by three
+    sequences is counted once. ``slots`` and ``tokens`` are *logical*: every
+    sequence's own view, so a shared block contributes to each holder's row. The
+    waste fraction is logical, because that is the quantity a single sequence
+    experiences; the byte counts are physical, because that is what the GPU has to
+    hold. Conflating the two makes the waste fraction negative under sharing.
+    """
+
+    blocks: int
+    slots: int
+    tokens: int
+    bytes_allocated: int
+    bytes_referenced_extra: int
+    shared_blocks: int
+
+    @property
+    def internal_waste_tokens(self) -> int:
+        return self.slots - self.tokens
+
+    @property
+    def waste_fraction(self) -> float:
+        return 0.0 if self.slots == 0 else self.internal_waste_tokens / self.slots
+
+    @property
+    def sharing_saving_bytes(self) -> int:
+        """Bytes that would be allocated without prefix sharing."""
+        return self.bytes_referenced_extra
+
+
+@dataclass
+class _Sequence:
+    blocks: list[int] = field(default_factory=list)
+    length: int = 0
+
+
+class PagedKVCache:
+    """Block table, reference counts and copy-on-write for one layer.
+
+    ``max_blocks`` preallocates the physical storage. Growing the storage list per
+    sequence is what a real allocator does with a memory pool; doing it here would
+    make the tests measure Python list growth instead of the policy.
+    """
+
+    def __init__(self, config: PageConfig | None = None, max_blocks: int = 256):
+        self.config = config or PageConfig()
+        if max_blocks <= 0:
+            raise PagedCacheError("max_blocks must be positive")
+        width = self.config.num_kv_heads * self.config.head_dim
+        self.keys = torch.zeros(max_blocks, self.config.block_size, width, dtype=torch.float32)
+        self.values = torch.zeros_like(self.keys)
+        self._refs: list[int] = [0] * max_blocks
+        self._free: list[int] = list(range(max_blocks - 1, -1, -1))
+        self._sequences: dict[int, _Sequence] = {}
+
+    # -- allocation ------------------------------------------------------------
+
+    def _take_block(self) -> int:
+        if not self._free:
+            raise PagedCacheError("out of blocks")
+        block = self._free.pop()
+        self._refs[block] = 1
+        return block
+
+    def _release(self, block: int) -> None:
+        self._refs[block] -= 1
+        if self._refs[block] < 0:
+            raise PagedCacheError(f"block {block} released more times than allocated")
+        if self._refs[block] == 0:
+            self._free.append(block)
+
+    def allocate(self, sequence: int) -> None:
+        """Register an empty sequence."""
+        if sequence in self._sequences:
+            raise PagedCacheError(f"sequence {sequence} already exists")
+        self._sequences[sequence] = _Sequence()
+
+    def free(self, sequence: int) -> None:
+        """Release every block this sequence holds."""
+        if sequence not in self._sequences:
+            raise PagedCacheError(f"unknown sequence {sequence}")
+        for block in self._sequences.pop(sequence).blocks:
+            self._release(block)
+
+    def share_prefix(self, parent: int, child: int) -> int:
+        """Give ``child`` the parent's current blocks; return how many were shared."""
+        if parent not in self._sequences:
+            raise PagedCacheError(f"unknown parent {parent}")
+        if child in self._sequences:
+            raise PagedCacheError(f"sequence {child} already exists")
+        source = self._sequences[parent]
+        for block in source.blocks:
+            self._refs[block] += 1
+        self._sequences[child] = _Sequence(blocks=list(source.blocks), length=source.length)
+        return len(source.blocks)
+
+    def _private_block(self, sequence: int, index: int) -> int:
+        """Block ``index`` of ``sequence``, copied first if it is shared."""
+        table = self._sequences[sequence].blocks
+        block = table[index]
+        if self._refs[block] == 1:
+            return block
+        copy = self._take_block()
+        self.keys[copy] = self.keys[block]
+        self.values[copy] = self.values[block]
+        self._release(block)
+        table[index] = copy
+        return copy
+
+    # -- writing ---------------------------------------------------------------
+
+    def append(self, sequence: int, keys: torch.Tensor, values: torch.Tensor) -> int:
+        """Append ``keys``/``values`` of shape ``[tokens, heads*head_dim]``."""
+        if sequence not in self._sequences:
+            raise PagedCacheError(f"unknown sequence {sequence}")
+        if keys.shape != values.shape or keys.dim() != 2:
+            raise PagedCacheError("keys and values must be 2-D and the same shape")
+        width = self.config.num_kv_heads * self.config.head_dim
+        if keys.shape[1] != width:
+            raise PagedCacheError(f"expected width {width}, got {keys.shape[1]}")
+        state = self._sequences[sequence]
+        start = state.length
+        for offset in range(keys.shape[0]):
+            position = start + offset
+            index, within = divmod(position, self.config.block_size)
+            if index == len(state.blocks):
+                state.blocks.append(self._take_block())
+            elif within == 0:
+                raise PagedCacheError("block table is inconsistent with the length")
+            block = state.blocks[index]
+            if self._refs[block] > 1:
+                block = self._private_block(sequence, index)
+            self.keys[block, within] = keys[offset]
+            self.values[block, within] = values[offset]
+        state.length = start + keys.shape[0]
+        return state.length
+
+    # -- reading ---------------------------------------------------------------
+
+    def gather(self, sequence: int) -> tuple[torch.Tensor, torch.Tensor]:
+        """Return the valid keys and values as contiguous tensors."""
+        if sequence not in self._sequences:
+            raise PagedCacheError(f"unknown sequence {sequence}")
+        state = self._sequences[sequence]
+        if state.length == 0:
+            width = self.config.num_kv_heads * self.config.head_dim
+            empty = self.keys.new_zeros(0, width)
+            return empty, empty.clone()
+        keys = torch.cat([self.keys[block] for block in state.blocks], dim=0)
+        values = torch.cat([self.values[block] for block in state.blocks], dim=0)
+        return keys[: state.length], values[: state.length]
+
+    def length(self, sequence: int) -> int:
+        if sequence not in self._sequences:
+            raise PagedCacheError(f"unknown sequence {sequence}")
+        return self._sequences[sequence].length
+
+    def block_table(self, sequence: int) -> list[int]:
+        if sequence not in self._sequences:
+            raise PagedCacheError(f"unknown sequence {sequence}")
+        return list(self._sequences[sequence].blocks)
+
+    # -- accounting ------------------------------------------------------------
+
+    def report(self) -> MemoryReport:
+        """Blocks, slots, tokens and bytes currently held."""
+        blocks = sum(1 for ref in self._refs if ref > 0)
+        tokens = sum(state.length for state in self._sequences.values())
+        logical = sum(len(state.blocks) for state in self._sequences.values())
+        shared = sum(1 for ref in self._refs if ref > 1)
+        extra = sum((ref - 1) for ref in self._refs if ref > 1) * self.config.block_bytes
+        return MemoryReport(
+            blocks=blocks,
+            slots=logical * self.config.block_size,
+            tokens=tokens,
+            bytes_allocated=blocks * self.config.block_bytes,
+            bytes_referenced_extra=extra,
+            shared_blocks=shared,
+        )
+
+    def reference_count(self, block: int) -> int:
+        if not 0 <= block < len(self._refs):
+            raise PagedCacheError(f"block {block} out of range")
+        return self._refs[block]
+
+    def sequences(self) -> list[int]:
+        return sorted(self._sequences)
+
+    def reset(self) -> None:
+        """Drop every sequence and reclaim every block."""
+        self._refs = [0] * self.keys.shape[0]
+        self._free = list(range(self.keys.shape[0] - 1, -1, -1))
+        self._sequences.clear()
+
+
+def wasted_fraction_for_lengths(lengths: list[int], block_size: int) -> float:
+    """Waste fraction a paged cache would show for these sequence lengths."""
+    if not lengths:
+        return 0.0
+    slots = sum(block_count(length, block_size) for length in lengths) * block_size
+    return 0.0 if slots == 0 else (slots - sum(lengths)) / slots
+
+
+def contiguous_waste_fraction(lengths: list[int], max_length: int) -> float:
+    """Waste fraction of the contiguous alternative for the same trace."""
+    if not lengths or max_length <= 0:
+        return 0.0
+    slots = len(lengths) * max_length
+    return (slots - sum(lengths)) / slots
 
 # ============================================================================
 # from ultron_core/precision.py
@@ -11097,6 +11428,426 @@ def source_coding_bound(source: Distribution) -> tuple[Fraction, Fraction]:
 def source_coding_bound_note() -> str:
     """The one-sentence statement of what the bound means, for report output."""
     return ("an optimal prefix code averages between H and H+1 bits per symbol")
+
+# ============================================================================
+# from ultron_core/latent_attention.py
+# ============================================================================
+
+"""Multi-head latent attention: a cache that is smaller than GQA's, not just cheaper.
+
+Grouped-query attention shrinks the cache by sharing key/value heads (32 query heads
+over 8 KV heads buys a 4x cut). Latent attention (DeepSeek-V2/V3) shrinks it by
+*caching a compressed representation instead of keys and values at all*: each token
+stores a ``kv_lora_rank``-dimensional latent plus one shared rotary key, and the
+per-head keys and values are reconstructed on the fly by two small up-projections.
+
+For DeepSeek-V2 geometry (128 heads, 128 head dims, 64 rotary dims, 512 latent) that
+is 576 values cached per token instead of ``2 * 128 * 192 = 49,152``: an 85x
+reduction, and a 3.5x reduction even against aggressive GQA with 8 KV heads.
+
+Two things are easy to get wrong and are tested here:
+
+* **The maths must be unchanged.** :meth:`LatentAttention.forward` is compared
+  against an eager reference that materialises per-head keys and values from the
+  same weights, to 1e-5, for prefill *and* for cached decode.
+* **Absorption must be exact.** At inference the up-projection can be folded into
+  the query (``q_abs = W_k[h] q_nope[h]``) so that scores are computed in the
+  latent space, and the value up-projection can be applied once to the
+  attention-weighted latent instead of to every cached token. Both are linear
+  identities, and :func:`absorbed_scores` / :func:`absorbed_output` are checked
+  against the explicit path.
+
+The rotary part is kept *outside* the latent, as DeepSeek does: RoPE is
+position-dependent, so rotating before compression would mix positions into the
+latent and break the compression. The decoupled key carries position; the latent
+carries content.
+"""
+
+
+
+
+
+_latent_attention__all__ = [
+    "LatentConfig",
+    "LatentAttentionError",
+    "LatentCache",
+    "LatentAttention",
+    "mla_cache_bytes",
+    "mha_cache_bytes",
+    "compression_ratio",
+    "absorbed_scores",
+    "absorbed_output",
+    "validate_latent_config",
+    "latent_space_flops",
+    "explicit_space_flops",
+]
+
+
+class LatentAttentionError(AttentionError):
+    """A latent-attention configuration cannot work."""
+
+
+@dataclass(frozen=True)
+class LatentConfig:
+    """Geometry of a latent-attention layer.
+
+    ``head_dim`` is the *content* (non-rotary) width per head; ``rope_head_dim`` is
+    the decoupled rotary width, shared by all heads. ``kv_lora_rank`` is the size of
+    the cached latent, which is the number that decides the cache size.
+    """
+
+    hidden_size: int
+    num_heads: int
+    head_dim: int = 128
+    rope_head_dim: int = 64
+    kv_lora_rank: int = 512
+    q_lora_rank: int | None = None
+    max_sequence_length: int = 4096
+    rope_base: float = 10_000.0
+
+    def __post_init__(self) -> None:
+        validate_latent_config(self)
+
+    @property
+    def per_token_cache_values(self) -> int:
+        """Values cached per token per layer: the latent plus the rotary key."""
+        return self.kv_lora_rank + self.rope_head_dim
+
+    @property
+    def mha_per_token_values(self) -> int:
+        """Values a plain MHA cache would store for the same head geometry."""
+        return 2 * self.num_heads * (self.head_dim + self.rope_head_dim)
+
+
+def validate_latent_config(config: LatentConfig) -> None:
+    for name in ("hidden_size", "num_heads", "head_dim", "kv_lora_rank", "max_sequence_length"):
+        if getattr(config, name) <= 0:
+            raise LatentAttentionError(f"{name} must be positive")
+    if config.rope_head_dim < 0:
+        raise LatentAttentionError("rope_head_dim cannot be negative")
+    if config.rope_head_dim % 2:
+        raise LatentAttentionError("rope_head_dim must be even")
+    if config.q_lora_rank is not None and config.q_lora_rank <= 0:
+        raise LatentAttentionError("q_lora_rank must be positive when set")
+
+
+def mla_cache_bytes(
+    layers: int,
+    kv_lora_rank: int,
+    rope_head_dim: int,
+    sequence: int,
+    dtype_bytes: int = 2,
+    batch: int = 1,
+) -> int:
+    """``(rank + rope) · layers · sequence · dtype · batch`` bytes."""
+    for name, value in (
+        ("layers", layers), ("kv_lora_rank", kv_lora_rank), ("sequence", sequence),
+        ("dtype_bytes", dtype_bytes), ("batch", batch),
+    ):
+        if value <= 0:
+            raise LatentAttentionError(f"{name} must be positive")
+    if rope_head_dim < 0:
+        raise LatentAttentionError("rope_head_dim cannot be negative")
+    return (kv_lora_rank + rope_head_dim) * layers * sequence * dtype_bytes * batch
+
+
+def mha_cache_bytes(
+    layers: int,
+    num_heads: int,
+    head_dim: int,
+    sequence: int,
+    dtype_bytes: int = 2,
+    batch: int = 1,
+) -> int:
+    """``2 · heads · head_dim · layers · sequence · dtype · batch`` bytes."""
+    for name, value in (
+        ("layers", layers), ("num_heads", num_heads), ("head_dim", head_dim),
+        ("sequence", sequence), ("dtype_bytes", dtype_bytes), ("batch", batch),
+    ):
+        if value <= 0:
+            raise LatentAttentionError(f"{name} must be positive")
+    return 2 * num_heads * head_dim * layers * sequence * dtype_bytes * batch
+
+
+def compression_ratio(
+    num_heads: int, head_dim: int, kv_lora_rank: int, rope_head_dim: int = 64
+) -> float:
+    """How many times smaller the latent cache is than an MHA cache, same geometry."""
+    if num_heads <= 0 or head_dim <= 0 or kv_lora_rank <= 0:
+        raise LatentAttentionError("geometry must be positive")
+    if rope_head_dim < 0:
+        raise LatentAttentionError("rope_head_dim cannot be negative")
+    return (2 * num_heads * (head_dim + rope_head_dim)) / (kv_lora_rank + rope_head_dim)
+
+
+class LatentCache:
+    """Per-layer cache holding the latent and the shared rotary key only."""
+
+    def __init__(
+        self,
+        config: LatentConfig,
+        batch_size: int = 1,
+        max_sequence_length: int | None = None,
+        dtype: torch.dtype = torch.float32,
+    ):
+        if batch_size <= 0:
+            raise LatentAttentionError("batch_size must be positive")
+        self.config = config
+        self.batch_size = batch_size
+        self.max_sequence_length = max_sequence_length or config.max_sequence_length
+        self.latent = torch.zeros(
+            batch_size, self.max_sequence_length, config.kv_lora_rank, dtype=dtype
+        )
+        self.rope_key = torch.zeros(
+            batch_size, self.max_sequence_length, config.rope_head_dim, dtype=dtype
+        )
+        self.length = 0
+
+    def append(self, latent: torch.Tensor, rope_key: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        steps = latent.shape[1]
+        end = self.length + steps
+        if end > self.max_sequence_length:
+            raise LatentAttentionError(
+                f"cache holds {self.max_sequence_length} positions; {end} requested"
+            )
+        self.latent[:, self.length:end] = latent
+        self.rope_key[:, self.length:end] = rope_key
+        self.length = end
+        return self.latent[:, :end], self.rope_key[:, :end]
+
+    def reset(self) -> None:
+        self.length = 0
+
+    def nbytes(self) -> int:
+        return (
+            self.batch_size
+            * self.length
+            * (self.config.kv_lora_rank + self.config.rope_head_dim)
+            * self.latent.element_size()
+        )
+
+    @property
+    def width(self) -> int:
+        """Values cached per token: the whole point of the module."""
+        return self.config.per_token_cache_values
+
+
+class LatentAttention(nn.Module):
+    """MLA with an explicit up-projection reference path.
+
+    The forward pass is deliberately written the straightforward way - cache the
+    latent, up-project to keys and values, attend - because that is the version
+    whose equality with eager attention can be *proved*. The absorbed form, which
+    is what a serving kernel runs, is provided separately and proved equal in the
+    other direction.
+    """
+
+    def __init__(self, config: LatentConfig):
+        super().__init__()
+        self.config = config
+        self.num_heads = config.num_heads
+        self.head_dim = config.head_dim
+        self.rope_dim = config.rope_head_dim
+        # Bias-free throughout, as modern attention projections are: a bias in the
+        # key or value projection would break the absorption identities below,
+        # which are the reason the decode path is cheap.
+        self.q_proj = nn.Linear(
+            config.hidden_size, config.num_heads * (config.head_dim + self.rope_dim), bias=False
+        )
+        self.kv_down = nn.Linear(
+            config.hidden_size, config.kv_lora_rank + self.rope_dim, bias=False
+        )
+        self.k_up = nn.Linear(config.kv_lora_rank, config.num_heads * config.head_dim, bias=False)
+        self.v_up = nn.Linear(config.kv_lora_rank, config.num_heads * config.head_dim, bias=False)
+        self.out_proj = nn.Linear(config.num_heads * config.head_dim, config.hidden_size, bias=False)
+        self.rotary = (
+            RotaryEmbedding(self.rope_dim, config.max_sequence_length, config.rope_base)
+            if self.rope_dim
+            else None
+        )
+        self.scale = 1.0 / math.sqrt(config.head_dim + self.rope_dim)
+
+    # -- projections -----------------------------------------------------------
+
+    def project(self, hidden: torch.Tensor, positions: torch.Tensor | None = None):
+        """Return ``(q_nope, q_rope, latent, rope_key)`` for ``hidden``."""
+        batch, length, _ = hidden.shape
+        cfg = self.config
+        q = self.q_proj(hidden).view(batch, length, self.num_heads, self.head_dim + self.rope_dim)
+        q_nope = q[..., : self.head_dim]
+        q_rope = q[..., self.head_dim:]
+
+        down = self.kv_down(hidden)
+        latent = down[..., : cfg.kv_lora_rank]
+        rope_raw = down[..., cfg.kv_lora_rank:]
+        if self.rotary is not None and self.rope_dim:
+            rope_key = self.rotary(rope_raw.unsqueeze(1), positions).squeeze(1)
+        else:
+            rope_key = rope_raw
+        return q_nope, q_rope, latent, rope_key
+
+    def keys_and_values(self, latent: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Materialise per-head keys and values from a cached latent."""
+        batch, length, _ = latent.shape
+        keys = self.k_up(latent).view(batch, length, self.num_heads, self.head_dim)
+        values = self.v_up(latent).view(batch, length, self.num_heads, self.head_dim)
+        return keys, values
+
+    # -- attention -------------------------------------------------------------
+
+    def _attend(
+        self,
+        q_nope: torch.Tensor,
+        q_rope: torch.Tensor,
+        keys: torch.Tensor,
+        values: torch.Tensor,
+        rope_key: torch.Tensor,
+        causal: bool,
+    ) -> torch.Tensor:
+        """Scores from content plus rotary parts, then causal attention."""
+        # q: [B, T, H, D], keys: [B, S, H, D] -> [B, H, T, S]
+        scores_nope = torch.einsum("bthd,bshd->bhts", q_nope, keys)
+        scores = scores_nope
+        if self.rope_dim:
+            # The rotary key is shared across heads, so it contributes one
+            # [B, T, S] term per query head rather than a per-head dot product.
+            scores = scores + torch.einsum("bthr,bsr->bhts", q_rope, rope_key)
+        scores = scores * self.scale
+        length, source = scores.shape[-2], scores.shape[-1]
+        if causal and length > 1 and length == source:
+            scores = scores.masked_fill(
+                torch.ones(length, source, dtype=torch.bool).triu(1), float("-inf")
+            )
+        weights = torch.softmax(scores.float(), dim=-1).to(values.dtype)
+        return torch.einsum("bhts,bshd->bthd", weights, values)
+
+    def forward(
+        self,
+        hidden: torch.Tensor,
+        cache: LatentCache | None = None,
+        positions: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        """Attend over ``hidden``, optionally continuing a cache."""
+        batch, length, _ = hidden.shape
+        if cache is not None and positions is None:
+            # A decode step must be rotated at the position it actually occupies;
+            # defaulting to zero would rotate every token as if it were the first.
+            positions = torch.arange(cache.length, cache.length + length)
+        q_nope, q_rope, latent, rope_key = self.project(hidden, positions)
+        if cache is not None:
+            latent, rope_key = cache.append(latent, rope_key)
+        keys, values = self.keys_and_values(latent)
+        # Same masking rule as the dense attention module: a single query step
+        # has nothing ahead of it to hide, so it is never masked.
+        out = self._attend(q_nope, q_rope, keys, values, rope_key, causal=True)
+        out = out.reshape(batch, length, self.num_heads * self.head_dim)
+        return self.out_proj(out)
+
+    # -- the eager reference ---------------------------------------------------
+
+    def reference(
+        self, hidden: torch.Tensor, cache: LatentCache | None = None
+    ) -> torch.Tensor:
+        """Eager attention with per-head K/V built by hand and an explicit mask.
+
+        Same weights, same cached latents, written without einsum tricks so the
+        fast path can be compared against something legible.
+        """
+        batch, length, _ = hidden.shape
+        if cache is not None:
+            positions = torch.arange(cache.length, cache.length + length)
+        else:
+            positions = None
+        q_nope, q_rope, latent, rope_key = self.project(hidden, positions)
+        if cache is not None:
+            latent, rope_key = cache.append(latent, rope_key)
+        keys, values = self.keys_and_values(latent)
+        source = keys.shape[1]
+        outputs = []
+        for head in range(self.num_heads):
+            content = q_nope[:, :, head, :] @ keys[:, :, head, :].transpose(-1, -2)
+            if self.rope_dim:
+                content = content + q_rope[:, :, head, :] @ rope_key.transpose(-1, -2)
+            content = content * self.scale
+            if length > 1 and length == source:
+                mask = torch.ones(length, source, dtype=torch.bool).triu(1)
+                content = content.masked_fill(mask, float("-inf"))
+            weights = torch.softmax(content, dim=-1)
+            outputs.append(weights @ values[:, :, head, :])
+        stacked = torch.stack(outputs, dim=2).reshape(batch, length, -1)
+        return self.out_proj(stacked)
+
+    def parameter_count(self) -> int:
+        return parameter_count(self)
+
+
+def absorbed_scores(
+    q_nope: torch.Tensor,
+    q_rope: torch.Tensor,
+    latent: torch.Tensor,
+    rope_key: torch.Tensor,
+    k_up_weight: torch.Tensor,
+    scale: float,
+) -> torch.Tensor:
+    """Scores computed in the latent space: ``(W_k[h] q_nope[h]) · latent``.
+
+    ``k_up_weight`` has shape ``(heads * head_dim, rank)``. The absorbed query is
+    one small matmul per head at decode time, and it replaces the per-token
+    up-projection entirely: with ``S`` cached tokens, the explicit path costs
+    ``S * heads * head_dim * rank`` multiply-adds, the absorbed path costs
+    ``heads * head_dim * rank`` once per step plus ``S * heads * rank`` for the
+    scores.
+    """
+    heads = q_nope.shape[-2]
+    head_dim = q_nope.shape[-1]
+    rank = latent.shape[-1]
+    if k_up_weight.shape != (heads * head_dim, rank):
+        raise LatentAttentionError(
+            f"k_up_weight must be {(heads * head_dim, rank)}, got {tuple(k_up_weight.shape)}"
+        )
+    weight = k_up_weight.view(heads, head_dim, rank)
+    # b t h d, h d r -> b t h r
+    q_abs = torch.einsum("bthd,hdr->bthr", q_nope, weight)
+    scores = torch.einsum("bthr,bsr->bhts", q_abs, latent)
+    if q_rope.shape[-1]:
+        scores = scores + torch.einsum("bthr,bsr->bhts", q_rope, rope_key)
+    return scores * scale
+
+
+def absorbed_output(
+    weights: torch.Tensor, latent: torch.Tensor, v_up_weight: torch.Tensor
+) -> torch.Tensor:
+    """``(A · latent) · W_v``: project the attended latent once, not each token.
+
+    ``weights`` is ``[B, H, T, S]``, ``latent`` is ``[B, S, R]`` and
+    ``v_up_weight`` is ``[H * D, R]``. The explicit form materialises ``[B, S, H, D]``
+    values before the attention product; this form keeps ``[B, T, H, R]``.
+    """
+    heads = weights.shape[1]
+    latent_values = torch.einsum("bhts,bsr->bthr", weights, latent)
+    if v_up_weight.shape[0] % heads:
+        raise LatentAttentionError("v_up_weight rows must divide evenly across heads")
+    head_dim = v_up_weight.shape[0] // heads
+    weight = v_up_weight.view(heads, head_dim, v_up_weight.shape[1])
+    out = torch.einsum("bthr,hdr->bthd", latent_values, weight)
+    return out.reshape(weights.shape[0], weights.shape[2], heads * head_dim)
+
+
+def latent_space_flops(
+    sequence: int, heads: int, head_dim: int, rank: int, rope_dim: int
+) -> int:
+    """Multiply-adds for one decode step in the latent space."""
+    if sequence <= 0:
+        raise LatentAttentionError("sequence must be positive")
+    absorbed = heads * head_dim * rank + sequence * heads * rank
+    return absorbed + sequence * heads * (head_dim + rope_dim)
+
+
+def explicit_space_flops(sequence: int, heads: int, head_dim: int, rank: int, rope_dim: int) -> int:
+    """Multiply-adds for one decode step with the up-projection done per token."""
+    if sequence <= 0:
+        raise LatentAttentionError("sequence must be positive")
+    return sequence * heads * head_dim * rank + sequence * heads * (head_dim + rope_dim)
 
 # ============================================================================
 # from ultron_core/math_parser.py

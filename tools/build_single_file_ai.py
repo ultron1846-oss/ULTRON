@@ -53,6 +53,8 @@ MODULES = (
     "mlp_moe",
     "training_stability",
     "speculative",
+    "paged_kv_cache",
+    "latent_attention",
     "model",
     "sampling",
     "decoding",
