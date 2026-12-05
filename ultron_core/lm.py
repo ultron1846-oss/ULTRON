@@ -238,6 +238,61 @@ class UltronLM(nn.Module):
             )
         return produced
 
+    @torch.no_grad()
+    def generate_batch(
+        self,
+        prompts: list[list[int]],
+        max_new_tokens: int = 32,
+        eos_token_id: int | None = None,
+    ) -> list[list[int]]:
+        """Greedy continuation for many prompts at once, in input order.
+
+        The single-sequence ``generate`` pays a Python loop and a small matrix multiply
+        per prompt; evaluating a held-out set that way spends most of its time in
+        overhead. Prompts are grouped by length so each group can share a rectangular
+        KV cache - padding a prompt would change the distribution, since the tokens after
+        it attend to the padding - and the rows then advance one token per step together.
+
+        A row that emits the end tag keeps decoding into a buffer nobody reads, which
+        costs a few tokens and keeps every row at the same cache position.
+        """
+        if max_new_tokens < 0:
+            raise LMError("max_new_tokens cannot be negative")
+        if not prompts:
+            raise LMError("no prompts to generate from")
+        for prompt in prompts:
+            if not prompt:
+                raise LMError("a prompt cannot be empty")
+            if len(prompt) + max_new_tokens > self.config.context:
+                raise LMError("the continuation would exceed the model context")
+
+        by_length: dict[int, list[int]] = {}
+        for index, prompt in enumerate(prompts):
+            by_length.setdefault(len(prompt), []).append(index)
+        produced: list[list[int]] = [[] for _ in prompts]
+        for length, rows in by_length.items():
+            batch = len(rows)
+            ids = torch.as_tensor([prompts[index] for index in rows], dtype=torch.long)
+            caches = self.stack.new_caches(batch_size=batch,
+                                           max_sequence_length=self.config.context)
+            logits, _ = self.forward(ids, caches=caches, positions=torch.arange(length))
+            finished = [False] * batch
+            for _ in range(max_new_tokens):
+                if all(finished):
+                    break
+                tokens = logits[:, -1, :].float().argmax(dim=-1)
+                step = tokens.reshape(batch, 1)
+                for row in range(batch):
+                    if finished[row]:
+                        continue
+                    token = int(tokens[row])
+                    produced[rows[row]].append(token)
+                    if eos_token_id is not None and token == eos_token_id:
+                        finished[row] = True
+                logits, _ = self.forward(step, caches=caches,
+                                         positions=torch.tensor([caches[0].length]))
+        return produced
+
     # -- accounting ------------------------------------------------------------
 
     def parameter_count(self) -> int:

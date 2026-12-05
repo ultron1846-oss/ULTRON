@@ -79,29 +79,29 @@ Contents, in dependency order:
   19590  ultron_core/fluids.py
   19862  ultron_core/heat_transfer.py
   20171  ultron_core/lm.py
-  20521  ultron_core/magnetism.py
-  20839  ultron_core/model.py
-  21272  ultron_core/nuclear.py
-  21525  ultron_core/polynomial_verifier.py
-  21698  ultron_core/quantum.py
-  21987  ultron_core/relativity.py
-  22269  ultron_core/statistical_mechanics.py
-  22507  ultron_core/symbolic.py
-  22640  ultron_core/thermodynamics.py
-  23015  ultron_core/training.py
-  23905  ultron_core/waves.py
-  24191  ultron_core/algebraic_arithmetic.py
-  24534  ultron_core/compress/report.py
-  24715  ultron_core/dataset_split_manifest.py
-  25122  ultron_core/inference.py
-  25567  ultron_core/math_solver_tool.py
-  25778  ultron_core/pretrain.py
-  26193  ultron_core/scale.py
-  26556  ultron_core/sft.py
-  26863  ultron_core/squarefree.py
-  27023  ultron_core/indexed_verified_dataset.py
-  27413  ultron_core/test_time.py
-  27811  ultron_core/verified_dataset.py
+  20576  ultron_core/magnetism.py
+  20894  ultron_core/model.py
+  21327  ultron_core/nuclear.py
+  21580  ultron_core/polynomial_verifier.py
+  21753  ultron_core/quantum.py
+  22042  ultron_core/relativity.py
+  22324  ultron_core/statistical_mechanics.py
+  22562  ultron_core/symbolic.py
+  22695  ultron_core/thermodynamics.py
+  23070  ultron_core/training.py
+  23960  ultron_core/waves.py
+  24246  ultron_core/algebraic_arithmetic.py
+  24589  ultron_core/compress/report.py
+  24770  ultron_core/dataset_split_manifest.py
+  25177  ultron_core/inference.py
+  25622  ultron_core/math_solver_tool.py
+  25833  ultron_core/pretrain.py
+  26248  ultron_core/scale.py
+  26611  ultron_core/sft.py
+  26929  ultron_core/squarefree.py
+  27089  ultron_core/indexed_verified_dataset.py
+  27479  ultron_core/test_time.py
+  27877  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -20487,6 +20487,61 @@ class UltronLM(nn.Module):
             )
         return produced
 
+    @torch.no_grad()
+    def generate_batch(
+        self,
+        prompts: list[list[int]],
+        max_new_tokens: int = 32,
+        eos_token_id: int | None = None,
+    ) -> list[list[int]]:
+        """Greedy continuation for many prompts at once, in input order.
+
+        The single-sequence ``generate`` pays a Python loop and a small matrix multiply
+        per prompt; evaluating a held-out set that way spends most of its time in
+        overhead. Prompts are grouped by length so each group can share a rectangular
+        KV cache - padding a prompt would change the distribution, since the tokens after
+        it attend to the padding - and the rows then advance one token per step together.
+
+        A row that emits the end tag keeps decoding into a buffer nobody reads, which
+        costs a few tokens and keeps every row at the same cache position.
+        """
+        if max_new_tokens < 0:
+            raise LMError("max_new_tokens cannot be negative")
+        if not prompts:
+            raise LMError("no prompts to generate from")
+        for prompt in prompts:
+            if not prompt:
+                raise LMError("a prompt cannot be empty")
+            if len(prompt) + max_new_tokens > self.config.context:
+                raise LMError("the continuation would exceed the model context")
+
+        by_length: dict[int, list[int]] = {}
+        for index, prompt in enumerate(prompts):
+            by_length.setdefault(len(prompt), []).append(index)
+        produced: list[list[int]] = [[] for _ in prompts]
+        for length, rows in by_length.items():
+            batch = len(rows)
+            ids = torch.as_tensor([prompts[index] for index in rows], dtype=torch.long)
+            caches = self.stack.new_caches(batch_size=batch,
+                                           max_sequence_length=self.config.context)
+            logits, _ = self.forward(ids, caches=caches, positions=torch.arange(length))
+            finished = [False] * batch
+            for _ in range(max_new_tokens):
+                if all(finished):
+                    break
+                tokens = logits[:, -1, :].float().argmax(dim=-1)
+                step = tokens.reshape(batch, 1)
+                for row in range(batch):
+                    if finished[row]:
+                        continue
+                    token = int(tokens[row])
+                    produced[rows[row]].append(token)
+                    if eos_token_id is not None and token == eos_token_id:
+                        finished[row] = True
+                logits, _ = self.forward(step, caches=caches,
+                                         positions=torch.tensor([caches[0].length]))
+        return produced
+
     # -- accounting ------------------------------------------------------------
 
     def parameter_count(self) -> int:
@@ -26900,19 +26955,30 @@ def evaluate_answers(
     end_id = tokenizer.special_id(chat.end_tag)
     chosen = examples[:limit] if limit else examples
     model.eval()
+    prompts = [tokenizer.encode(chat.prompt_text(example)) for example in chosen]
+    budgets = [min(max_new_tokens, model.config.context - len(ids)) for ids in prompts]
+    # Greedy continuation is prefix-deterministic, so a row generated with its own
+    # budget produces exactly what it would produce inside a larger batch. Rows that
+    # share a budget are generated together; that is the whole optimisation.
+    produced: list[list[int] | None] = [None] * len(chosen)
+    by_budget: dict[int, list[int]] = {}
+    for index, budget in enumerate(budgets):
+        if budget >= 1:
+            by_budget.setdefault(budget, []).append(index)
+    for budget, indices in by_budget.items():
+        outputs = model.generate_batch([prompts[index] for index in indices],
+                                       max_new_tokens=budget, eos_token_id=end_id)
+        for index, tokens in zip(indices, outputs):
+            produced[index] = tokens
     rows: list[dict[str, object]] = []
     pairs: list[tuple[str, str]] = []
-    for example in chosen:
-        prompt_ids = tokenizer.encode(chat.prompt_text(example))
-        budget = min(max_new_tokens, model.config.context - len(prompt_ids))
-        if budget < 1:
+    for example, tokens in zip(chosen, produced):
+        if tokens is None:
             rows.append({"prompt": example.prompt, "reference": example.answer,
                          "prediction": "", "correct": False, "error": "prompt fills context"})
             pairs.append(("", example.answer))
             continue
-        produced = model.generate(prompt_ids, max_new_tokens=budget,
-                                  eos_token_id=end_id)
-        text = tokenizer.decode(produced, skip_special_tokens=True)
+        text = tokenizer.decode(tokens, skip_special_tokens=True)
         correct = exact_match(extract(text), extract(example.answer))
         pairs.append((text, example.answer))
         rows.append({"prompt": example.prompt, "reference": example.answer,

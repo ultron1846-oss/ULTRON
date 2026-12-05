@@ -200,6 +200,44 @@ class GenerationTest(unittest.TestCase):
         self.assertEqual(self.model.generate([1, 2], max_new_tokens=0), [])
 
 
+class BatchGenerationTest(unittest.TestCase):
+    def setUp(self):
+        self.model = UltronLM(small_config(context=24), seed=2)
+
+    def test_a_batch_matches_generating_each_prompt_alone(self):
+        prompts = [[1, 2, 3], [4], [5, 6, 7, 8], [9, 10]]
+        batched = self.model.generate_batch(prompts, max_new_tokens=5)
+        alone = [self.model.generate(prompt, max_new_tokens=5) for prompt in prompts]
+        self.assertEqual(batched, alone)
+
+    def test_the_order_of_the_results_follows_the_prompts(self):
+        prompts = [[3, 1, 4], [1], [5, 9], [2, 6, 5]]
+        batched = self.model.generate_batch(prompts, max_new_tokens=3)
+        self.assertEqual(len(batched), len(prompts))
+        for produced, prompt in zip(batched, prompts):
+            self.assertEqual(produced, self.model.generate(prompt, max_new_tokens=3))
+
+    def test_each_row_stops_at_its_own_end_tag(self):
+        first = int(self.model.generate([5], max_new_tokens=1)[0])
+        forced = self.model.generate_batch([[5], [5, 6]], max_new_tokens=6,
+                                           eos_token_id=first)
+        self.assertEqual(forced[0], [first])
+
+    def test_a_batch_refuses_what_a_single_prompt_refuses(self):
+        with self.assertRaises(LMError):
+            self.model.generate_batch([], max_new_tokens=2)
+        with self.assertRaises(LMError):
+            self.model.generate_batch([[]], max_new_tokens=2)
+        with self.assertRaises(LMError):
+            self.model.generate_batch([[1]], max_new_tokens=-1)
+        with self.assertRaises(LMError):
+            self.model.generate_batch([[1] * 20], max_new_tokens=10)
+
+    def test_zero_new_tokens_produces_empty_rows(self):
+        self.assertEqual(self.model.generate_batch([[1], [2, 3]], max_new_tokens=0),
+                         [[], []])
+
+
 class MetricTest(unittest.TestCase):
     def test_loss_conversions(self):
         self.assertAlmostEqual(bits_per_token(math.log(2)), 1.0)

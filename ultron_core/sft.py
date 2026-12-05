@@ -283,19 +283,30 @@ def evaluate_answers(
     end_id = tokenizer.special_id(chat.end_tag)
     chosen = examples[:limit] if limit else examples
     model.eval()
+    prompts = [tokenizer.encode(chat.prompt_text(example)) for example in chosen]
+    budgets = [min(max_new_tokens, model.config.context - len(ids)) for ids in prompts]
+    # Greedy continuation is prefix-deterministic, so a row generated with its own
+    # budget produces exactly what it would produce inside a larger batch. Rows that
+    # share a budget are generated together; that is the whole optimisation.
+    produced: list[list[int] | None] = [None] * len(chosen)
+    by_budget: dict[int, list[int]] = {}
+    for index, budget in enumerate(budgets):
+        if budget >= 1:
+            by_budget.setdefault(budget, []).append(index)
+    for budget, indices in by_budget.items():
+        outputs = model.generate_batch([prompts[index] for index in indices],
+                                       max_new_tokens=budget, eos_token_id=end_id)
+        for index, tokens in zip(indices, outputs):
+            produced[index] = tokens
     rows: list[dict[str, object]] = []
     pairs: list[tuple[str, str]] = []
-    for example in chosen:
-        prompt_ids = tokenizer.encode(chat.prompt_text(example))
-        budget = min(max_new_tokens, model.config.context - len(prompt_ids))
-        if budget < 1:
+    for example, tokens in zip(chosen, produced):
+        if tokens is None:
             rows.append({"prompt": example.prompt, "reference": example.answer,
                          "prediction": "", "correct": False, "error": "prompt fills context"})
             pairs.append(("", example.answer))
             continue
-        produced = model.generate(prompt_ids, max_new_tokens=budget,
-                                  eos_token_id=end_id)
-        text = tokenizer.decode(produced, skip_special_tokens=True)
+        text = tokenizer.decode(tokens, skip_special_tokens=True)
         correct = exact_match(extract(text), extract(example.answer))
         pairs.append((text, example.answer))
         rows.append({"prompt": example.prompt, "reference": example.answer,

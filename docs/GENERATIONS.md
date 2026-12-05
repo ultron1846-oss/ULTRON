@@ -333,6 +333,69 @@ order-preservation rather than the wrong property, and the docstring says what t
 does. The other finding was the private `_permutation` import, replaced by using `split`
 itself so the nesting property is guaranteed by the same code the split uses.
 
+## Generation 8 — a carry that must be carried, and a faster measuring stick
+
+**Start review found three things.** `ArithmeticTask` could express "answer" and
+"scratchpad", but not a working step that depends on the previous one, which is what a
+carry is; `carry_working` had to be added with an explicit refusal above two digits, so an
+unsupported request fails loudly instead of producing nonsense; and the slowest thing in
+every experiment was the measurement path itself, `evaluate_answers`, which generated one
+question at a time with a Python loop around a batch of one.
+
+**What was built.** A `carry` answer style and two tasks over the same 3,645 two-digit
+sums whose units column carries. The direct style answers `82 + 16` with `98`; the carry
+style writes `2+6=8; 8+1=9; 98` for a non-carrying pair and `7+5=12 c1; 4+8+1=13; 132` for
+a carrying one - the tens column cannot be written without the carry, because it contains
+it.
+
+**Measured.** 2,500 steps, batch 8, window 64, 829,056 parameters, 200 withheld pairs.
+
+| Style | In distribution | Unseen condition (no carry) | Unseen shape (three digits) |
+|---|---:|---:|---:|
+| direct | 0.995 (199/200) | 0.000 (0/200) | 0.000 (0/200) |
+| carry scratchpad | **1.000 (200/200)**, working 200/200 | 0.000 (0/200) | 0.000 (0/200) |
+
+**The criterion is not met, and the transcripts say why.** In distribution the carry model
+is perfect - every one of the 200 withheld transcripts reproduces all three lines. Give it
+a pair that does not carry and it writes, for `82 + 16`:
+
+```
+2+6=9 c1; 7+2+1=10; 10        (truth: 98)
+```
+
+It did not compute `8` and then look for a carry; it produced the transcript *shape* it was
+taught - two columns, a `c1`, a `+1` in the second line - and the numbers were fitted to
+that shape. A transcript that shows the carry is not evidence that the carry was computed,
+which is the same lesson as `docs/INTERMEDIATE_STEPS.md` with the failure now visible in a
+single line. Three-digit operands produce `6+8=14 3+6+1+1=8; 84` for `1000 + 183`-style
+questions: the model has no third column to offer.
+
+So the honest summary is unchanged from the earlier document, and now sharper: teaching a
+model to write the working does not teach it the work. Structure in the *target text* is
+not structure in the *computation*.
+
+**The optimisation, measured.** `UltronLM.generate_batch` groups prompts by length and
+decodes them together through one rectangular KV cache, one token per row per step;
+`evaluate_answers` now uses it instead of calling `generate` in a loop. On the four-shape
+checkpoint, 200 withheld two-digit questions, six new tokens:
+
+| Path | Time | Outputs |
+|---|---:|---|
+| one prompt at a time | 1.24 s | baseline |
+| batched | **0.19 s** | identical, asserted by test |
+
+6.6x on a real evaluation, 17.9x on a 60-prompt micro-benchmark. The accuracy of the
+batched run is 0.921, the same number the table in `docs/GENERATIONS.md` records for that
+checkpoint, so nothing moved except the clock. Training was deliberately left alone: its
+matmuls are already BLAS-bound, and the loop's real cost is in the decoder and the
+evaluation, not in the arithmetic.
+
+**End review** found one thing worth keeping: the first version of `generate_batch`
+required every prompt to be the same length and left bucketing to the caller. Two callers
+were already written, and both were doing it slightly differently; the bucketing moved
+inside the method where a test can pin it, and the ordering property (results come back in
+the order the prompts were given) is now asserted directly.
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -347,6 +410,10 @@ itself so the nesting property is guaranteed by the same code the split uses.
   null on a saturated model, with a positive signal only where headroom exists.
 - **Generation 7: done** — 0.990 from 10% of the questions at a tenth of the wall clock;
   the control shows the advantage is per question and per second, not per token.
-- Generations 8–12: **not done.** Reasons are specific, not vague: 8–9 need training runs
-  of 10–20 minutes each, 11 needs a batched decoder, 12 needs the registry. None is blocked;
-  each is its own session's work. Generation 8 comes next.
+- **Generation 8: done, with a negative result** — 1.000 in distribution, 0.000 on both
+  unseen sets, with the invented carry visible in the generated working. The evaluation
+  path is 6.6x faster.
+- Generations 9–12: **not done.** 9 needs a sequential-training run and a retention
+  measurement, 10 needs an abstention policy on the existing risk-coverage machinery, 11
+  (batched decoding) is partly answered by `generate_batch` above, 12 needs the registry.
+  Generation 9 comes next.
