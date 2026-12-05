@@ -50,6 +50,8 @@ MODULES = (
     "attention",
     "transformer_block",
     "muon",
+    "mlp_moe",
+    "training_stability",
     "model",
     "sampling",
     "decoding",

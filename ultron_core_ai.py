@@ -47,44 +47,46 @@ Contents, in dependency order:
    7116  ultron_core/schedule.py
    7232  ultron_core/stoichiometry.py
    8214  ultron_core/thermochemistry.py
-   8433  ultron_core/units.py
-   9093  ultron_core/config.py
-   9230  ultron_core/dataset_math_validation.py
-   9427  ultron_core/game_theory.py
-   9999  ultron_core/math_parser.py
-  10407  ultron_core/mechanics.py
-  10919  ultron_core/physical_constants.py
-  11175  ultron_core/polynomial.py
-  11880  ultron_core/transformer_block.py
-  12161  ultron_core/verification.py
-  12331  ultron_core/algebraic.py
-  12672  ultron_core/astronomy.py
-  12955  ultron_core/checkpoint.py
-  13536  ultron_core/circuits.py
-  13902  ultron_core/data_generation.py
-  14911  ultron_core/electrostatics.py
-  15098  ultron_core/equilibrium.py
-  15377  ultron_core/fluids.py
-  15663  ultron_core/heat_transfer.py
-  15986  ultron_core/magnetism.py
-  16318  ultron_core/model.py
-  16751  ultron_core/nuclear.py
-  17018  ultron_core/polynomial_verifier.py
-  17191  ultron_core/quantum.py
-  17494  ultron_core/relativity.py
-  17790  ultron_core/statistical_mechanics.py
-  18044  ultron_core/symbolic.py
-  18177  ultron_core/thermodynamics.py
-  18566  ultron_core/training.py
-  19456  ultron_core/waves.py
-  19757  ultron_core/algebraic_arithmetic.py
-  20100  ultron_core/compress/report.py
-  20281  ultron_core/dataset_split_manifest.py
-  20688  ultron_core/inference.py
-  21133  ultron_core/math_solver_tool.py
-  21344  ultron_core/squarefree.py
-  21504  ultron_core/indexed_verified_dataset.py
-  21894  ultron_core/verified_dataset.py
+   8433  ultron_core/training_stability.py
+   9136  ultron_core/units.py
+   9796  ultron_core/config.py
+   9933  ultron_core/dataset_math_validation.py
+  10130  ultron_core/game_theory.py
+  10702  ultron_core/math_parser.py
+  11110  ultron_core/mechanics.py
+  11622  ultron_core/mlp_moe.py
+  12106  ultron_core/physical_constants.py
+  12362  ultron_core/polynomial.py
+  13067  ultron_core/transformer_block.py
+  13348  ultron_core/verification.py
+  13518  ultron_core/algebraic.py
+  13859  ultron_core/astronomy.py
+  14142  ultron_core/checkpoint.py
+  14723  ultron_core/circuits.py
+  15089  ultron_core/data_generation.py
+  16098  ultron_core/electrostatics.py
+  16285  ultron_core/equilibrium.py
+  16564  ultron_core/fluids.py
+  16850  ultron_core/heat_transfer.py
+  17173  ultron_core/magnetism.py
+  17505  ultron_core/model.py
+  17938  ultron_core/nuclear.py
+  18205  ultron_core/polynomial_verifier.py
+  18378  ultron_core/quantum.py
+  18681  ultron_core/relativity.py
+  18977  ultron_core/statistical_mechanics.py
+  19231  ultron_core/symbolic.py
+  19364  ultron_core/thermodynamics.py
+  19753  ultron_core/training.py
+  20643  ultron_core/waves.py
+  20944  ultron_core/algebraic_arithmetic.py
+  21287  ultron_core/compress/report.py
+  21468  ultron_core/dataset_split_manifest.py
+  21875  ultron_core/inference.py
+  22320  ultron_core/math_solver_tool.py
+  22531  ultron_core/squarefree.py
+  22691  ultron_core/indexed_verified_dataset.py
+  23081  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -8529,6 +8531,708 @@ def hess_check(
     return total == enthalpy_of_reaction(overall_reactants, overall_products)
 
 # ============================================================================
+# from ultron_core/training_stability.py
+# ============================================================================
+
+"""Training-time stabilisers: the cheap ones that replaced the expensive ones.
+
+The 2026 stack does not stabilise a run with loss tricks and gradient surgery. It
+uses four small, local mechanisms, each of which costs a rounding error's worth of
+compute per step and each of which is measurable on its own:
+
+* **QK-norm** - an RMSNorm on queries and keys *per head*, before the dot product.
+  This is what lets a model train at high learning rate without attention logits
+  exploding: the logits become bounded by ``head_dim`` instead of growing with the
+  activation scale, so no temperature tuning and no logit clipping is needed.
+* **z-loss** - ``coef * logsumexp(logits)^2`` on the output logits (and, in a
+  mixture-of-experts, on the router). Keeps the softmax from saturating.
+* **Scaled initialisation** - truncated-normal weights at std 0.02 (OLMo 2) plus a
+  ``1/sqrt(2 * depth)`` scale on residual-output projections (GPT-2). Without the
+  scale each residual add multiplies the stream variance by
+  ``1 + std^2 * fan_in``, so the growth over ``n`` blocks is
+  ``(1 + 0.0004 * fan_in)^(n/2)``: 4.6x at 256 hidden and 32 blocks, astronomically
+  more at 7168 hidden. With the scale it is 1.03x, and the stream stays O(1).
+* **Spike skipping** - monitor the loss, and when a step's loss jumps far above
+  the recent median, skip that update instead of letting one bad batch move every
+  weight. This is a no-op on a healthy run, which is exactly the point.
+
+Everything here returns numbers rather than logging them, so a training loop can
+assert on them and a test can check the mechanism in isolation. Nothing here owns
+an optimiser or a dataloader; those live in ``training.py``.
+"""
+
+
+
+
+_training_stability__all__ = [
+    "StabilityError",
+    "QKNorm",
+    "logit_softcap",
+    "lm_z_loss",
+    "router_z_loss_from_logits",
+    "init_linear",
+    "init_transformer",
+    "residual_std",
+    "GradientClipper",
+    "ClipReport",
+    "LossSpikeGuard",
+    "EMAWeights",
+    "warmup_cosine",
+    "wsd_schedule",
+    "inverse_sqrt_schedule",
+    "constant_schedule",
+    "nonfinite_grad_names",
+    "assert_finite_grads",
+    "SpikeState",
+    "total_grad_norm",
+    "broadcast_schedule",
+    "activation_scale",
+    "softmax_saturation",
+    "parameter_norm_report",
+    "l2_normalise",
+    "gradient_noise_scale",
+    "clip_scale_for_norm",
+    "cosine_between",
+    "RESIDUAL_OUTPUT_NAMES",
+]
+
+
+class StabilityError(ValueError):
+    """A stabiliser was configured with parameters that cannot work."""
+
+
+# ---------------------------------------------------------------------------
+# QK-norm
+# ---------------------------------------------------------------------------
+
+
+class QKNorm(nn.Module):
+    """RMSNorm applied per head to queries and keys before the dot product.
+
+    Input shape is ``(..., heads, tokens, head_dim)`` or any shape whose last
+    dimension is ``head_dim``; the normalisation is over that last axis and the
+    learnable gain is shared across heads (as in Qwen3 and OLMo 2).
+
+    Why this bounds the logits: after normalisation each query/key component has
+    RMS 1, so ``q·k`` is at most ``head_dim`` in magnitude (Cauchy-Schwarz with
+    ``||q|| <= sqrt(d) * ||q||_rms``). Without it, ``q·k`` scales with the square
+    of the activation scale, and a single large residual update can push the
+    softmax into saturation for the rest of the run.
+    """
+
+    def __init__(self, head_dim: int, eps: float = 1e-6, elementwise_affine: bool = True):
+        super().__init__()
+        if head_dim <= 0:
+            raise StabilityError("head_dim must be positive")
+        if eps <= 0:
+            raise StabilityError("eps must be positive")
+        self.head_dim = head_dim
+        self.eps = eps
+        self.elementwise_affine = elementwise_affine
+        if elementwise_affine:
+            self.weight = nn.Parameter(torch.ones(head_dim))
+        else:
+            self.register_parameter("weight", None)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if x.shape[-1] != self.head_dim:
+            raise StabilityError(
+                f"expected last dimension {self.head_dim}, got {x.shape[-1]}"
+            )
+        variance = x.float().pow(2).mean(dim=-1, keepdim=True)
+        out = x * torch.rsqrt(variance + self.eps).to(x.dtype)
+        if self.weight is not None:
+            out = out * self.weight.to(out.dtype)
+        return out
+
+    def forward_both(self, q: torch.Tensor, k: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Normalise a query and a key tensor in one call, as a block does."""
+        return self(q), self(k)
+
+    def extra_repr(self) -> str:
+        return f"head_dim={self.head_dim}, eps={self.eps}"
+
+
+def logit_softcap(logits: torch.Tensor, cap: float) -> torch.Tensor:
+    """Gemma 2's ``cap * tanh(x / cap)``: bounds every attention score."""
+    if cap <= 0:
+        raise StabilityError("cap must be positive")
+    return cap * torch.tanh(logits / cap)
+
+
+# ---------------------------------------------------------------------------
+# z-loss
+# ---------------------------------------------------------------------------
+
+
+def lm_z_loss(logits: torch.Tensor, coef: float = 1e-4) -> torch.Tensor:
+    """``coef * mean(logsumexp(logits)^2)`` over the vocabulary axis.
+
+    The gradient of this term is proportional to the softmax distribution, so it
+    only pushes back on logits that are already large - a healthy step pays
+    almost nothing for it. Compute is one ``logsumexp`` over the vocabulary,
+    which is O(V) against the O(V) cross-entropy that is already there.
+    """
+    if coef < 0:
+        raise StabilityError("coef cannot be negative")
+    if logits.dim() < 1:
+        raise StabilityError("logits must have at least one dimension")
+    return coef * torch.logsumexp(logits.float(), dim=-1).pow(2).mean()
+
+
+def router_z_loss_from_logits(scores: torch.Tensor, coef: float = 1e-3) -> torch.Tensor:
+    """The mixture-of-experts variant: same shape, different coefficient."""
+    return lm_z_loss(scores, coef)
+
+
+# ---------------------------------------------------------------------------
+# Initialisation
+# ---------------------------------------------------------------------------
+
+#: Attribute names of linear layers that write into the residual stream. Their
+#: initial std is divided by ``sqrt(2 * depth)`` so the stream stays O(1).
+RESIDUAL_OUTPUT_NAMES = ("down_proj", "o_proj", "out_proj", "c_proj", "proj_out")
+
+
+def init_linear(linear: nn.Linear, std: float = 0.02, gain: float = 1.0) -> None:
+    """Truncated-normal weights at ``std * gain``, zero bias.
+
+    Truncated at three standard deviations: the untruncated Gaussian produces the
+    occasional 5-sigma weight whose output dominates a whole feature at step zero.
+    """
+    if std <= 0:
+        raise StabilityError("std must be positive")
+    bound = 3.0 * std * gain
+    with torch.no_grad():
+        nn.init.trunc_normal_(linear.weight, mean=0.0, std=std * gain, a=-bound, b=bound)
+        if linear.bias is not None:
+            linear.bias.zero_()
+
+
+def _norm_module(module: nn.Module) -> bool:
+    return any(tag in type(module).__name__.lower() for tag in ("norm", "layernorm"))
+
+
+def init_transformer(
+    model: nn.Module,
+    depth: int,
+    std: float = 0.02,
+    *,
+    embedding_std: float | None = None,
+    scale_residual: bool = True,
+    norm_gain: float = 1.0,
+) -> dict[str, int]:
+    """Initialise every submodule of a decoder in place; return a census.
+
+    The census (``{"linear": n, "residual_scaled": n, "norm": n, "embedding": n}``)
+    is returned so a test can prove the residual projections were found rather
+    than silently misspelt - the classic way this function fails is by matching
+    zero names.
+    """
+    if depth <= 0:
+        raise StabilityError("depth must be positive")
+    if std <= 0:
+        raise StabilityError("std must be positive")
+    if embedding_std is not None and embedding_std <= 0:
+        raise StabilityError("embedding_std must be positive")
+    residual_gain = 1.0 / math.sqrt(2.0 * depth) if scale_residual else 1.0
+    census = {"linear": 0, "residual_scaled": 0, "norm": 0, "embedding": 0}
+
+    for name, module in model.named_modules():
+        if isinstance(module, nn.Linear):
+            leaf = name.rsplit(".", 1)[-1]
+            is_residual = any(leaf.startswith(tag) for tag in RESIDUAL_OUTPUT_NAMES)
+            init_linear(module, std, residual_gain if is_residual else 1.0)
+            census["linear"] += 1
+            if is_residual:
+                census["residual_scaled"] += 1
+        elif _norm_module(module) and getattr(module, "weight", None) is not None:
+            with torch.no_grad():
+                module.weight.fill_(norm_gain)
+            census["norm"] += 1
+        elif isinstance(module, nn.Embedding):
+            with torch.no_grad():
+                nn.init.trunc_normal_(
+                    module.weight,
+                    mean=0.0,
+                    std=embedding_std if embedding_std is not None else std,
+                    a=-3.0 * (embedding_std or std),
+                    b=3.0 * (embedding_std or std),
+                )
+            census["embedding"] += 1
+    return census
+
+
+def residual_std(model: nn.Module, x: torch.Tensor) -> float:
+    """Standard deviation of ``model(x)``. Used to show init keeps a stream sane."""
+    was_training = model.training
+    model.eval()
+    with torch.no_grad():
+        out = model(x)
+    model.train(was_training)
+    return float(out.detach().float().std(unbiased=False))
+
+
+# ---------------------------------------------------------------------------
+# Gradient clipping
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ClipReport:
+    """The result of one clipping decision."""
+
+    total_norm: float
+    max_norm: float
+    coefficient: float
+    clipped: bool
+
+    @property
+    def post_clip_norm(self) -> float:
+        return self.total_norm * self.coefficient
+
+
+def total_grad_norm(parameters: Iterable[torch.Tensor]) -> torch.Tensor:
+    """L2 norm of all gradients, computed in fp32 regardless of parameter dtype.
+
+    Sums squares in fp32 because a bf16 accumulation over a billion gradients
+    loses the small ones entirely - and the clipping decision is precisely about
+    whether small gradients are being swamped.
+    """
+    total = torch.zeros((), dtype=torch.float32)
+    for parameter in parameters:
+        if parameter.grad is None:
+            continue
+        total = total + parameter.grad.detach().float().pow(2).sum()
+    return total.sqrt()
+
+
+class GradientClipper:
+    """Global-norm gradient clipping with a per-step report and optional history.
+
+    ``history`` stores the pre-clip norm of every step, which is the signal a
+    training loop needs to notice a norm that is drifting upward long before it
+    becomes a spike.
+    """
+
+    def __init__(self, max_norm: float = 1.0, history_size: int = 0):
+        if max_norm <= 0:
+            raise StabilityError("max_norm must be positive")
+        if history_size < 0:
+            raise StabilityError("history_size cannot be negative")
+        self.max_norm = max_norm
+        self.history_size = history_size
+        self.history: list[float] = []
+        self.clip_count = 0
+
+    def parameters(self, model: nn.Module) -> Iterator[torch.Tensor]:
+        return (p for p in model.parameters() if p.requires_grad)
+
+    def clip(self, parameters: Iterable[torch.Tensor]) -> ClipReport:
+        norm = total_grad_norm(parameters)
+        coefficient = min(1.0, self.max_norm / (float(norm) + 1e-6))
+        clipped = coefficient < 1.0
+        if clipped:
+            for parameter in parameters:
+                if parameter.grad is not None:
+                    parameter.grad.mul_(coefficient)
+            self.clip_count += 1
+        report = ClipReport(
+            total_norm=float(norm),
+            max_norm=self.max_norm,
+            coefficient=coefficient,
+            clipped=clipped,
+        )
+        if self.history_size:
+            self.history.append(report.total_norm)
+            if len(self.history) > self.history_size:
+                del self.history[0]
+        return report
+
+    def clip_model(self, model: nn.Module) -> ClipReport:
+        return self.clip(self.parameters(model))
+
+
+def nonfinite_grad_names(model: nn.Module) -> list[str]:
+    """Names of parameters whose gradient contains NaN or Inf."""
+    bad = []
+    for name, parameter in model.named_parameters():
+        if parameter.grad is not None and not torch.isfinite(parameter.grad).all():
+            bad.append(name)
+    return bad
+
+
+def assert_finite_grads(model: nn.Module) -> None:
+    """Raise with the offending names instead of letting a NaN spread silently."""
+    bad = nonfinite_grad_names(model)
+    if bad:
+        raise StabilityError(f"non-finite gradients in {len(bad)} tensors: {bad[:5]}")
+
+
+# ---------------------------------------------------------------------------
+# Loss-spike skipping
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class SpikeState:
+    """Running state of :class:`LossSpikeGuard`."""
+
+    observed: int = 0
+    skipped: int = 0
+    consecutive: int = 0
+    window: list[float] = field(default_factory=list)
+
+    @property
+    def skip_rate(self) -> float:
+        return 0.0 if self.observed == 0 else self.skipped / self.observed
+
+
+class LossSpikeGuard:
+    """Skip an update when the loss jumps far above its recent median.
+
+    OLMo 2 popularised this: the loss on a healthy run is smooth, so a step whose
+    loss exceeds ``median * factor + min_delta`` after the median has been
+    estimated over ``min_history`` steps is almost always a bad batch (a truncated
+    document, a broken sequence) rather than a learning event. Skipping it costs
+    one step; taking it can cost a run.
+    """
+
+    def __init__(
+        self,
+        window: int = 20,
+        factor: float = 1.5,
+        min_history: int = 5,
+        max_consecutive: int = 3,
+    ):
+        if window <= 0:
+            raise StabilityError("window must be positive")
+        if factor <= 1.0:
+            raise StabilityError("factor must be greater than 1")
+        if min_history < 1:
+            raise StabilityError("min_history must be at least 1")
+        if max_consecutive < 0:
+            raise StabilityError("max_consecutive cannot be negative")
+        self.window = window
+        self.factor = factor
+        self.min_history = min(min_history, window)
+        self.max_consecutive = max_consecutive
+        self.state = SpikeState()
+
+    def median(self) -> float | None:
+        if len(self.state.window) < self.min_history:
+            return None
+        values = sorted(self.state.window)
+        mid = len(values) // 2
+        if len(values) % 2:
+            return values[mid]
+        return 0.5 * (values[mid - 1] + values[mid])
+
+    def observe(self, loss: float) -> bool:
+        """Record ``loss``; return ``True`` when the step should be skipped."""
+        if not math.isfinite(loss):
+            self.state.observed += 1
+            self.state.skipped += 1
+            self.state.consecutive += 1
+            return True
+        history = self.median()
+        self.state.observed += 1
+        skip = False
+        if history is not None and history > 0 and loss > history * self.factor:
+            if self.state.consecutive < self.max_consecutive:
+                skip = True
+        if skip:
+            self.state.skipped += 1
+            self.state.consecutive += 1
+            return True
+        self.state.consecutive = 0
+        self.state.window.append(float(loss))
+        if len(self.state.window) > self.window:
+            del self.state.window[0]
+        return False
+
+    def reset(self) -> None:
+        self.state = SpikeState()
+
+    @property
+    def skipped(self) -> int:
+        return self.state.skipped
+
+
+# ---------------------------------------------------------------------------
+# Exponential moving average of weights
+# ---------------------------------------------------------------------------
+
+
+class EMAWeights:
+    """Maintain an EMA of a model's parameters and swap it in for evaluation.
+
+    Averaging is free at evaluation time and typically worth a point of accuracy
+    on short runs; the alternative (averaging checkpoints offline) needs the same
+    memory, so doing it live costs one extra copy of the weights and one lerp per
+    step.
+    """
+
+    def __init__(self, model: nn.Module, decay: float = 0.999):
+        if not 0.0 < decay < 1.0:
+            raise StabilityError("decay must be in (0, 1)")
+        self.decay = decay
+        self.shadow = {
+            name: parameter.detach().clone()
+            for name, parameter in model.named_parameters()
+            if parameter.requires_grad
+        }
+        self.updates = 0
+
+    @torch.no_grad()
+    def update(self, model: nn.Module) -> None:
+        for name, parameter in model.named_parameters():
+            if not parameter.requires_grad:
+                continue
+            shadow = self.shadow.get(name)
+            if shadow is None:
+                self.shadow[name] = parameter.detach().clone()
+                continue
+            if shadow.shape != parameter.shape:
+                raise StabilityError(f"shape change for {name}")
+            shadow.mul_(self.decay).add_(parameter.detach().to(shadow.dtype), alpha=1.0 - self.decay)
+        self.updates += 1
+
+    @torch.no_grad()
+    def copy_to(self, model: nn.Module) -> None:
+        for name, parameter in model.named_parameters():
+            if name in self.shadow:
+                parameter.copy_(self.shadow[name])
+
+    class _Swap:
+        def __init__(self, ema: "EMAWeights", model: nn.Module):
+            self.ema = ema
+            self.model = model
+            self.backup: dict[str, torch.Tensor] = {}
+
+        @torch.no_grad()
+        def __enter__(self) -> nn.Module:
+            for name, parameter in self.model.named_parameters():
+                if name in self.ema.shadow:
+                    self.backup[name] = parameter.detach().clone()
+                    parameter.copy_(self.ema.shadow[name])
+            return self.model
+
+        @torch.no_grad()
+        def __exit__(self, *exc_info) -> None:
+            for name, parameter in self.model.named_parameters():
+                if name in self.backup:
+                    parameter.copy_(self.backup[name])
+
+    def swapped_into(self, model: nn.Module) -> "_Swap":
+        """Context manager that temporarily installs the averaged weights."""
+        return EMAWeights._Swap(self, model)
+
+
+# ---------------------------------------------------------------------------
+# Learning-rate schedules
+# ---------------------------------------------------------------------------
+
+
+def _check_schedule_args(peak: float, warmup: int, total: int, min_ratio: float) -> None:
+    if peak <= 0:
+        raise StabilityError("peak learning rate must be positive")
+    if total <= 0:
+        raise StabilityError("total steps must be positive")
+    if warmup < 0 or warmup > total:
+        raise StabilityError("warmup must be in [0, total]")
+    if not 0.0 <= min_ratio <= 1.0:
+        raise StabilityError("min_ratio must be in [0, 1]")
+
+
+def warmup_cosine(
+    step: int,
+    warmup_steps: int,
+    total_steps: int,
+    peak: float = 1.0,
+    min_ratio: float = 0.1,
+) -> float:
+    """Linear warmup then cosine decay to ``peak * min_ratio``.
+
+    Warmup exists because the first steps see a randomly initialised model: full
+    learning rate on a random loss surface moves the weights far, and the run
+    never recovers. Because of that, ``step=0`` returns exactly 0.
+    """
+    _check_schedule_args(peak, warmup_steps, total_steps, min_ratio)
+    if step <= 0:
+        return 0.0
+    if step < warmup_steps:
+        return peak * step / warmup_steps
+    if step >= total_steps:
+        return peak * min_ratio
+    progress = (step - warmup_steps) / max(total_steps - warmup_steps, 1)
+    cosine = 0.5 * (1.0 + math.cos(math.pi * progress))
+    return peak * (min_ratio + (1.0 - min_ratio) * cosine)
+
+
+def wsd_schedule(
+    step: int,
+    warmup_steps: int,
+    stable_steps: int,
+    total_steps: int,
+    peak: float = 1.0,
+    min_ratio: float = 0.0,
+    shape: str = "linear",
+) -> float:
+    """Warmup-stable-decay: hold the peak, then decay over the last few percent.
+
+    ``stable_steps`` is the number of steps spent *at* the peak, so the decay tail
+    is everything after ``max(warmup, total - stable_steps)``; ``stable_steps=0``
+    decays immediately after warmup. The stable phase means the checkpoint at any
+    point can be reused for a new run, which is why open recipes (MiniCPM, OLMo 2)
+    prefer it to cosine: only the short decay tail is run-specific.
+    """
+    _check_schedule_args(peak, warmup_steps, total_steps, min_ratio)
+    if stable_steps < 0 or stable_steps > total_steps:
+        raise StabilityError("stable_steps must be in [0, total_steps]")
+    if shape not in {"linear", "cosine", "exponential"}:
+        raise StabilityError("shape must be linear, cosine or exponential")
+    if step <= 0:
+        return 0.0
+    if step < warmup_steps:
+        return peak * step / warmup_steps
+    decay_start = warmup_steps if stable_steps == 0 else max(warmup_steps, total_steps - stable_steps)
+    if step < decay_start:
+        return peak
+    if step >= total_steps:
+        return peak * min_ratio
+    progress = (step - decay_start) / max(total_steps - decay_start, 1)
+    if shape == "linear":
+        factor = 1.0 - progress
+    elif shape == "cosine":
+        factor = 0.5 * (1.0 + math.cos(math.pi * progress))
+    else:
+        factor = math.exp(-5.0 * progress)
+    return peak * (min_ratio + (1.0 - min_ratio) * factor)
+
+
+def inverse_sqrt_schedule(
+    step: int,
+    warmup_steps: int,
+    peak: float = 1.0,
+    min_ratio: float = 0.0,
+) -> float:
+    """``peak * sqrt(warmup / step)`` after linear warmup.
+
+    Still the default for runs whose length is unknown: unlike cosine it has no
+    horizon, so training can continue past ``total_steps`` without a jump.
+    """
+    if peak <= 0:
+        raise StabilityError("peak learning rate must be positive")
+    if warmup_steps <= 0:
+        raise StabilityError("inverse_sqrt needs a positive warmup")
+    if not 0.0 <= min_ratio <= 1.0:
+        raise StabilityError("min_ratio must be in [0, 1]")
+    if step <= 0:
+        return 0.0
+    if step < warmup_steps:
+        return peak * step / warmup_steps
+    return max(peak * math.sqrt(warmup_steps / step), peak * min_ratio)
+
+
+def constant_schedule(step: int, warmup_steps: int, peak: float = 1.0) -> float:
+    """Linear warmup to a constant. Used for the decay run of a WSD model."""
+    if peak <= 0:
+        raise StabilityError("peak learning rate must be positive")
+    if warmup_steps <= 0:
+        raise StabilityError("warmup_steps must be positive")
+    if step <= 0:
+        return 0.0
+    if step < warmup_steps:
+        return peak * step / warmup_steps
+    return peak
+
+
+def broadcast_schedule(
+    schedule: Sequence[float] | None,
+    length: int,
+) -> list[float] | None:
+    """Broadcast a per-step schedule to ``length`` steps, or ``None``.
+
+    A tiny helper so callers do not each re-derive the "one value or one per
+    step" rule; returning ``None`` means "constant", which is what the optimiser
+    expects when no schedule is given.
+    """
+    if schedule is None:
+        return None
+    values = list(schedule)
+    if length <= 0:
+        raise StabilityError("length must be positive")
+    if not values:
+        raise StabilityError("schedule cannot be empty")
+    if len(values) == 1:
+        return [values[0]] * length
+    if len(values) != length:
+        raise StabilityError(f"schedule has {len(values)} values for {length} steps")
+    return values
+
+
+def gradient_noise_scale(gradient: torch.Tensor) -> float:
+    """``||g||^2 / ||g||_1``: a cheap proxy for how noisy a gradient direction is.
+
+    Used only for diagnostics: the ratio is large when a few coordinates dominate
+    (a sign of instability) and close to 1 when the gradient is spread evenly.
+    """
+    gradient = gradient.detach().float()
+    l2 = gradient.pow(2).sum().sqrt()
+    l1 = gradient.abs().sum()
+    if float(l1) == 0.0:
+        return 0.0
+    return float(l2.pow(2) / l1)
+
+
+def parameter_norm_report(model: nn.Module) -> dict[str, float]:
+    """Per-parameter L2 norms, for spotting a layer that has run away."""
+    return {
+        name: float(parameter.detach().float().norm())
+        for name, parameter in model.named_parameters()
+    }
+
+
+def activation_scale(x: torch.Tensor) -> float:
+    """Root-mean-square of an activation tensor, in fp32."""
+    return float(x.detach().float().pow(2).mean().sqrt())
+
+
+def softmax_saturation(logits: torch.Tensor) -> float:
+    """Fraction of the probability mass sitting on the argmax.
+
+    1.0 means the softmax has fully collapsed onto one token; 1/V for a flat
+    distribution. z-loss exists to keep this below 1.
+    """
+    probs = torch.softmax(logits.detach().float(), dim=-1)
+    return float(probs.max(dim=-1).values.mean())
+
+
+def l2_normalise(tensor: torch.Tensor, eps: float = 1e-12) -> torch.Tensor:
+    """Divide by the L2 norm; used to compare *directions* rather than scales."""
+    return tensor / tensor.norm().clamp_min(eps)
+
+
+def cosine_between(a: torch.Tensor, b: torch.Tensor) -> float:
+    """Cosine similarity of two tensors, flattened. 1.0 means identical direction."""
+    if a.shape != b.shape:
+        raise StabilityError("cosine_between needs equal shapes")
+    flat_a = a.detach().reshape(-1).float()
+    flat_b = b.detach().reshape(-1).float()
+    denom = (flat_a.norm() * flat_b.norm()).clamp_min(1e-12)
+    return float((flat_a * flat_b).sum() / denom)
+
+
+def clip_scale_for_norm(norm: float, max_norm: float) -> float:
+    """The multiplier global clipping would apply to a gradient of ``norm``."""
+    if max_norm <= 0:
+        raise StabilityError("max_norm must be positive")
+    if norm <= 0:
+        return 1.0
+    return min(1.0, max_norm / norm)
+
+# ============================================================================
 # from ultron_core/units.py
 # ============================================================================
 
@@ -11007,6 +11711,489 @@ def period_of_spring(mass, stiffness) -> InexactValue:
         approx=approx,
         unit_symbol="s",
     )
+
+# ============================================================================
+# from ultron_core/mlp_moe.py
+# ============================================================================
+
+"""Fine-grained mixture-of-experts feed-forward, without an auxiliary loss.
+
+The 2026 open-model recipe (DeepSeek-V3/R1, Llama 4, Qwen3-MoE) is a fine-grained
+mixture of experts: many small experts, a top-k router over all of them, plus a
+small number of *shared* experts that every token passes through. Fine-grained
+routing gives better specialisation per parameter; shared experts absorb the
+common structure so the routed experts are free to be specialists.
+
+The routing objective is the part that changed. Older stacks added an auxiliary
+balance loss to the training objective, which is a gradient that fights the
+language-modelling gradient. Modern stacks leave the loss alone and instead nudge
+a *bias* on the routing scores: tokens are dispatched on ``scores + bias``, the
+mixture weights still come from ``scores`` alone, and the bias is updated by a
+sign rule towards the target load. The bias is a buffer, never a parameter, so no
+gradient ever flows through the balancing mechanism. This module implements that
+scheme and measures it: :meth:`FineGrainedMoE.update_router_bias` plus
+:func:`load_imbalance` lets a test watch the coefficient of variation fall while
+the experts themselves never see a balancing gradient.
+
+Efficiency requirements, both measured in the tests:
+
+* **Sparse compute.** A token is processed by exactly ``top_k`` routed experts,
+  never by all ``num_experts``. The naive reference (run every expert, mask by
+  weight) costs ``num_experts / top_k`` times more expert FLOPs. The tests count
+  token-expert pairs from forward hooks and compare against both the sparse and
+  the dense budget.
+* **One sort, not one mask per expert.** The dispatch sorts the flattened
+  ``(token, slot)`` pairs by expert id once and walks contiguous slices. The
+  reference implementation materialises ``num_experts`` boolean masks of length
+  ``tokens``; for 8 experts and 4096 tokens that is 32k extra boolean elements and
+  8 full-tensor passes before any expert arithmetic happens. The test asserts the
+  single-sort property directly, and asserts that the two implementations agree
+  numerically.
+
+Deliberately absent: any custom kernel or grouped GEMM. On a CPU-only test box a
+hand-written grouped matmul would be slower than the expert loop, so the claim
+here is about *algorithmic* work (token-expert pairs, sort count), which is
+measurable and does not depend on hardware.
+"""
+
+
+
+
+
+_mlp_moe__all__ = [
+    "MoEConfig",
+    "MoEConfigError",
+    "Router",
+    "Expert",
+    "FineGrainedMoE",
+    "RouterStats",
+    "load_imbalance",
+    "moe_flops_per_token",
+    "dense_flops_per_token",
+    "validate_moe_config",
+    "router_z_loss",
+]
+
+
+class MoEConfigError(AttentionError):
+    """A mixture-of-experts configuration cannot work."""
+
+
+@dataclass(frozen=True)
+class MoEConfig:
+    """Shape and routing parameters of a fine-grained MoE feed-forward.
+
+    ``intermediate_size`` is the hidden width of *one* expert. Fine-grained means
+    that width is much smaller than a dense model's feed-forward width while
+    ``num_experts`` is large: DeepSeek-V3 pairs 256 routed experts of width 2048
+    with hidden size 7168, and activates 8 of them per token.
+    """
+
+    hidden_size: int
+    intermediate_size: int
+    num_experts: int
+    top_k: int = 2
+    num_shared_experts: int = 1
+    score_function: str = "softmax"
+    norm_topk_prob: bool = True
+    capacity_factor: float | None = None
+    router_bias_rate: float = 1e-3
+    z_loss_coef: float = 1e-3
+    scale_dropped_tokens: bool = True
+    bias: bool = False
+
+    def __post_init__(self) -> None:
+        validate_moe_config(self)
+
+    def replace(self, **changes: object) -> "MoEConfig":
+        """Return a copy with ``changes`` applied, re-validating."""
+        return replace(self, **changes)
+
+    @property
+    def routed_parameters_per_expert(self) -> int:
+        """Parameter count of one routed expert, ignoring bias."""
+        h, i = self.hidden_size, self.intermediate_size
+        return 3 * h * i
+
+    @property
+    def shared_parameters_per_expert(self) -> int:
+        return self.routed_parameters_per_expert
+
+
+def validate_moe_config(config: MoEConfig) -> None:
+    """Raise :class:`MoEConfigError` if ``config`` cannot describe a real layer."""
+    if config.hidden_size <= 0:
+        raise MoEConfigError("hidden_size must be positive")
+    if config.intermediate_size <= 0:
+        raise MoEConfigError("intermediate_size must be positive")
+    if config.num_experts <= 0:
+        raise MoEConfigError("num_experts must be positive")
+    if not 1 <= config.top_k <= config.num_experts:
+        raise MoEConfigError(
+            f"top_k={config.top_k} must be in [1, {config.num_experts}]"
+        )
+    if config.num_shared_experts < 0:
+        raise MoEConfigError("num_shared_experts cannot be negative")
+    if config.score_function not in {"softmax", "sigmoid"}:
+        raise MoEConfigError("score_function must be 'softmax' or 'sigmoid'")
+    if config.capacity_factor is not None and config.capacity_factor <= 0:
+        raise MoEConfigError("capacity_factor must be positive when set")
+    if not 0.0 <= config.router_bias_rate <= 1.0:
+        raise MoEConfigError("router_bias_rate must be in [0, 1]")
+    if config.z_loss_coef < 0:
+        raise MoEConfigError("z_loss_coef cannot be negative")
+
+
+class Router(nn.Module):
+    """Top-k router with a loading bias that carries no gradient.
+
+    The gate is a single bias-free linear map, so routing costs
+    ``2 * tokens * hidden * experts`` FLOPs - negligible next to the experts, but
+    it is the only place a balancing mechanism can act without touching the loss.
+    """
+
+    def __init__(self, hidden_size: int, num_experts: int, score_function: str = "softmax"):
+        super().__init__()
+        if score_function not in {"softmax", "sigmoid"}:
+            raise MoEConfigError("score_function must be 'softmax' or 'sigmoid'")
+        self.hidden_size = hidden_size
+        self.num_experts = num_experts
+        self.score_function = score_function
+        self.gate = nn.Linear(hidden_size, num_experts, bias=False)
+        # A buffer, not a parameter: no gradient, no weight decay, but it moves
+        # with .to(device) and is saved in the state dict.
+        self.register_buffer("expert_bias", torch.zeros(num_experts))
+
+    def _apply(self, fn, recurse: bool = True):
+        """Keep the gate and the bias in float32 under any ``.to()``/``.half()``.
+
+        The router is the one place where a bfloat16 rounding error changes a
+        *discrete* decision (which expert runs), so the frontier stacks keep it
+        in fp32 even in a bf16 model. Casting it back inside ``forward`` would
+        copy 1.8M weights per step on a V3-sized router; doing it here costs
+        nothing after the initial move.
+        """
+        super()._apply(fn, recurse)
+        with torch.no_grad():
+            self.gate.weight.data = self.gate.weight.data.float()
+            self.gate.weight.grad = None
+            self.expert_bias.data = self.expert_bias.data.float()
+        return self
+
+    def scores(self, tokens: torch.Tensor) -> torch.Tensor:
+        """Raw affinity scores, computed in fp32 as the frontier stacks do."""
+        return self.gate(tokens.float())
+
+    def probs(self, scores: torch.Tensor) -> torch.Tensor:
+        """Mixture weights before top-k selection."""
+        if self.score_function == "softmax":
+            return torch.softmax(scores, dim=-1)
+        return torch.sigmoid(scores)
+
+    def choices(self, scores: torch.Tensor) -> torch.Tensor:
+        """Scores used only for *selection*: affinity plus the balancing bias."""
+        return scores + self.expert_bias.to(scores.dtype)
+
+    def route(self, tokens: torch.Tensor, top_k: int) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Return ``(indices, weights, z_loss)`` for ``tokens`` of shape ``(T, H)``."""
+        if top_k < 1 or top_k > self.num_experts:
+            raise MoEConfigError(f"top_k={top_k} out of range for {self.num_experts} experts")
+        scores = self.scores(tokens)
+        probs = self.probs(scores)
+        indices = torch.topk(self.choices(scores), k=top_k, dim=-1).indices
+        weights = probs.gather(1, indices)
+        z_loss = router_z_loss(scores)
+        return indices, weights, z_loss
+
+
+class Expert(SwiGLU):
+    """A single SwiGLU expert. Reuses the verified implementation.
+
+    Fine-grained experts are narrow: DeepSeek-V3 uses width 2048 against a 7168
+    hidden size, so one expert is a fraction of a dense feed-forward and the
+    router has many more choices to specialise with.
+    """
+
+    def __init__(self, hidden_size: int, intermediate_size: int, bias: bool = False):
+        super().__init__(hidden_size, intermediate_size)
+        if bias:
+            self.gate_proj = nn.Linear(hidden_size, intermediate_size)
+            self.up_proj = nn.Linear(hidden_size, intermediate_size)
+            self.down_proj = nn.Linear(intermediate_size, hidden_size)
+
+
+@dataclass(frozen=True)
+class RouterStats:
+    """Per-forward routing diagnostics."""
+
+    tokens: int
+    pairs: int
+    counts: torch.Tensor
+    dropped: float
+    z_loss: torch.Tensor
+    entropy: torch.Tensor
+
+    @property
+    def mean_load(self) -> float:
+        return self.pairs / max(self.counts.numel(), 1)
+
+    def imbalance(self) -> float:
+        """Coefficient of variation of the per-expert load."""
+        return float(load_imbalance(self.counts))
+
+
+def load_imbalance(counts: torch.Tensor) -> torch.Tensor:
+    """Coefficient of variation of expert load: 0 is perfect, grows without bound.
+
+    ``std / mean`` rather than ``max / mean`` because it uses every expert, so a
+    single collapsed expert cannot hide behind ``E - 1`` healthy ones. Returns 0
+    for a single expert or an empty histogram.
+    """
+    counts = counts.float()
+    if counts.numel() <= 1:
+        return counts.new_zeros(())
+    mean = counts.mean()
+    if mean <= 0:
+        return counts.new_zeros(())
+    return counts.std(unbiased=False) / mean
+
+
+class FineGrainedMoE(nn.Module):
+    """Top-k routed experts plus always-on shared experts.
+
+    Forward accepts any leading shape ``(..., hidden)`` and returns the same
+    shape. The routed path is computed with a single sort over ``(token, slot)``
+    pairs; see the module docstring for why that matters.
+    """
+
+    def __init__(self, config: MoEConfig):
+        super().__init__()
+        self.config = config
+        self.router = Router(config.hidden_size, config.num_experts, config.score_function)
+        self.experts = nn.ModuleList(
+            Expert(config.hidden_size, config.intermediate_size, bias=config.bias)
+            for _ in range(config.num_experts)
+        )
+        self.shared_experts = nn.ModuleList(
+            Expert(config.hidden_size, config.intermediate_size, bias=config.bias)
+            for _ in range(config.num_shared_experts)
+        )
+
+    # -- shape helpers ---------------------------------------------------------
+
+    def _flatten(self, hidden: torch.Tensor) -> tuple[torch.Tensor, tuple[int, ...]]:
+        if hidden.shape[-1] != self.config.hidden_size:
+            raise MoEConfigError(
+                f"expected last dimension {self.config.hidden_size}, got {hidden.shape[-1]}"
+            )
+        return hidden.reshape(-1, hidden.shape[-1]), hidden.shape[:-1]
+
+    def _topk_weights(self, weights: torch.Tensor) -> torch.Tensor:
+        if self.config.norm_topk_prob:
+            weights = weights / weights.sum(dim=-1, keepdim=True).clamp_min(1e-12)
+        return weights
+
+    def capacity(self, tokens: int) -> int | None:
+        """Per-expert token capacity, or ``None`` when dropping is disabled."""
+        if self.config.capacity_factor is None:
+            return None
+        budget = self.config.capacity_factor * tokens * self.config.top_k / self.config.num_experts
+        return max(1, math.ceil(budget))
+
+    # -- routing ---------------------------------------------------------------
+
+    def route(self, hidden: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, RouterStats]:
+        """Route ``hidden`` and return ``(indices, weights, stats)``.
+
+        ``indices`` and ``weights`` have shape ``(T, top_k)``; ``stats`` carries
+        the diagnostics and the z-loss of this batch.
+        """
+        tokens, _ = self._flatten(hidden)
+        indices, weights, z_fraction = self.router.route(tokens, self.config.top_k)
+        weights = self._topk_weights(weights)
+        counts = torch.bincount(indices.reshape(-1), minlength=self.config.num_experts)
+        probs = self.router.probs(self.router.scores(tokens))
+        entropy = -(probs * probs.clamp_min(1e-12).log()).sum(dim=-1).mean()
+        stats = RouterStats(
+            tokens=tokens.shape[0],
+            pairs=tokens.shape[0] * self.config.top_k,
+            counts=counts,
+            dropped=0.0,
+            z_loss=z_fraction * self.config.z_loss_coef,
+            entropy=entropy,
+        )
+        return indices, weights, stats
+
+    # -- dispatch --------------------------------------------------------------
+
+    def _dispatch(self, tokens: torch.Tensor, indices: torch.Tensor, weights: torch.Tensor):
+        """Sort pairs by expert id once and run each expert on a contiguous slice.
+
+        Returns ``(output, keep_stats)`` where ``output`` is ``(T, H)`` and the
+        stats describe how many pairs survived the capacity filter.
+        """
+        cfg = self.config
+        t, k = indices.shape
+        flat_expert = indices.reshape(-1)
+        flat_position = torch.arange(t, device=tokens.device).repeat_interleave(k)
+        flat_weight = weights.reshape(-1)
+
+        order = torch.argsort(flat_expert, stable=True)
+        sorted_expert = flat_expert.index_select(0, order)
+        counts = torch.bincount(sorted_expert, minlength=cfg.num_experts)
+        offsets = torch.cumsum(counts, 0) - counts
+
+        capacity = self.capacity(t)
+        if capacity is None:
+            keep = torch.ones_like(sorted_expert, dtype=torch.bool)
+        else:
+            within = torch.arange(sorted_expert.numel(), device=tokens.device) - offsets.index_select(
+                0, sorted_expert
+            )
+            keep = within < capacity
+
+        survivors = keep.nonzero().squeeze(-1)
+        ordered_position = flat_position.index_select(0, order)
+        ordered_weight = flat_weight.index_select(0, order)
+        rows = ordered_position.index_select(0, survivors)
+        w = ordered_weight.index_select(0, survivors)
+        kept_expert = sorted_expert.index_select(0, survivors)
+        kept_counts = torch.bincount(kept_expert, minlength=cfg.num_experts)
+        dropped_fraction = 1.0 - rows.numel() / max(t * k, 1)
+
+        routing_scale = 1.0
+        if dropped_fraction > 0 and cfg.scale_dropped_tokens:
+            routing_scale = 1.0 / max(1.0 - dropped_fraction, 1e-6)
+
+        selected = tokens.index_select(0, rows)
+        chunks = selected.split(kept_counts.tolist())
+        w_chunks = w.split(kept_counts.tolist())
+
+        out = tokens.new_zeros(tokens.shape)
+        for expert_index, chunk in enumerate(chunks):
+            if chunk.numel() == 0:
+                continue
+            expert_out = self.experts[expert_index](chunk)
+            weight = w_chunks[expert_index].unsqueeze(-1).to(expert_out.dtype)
+            start = int(kept_counts[:expert_index].sum())
+            stop = start + int(kept_counts[expert_index])
+            out.index_add_(0, rows[start:stop], expert_out * weight)
+        if routing_scale != 1.0:
+            out = out * routing_scale
+        return out, counts, dropped_fraction
+
+    # -- forward ---------------------------------------------------------------
+
+    def forward(self, hidden: torch.Tensor) -> tuple[torch.Tensor, RouterStats]:
+        """Return ``(output, stats)``.
+
+        Unlike a plain feed-forward this returns the diagnostics alongside the
+        activations: the training loop needs the z-loss, and the logging needs the
+        load histogram, so threading them through the return value avoids a
+        second routing pass (which would double router FLOPs *and* could
+        disagree with the pass that actually ran).
+        """
+        tokens, leading = self._flatten(hidden)
+        indices, weights, stats = self.route(hidden)
+        routed, counts, dropped = self._dispatch(tokens, indices, weights)
+        out = routed
+        for shared in self.shared_experts:
+            out = out + shared(tokens)
+        stats = RouterStats(
+            tokens=stats.tokens,
+            pairs=stats.pairs,
+            counts=counts,
+            dropped=dropped,
+            z_loss=stats.z_loss,
+            entropy=stats.entropy,
+        )
+        return out.reshape(*leading, self.config.hidden_size), stats
+
+    def forward_dense(self, hidden: torch.Tensor) -> torch.Tensor:
+        """Reference implementation: all experts, masked and weighted.
+
+        Exists so the tests can prove the sparse path is numerically identical
+        while doing ``num_experts / top_k`` times more expert work.
+        """
+        tokens, leading = self._flatten(hidden)
+        indices, weights, _ = self.route(hidden)
+        mask = torch.zeros(tokens.shape[0], self.config.num_experts, dtype=tokens.dtype)
+        mask.scatter_(1, indices, weights)
+        out = tokens.new_zeros(tokens.shape)
+        for expert_index, expert in enumerate(self.experts):
+            weight = mask[:, expert_index].unsqueeze(-1)
+            out = out + expert(tokens) * weight
+        for shared in self.shared_experts:
+            out = out + shared(tokens)
+        return out.reshape(*leading, self.config.hidden_size)
+
+    # -- balancing without an auxiliary loss -----------------------------------
+
+    @torch.no_grad()
+    def update_router_bias(self, counts: torch.Tensor) -> torch.Tensor:
+        """Move the routing bias towards uniform load. Returns the new bias.
+
+        DeepSeek's rule: ``bias += rate * sign(target - load)`` with
+        ``target = total_pairs / num_experts``. Sign rather than magnitude so a
+        single oversized batch cannot swing the bias; the buffer is not a
+        parameter, so this update is invisible to autograd and to weight decay.
+        """
+        target = counts.float().mean()
+        direction = torch.sign(target - counts.float())
+        self.router.expert_bias.add_(self.config.router_bias_rate * direction)
+        return self.router.expert_bias
+
+    @torch.no_grad()
+    def reset_router_bias(self) -> None:
+        self.router.expert_bias.zero_()
+
+    # -- accounting ------------------------------------------------------------
+
+    def routed_parameters(self) -> int:
+        return parameter_count(self.experts)
+
+    def shared_parameters(self) -> int:
+        return parameter_count(self.shared_experts)
+
+    def total_parameters(self) -> int:
+        return self.routed_parameters() + self.shared_parameters() + parameter_count(self.router)
+
+    def active_parameters(self) -> int:
+        """Parameters touched by one token: top_k routed experts, all shared ones."""
+        per_expert = self.config.routed_parameters_per_expert
+        shared = parameter_count(self.shared_experts)
+        return self.config.top_k * per_expert + shared + parameter_count(self.router)
+
+    def sparsity(self) -> float:
+        """Fraction of routed parameters a token does *not* touch."""
+        routed = self.routed_parameters()
+        if routed == 0:
+            return 0.0
+        return 1.0 - self.config.top_k / self.config.num_experts
+
+    def flops_per_token(self) -> int:
+        return moe_flops_per_token(self.config)
+
+
+def moe_flops_per_token(config: MoEConfig) -> int:
+    """Forward FLOPs for one token through the sparse mixture.
+
+    Counts multiply-adds as two FLOPs. Routed part: ``top_k`` experts of
+    ``3 * h * i`` weights each. Shared part: all shared experts. Router:
+    ``h * E``. No attention, no KV cache - this is the feed-forward only.
+    """
+    routed = config.top_k * 2 * 3 * config.hidden_size * config.intermediate_size
+    shared = config.num_shared_experts * 2 * 3 * config.hidden_size * config.intermediate_size
+    router = 2 * config.hidden_size * config.num_experts
+    return routed + shared + router
+
+
+def dense_flops_per_token(config: MoEConfig) -> int:
+    """Forward FLOPs for the naive alternative: every expert on every token."""
+    routed = config.num_experts * 2 * 3 * config.hidden_size * config.intermediate_size
+    shared = config.num_shared_experts * 2 * 3 * config.hidden_size * config.intermediate_size
+    router = 2 * config.hidden_size * config.num_experts
+    return routed + shared + router
 
 # ============================================================================
 # from ultron_core/physical_constants.py
