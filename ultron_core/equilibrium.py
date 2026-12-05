@@ -24,6 +24,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from fractions import Fraction
+from .quantities import exact_fraction
 
 from .mechanics import InexactValue
 
@@ -63,22 +64,8 @@ class EquilibriumError(ValueError):
 
 
 def _exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise EquilibriumError(f"{where}: booleans are not concentrations")
-    if isinstance(value, float):
-        raise EquilibriumError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise EquilibriumError(f"{where}: {value!r} is not exact") from None
-    raise EquilibriumError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=EquilibriumError, noun="concentrations", hint="so the equilibrium stays exact")
 
 
 def _positive(value, where: str) -> Fraction:

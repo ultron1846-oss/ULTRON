@@ -39,6 +39,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from fractions import Fraction
+from .quantities import exact_fraction
 from typing import Iterable
 
 from .units import Dimension, Quantity, Unit, quantity, unit
@@ -72,24 +73,8 @@ class MechanicsError(ValueError):
 
 
 def _exact(value, where: str) -> Fraction:
-    """Accept int/Fraction/decimal string; refuse floats and non-numerics."""
-    if isinstance(value, bool):
-        raise MechanicsError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise MechanicsError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string "
-            "so the result stays exact"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise MechanicsError(f"{where}: {value!r} is not an exact number") from None
-    raise MechanicsError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=MechanicsError, noun="quantities", hint="so the result stays exact")
 
 
 def _quantity(value, symbol: str, where: str) -> Quantity:

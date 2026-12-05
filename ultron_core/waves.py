@@ -25,6 +25,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from fractions import Fraction
+from .quantities import exact_fraction
 
 from .mechanics import InexactValue
 from .physical_constants import lookup
@@ -62,23 +63,8 @@ class WavesError(ValueError):
 
 
 def _exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise WavesError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise WavesError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string "
-            "so relations stay exact"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise WavesError(f"{where}: {value!r} is not an exact number") from None
-    raise WavesError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=WavesError, noun="quantities", hint="so relations stay exact")
 
 
 def _positive(value, where: str) -> Fraction:

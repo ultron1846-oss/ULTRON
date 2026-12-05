@@ -30,63 +30,64 @@ Contents, in dependency order:
    2810  ultron_core/exact_linear_algebra.py
    3630  ultron_core/exact_rational.py
    3777  ultron_core/formal_proof.py
-   3859  ultron_core/genetics.py
-   4210  ultron_core/information_theory.py
-   4654  ultron_core/math_ir.py
-   4776  ultron_core/math_tokenizer.py
-   5062  ultron_core/memory.py
-   5149  ultron_core/muon.py
-   5427  ultron_core/number_theory.py
-   6069  ultron_core/precision.py
-   6105  ultron_core/predictive.py
-   6165  ultron_core/problem.py
-   6402  ultron_core/resource_monitor.py
-   6719  ultron_core/resumable_sampler.py
-   6814  ultron_core/routing.py
-   6926  ultron_core/sampling.py
-   7116  ultron_core/schedule.py
-   7232  ultron_core/stoichiometry.py
-   8214  ultron_core/thermochemistry.py
-   8433  ultron_core/training_stability.py
-   9136  ultron_core/units.py
-   9796  ultron_core/config.py
-   9933  ultron_core/dataset_math_validation.py
-  10130  ultron_core/game_theory.py
-  10702  ultron_core/math_parser.py
-  11110  ultron_core/mechanics.py
-  11622  ultron_core/mlp_moe.py
-  12106  ultron_core/physical_constants.py
-  12362  ultron_core/polynomial.py
-  13067  ultron_core/transformer_block.py
-  13348  ultron_core/verification.py
-  13518  ultron_core/algebraic.py
-  13859  ultron_core/astronomy.py
-  14142  ultron_core/checkpoint.py
-  14723  ultron_core/circuits.py
-  15089  ultron_core/data_generation.py
-  16098  ultron_core/electrostatics.py
-  16285  ultron_core/equilibrium.py
-  16564  ultron_core/fluids.py
-  16850  ultron_core/heat_transfer.py
-  17173  ultron_core/magnetism.py
-  17505  ultron_core/model.py
-  17938  ultron_core/nuclear.py
-  18205  ultron_core/polynomial_verifier.py
-  18378  ultron_core/quantum.py
-  18681  ultron_core/relativity.py
-  18977  ultron_core/statistical_mechanics.py
-  19231  ultron_core/symbolic.py
-  19364  ultron_core/thermodynamics.py
-  19753  ultron_core/training.py
-  20643  ultron_core/waves.py
-  20944  ultron_core/algebraic_arithmetic.py
-  21287  ultron_core/compress/report.py
-  21468  ultron_core/dataset_split_manifest.py
-  21875  ultron_core/inference.py
-  22320  ultron_core/math_solver_tool.py
-  22531  ultron_core/squarefree.py
-  22691  ultron_core/indexed_verified_dataset.py
-  23081  ultron_core/verified_dataset.py
+   3859  ultron_core/math_ir.py
+   3981  ultron_core/math_tokenizer.py
+   4267  ultron_core/memory.py
+   4354  ultron_core/muon.py
+   4632  ultron_core/number_theory.py
+   5274  ultron_core/precision.py
+   5310  ultron_core/predictive.py
+   5370  ultron_core/problem.py
+   5607  ultron_core/quantities.py
+   5688  ultron_core/resource_monitor.py
+   6005  ultron_core/resumable_sampler.py
+   6100  ultron_core/routing.py
+   6212  ultron_core/sampling.py
+   6402  ultron_core/schedule.py
+   6518  ultron_core/stoichiometry.py
+   7500  ultron_core/training_stability.py
+   8203  ultron_core/units.py
+   8863  ultron_core/config.py
+   9000  ultron_core/dataset_math_validation.py
+   9197  ultron_core/game_theory.py
+   9754  ultron_core/genetics.py
+  10090  ultron_core/information_theory.py
+  10519  ultron_core/math_parser.py
+  10927  ultron_core/mechanics.py
+  11423  ultron_core/mlp_moe.py
+  11907  ultron_core/physical_constants.py
+  12163  ultron_core/polynomial.py
+  12868  ultron_core/thermochemistry.py
+  13073  ultron_core/transformer_block.py
+  13354  ultron_core/verification.py
+  13524  ultron_core/algebraic.py
+  13865  ultron_core/astronomy.py
+  14134  ultron_core/checkpoint.py
+  14715  ultron_core/circuits.py
+  15067  ultron_core/data_generation.py
+  16076  ultron_core/electrostatics.py
+  16249  ultron_core/equilibrium.py
+  16514  ultron_core/fluids.py
+  16786  ultron_core/heat_transfer.py
+  17095  ultron_core/magnetism.py
+  17413  ultron_core/model.py
+  17846  ultron_core/nuclear.py
+  18099  ultron_core/polynomial_verifier.py
+  18272  ultron_core/quantum.py
+  18561  ultron_core/relativity.py
+  18843  ultron_core/statistical_mechanics.py
+  19081  ultron_core/symbolic.py
+  19214  ultron_core/thermodynamics.py
+  19589  ultron_core/training.py
+  20479  ultron_core/waves.py
+  20765  ultron_core/algebraic_arithmetic.py
+  21108  ultron_core/compress/report.py
+  21289  ultron_core/dataset_split_manifest.py
+  21696  ultron_core/inference.py
+  22141  ultron_core/math_solver_tool.py
+  22352  ultron_core/squarefree.py
+  22512  ultron_core/indexed_verified_dataset.py
+  22902  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -119,13 +120,13 @@ from pathlib import Path
 from threading import Lock
 from collections import Counter
 from fractions import Fraction
-from itertools import product
 from enum import Enum
 from types import MappingProxyType
 from contextlib import nullcontext
 from abc import ABC, abstractmethod
 from copy import deepcopy
 from torch.utils.data import Sampler, DataLoader, Dataset, SequentialSampler
+from itertools import product
 from torch.utils.checkpoint import checkpoint as activation_checkpoint
 from hashlib import sha256
 from math import comb
@@ -3974,799 +3975,6 @@ def verify_lean_file(path, theorem_name:str, *, lean_executable:str="lean", time
                           "A proof accepted by Lean does not establish that the theorem statement matches the intended problem."]}
 
 # ============================================================================
-# from ultron_core/genetics.py
-# ============================================================================
-
-"""Exact Mendelian genetics: crosses, ratios, Hardy-Weinberg, chi-square.
-
-Biology is almost entirely a ``sourced`` tier - statements that cannot be
-recomputed and can only carry provenance. Mendelian inheritance is the exception,
-and it is a large one: given genotypes and a dominance relation, the distribution
-of offspring genotypes is exact rational probability, the classic ratios
-(3:1, 9:3:3:1) fall out of it rather than being memorised, and Hardy-Weinberg
-frequencies are polynomials in the allele frequency.
-
-So this module computes the part of genetics that is mathematics, and refuses to
-guess at the rest. There is no attempt to model linkage, penetrance, epistasis or
-population structure: those change the answer in ways that are not derivable from
-first principles, and pretending otherwise would produce confident nonsense.
-
-What is exact
--------------
-
-*Punnett squares* - the offspring distribution from a cross is a multinomial over
-genotypes with rational coefficients, computed by convolving the two parents'
-gamete distributions and verified to sum to one.
-
-*Phenotype ratios* - a dominance map turns genotypes into phenotypes, and the
-familiar 3:1 monohybrid ratio is derived, not hard-coded. A dihybrid cross gives
-9:3:3:1 by independent assortment of two single-gene distributions, which the
-tests check by multiplying them.
-
-*Hardy-Weinberg* - ``p^2 : 2pq : q^2`` with ``p`` and ``q`` exact rationals, and
-the allele frequencies recovered from genotype counts by exact division.
-
-*Chi-square* - the test statistic ``sum (O - E)^2 / E`` is rational and returned
-as a ``Fraction``. The p-value is deliberately not computed: it needs the
-incomplete gamma function, and a module that refuses floats should not quietly
-reintroduce one through a special function.
-"""
-
-
-
-_genetics__all__ = [
-    "Cross",
-    "GeneticsError",
-    "PhenotypeRatios",
-    "allele_frequencies",
-    "chi_square_statistic",
-    "cross",
-    "dihybrid_cross",
-    "dominant_phenotype",
-    "gametes",
-    "hardy_weinberg",
-    "monohybrid_cross",
-    "punnett",
-    "testcross",
-]
-
-
-class GeneticsError(ValueError):
-    """A cross is malformed or a genetic question is ill-posed."""
-
-
-def _genetics_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise GeneticsError(f"{where}: booleans are not frequencies")
-    if isinstance(value, float):
-        raise GeneticsError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string "
-            "so probabilities stay exact"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise GeneticsError(f"{where}: {value!r} is not an exact number") from None
-    raise GeneticsError(f"{where}: expected a number, got {type(value).__name__}")
-
-
-def _check_genotype(genotype: str, where: str = "genotype") -> str:
-    if not isinstance(genotype, str):
-        raise GeneticsError(f"{where}: must be a string")
-    if len(genotype) != 2:
-        raise GeneticsError(f"{where}: {genotype!r} must have exactly two alleles")
-    # Conventional notation pairs a dominant uppercase allele with a recessive
-    # lowercase one (Aa), so requiring uppercase would reject every real genotype.
-    if not all(character.isalpha() for character in genotype):
-        raise GeneticsError(f"{where}: {genotype!r} must be two letters")
-    return genotype
-
-
-def gametes(genotype: str) -> dict[str, Fraction]:
-    """Gamete distribution of a genotype, as exact probabilities.
-
-    ``AA`` produces ``A`` with certainty, ``Aa`` produces each with probability
-    one half, and a heterozygous allele order never matters because the alleles
-    are sorted before the distribution is built.
-    """
-    cleaned = _check_genotype(genotype)
-    first, second = cleaned[0], cleaned[1]
-    distribution: dict[str, Fraction] = {}
-    for allele in (first, second):
-        distribution[allele] = distribution.get(allele, Fraction(0)) + Fraction(1, 2)
-    return distribution
-
-
-@dataclass(frozen=True)
-class Cross:
-    """The offspring distribution of a cross, with the parents recorded."""
-
-    mother: str
-    father: str
-    offspring: Mapping[str, Fraction]
-
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "offspring", dict(self.offspring))
-        total = sum(self.offspring.values(), Fraction(0))
-        if total != 1:
-            raise GeneticsError(f"offspring probabilities sum to {total}, not 1")
-        for genotype in self.offspring:
-            _check_genotype(genotype, "offspring genotype")
-
-    def probability(self, genotype: str) -> Fraction:
-        """Probability of an exact genotype, in canonical allele order."""
-        return self.offspring.get(_genetics_canonical(genotype), Fraction(0))
-
-    def ratio(self) -> dict[str, Fraction]:
-        """The distribution with the smallest integers that preserve it."""
-        scale = 1
-        for value in self.offspring.values():
-            scale = scale * value.denominator // _gcd(scale, value.denominator)
-        integers = {genotype: int(value * scale) for genotype, value in self.offspring.items()}
-        divisor = 0
-        for value in integers.values():
-            divisor = _gcd(divisor, value)
-        divisor = divisor or 1
-        return {genotype: Fraction(value // divisor) for genotype, value in integers.items()}
-
-    def __str__(self) -> str:
-        parts = ", ".join(
-            f"{genotype}:{value}" for genotype, value in sorted(self.offspring.items())
-        )
-        return f"{self.mother} x {self.father} -> {parts}"
-
-
-def _gcd(a: int, b: int) -> int:
-    from math import gcd
-
-    return gcd(a, b)
-
-
-def _genetics_canonical(genotype: str) -> str:
-    """Sort the two alleles so ``aA`` and ``Aa`` are the same genotype."""
-    cleaned = _check_genotype(genotype)
-    return "".join(sorted(cleaned))
-
-
-def cross(mother: str, father: str) -> Cross:
-    """All offspring genotypes from a single-locus cross, with exact probabilities."""
-    mother_gametes = gametes(mother)
-    father_gametes = gametes(father)
-    offspring: dict[str, Fraction] = {}
-    for (mother_allele, mother_probability), (father_allele, father_probability) in (
-        product(mother_gametes.items(), father_gametes.items())
-    ):
-        genotype = _genetics_canonical(mother_allele + father_allele)
-        offspring[genotype] = offspring.get(genotype, Fraction(0)) + (
-            mother_probability * father_probability
-        )
-    return Cross(mother=mother, father=father, offspring=offspring)
-
-
-#: Alias with the name used in textbooks.
-punnett = cross
-
-
-def monohybrid_cross(dominant: str, recessive: str) -> Cross:
-    """A heterozygote by itself, e.g. ``monohybrid_cross("A", "a")`` is ``Aa x Aa``."""
-    return cross(dominant + recessive, dominant + recessive)
-
-
-def testcross(dominant: str, recessive: str) -> Cross:
-    """A heterozygote crossed with the homozygous recessive."""
-    return cross(dominant + recessive, recessive + recessive)
-
-
-def dihybrid_cross(first: tuple[str, str], second: tuple[str, str]) -> dict[str, Fraction]:
-    """Two independent single-locus crosses, combined by the product rule.
-
-    Returns the joint genotype distribution keyed by ``"<locus1>:<locus2>"``.
-    Independence is the assumption being made, and it is stated in the key format
-    rather than buried: linked loci do not multiply like this.
-    """
-    left = cross(first[0] + first[1], first[0] + first[1])
-    right = cross(second[0] + second[1], second[0] + second[1])
-    combined: dict[str, Fraction] = {}
-    for left_genotype, left_probability in left.offspring.items():
-        for right_genotype, right_probability in right.offspring.items():
-            key = f"{left_genotype}:{right_genotype}"
-            combined[key] = left_probability * right_probability
-    total = sum(combined.values(), Fraction(0))
-    if total != 1:
-        raise GeneticsError(f"independent assortment produced total {total}")
-    return combined
-
-
-@dataclass(frozen=True)
-class PhenotypeRatios:
-    """Phenotype distribution from a cross under a dominance map."""
-
-    phenotypes: Mapping[str, Fraction]
-
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "phenotypes", dict(self.phenotypes))
-        total = sum(self.phenotypes.values(), Fraction(0))
-        if total != 1:
-            raise GeneticsError(f"phenotype probabilities sum to {total}, not 1")
-
-    def __getitem__(self, phenotype: str) -> Fraction:
-        """Probability of a phenotype; absent phenotypes have probability zero.
-
-        Returning 0 rather than raising is deliberate: in a cross between a
-        homozygote and a heterozygote the recessive phenotype genuinely is
-        impossible, and a caller asking "what is the chance of a recessive?" wants
-        zero, not an exception.
-        """
-        return self.phenotypes.get(phenotype, Fraction(0))
-
-    def simplified(self) -> dict[str, Fraction]:
-        """Integer ratios in lowest terms, e.g. ``{'dominant': 3, 'recessive': 1}``."""
-        scale = 1
-        for value in self.phenotypes.values():
-            scale = scale * value.denominator // _gcd(scale, value.denominator)
-        integers = {name: int(value * scale) for name, value in self.phenotypes.items()}
-        divisor = 0
-        for value in integers.values():
-            divisor = _gcd(divisor, value)
-        divisor = divisor or 1
-        return {name: Fraction(value // divisor) for name, value in integers.items()}
-
-    def __str__(self) -> str:
-        return ", ".join(f"{name}:{value}" for name, value in sorted(self.phenotypes.items()))
-
-
-def dominant_phenotype(
-    result: Cross,
-    *,
-    dominant_allele: str,
-    dominant_label: str = "dominant",
-    recessive_label: str = "recessive",
-) -> PhenotypeRatios:
-    """Collapse genotypes to phenotypes under complete dominance.
-
-    Complete dominance means a single dominant allele is enough, which is exactly
-    what makes the monohybrid ratio 3:1 rather than 1:2:1.
-    """
-    if not isinstance(result, Cross):
-        raise GeneticsError("expected a Cross")
-    _check_genotype(dominant_allele + dominant_allele)
-    phenotypes: dict[str, Fraction] = {}
-    for genotype, probability in result.offspring.items():
-        label = dominant_label if dominant_allele in genotype else recessive_label
-        phenotypes[label] = phenotypes.get(label, Fraction(0)) + probability
-    return PhenotypeRatios(phenotypes=phenotypes)
-
-
-def allele_frequencies(genotype_counts: Mapping[str, int]) -> dict[str, Fraction]:
-    """Allele frequencies from genotype counts, exact.
-
-    Counting two alleles per individual and dividing by the total is the whole
-    computation; doing it exactly means Hardy-Weinberg predictions are exact too.
-    """
-    if not genotype_counts:
-        raise GeneticsError("no genotype counts given")
-    totals: dict[str, Fraction] = {}
-    individuals = 0
-    for genotype, count in genotype_counts.items():
-        cleaned = _genetics_canonical(genotype)
-        if isinstance(count, bool) or not isinstance(count, int):
-            raise GeneticsError(f"count for {genotype!r} must be an int")
-        if count < 0:
-            raise GeneticsError(f"count for {genotype!r} is negative")
-        individuals += count
-        for allele in cleaned:
-            totals[allele] = totals.get(allele, Fraction(0)) + Fraction(count)
-    if individuals == 0:
-        raise GeneticsError("all genotype counts are zero")
-    return {allele: count / (2 * individuals) for allele, count in sorted(totals.items())}
-
-
-def hardy_weinberg(
-    allele_frequencies: Mapping[str, Fraction | str | int],
-) -> dict[str, Fraction]:
-    """Genotype frequencies at Hardy-Weinberg equilibrium, exact.
-
-    Only meaningful under the assumptions the model makes (random mating, no
-    selection, no drift, no migration, no mutation). Those are stated here because
-    the arithmetic is exact but the *applicability* is an empirical question, and
-    an exact answer to the wrong question is still wrong.
-    """
-    if len(allele_frequencies) != 2:
-        raise GeneticsError("hardy_weinberg expects exactly two alleles")
-    alleles = list(allele_frequencies)
-    for allele in alleles:
-        _check_genotype(allele + allele, "allele")
-    frequencies = {
-        allele: _genetics_exact(allele_frequencies[allele], f"p({allele})") for allele in alleles
-    }
-    total = sum(frequencies.values(), Fraction(0))
-    if total != 1:
-        raise GeneticsError(f"allele frequencies sum to {total}, not 1")
-    for allele, frequency in frequencies.items():
-        if frequency < 0:
-            raise GeneticsError(f"frequency of {allele} is negative")
-    first, second = alleles
-    p, q = frequencies[first], frequencies[second]
-    return {
-        first + first: p * p,
-        _genetics_canonical(first + second): 2 * p * q,
-        second + second: q * q,
-    }
-
-
-def chi_square_statistic(
-    observed: Sequence[int],
-    expected: Sequence[Fraction | str | int],
-) -> Fraction:
-    """``sum (O - E)^2 / E``, exact.
-
-    The statistic is rational; the p-value is not, and is not computed here. A
-    caller who wants a verdict should compare against a table and say which table.
-    """
-    if len(observed) != len(expected):
-        raise GeneticsError("observed and expected counts must have the same length")
-    if not observed:
-        raise GeneticsError("no classes given")
-    total = Fraction(0)
-    for index, (obs, exp) in enumerate(zip(observed, expected)):
-        if isinstance(obs, bool) or not isinstance(obs, int):
-            raise GeneticsError(f"observed count {index} must be an int")
-        expected_value = _genetics_exact(exp, f"expected count {index}")
-        if expected_value <= 0:
-            raise GeneticsError(f"expected count {index} must be positive")
-        difference = Fraction(obs) - expected_value
-        total += difference * difference / expected_value
-    return total
-
-# ============================================================================
-# from ultron_core/information_theory.py
-# ============================================================================
-
-"""Information theory, split into the exact part and the logarithmic part.
-
-Shannon entropy is ``-sum p log2 p``, and log2 of a rational is almost never
-rational: the entropy of a fair coin is exactly 1 bit, but the entropy of a
-three-symbol uniform source is ``log2 3``. A library that returns floats for
-both has quietly thrown away the distinction, and a model trained on its outputs
-learns that "entropy" means "a decimal".
-
-So this module separates the two:
-
-*Exact, and checked exactly* - Huffman code lengths, Kraft sums, prefix-freeness,
-expected code length, and every operation on the probability distribution itself
-(validation, marginalisation, conditioning). Those are rational arithmetic and are
-returned as ``Fraction``.
-
-*Logarithmic* - entropy, joint and conditional entropy, mutual information,
-divergence, channel capacity. These return :class:`Bits`, which keeps the exact
-probability vector it came from alongside the float, and reports an exact value
-when one exists (``log2`` of a power of two is an integer, and mutual information
-of identical variables equals entropy).
-
-That way "the entropy is 1.585" is always accompanied by "it is log2(3), exactly",
-and the exact case is a first-class result rather than a lucky approximation.
-"""
-
-
-
-_information_theory__all__ = [
-    "source_coding_bound_note",
-    "Bits",
-    "CodingError",
-    "Distribution",
-    "bucket_codes",
-    "channel_capacity_bsc",
-    "conditional_entropy",
-    "cross_entropy",
-    "distribution",
-    "shannon_entropy",
-    "expected_code_length",
-    "huffman",
-    "is_prefix_free",
-    "joint_entropy",
-    "kl_divergence",
-    "kraft_sum",
-    "marginal",
-    "mutual_information",
-    "source_coding_bound",
-]
-
-
-class CodingError(ValueError):
-    """A distribution or a code is invalid."""
-
-
-def _information_theory_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise CodingError(f"{where}: booleans are not probabilities")
-    if isinstance(value, float):
-        raise CodingError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string "
-            "so probabilities stay exact"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise CodingError(f"{where}: {value!r} is not an exact number") from None
-    raise CodingError(f"{where}: expected a number, got {type(value).__name__}")
-
-
-@dataclass(frozen=True)
-class Distribution:
-    """A probability mass function over named symbols, summing to exactly one."""
-
-    probabilities: Mapping[str, Fraction]
-
-    def __post_init__(self) -> None:
-        if not self.probabilities:
-            raise CodingError("a distribution needs at least one symbol")
-        cleaned: dict[str, Fraction] = {}
-        for symbol, value in self.probabilities.items():
-            if not isinstance(symbol, str) or not symbol:
-                raise CodingError(f"symbol names must be non-empty strings, got {symbol!r}")
-            probability = _information_theory_exact(value, f"p({symbol})")
-            if probability < 0:
-                raise CodingError(f"p({symbol}) is negative")
-            cleaned[symbol] = probability
-        total = sum(cleaned.values(), Fraction(0))
-        if total != 1:
-            raise CodingError(
-                f"probabilities sum to {total}, not 1; "
-                "normalise deliberately rather than relying on this to guess"
-            )
-        if all(value == 0 for value in cleaned.values()):
-            raise CodingError("every symbol has zero probability")
-        object.__setattr__(self, "probabilities", cleaned)
-
-    def __len__(self) -> int:
-        return len(self.probabilities)
-
-    @property
-    def support(self) -> tuple[str, ...]:
-        """Symbols with nonzero probability, in declaration order."""
-        return tuple(symbol for symbol, value in self.probabilities.items() if value > 0)
-
-    def normalised(self) -> dict[str, Fraction]:
-        """Support probabilities renormalised to sum to one (exact)."""
-        total = sum((self.probabilities[symbol] for symbol in self.support), Fraction(0))
-        return {symbol: self.probabilities[symbol] / total for symbol in self.support}
-
-    def __getitem__(self, symbol: str) -> Fraction:
-        return self.probabilities[symbol]
-
-
-def distribution(mapping: Mapping[str, object]) -> Distribution:
-    """Build a Distribution, converting decimal strings to exact fractions."""
-    return Distribution(probabilities={symbol: _information_theory_exact(value, f"p({symbol})")
-                                       for symbol, value in mapping.items()})
-
-
-@dataclass(frozen=True)
-class Bits:
-    """A value in bits, with the exact expression it came from.
-
-    ``exact`` is set only when the value is genuinely rational; ``expression``
-    records the form (``"-sum p log2 p"``, ``"log2(3)"``) so a consumer can tell
-    an honest 1.58496 from a suspiciously tidy number.
-    """
-
-    value: float
-    expression: str
-    exact: Fraction | None = None
-
-    def __post_init__(self) -> None:
-        if isinstance(self.value, bool) or not isinstance(self.value, (int, float)):
-            raise TypeError("Bits.value must be a number")
-        if self.value < 0 and self.value > -1e-12:
-            object.__setattr__(self, "value", 0.0)
-        if not isinstance(self.expression, str) or not self.expression.strip():
-            raise CodingError("a Bits value needs an expression")
-
-    @property
-    def is_exact(self) -> bool:
-        return self.exact is not None
-
-    def __float__(self) -> float:
-        return float(self.value)
-
-    def __str__(self) -> str:
-        if self.exact is not None:
-            return f"{self.value:g} bits (= {self.exact})"
-        return f"{self.value:.6g} bits = {self.expression}"
-
-    def __eq__(self, other: object) -> bool:
-        if not isinstance(other, Bits):
-            return NotImplemented
-        if self.exact is not None and other.exact is not None:
-            return self.exact == other.exact
-        return math.isclose(self.value, other.value, rel_tol=1e-12, abs_tol=1e-15)
-
-
-def _log2_fraction(value: Fraction) -> tuple[float, Fraction | None]:
-    """``log2`` of a positive rational, exact when the answer is an integer."""
-    if value <= 0:
-        raise CodingError("logarithm of a non-positive probability")
-    # A rational is a power of two exactly when numerator and denominator both
-    # are, which makes log2 an integer and lets us avoid the float entirely.
-    numerator, denominator = value.numerator, value.denominator
-    # A rational is a power of two when both parts are, including 1/2^k, where
-    # the numerator's single bit makes the exponent negative rather than absent.
-    numerator_is_power = (numerator & (numerator - 1)) == 0
-    denominator_is_power = (denominator & (denominator - 1)) == 0
-    if numerator_is_power and denominator_is_power:
-        exponent = numerator.bit_length() - 1 - (denominator.bit_length() - 1)
-        return float(exponent), Fraction(exponent)
-    return math.log2(numerator / denominator), None
-
-
-def shannon_entropy(source: Distribution | Mapping[str, object]) -> Bits:
-    """Shannon entropy ``-sum p log2 p`` in bits."""
-    dist = source if isinstance(source, Distribution) else distribution(source)
-    total = 0.0
-    exact_total: Fraction | None = Fraction(0)
-    for symbol in dist.support:
-        probability = dist.probabilities[symbol]
-        contribution, exact = _log2_fraction(probability)
-        total -= float(probability) * contribution
-        if exact_total is not None:
-            exact_total = exact_total - probability * exact if exact is not None else None
-    if exact_total is not None:
-        return Bits(value=float(exact_total), expression="-sum p log2 p",
-                    exact=exact_total)
-    return Bits(value=total, expression="-sum p log2 p")
-
-
-def _joint(source: Distribution) -> dict[tuple[str, str], Fraction]:
-    """Split ``"xy"`` symbols into a joint distribution over two coordinates.
-
-    Joint symbols are written as concatenated single characters, which keeps the
-    API honest: a joint distribution is a distribution over pairs, not a matrix
-    with an ambiguous axis convention.
-    """
-    joint: dict[tuple[str, str], Fraction] = {}
-    for symbol in source.support:
-        if len(symbol) != 2:
-            raise CodingError(
-                f"joint symbol {symbol!r} must be exactly two characters"
-            )
-        joint[(symbol[0], symbol[1])] = source.probabilities[symbol]
-    return joint
-
-
-def marginal(source: Distribution, axis: int = 0) -> Distribution:
-    """Marginalise a joint distribution over one coordinate."""
-    if axis not in (0, 1):
-        raise CodingError("axis must be 0 or 1")
-    joint = _joint(source)
-    result: dict[str, Fraction] = {}
-    for pair, probability in joint.items():
-        symbol = pair[axis]
-        result[symbol] = result.get(symbol, Fraction(0)) + probability
-    return Distribution(probabilities=result)
-
-
-def joint_entropy(source: Distribution | Mapping[str, object]) -> Bits:
-    dist = source if isinstance(source, Distribution) else distribution(source)
-    return shannon_entropy(dist)
-
-
-def conditional_entropy(joint: Distribution) -> Bits:
-    """``H(X|Y) = H(X,Y) - H(Y)``; zero exactly when X is determined by Y."""
-    total = joint_entropy(joint)
-    marginal_b = marginal(joint, axis=1)
-    h_b = shannon_entropy(marginal_b)
-    difference = total.value - h_b.value
-    if abs(difference) < 1e-12:
-        difference = 0.0
-    return Bits(
-        value=difference,
-        expression=f"{total.expression} - H(Y)",
-        exact=(total.exact - h_b.exact
-               if total.exact is not None and h_b.exact is not None else None),
-    )
-
-
-def mutual_information(joint: Distribution) -> Bits:
-    """``I(X;Y) = H(X) + H(Y) - H(X,Y)``."""
-    total = joint_entropy(joint)
-    h_x = shannon_entropy(marginal(joint, axis=0))
-    h_y = shannon_entropy(marginal(joint, axis=1))
-    value = h_x.value + h_y.value - total.value
-    if abs(value) < 1e-12:
-        value = 0.0
-    exact = None
-    if h_x.exact is not None and h_y.exact is not None and total.exact is not None:
-        exact = h_x.exact + h_y.exact - total.exact
-    return Bits(value=value, expression="H(X) + H(Y) - H(X,Y)", exact=exact)
-
-
-def cross_entropy(true_source: Distribution, model: Distribution) -> Bits:
-    """``-sum p log2 q``: the cost of coding the truth with the wrong model."""
-    if set(true_source.support) - set(model.probabilities):
-        missing = set(true_source.support) - set(model.probabilities)
-        raise CodingError(f"model has no probability for {sorted(missing)}")
-    total = 0.0
-    for symbol in true_source.support:
-        q = model.probabilities[symbol]
-        if q <= 0:
-            raise CodingError(f"model assigns zero probability to {symbol!r}, "
-                              "so the cross-entropy is infinite")
-        total -= float(true_source.probabilities[symbol]) * math.log2(
-            q.numerator / q.denominator
-        )
-    return Bits(value=total, expression="-sum p log2 q")
-
-
-def kl_divergence(true_source: Distribution, model: Distribution) -> Bits:
-    """``D(p||q) = cross-entropy - entropy``, zero exactly when p == q."""
-    cross = cross_entropy(true_source, model)
-    own = shannon_entropy(true_source)
-    difference = cross.value - own.value
-    if abs(difference) < 1e-12:
-        difference = 0.0
-    exact = None
-    if set(true_source.probabilities.items()) == set(model.probabilities.items()):
-        exact = Fraction(0)
-    return Bits(value=difference, expression="cross-entropy - H(p)", exact=exact)
-
-
-# --------------------------------------------------------------------------- #
-# Codes: the part that is exactly checkable
-# --------------------------------------------------------------------------- #
-
-def kraft_sum(lengths: Iterable[int]) -> Fraction:
-    """``sum 2^-l``, exact. A prefix code has this at most 1; complete has it at 1."""
-    total = Fraction(0)
-    for index, length in enumerate(lengths):
-        if isinstance(length, bool) or not isinstance(length, int):
-            raise CodingError(f"length {index} must be an int")
-        if length < 1:
-            raise CodingError(f"length {index} must be at least 1")
-        if length > 4096:
-            raise CodingError(f"length {index} is absurdly large")
-        total += Fraction(1, 2 ** length)
-    return total
-
-
-def is_prefix_free(codes: Mapping[str, str]) -> bool:
-    """True when no codeword is a prefix of another.
-
-    This is the property that makes a code decodable without separators, and it is
-    decidable by inspection, so it is checked rather than assumed.
-    """
-    if not codes:
-        raise CodingError("no codewords given")
-    words = list(codes.values())
-    for index, word in enumerate(words):
-        if not isinstance(word, str) or not word:
-            raise CodingError(f"codeword {index} must be a non-empty string")
-        if any(character not in "01" for character in word):
-            raise CodingError(f"codeword {word!r} is not binary")
-    for i, left in enumerate(words):
-        for j, right in enumerate(words):
-            if i != j and right.startswith(left):
-                return False
-    return True
-
-
-def huffman(source: Distribution | Mapping[str, object]) -> dict[str, str]:
-    """Optimal prefix code by Huffman's algorithm.
-
-    Ties break deterministically on symbol order, so the same distribution always
-    yields the same code - a property the tests rely on.
-    """
-    dist = source if isinstance(source, Distribution) else distribution(source)
-    weights = dist.normalised()
-    if len(weights) == 1:
-        # A single symbol needs one bit to distinguish it from nothing at all.
-        return {next(iter(weights)): "0"}
-    # Nodes: (weight, tiebreak, label-or-tree)
-    forest: list[tuple[Fraction, int, object]] = [
-        (weight, index, symbol) for index, (symbol, weight) in enumerate(weights.items())
-    ]
-    counter = len(forest)
-    while len(forest) > 1:
-        forest.sort(key=lambda node: (node[0], node[1]))
-        low = forest.pop(0)
-        high = forest.pop(0)
-        merged = (low[0] + high[0], counter, (low[2], high[2]))
-        counter += 1
-        forest.append(merged)
-    _, _, tree = forest[0]
-    codes: dict[str, str] = {}
-
-    def walk(node: object, prefix: str) -> None:
-        if isinstance(node, str):
-            codes[node] = prefix or "0"
-            return
-        left, right = node  # type: ignore[misc]
-        walk(left, prefix + "0")
-        walk(right, prefix + "1")
-
-    walk(tree, "")
-    if not is_prefix_free(codes):
-        raise CodingError("Huffman construction produced a non-prefix-free code")
-    return codes
-
-
-def expected_code_length(source: Distribution, codes: Mapping[str, str]) -> Fraction:
-    """``sum p(symbol) * len(code)``, exact because lengths are integers."""
-    if not isinstance(source, Distribution):
-        source = distribution(source)
-    total = Fraction(0)
-    for symbol in source.support:
-        if symbol not in codes:
-            raise CodingError(f"no codeword for {symbol!r}")
-        total += source.probabilities[symbol] * len(codes[symbol])
-    return total
-
-
-def bucket_codes(source: Distribution) -> dict[str, str]:
-    """A deliberately simple code: the same length for every symbol.
-
-    Included because it gives a clean upper bound for teaching comparisons, and
-    because its Kraft sum is exactly 1 which is a useful fixed point in tests.
-    """
-    if not isinstance(source, Distribution):
-        source = distribution(source)
-    width = max(1, (len(source.support) - 1).bit_length())
-    return {
-        symbol: format(index, f"0{width}b")
-        for index, symbol in enumerate(source.support)
-    }
-
-
-def channel_capacity_bsc(error_probability) -> Bits:
-    """Capacity of a binary symmetric channel: ``1 - H(p)``.
-
-    Logarithmic, so it returns :class:`Bits` and reports the exact value when the
-    error probability is a power of two.
-    """
-    p = _information_theory_exact(error_probability, "error probability")
-    if p < 0 or p > 1:
-        raise CodingError("an error probability must lie in [0, 1]")
-    if p == 0 or p == 1:
-        return Bits(value=1.0, expression="1 - H(p)", exact=Fraction(1))
-    binary = Distribution(probabilities={"0": p, "1": 1 - p})
-    h = shannon_entropy(binary)
-    exact = 1 - h.exact if h.exact is not None else None
-    value = 1.0 - h.value
-    if abs(value) < 1e-12:
-        value = 0.0
-    return Bits(value=value, expression="1 - H(p)", exact=exact)
-
-
-def source_coding_bound(source: Distribution) -> tuple[Fraction, Fraction]:
-    """Shannon's bounds as exact integers around the entropy.
-
-    Returns ``(floor(H), ceil(H))``. The source coding theorem says an optimal
-    code's mean length lies in ``[H, H+1)``, so these integers bracket what any
-    prefix code can achieve, and ``huffman`` should land inside them.
-    """
-    if not isinstance(source, Distribution):
-        source = distribution(source)
-    h = shannon_entropy(source)
-    floor_value = int(h.value) if h.value >= 0 else -int(-h.value) - 1
-    fraction_part = h.value - floor_value
-    ceiling_value = floor_value if fraction_part == 0 else floor_value + 1
-    return Fraction(floor_value), Fraction(ceiling_value)
-
-
-def source_coding_bound_note() -> str:
-    """The one-sentence statement of what the bound means, for report output."""
-    return ("an optimal prefix code averages between H and H+1 bits per symbol")
-
-# ============================================================================
 # from ultron_core/math_ir.py
 # ============================================================================
 
@@ -6505,6 +5713,86 @@ class ReplayGeneratorVerifier(ProblemVerifier):
             return type(verifier_result) is bool and verifier_result is True
         except (KeyError, TypeError, ValueError, ArithmeticError, ZeroDivisionError):
             return False
+
+# ============================================================================
+# from ultron_core/quantities.py
+# ============================================================================
+
+"""One coercion to exact rationals, shared by every physical-science module.
+
+Each physics domain (mechanics, circuits, genetics, ...) refuses binary floats and
+raises its own error type, because a caller of ``kinetic_energy`` should see a
+``MechanicsError`` and not a generic one. What should *not* be copied eighteen
+times is the coercion rule itself: ``bool`` is rejected (it subclasses ``int`` and
+a quantity built from a flag is a caller bug), ``float`` is rejected (a binary
+float almost never equals the decimal the caller wrote), ``Fraction`` and ``int``
+pass through exactly, and a decimal string is parsed as an exact rational.
+
+The domain modules keep a one-line ``_exact`` wrapper that supplies their error
+class. The rule lives here, once, so a fix to the rule is a fix everywhere.
+"""
+
+
+
+_quantities__all__ = [
+    "QuantitiesError",
+    "exact_fraction",
+    "is_exact_number",
+]
+
+
+class QuantitiesError(ValueError):
+    """A quantity is not an exact rational."""
+
+
+def exact_fraction(
+    value: Any,
+    where: str,
+    *,
+    error: type[Exception] = QuantitiesError,
+    noun: str = "quantities",
+    hint: str = "",
+) -> Fraction:
+    """Coerce ``value`` to a :class:`~fractions.Fraction` without rounding.
+
+    ``where`` names the quantity in error messages, ``error`` is the domain's own
+    exception type, ``noun`` is what the values are ("probabilities",
+    "payoffs"), and ``hint`` appends a domain-specific reason such as
+    ``"so equilibria stay exact"``.
+    """
+    if isinstance(value, bool):
+        raise error(f"{where}: booleans are not {noun}")
+    if isinstance(value, float):
+        suffix = hint if hint else f"so {noun} stay exact"
+        raise error(
+            f"{where}: floats are refused; pass an int, Fraction or decimal string "
+            f"{suffix}"
+        )
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            raise error(f"{where}: {value!r} is not an exact number") from None
+    raise error(f"{where}: expected a number, got {type(value).__name__}")
+
+
+def is_exact_number(value: Any) -> bool:
+    """True when :func:`exact_fraction` would accept ``value`` without a message."""
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, (int, Fraction)):
+        return True
+    if isinstance(value, str):
+        try:
+            Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            return False
+        return True
+    return False
 
 # ============================================================================
 # from ultron_core/resource_monitor.py
@@ -8313,224 +7601,6 @@ if __name__ == "__main__":  # pragma: no cover
     print(result)
 
 # ============================================================================
-# from ultron_core/thermochemistry.py
-# ============================================================================
-
-"""Exact thermochemistry: Hess's law over a small table of formation enthalpies.
-
-This module is the clearest example of a distinction the curriculum keeps making:
-**the data is sourced, the arithmetic is exact.** Standard enthalpies of formation
-are measured quantities with uncertainties; they cannot be recomputed. But once
-you have them, a reaction enthalpy is a linear combination with integer
-coefficients, and that combination is exact arithmetic with no rounding anywhere.
-
-So the table below is explicitly labelled: every value is a published standard
-enthalpy of formation in kJ/mol, quoted to the precision of the source, and stored
-as an exact decimal string. The arithmetic then either succeeds exactly or raises.
-
-The value of doing it this way is that Hess's law becomes *checkable*: a reaction
-enthalpy computed from formation enthalpies must equal the same reaction computed
-by summing bond or step enthalpies, and the tests verify closed cycles cancel to
-exactly zero rather than to within a tolerance.
-
-What is not claimed
--------------------
-
-Enthalpies of formation are for specified phases at 298.15 K. This table stores
-only a handful of common compounds, all in their standard states, and lookups for
-anything else raise instead of guessing. It is not a thermodynamic database.
-"""
-
-
-
-_thermochemistry__all__ = [
-    "FormationEnthalpy",
-    "FORMATION_ENTHALPIES",
-    "ThermochemistryError",
-    "compound",
-    "enthalpy_of_reaction",
-    "enthalpy_of_formation",
-    "hess_check",
-    "table_size",
-]
-
-
-class ThermochemistryError(ValueError):
-    """An enthalpy question refers to unknown data or is ill-posed."""
-
-
-def _thermochemistry_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise ThermochemistryError(f"{where}: booleans are not enthalpies")
-    if isinstance(value, float):
-        raise ThermochemistryError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise ThermochemistryError(f"{where}: {value!r} is not an exact number") from None
-    raise ThermochemistryError(f"{where}: expected a number, got {type(value).__name__}")
-
-
-@dataclass(frozen=True)
-class FormationEnthalpy:
-    """Standard enthalpy of formation, in kJ/mol, with its provenance."""
-
-    formula: str
-    phase: str
-    value: Fraction
-
-    def __str__(self) -> str:
-        return f"{self.formula}({self.phase}) {float(self.value):g} kJ/mol"
-
-
-def _fh(formula: str, phase: str, value: str) -> FormationEnthalpy:
-    return FormationEnthalpy(formula=formula, phase=phase, value=Fraction(value))
-
-
-#: Standard enthalpies of formation at 298.15 K, kJ/mol. Sourced values, quoted
-#: as published - the arithmetic that uses them is exact, they are not.
-_thermochemistry_TABLE = {
-    ("CH4", "g"): _fh("CH4", "g", "-74.8"),
-    ("CO2", "g"): _fh("CO2", "g", "-393.5"),
-    ("H2O", "l"): _fh("H2O", "l", "-285.8"),
-    ("H2O", "g"): _fh("H2O", "g", "-241.8"),
-    ("C2H6", "g"): _fh("C2H6", "g", "-84.7"),
-    ("C2H5OH", "l"): _fh("C2H5OH", "l", "-277.7"),
-    ("C6H12O6", "s"): _fh("C6H12O6", "s", "-1273.3"),
-    ("NH3", "g"): _fh("NH3", "g", "-45.9"),
-    ("NO", "g"): _fh("NO", "g", "90.25"),
-    ("NO2", "g"): _fh("NO2", "g", "33.2"),
-    ("HCl", "g"): _fh("HCl", "g", "-92.3"),
-    ("NaCl", "s"): _fh("NaCl", "s", "-411.2"),
-    ("CaCO3", "s"): _fh("CaCO3", "s", "-1206.9"),
-    ("CaO", "s"): _fh("CaO", "s", "-635.1"),
-    ("SiO2", "s"): _fh("SiO2", "s", "-910.9"),
-    ("Fe2O3", "s"): _fh("Fe2O3", "s", "-824.2"),
-    ("Al2O3", "s"): _fh("Al2O3", "s", "-1675.7"),
-    ("SO2", "g"): _fh("SO2", "g", "-296.8"),
-    ("SO3", "g"): _fh("SO3", "g", "-395.7"),
-    ("H2SO4", "l"): _fh("H2SO4", "l", "-814.0"),
-}
-
-FORMATION_ENTHALPIES: Mapping[tuple[str, str], FormationEnthalpy] = dict(_thermochemistry_TABLE)
-
-#: Elements in their standard states have zero formation enthalpy by definition,
-#: which is a convention rather than a measurement and is stored separately.
-_ELEMENTS = {
-    ("H2", "g"), ("O2", "g"), ("N2", "g"), ("C", "s"), ("Na", "s"), ("Cl2", "g"),
-    ("Ca", "s"), ("Si", "s"), ("Fe", "s"), ("Al", "s"), ("S", "s"),
-}
-
-
-def table_size() -> int:
-    """Number of sourced compounds plus the elements defined as zero."""
-    return len(_thermochemistry_TABLE) + len(_ELEMENTS)
-
-
-def compound(formula: str, phase: str = "") -> FormationEnthalpy:
-    """Look up a compound's formation enthalpy, inferring the phase when unique."""
-    if not isinstance(formula, str) or not formula:
-        raise ThermochemistryError("a formula must be a non-empty string")
-    if phase:
-        try:
-            return _thermochemistry_TABLE[(formula, phase)]
-        except KeyError:
-            raise ThermochemistryError(
-                f"no formation enthalpy for {formula}({phase}); the table has "
-                f"{len(_thermochemistry_TABLE)} entries"
-            ) from None
-    matches = [entry for (name, _), entry in _thermochemistry_TABLE.items() if name == formula]
-    if not matches:
-        raise ThermochemistryError(f"no formation enthalpy for {formula}")
-    if len(matches) > 1:
-        phases = ", ".join(entry.phase for entry in matches)
-        raise ThermochemistryError(
-            f"{formula} exists in several phases ({phases}); specify one"
-        )
-    return matches[0]
-
-
-def enthalpy_of_formation(formula: str, phase: str = "") -> Fraction:
-    """Standard enthalpy of formation in kJ/mol; elements in standard state are 0."""
-    if not isinstance(formula, str) or not formula:
-        raise ThermochemistryError("a formula must be a non-empty string")
-    if phase and (formula, phase) in _ELEMENTS:
-        return Fraction(0)
-    if not phase and any((formula, candidate) in _ELEMENTS for candidate in ("s", "g", "l")):
-        return Fraction(0)
-    return compound(formula, phase).value
-
-
-def _species(species: Iterable[tuple[str, str, int]]) -> tuple[tuple[str, str, int], ...]:
-    cleaned = []
-    for index, entry in enumerate(species):
-        try:
-            formula, phase, coefficient = entry
-        except (TypeError, ValueError):
-            raise ThermochemistryError(
-                f"species {index} must be (formula, phase, coefficient)"
-            ) from None
-        if isinstance(coefficient, bool) or not isinstance(coefficient, int):
-            raise ThermochemistryError(f"coefficient {index} must be an int")
-        if coefficient <= 0:
-            raise ThermochemistryError(f"coefficient {index} must be positive")
-        enthalpy_of_formation(formula, phase)  # validate existence early
-        cleaned.append((formula, phase, coefficient))
-    if not cleaned:
-        raise ThermochemistryError("a reaction needs at least one species")
-    return tuple(cleaned)
-
-
-def enthalpy_of_reaction(
-    reactants: Iterable[tuple[str, str, int]],
-    products: Iterable[tuple[str, str, int]],
-) -> Fraction:
-    """Hess's law: ``sum n Hf(products) - sum m Hf(reactants)``, exact.
-
-    Species are ``(formula, phase, coefficient)`` triples. Every lookup is
-    validated before any arithmetic, so a missing compound raises rather than
-    contributing a silent zero.
-    """
-    left = _species(reactants)
-    right = _species(products)
-    total = Fraction(0)
-    for formula, phase, coefficient in right:
-        total += coefficient * enthalpy_of_formation(formula, phase)
-    for formula, phase, coefficient in left:
-        total -= coefficient * enthalpy_of_formation(formula, phase)
-    return total
-
-
-def hess_check(
-    steps: Iterable[Iterable[tuple[str, str, int]]],
-    overall_reactants: Iterable[tuple[str, str, int]],
-    overall_products: Iterable[tuple[str, str, int]],
-) -> bool:
-    """True when the given steps sum exactly to the overall reaction enthalpy.
-
-    A cycle that returns exactly to its starting material must sum to exactly
-    zero; because everything here is rational, that is a decidable statement
-    rather than a tolerance.
-    """
-    steps = list(steps)
-    if not steps:
-        raise ThermochemistryError("no steps given")
-    total = Fraction(0)
-    for step in steps:
-        step = list(step)
-        if len(step) < 2:
-            raise ThermochemistryError("a step needs reactants and products")
-        total += enthalpy_of_reaction(step[0], step[1])
-    return total == enthalpy_of_reaction(overall_reactants, overall_products)
-
-# ============================================================================
 # from ultron_core/training_stability.py
 # ============================================================================
 
@@ -10284,23 +9354,8 @@ class GameTheoryError(ValueError):
 
 
 def _game_theory_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise GameTheoryError(f"{where}: booleans are not payoffs")
-    if isinstance(value, float):
-        raise GameTheoryError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string "
-            "so equilibria stay exact"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise GameTheoryError(f"{where}: {value!r} is not an exact number") from None
-    raise GameTheoryError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=GameTheoryError, noun="payoffs", hint="so equilibria stay exact")
 
 
 @dataclass(frozen=True)
@@ -10795,6 +9850,769 @@ def reduce_by_dominance(payoffs: Sequence[Sequence[object]]) -> ZeroSumGame:
     return ZeroSumGame(matrix=tuple(tuple(matrix[i]) for i in survivors))
 
 # ============================================================================
+# from ultron_core/genetics.py
+# ============================================================================
+
+"""Exact Mendelian genetics: crosses, ratios, Hardy-Weinberg, chi-square.
+
+Biology is almost entirely a ``sourced`` tier - statements that cannot be
+recomputed and can only carry provenance. Mendelian inheritance is the exception,
+and it is a large one: given genotypes and a dominance relation, the distribution
+of offspring genotypes is exact rational probability, the classic ratios
+(3:1, 9:3:3:1) fall out of it rather than being memorised, and Hardy-Weinberg
+frequencies are polynomials in the allele frequency.
+
+So this module computes the part of genetics that is mathematics, and refuses to
+guess at the rest. There is no attempt to model linkage, penetrance, epistasis or
+population structure: those change the answer in ways that are not derivable from
+first principles, and pretending otherwise would produce confident nonsense.
+
+What is exact
+-------------
+
+*Punnett squares* - the offspring distribution from a cross is a multinomial over
+genotypes with rational coefficients, computed by convolving the two parents'
+gamete distributions and verified to sum to one.
+
+*Phenotype ratios* - a dominance map turns genotypes into phenotypes, and the
+familiar 3:1 monohybrid ratio is derived, not hard-coded. A dihybrid cross gives
+9:3:3:1 by independent assortment of two single-gene distributions, which the
+tests check by multiplying them.
+
+*Hardy-Weinberg* - ``p^2 : 2pq : q^2`` with ``p`` and ``q`` exact rationals, and
+the allele frequencies recovered from genotype counts by exact division.
+
+*Chi-square* - the test statistic ``sum (O - E)^2 / E`` is rational and returned
+as a ``Fraction``. The p-value is deliberately not computed: it needs the
+incomplete gamma function, and a module that refuses floats should not quietly
+reintroduce one through a special function.
+"""
+
+
+
+_genetics__all__ = [
+    "Cross",
+    "GeneticsError",
+    "PhenotypeRatios",
+    "allele_frequencies",
+    "chi_square_statistic",
+    "cross",
+    "dihybrid_cross",
+    "dominant_phenotype",
+    "gametes",
+    "hardy_weinberg",
+    "monohybrid_cross",
+    "punnett",
+    "testcross",
+]
+
+
+class GeneticsError(ValueError):
+    """A cross is malformed or a genetic question is ill-posed."""
+
+
+def _genetics_exact(value, where: str) -> Fraction:
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=GeneticsError, noun="frequencies", hint="so probabilities stay exact")
+
+
+def _check_genotype(genotype: str, where: str = "genotype") -> str:
+    if not isinstance(genotype, str):
+        raise GeneticsError(f"{where}: must be a string")
+    if len(genotype) != 2:
+        raise GeneticsError(f"{where}: {genotype!r} must have exactly two alleles")
+    # Conventional notation pairs a dominant uppercase allele with a recessive
+    # lowercase one (Aa), so requiring uppercase would reject every real genotype.
+    if not all(character.isalpha() for character in genotype):
+        raise GeneticsError(f"{where}: {genotype!r} must be two letters")
+    return genotype
+
+
+def gametes(genotype: str) -> dict[str, Fraction]:
+    """Gamete distribution of a genotype, as exact probabilities.
+
+    ``AA`` produces ``A`` with certainty, ``Aa`` produces each with probability
+    one half, and a heterozygous allele order never matters because the alleles
+    are sorted before the distribution is built.
+    """
+    cleaned = _check_genotype(genotype)
+    first, second = cleaned[0], cleaned[1]
+    distribution: dict[str, Fraction] = {}
+    for allele in (first, second):
+        distribution[allele] = distribution.get(allele, Fraction(0)) + Fraction(1, 2)
+    return distribution
+
+
+@dataclass(frozen=True)
+class Cross:
+    """The offspring distribution of a cross, with the parents recorded."""
+
+    mother: str
+    father: str
+    offspring: Mapping[str, Fraction]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "offspring", dict(self.offspring))
+        total = sum(self.offspring.values(), Fraction(0))
+        if total != 1:
+            raise GeneticsError(f"offspring probabilities sum to {total}, not 1")
+        for genotype in self.offspring:
+            _check_genotype(genotype, "offspring genotype")
+
+    def probability(self, genotype: str) -> Fraction:
+        """Probability of an exact genotype, in canonical allele order."""
+        return self.offspring.get(_genetics_canonical(genotype), Fraction(0))
+
+    def ratio(self) -> dict[str, Fraction]:
+        """The distribution with the smallest integers that preserve it."""
+        scale = 1
+        for value in self.offspring.values():
+            scale = scale * value.denominator // _gcd(scale, value.denominator)
+        integers = {genotype: int(value * scale) for genotype, value in self.offspring.items()}
+        divisor = 0
+        for value in integers.values():
+            divisor = _gcd(divisor, value)
+        divisor = divisor or 1
+        return {genotype: Fraction(value // divisor) for genotype, value in integers.items()}
+
+    def __str__(self) -> str:
+        parts = ", ".join(
+            f"{genotype}:{value}" for genotype, value in sorted(self.offspring.items())
+        )
+        return f"{self.mother} x {self.father} -> {parts}"
+
+
+def _gcd(a: int, b: int) -> int:
+    from math import gcd
+
+    return gcd(a, b)
+
+
+def _genetics_canonical(genotype: str) -> str:
+    """Sort the two alleles so ``aA`` and ``Aa`` are the same genotype."""
+    cleaned = _check_genotype(genotype)
+    return "".join(sorted(cleaned))
+
+
+def cross(mother: str, father: str) -> Cross:
+    """All offspring genotypes from a single-locus cross, with exact probabilities."""
+    mother_gametes = gametes(mother)
+    father_gametes = gametes(father)
+    offspring: dict[str, Fraction] = {}
+    for (mother_allele, mother_probability), (father_allele, father_probability) in (
+        product(mother_gametes.items(), father_gametes.items())
+    ):
+        genotype = _genetics_canonical(mother_allele + father_allele)
+        offspring[genotype] = offspring.get(genotype, Fraction(0)) + (
+            mother_probability * father_probability
+        )
+    return Cross(mother=mother, father=father, offspring=offspring)
+
+
+#: Alias with the name used in textbooks.
+punnett = cross
+
+
+def monohybrid_cross(dominant: str, recessive: str) -> Cross:
+    """A heterozygote by itself, e.g. ``monohybrid_cross("A", "a")`` is ``Aa x Aa``."""
+    return cross(dominant + recessive, dominant + recessive)
+
+
+def testcross(dominant: str, recessive: str) -> Cross:
+    """A heterozygote crossed with the homozygous recessive."""
+    return cross(dominant + recessive, recessive + recessive)
+
+
+def dihybrid_cross(first: tuple[str, str], second: tuple[str, str]) -> dict[str, Fraction]:
+    """Two independent single-locus crosses, combined by the product rule.
+
+    Returns the joint genotype distribution keyed by ``"<locus1>:<locus2>"``.
+    Independence is the assumption being made, and it is stated in the key format
+    rather than buried: linked loci do not multiply like this.
+    """
+    left = cross(first[0] + first[1], first[0] + first[1])
+    right = cross(second[0] + second[1], second[0] + second[1])
+    combined: dict[str, Fraction] = {}
+    for left_genotype, left_probability in left.offspring.items():
+        for right_genotype, right_probability in right.offspring.items():
+            key = f"{left_genotype}:{right_genotype}"
+            combined[key] = left_probability * right_probability
+    total = sum(combined.values(), Fraction(0))
+    if total != 1:
+        raise GeneticsError(f"independent assortment produced total {total}")
+    return combined
+
+
+@dataclass(frozen=True)
+class PhenotypeRatios:
+    """Phenotype distribution from a cross under a dominance map."""
+
+    phenotypes: Mapping[str, Fraction]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "phenotypes", dict(self.phenotypes))
+        total = sum(self.phenotypes.values(), Fraction(0))
+        if total != 1:
+            raise GeneticsError(f"phenotype probabilities sum to {total}, not 1")
+
+    def __getitem__(self, phenotype: str) -> Fraction:
+        """Probability of a phenotype; absent phenotypes have probability zero.
+
+        Returning 0 rather than raising is deliberate: in a cross between a
+        homozygote and a heterozygote the recessive phenotype genuinely is
+        impossible, and a caller asking "what is the chance of a recessive?" wants
+        zero, not an exception.
+        """
+        return self.phenotypes.get(phenotype, Fraction(0))
+
+    def simplified(self) -> dict[str, Fraction]:
+        """Integer ratios in lowest terms, e.g. ``{'dominant': 3, 'recessive': 1}``."""
+        scale = 1
+        for value in self.phenotypes.values():
+            scale = scale * value.denominator // _gcd(scale, value.denominator)
+        integers = {name: int(value * scale) for name, value in self.phenotypes.items()}
+        divisor = 0
+        for value in integers.values():
+            divisor = _gcd(divisor, value)
+        divisor = divisor or 1
+        return {name: Fraction(value // divisor) for name, value in integers.items()}
+
+    def __str__(self) -> str:
+        return ", ".join(f"{name}:{value}" for name, value in sorted(self.phenotypes.items()))
+
+
+def dominant_phenotype(
+    result: Cross,
+    *,
+    dominant_allele: str,
+    dominant_label: str = "dominant",
+    recessive_label: str = "recessive",
+) -> PhenotypeRatios:
+    """Collapse genotypes to phenotypes under complete dominance.
+
+    Complete dominance means a single dominant allele is enough, which is exactly
+    what makes the monohybrid ratio 3:1 rather than 1:2:1.
+    """
+    if not isinstance(result, Cross):
+        raise GeneticsError("expected a Cross")
+    _check_genotype(dominant_allele + dominant_allele)
+    phenotypes: dict[str, Fraction] = {}
+    for genotype, probability in result.offspring.items():
+        label = dominant_label if dominant_allele in genotype else recessive_label
+        phenotypes[label] = phenotypes.get(label, Fraction(0)) + probability
+    return PhenotypeRatios(phenotypes=phenotypes)
+
+
+def allele_frequencies(genotype_counts: Mapping[str, int]) -> dict[str, Fraction]:
+    """Allele frequencies from genotype counts, exact.
+
+    Counting two alleles per individual and dividing by the total is the whole
+    computation; doing it exactly means Hardy-Weinberg predictions are exact too.
+    """
+    if not genotype_counts:
+        raise GeneticsError("no genotype counts given")
+    totals: dict[str, Fraction] = {}
+    individuals = 0
+    for genotype, count in genotype_counts.items():
+        cleaned = _genetics_canonical(genotype)
+        if isinstance(count, bool) or not isinstance(count, int):
+            raise GeneticsError(f"count for {genotype!r} must be an int")
+        if count < 0:
+            raise GeneticsError(f"count for {genotype!r} is negative")
+        individuals += count
+        for allele in cleaned:
+            totals[allele] = totals.get(allele, Fraction(0)) + Fraction(count)
+    if individuals == 0:
+        raise GeneticsError("all genotype counts are zero")
+    return {allele: count / (2 * individuals) for allele, count in sorted(totals.items())}
+
+
+def hardy_weinberg(
+    allele_frequencies: Mapping[str, Fraction | str | int],
+) -> dict[str, Fraction]:
+    """Genotype frequencies at Hardy-Weinberg equilibrium, exact.
+
+    Only meaningful under the assumptions the model makes (random mating, no
+    selection, no drift, no migration, no mutation). Those are stated here because
+    the arithmetic is exact but the *applicability* is an empirical question, and
+    an exact answer to the wrong question is still wrong.
+    """
+    if len(allele_frequencies) != 2:
+        raise GeneticsError("hardy_weinberg expects exactly two alleles")
+    alleles = list(allele_frequencies)
+    for allele in alleles:
+        _check_genotype(allele + allele, "allele")
+    frequencies = {
+        allele: _genetics_exact(allele_frequencies[allele], f"p({allele})") for allele in alleles
+    }
+    total = sum(frequencies.values(), Fraction(0))
+    if total != 1:
+        raise GeneticsError(f"allele frequencies sum to {total}, not 1")
+    for allele, frequency in frequencies.items():
+        if frequency < 0:
+            raise GeneticsError(f"frequency of {allele} is negative")
+    first, second = alleles
+    p, q = frequencies[first], frequencies[second]
+    return {
+        first + first: p * p,
+        _genetics_canonical(first + second): 2 * p * q,
+        second + second: q * q,
+    }
+
+
+def chi_square_statistic(
+    observed: Sequence[int],
+    expected: Sequence[Fraction | str | int],
+) -> Fraction:
+    """``sum (O - E)^2 / E``, exact.
+
+    The statistic is rational; the p-value is not, and is not computed here. A
+    caller who wants a verdict should compare against a table and say which table.
+    """
+    if len(observed) != len(expected):
+        raise GeneticsError("observed and expected counts must have the same length")
+    if not observed:
+        raise GeneticsError("no classes given")
+    total = Fraction(0)
+    for index, (obs, exp) in enumerate(zip(observed, expected)):
+        if isinstance(obs, bool) or not isinstance(obs, int):
+            raise GeneticsError(f"observed count {index} must be an int")
+        expected_value = _genetics_exact(exp, f"expected count {index}")
+        if expected_value <= 0:
+            raise GeneticsError(f"expected count {index} must be positive")
+        difference = Fraction(obs) - expected_value
+        total += difference * difference / expected_value
+    return total
+
+# ============================================================================
+# from ultron_core/information_theory.py
+# ============================================================================
+
+"""Information theory, split into the exact part and the logarithmic part.
+
+Shannon entropy is ``-sum p log2 p``, and log2 of a rational is almost never
+rational: the entropy of a fair coin is exactly 1 bit, but the entropy of a
+three-symbol uniform source is ``log2 3``. A library that returns floats for
+both has quietly thrown away the distinction, and a model trained on its outputs
+learns that "entropy" means "a decimal".
+
+So this module separates the two:
+
+*Exact, and checked exactly* - Huffman code lengths, Kraft sums, prefix-freeness,
+expected code length, and every operation on the probability distribution itself
+(validation, marginalisation, conditioning). Those are rational arithmetic and are
+returned as ``Fraction``.
+
+*Logarithmic* - entropy, joint and conditional entropy, mutual information,
+divergence, channel capacity. These return :class:`Bits`, which keeps the exact
+probability vector it came from alongside the float, and reports an exact value
+when one exists (``log2`` of a power of two is an integer, and mutual information
+of identical variables equals entropy).
+
+That way "the entropy is 1.585" is always accompanied by "it is log2(3), exactly",
+and the exact case is a first-class result rather than a lucky approximation.
+"""
+
+
+
+_information_theory__all__ = [
+    "source_coding_bound_note",
+    "Bits",
+    "CodingError",
+    "Distribution",
+    "bucket_codes",
+    "channel_capacity_bsc",
+    "conditional_entropy",
+    "cross_entropy",
+    "distribution",
+    "shannon_entropy",
+    "expected_code_length",
+    "huffman",
+    "is_prefix_free",
+    "joint_entropy",
+    "kl_divergence",
+    "kraft_sum",
+    "marginal",
+    "mutual_information",
+    "source_coding_bound",
+]
+
+
+class CodingError(ValueError):
+    """A distribution or a code is invalid."""
+
+
+def _information_theory_exact(value, where: str) -> Fraction:
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=CodingError, noun="probabilities", hint="so probabilities stay exact")
+
+
+@dataclass(frozen=True)
+class Distribution:
+    """A probability mass function over named symbols, summing to exactly one."""
+
+    probabilities: Mapping[str, Fraction]
+
+    def __post_init__(self) -> None:
+        if not self.probabilities:
+            raise CodingError("a distribution needs at least one symbol")
+        cleaned: dict[str, Fraction] = {}
+        for symbol, value in self.probabilities.items():
+            if not isinstance(symbol, str) or not symbol:
+                raise CodingError(f"symbol names must be non-empty strings, got {symbol!r}")
+            probability = _information_theory_exact(value, f"p({symbol})")
+            if probability < 0:
+                raise CodingError(f"p({symbol}) is negative")
+            cleaned[symbol] = probability
+        total = sum(cleaned.values(), Fraction(0))
+        if total != 1:
+            raise CodingError(
+                f"probabilities sum to {total}, not 1; "
+                "normalise deliberately rather than relying on this to guess"
+            )
+        if all(value == 0 for value in cleaned.values()):
+            raise CodingError("every symbol has zero probability")
+        object.__setattr__(self, "probabilities", cleaned)
+
+    def __len__(self) -> int:
+        return len(self.probabilities)
+
+    @property
+    def support(self) -> tuple[str, ...]:
+        """Symbols with nonzero probability, in declaration order."""
+        return tuple(symbol for symbol, value in self.probabilities.items() if value > 0)
+
+    def normalised(self) -> dict[str, Fraction]:
+        """Support probabilities renormalised to sum to one (exact)."""
+        total = sum((self.probabilities[symbol] for symbol in self.support), Fraction(0))
+        return {symbol: self.probabilities[symbol] / total for symbol in self.support}
+
+    def __getitem__(self, symbol: str) -> Fraction:
+        return self.probabilities[symbol]
+
+
+def distribution(mapping: Mapping[str, object]) -> Distribution:
+    """Build a Distribution, converting decimal strings to exact fractions."""
+    return Distribution(probabilities={symbol: _information_theory_exact(value, f"p({symbol})")
+                                       for symbol, value in mapping.items()})
+
+
+@dataclass(frozen=True)
+class Bits:
+    """A value in bits, with the exact expression it came from.
+
+    ``exact`` is set only when the value is genuinely rational; ``expression``
+    records the form (``"-sum p log2 p"``, ``"log2(3)"``) so a consumer can tell
+    an honest 1.58496 from a suspiciously tidy number.
+    """
+
+    value: float
+    expression: str
+    exact: Fraction | None = None
+
+    def __post_init__(self) -> None:
+        if isinstance(self.value, bool) or not isinstance(self.value, (int, float)):
+            raise TypeError("Bits.value must be a number")
+        if self.value < 0 and self.value > -1e-12:
+            object.__setattr__(self, "value", 0.0)
+        if not isinstance(self.expression, str) or not self.expression.strip():
+            raise CodingError("a Bits value needs an expression")
+
+    @property
+    def is_exact(self) -> bool:
+        return self.exact is not None
+
+    def __float__(self) -> float:
+        return float(self.value)
+
+    def __str__(self) -> str:
+        if self.exact is not None:
+            return f"{self.value:g} bits (= {self.exact})"
+        return f"{self.value:.6g} bits = {self.expression}"
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Bits):
+            return NotImplemented
+        if self.exact is not None and other.exact is not None:
+            return self.exact == other.exact
+        return math.isclose(self.value, other.value, rel_tol=1e-12, abs_tol=1e-15)
+
+
+def _log2_fraction(value: Fraction) -> tuple[float, Fraction | None]:
+    """``log2`` of a positive rational, exact when the answer is an integer."""
+    if value <= 0:
+        raise CodingError("logarithm of a non-positive probability")
+    # A rational is a power of two exactly when numerator and denominator both
+    # are, which makes log2 an integer and lets us avoid the float entirely.
+    numerator, denominator = value.numerator, value.denominator
+    # A rational is a power of two when both parts are, including 1/2^k, where
+    # the numerator's single bit makes the exponent negative rather than absent.
+    numerator_is_power = (numerator & (numerator - 1)) == 0
+    denominator_is_power = (denominator & (denominator - 1)) == 0
+    if numerator_is_power and denominator_is_power:
+        exponent = numerator.bit_length() - 1 - (denominator.bit_length() - 1)
+        return float(exponent), Fraction(exponent)
+    return math.log2(numerator / denominator), None
+
+
+def shannon_entropy(source: Distribution | Mapping[str, object]) -> Bits:
+    """Shannon entropy ``-sum p log2 p`` in bits."""
+    dist = source if isinstance(source, Distribution) else distribution(source)
+    total = 0.0
+    exact_total: Fraction | None = Fraction(0)
+    for symbol in dist.support:
+        probability = dist.probabilities[symbol]
+        contribution, exact = _log2_fraction(probability)
+        total -= float(probability) * contribution
+        if exact_total is not None:
+            exact_total = exact_total - probability * exact if exact is not None else None
+    if exact_total is not None:
+        return Bits(value=float(exact_total), expression="-sum p log2 p",
+                    exact=exact_total)
+    return Bits(value=total, expression="-sum p log2 p")
+
+
+def _joint(source: Distribution) -> dict[tuple[str, str], Fraction]:
+    """Split ``"xy"`` symbols into a joint distribution over two coordinates.
+
+    Joint symbols are written as concatenated single characters, which keeps the
+    API honest: a joint distribution is a distribution over pairs, not a matrix
+    with an ambiguous axis convention.
+    """
+    joint: dict[tuple[str, str], Fraction] = {}
+    for symbol in source.support:
+        if len(symbol) != 2:
+            raise CodingError(
+                f"joint symbol {symbol!r} must be exactly two characters"
+            )
+        joint[(symbol[0], symbol[1])] = source.probabilities[symbol]
+    return joint
+
+
+def marginal(source: Distribution, axis: int = 0) -> Distribution:
+    """Marginalise a joint distribution over one coordinate."""
+    if axis not in (0, 1):
+        raise CodingError("axis must be 0 or 1")
+    joint = _joint(source)
+    result: dict[str, Fraction] = {}
+    for pair, probability in joint.items():
+        symbol = pair[axis]
+        result[symbol] = result.get(symbol, Fraction(0)) + probability
+    return Distribution(probabilities=result)
+
+
+def joint_entropy(source: Distribution | Mapping[str, object]) -> Bits:
+    dist = source if isinstance(source, Distribution) else distribution(source)
+    return shannon_entropy(dist)
+
+
+def conditional_entropy(joint: Distribution) -> Bits:
+    """``H(X|Y) = H(X,Y) - H(Y)``; zero exactly when X is determined by Y."""
+    total = joint_entropy(joint)
+    marginal_b = marginal(joint, axis=1)
+    h_b = shannon_entropy(marginal_b)
+    difference = total.value - h_b.value
+    if abs(difference) < 1e-12:
+        difference = 0.0
+    return Bits(
+        value=difference,
+        expression=f"{total.expression} - H(Y)",
+        exact=(total.exact - h_b.exact
+               if total.exact is not None and h_b.exact is not None else None),
+    )
+
+
+def mutual_information(joint: Distribution) -> Bits:
+    """``I(X;Y) = H(X) + H(Y) - H(X,Y)``."""
+    total = joint_entropy(joint)
+    h_x = shannon_entropy(marginal(joint, axis=0))
+    h_y = shannon_entropy(marginal(joint, axis=1))
+    value = h_x.value + h_y.value - total.value
+    if abs(value) < 1e-12:
+        value = 0.0
+    exact = None
+    if h_x.exact is not None and h_y.exact is not None and total.exact is not None:
+        exact = h_x.exact + h_y.exact - total.exact
+    return Bits(value=value, expression="H(X) + H(Y) - H(X,Y)", exact=exact)
+
+
+def cross_entropy(true_source: Distribution, model: Distribution) -> Bits:
+    """``-sum p log2 q``: the cost of coding the truth with the wrong model."""
+    if set(true_source.support) - set(model.probabilities):
+        missing = set(true_source.support) - set(model.probabilities)
+        raise CodingError(f"model has no probability for {sorted(missing)}")
+    total = 0.0
+    for symbol in true_source.support:
+        q = model.probabilities[symbol]
+        if q <= 0:
+            raise CodingError(f"model assigns zero probability to {symbol!r}, "
+                              "so the cross-entropy is infinite")
+        total -= float(true_source.probabilities[symbol]) * math.log2(
+            q.numerator / q.denominator
+        )
+    return Bits(value=total, expression="-sum p log2 q")
+
+
+def kl_divergence(true_source: Distribution, model: Distribution) -> Bits:
+    """``D(p||q) = cross-entropy - entropy``, zero exactly when p == q."""
+    cross = cross_entropy(true_source, model)
+    own = shannon_entropy(true_source)
+    difference = cross.value - own.value
+    if abs(difference) < 1e-12:
+        difference = 0.0
+    exact = None
+    if set(true_source.probabilities.items()) == set(model.probabilities.items()):
+        exact = Fraction(0)
+    return Bits(value=difference, expression="cross-entropy - H(p)", exact=exact)
+
+
+# --------------------------------------------------------------------------- #
+# Codes: the part that is exactly checkable
+# --------------------------------------------------------------------------- #
+
+def kraft_sum(lengths: Iterable[int]) -> Fraction:
+    """``sum 2^-l``, exact. A prefix code has this at most 1; complete has it at 1."""
+    total = Fraction(0)
+    for index, length in enumerate(lengths):
+        if isinstance(length, bool) or not isinstance(length, int):
+            raise CodingError(f"length {index} must be an int")
+        if length < 1:
+            raise CodingError(f"length {index} must be at least 1")
+        if length > 4096:
+            raise CodingError(f"length {index} is absurdly large")
+        total += Fraction(1, 2 ** length)
+    return total
+
+
+def is_prefix_free(codes: Mapping[str, str]) -> bool:
+    """True when no codeword is a prefix of another.
+
+    This is the property that makes a code decodable without separators, and it is
+    decidable by inspection, so it is checked rather than assumed.
+    """
+    if not codes:
+        raise CodingError("no codewords given")
+    words = list(codes.values())
+    for index, word in enumerate(words):
+        if not isinstance(word, str) or not word:
+            raise CodingError(f"codeword {index} must be a non-empty string")
+        if any(character not in "01" for character in word):
+            raise CodingError(f"codeword {word!r} is not binary")
+    for i, left in enumerate(words):
+        for j, right in enumerate(words):
+            if i != j and right.startswith(left):
+                return False
+    return True
+
+
+def huffman(source: Distribution | Mapping[str, object]) -> dict[str, str]:
+    """Optimal prefix code by Huffman's algorithm.
+
+    Ties break deterministically on symbol order, so the same distribution always
+    yields the same code - a property the tests rely on.
+    """
+    dist = source if isinstance(source, Distribution) else distribution(source)
+    weights = dist.normalised()
+    if len(weights) == 1:
+        # A single symbol needs one bit to distinguish it from nothing at all.
+        return {next(iter(weights)): "0"}
+    # Nodes: (weight, tiebreak, label-or-tree)
+    forest: list[tuple[Fraction, int, object]] = [
+        (weight, index, symbol) for index, (symbol, weight) in enumerate(weights.items())
+    ]
+    counter = len(forest)
+    while len(forest) > 1:
+        forest.sort(key=lambda node: (node[0], node[1]))
+        low = forest.pop(0)
+        high = forest.pop(0)
+        merged = (low[0] + high[0], counter, (low[2], high[2]))
+        counter += 1
+        forest.append(merged)
+    _, _, tree = forest[0]
+    codes: dict[str, str] = {}
+
+    def walk(node: object, prefix: str) -> None:
+        if isinstance(node, str):
+            codes[node] = prefix or "0"
+            return
+        left, right = node  # type: ignore[misc]
+        walk(left, prefix + "0")
+        walk(right, prefix + "1")
+
+    walk(tree, "")
+    if not is_prefix_free(codes):
+        raise CodingError("Huffman construction produced a non-prefix-free code")
+    return codes
+
+
+def expected_code_length(source: Distribution, codes: Mapping[str, str]) -> Fraction:
+    """``sum p(symbol) * len(code)``, exact because lengths are integers."""
+    if not isinstance(source, Distribution):
+        source = distribution(source)
+    total = Fraction(0)
+    for symbol in source.support:
+        if symbol not in codes:
+            raise CodingError(f"no codeword for {symbol!r}")
+        total += source.probabilities[symbol] * len(codes[symbol])
+    return total
+
+
+def bucket_codes(source: Distribution) -> dict[str, str]:
+    """A deliberately simple code: the same length for every symbol.
+
+    Included because it gives a clean upper bound for teaching comparisons, and
+    because its Kraft sum is exactly 1 which is a useful fixed point in tests.
+    """
+    if not isinstance(source, Distribution):
+        source = distribution(source)
+    width = max(1, (len(source.support) - 1).bit_length())
+    return {
+        symbol: format(index, f"0{width}b")
+        for index, symbol in enumerate(source.support)
+    }
+
+
+def channel_capacity_bsc(error_probability) -> Bits:
+    """Capacity of a binary symmetric channel: ``1 - H(p)``.
+
+    Logarithmic, so it returns :class:`Bits` and reports the exact value when the
+    error probability is a power of two.
+    """
+    p = _information_theory_exact(error_probability, "error probability")
+    if p < 0 or p > 1:
+        raise CodingError("an error probability must lie in [0, 1]")
+    if p == 0 or p == 1:
+        return Bits(value=1.0, expression="1 - H(p)", exact=Fraction(1))
+    binary = Distribution(probabilities={"0": p, "1": 1 - p})
+    h = shannon_entropy(binary)
+    exact = 1 - h.exact if h.exact is not None else None
+    value = 1.0 - h.value
+    if abs(value) < 1e-12:
+        value = 0.0
+    return Bits(value=value, expression="1 - H(p)", exact=exact)
+
+
+def source_coding_bound(source: Distribution) -> tuple[Fraction, Fraction]:
+    """Shannon's bounds as exact integers around the entropy.
+
+    Returns ``(floor(H), ceil(H))``. The source coding theorem says an optimal
+    code's mean length lies in ``[H, H+1)``, so these integers bracket what any
+    prefix code can achieve, and ``huffman`` should land inside them.
+    """
+    if not isinstance(source, Distribution):
+        source = distribution(source)
+    h = shannon_entropy(source)
+    floor_value = int(h.value) if h.value >= 0 else -int(-h.value) - 1
+    fraction_part = h.value - floor_value
+    ceiling_value = floor_value if fraction_part == 0 else floor_value + 1
+    return Fraction(floor_value), Fraction(ceiling_value)
+
+
+def source_coding_bound_note() -> str:
+    """The one-sentence statement of what the bound means, for report output."""
+    return ("an optimal prefix code averages between H and H+1 bits per symbol")
+
+# ============================================================================
 # from ultron_core/math_parser.py
 # ============================================================================
 
@@ -11274,24 +11092,8 @@ class MechanicsError(ValueError):
 
 
 def _mechanics_exact(value, where: str) -> Fraction:
-    """Accept int/Fraction/decimal string; refuse floats and non-numerics."""
-    if isinstance(value, bool):
-        raise MechanicsError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise MechanicsError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string "
-            "so the result stays exact"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise MechanicsError(f"{where}: {value!r} is not an exact number") from None
-    raise MechanicsError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=MechanicsError, noun="quantities", hint="so the result stays exact")
 
 
 def _quantity(value, symbol: str, where: str) -> Quantity:
@@ -13155,6 +12957,210 @@ class Polynomial:
         return self.terms
 
 # ============================================================================
+# from ultron_core/thermochemistry.py
+# ============================================================================
+
+"""Exact thermochemistry: Hess's law over a small table of formation enthalpies.
+
+This module is the clearest example of a distinction the curriculum keeps making:
+**the data is sourced, the arithmetic is exact.** Standard enthalpies of formation
+are measured quantities with uncertainties; they cannot be recomputed. But once
+you have them, a reaction enthalpy is a linear combination with integer
+coefficients, and that combination is exact arithmetic with no rounding anywhere.
+
+So the table below is explicitly labelled: every value is a published standard
+enthalpy of formation in kJ/mol, quoted to the precision of the source, and stored
+as an exact decimal string. The arithmetic then either succeeds exactly or raises.
+
+The value of doing it this way is that Hess's law becomes *checkable*: a reaction
+enthalpy computed from formation enthalpies must equal the same reaction computed
+by summing bond or step enthalpies, and the tests verify closed cycles cancel to
+exactly zero rather than to within a tolerance.
+
+What is not claimed
+-------------------
+
+Enthalpies of formation are for specified phases at 298.15 K. This table stores
+only a handful of common compounds, all in their standard states, and lookups for
+anything else raise instead of guessing. It is not a thermodynamic database.
+"""
+
+
+
+_thermochemistry__all__ = [
+    "FormationEnthalpy",
+    "FORMATION_ENTHALPIES",
+    "ThermochemistryError",
+    "compound",
+    "enthalpy_of_reaction",
+    "enthalpy_of_formation",
+    "hess_check",
+    "table_size",
+]
+
+
+class ThermochemistryError(ValueError):
+    """An enthalpy question refers to unknown data or is ill-posed."""
+
+
+def _thermochemistry_exact(value, where: str) -> Fraction:
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=ThermochemistryError, noun="enthalpies", hint="so the enthalpy stays exact")
+
+
+@dataclass(frozen=True)
+class FormationEnthalpy:
+    """Standard enthalpy of formation, in kJ/mol, with its provenance."""
+
+    formula: str
+    phase: str
+    value: Fraction
+
+    def __str__(self) -> str:
+        return f"{self.formula}({self.phase}) {float(self.value):g} kJ/mol"
+
+
+def _fh(formula: str, phase: str, value: str) -> FormationEnthalpy:
+    return FormationEnthalpy(formula=formula, phase=phase, value=Fraction(value))
+
+
+#: Standard enthalpies of formation at 298.15 K, kJ/mol. Sourced values, quoted
+#: as published - the arithmetic that uses them is exact, they are not.
+_thermochemistry_TABLE = {
+    ("CH4", "g"): _fh("CH4", "g", "-74.8"),
+    ("CO2", "g"): _fh("CO2", "g", "-393.5"),
+    ("H2O", "l"): _fh("H2O", "l", "-285.8"),
+    ("H2O", "g"): _fh("H2O", "g", "-241.8"),
+    ("C2H6", "g"): _fh("C2H6", "g", "-84.7"),
+    ("C2H5OH", "l"): _fh("C2H5OH", "l", "-277.7"),
+    ("C6H12O6", "s"): _fh("C6H12O6", "s", "-1273.3"),
+    ("NH3", "g"): _fh("NH3", "g", "-45.9"),
+    ("NO", "g"): _fh("NO", "g", "90.25"),
+    ("NO2", "g"): _fh("NO2", "g", "33.2"),
+    ("HCl", "g"): _fh("HCl", "g", "-92.3"),
+    ("NaCl", "s"): _fh("NaCl", "s", "-411.2"),
+    ("CaCO3", "s"): _fh("CaCO3", "s", "-1206.9"),
+    ("CaO", "s"): _fh("CaO", "s", "-635.1"),
+    ("SiO2", "s"): _fh("SiO2", "s", "-910.9"),
+    ("Fe2O3", "s"): _fh("Fe2O3", "s", "-824.2"),
+    ("Al2O3", "s"): _fh("Al2O3", "s", "-1675.7"),
+    ("SO2", "g"): _fh("SO2", "g", "-296.8"),
+    ("SO3", "g"): _fh("SO3", "g", "-395.7"),
+    ("H2SO4", "l"): _fh("H2SO4", "l", "-814.0"),
+}
+
+FORMATION_ENTHALPIES: Mapping[tuple[str, str], FormationEnthalpy] = dict(_thermochemistry_TABLE)
+
+#: Elements in their standard states have zero formation enthalpy by definition,
+#: which is a convention rather than a measurement and is stored separately.
+_ELEMENTS = {
+    ("H2", "g"), ("O2", "g"), ("N2", "g"), ("C", "s"), ("Na", "s"), ("Cl2", "g"),
+    ("Ca", "s"), ("Si", "s"), ("Fe", "s"), ("Al", "s"), ("S", "s"),
+}
+
+
+def table_size() -> int:
+    """Number of sourced compounds plus the elements defined as zero."""
+    return len(_thermochemistry_TABLE) + len(_ELEMENTS)
+
+
+def compound(formula: str, phase: str = "") -> FormationEnthalpy:
+    """Look up a compound's formation enthalpy, inferring the phase when unique."""
+    if not isinstance(formula, str) or not formula:
+        raise ThermochemistryError("a formula must be a non-empty string")
+    if phase:
+        try:
+            return _thermochemistry_TABLE[(formula, phase)]
+        except KeyError:
+            raise ThermochemistryError(
+                f"no formation enthalpy for {formula}({phase}); the table has "
+                f"{len(_thermochemistry_TABLE)} entries"
+            ) from None
+    matches = [entry for (name, _), entry in _thermochemistry_TABLE.items() if name == formula]
+    if not matches:
+        raise ThermochemistryError(f"no formation enthalpy for {formula}")
+    if len(matches) > 1:
+        phases = ", ".join(entry.phase for entry in matches)
+        raise ThermochemistryError(
+            f"{formula} exists in several phases ({phases}); specify one"
+        )
+    return matches[0]
+
+
+def enthalpy_of_formation(formula: str, phase: str = "") -> Fraction:
+    """Standard enthalpy of formation in kJ/mol; elements in standard state are 0."""
+    if not isinstance(formula, str) or not formula:
+        raise ThermochemistryError("a formula must be a non-empty string")
+    if phase and (formula, phase) in _ELEMENTS:
+        return Fraction(0)
+    if not phase and any((formula, candidate) in _ELEMENTS for candidate in ("s", "g", "l")):
+        return Fraction(0)
+    return compound(formula, phase).value
+
+
+def _species(species: Iterable[tuple[str, str, int]]) -> tuple[tuple[str, str, int], ...]:
+    cleaned = []
+    for index, entry in enumerate(species):
+        try:
+            formula, phase, coefficient = entry
+        except (TypeError, ValueError):
+            raise ThermochemistryError(
+                f"species {index} must be (formula, phase, coefficient)"
+            ) from None
+        if isinstance(coefficient, bool) or not isinstance(coefficient, int):
+            raise ThermochemistryError(f"coefficient {index} must be an int")
+        if coefficient <= 0:
+            raise ThermochemistryError(f"coefficient {index} must be positive")
+        enthalpy_of_formation(formula, phase)  # validate existence early
+        cleaned.append((formula, phase, coefficient))
+    if not cleaned:
+        raise ThermochemistryError("a reaction needs at least one species")
+    return tuple(cleaned)
+
+
+def enthalpy_of_reaction(
+    reactants: Iterable[tuple[str, str, int]],
+    products: Iterable[tuple[str, str, int]],
+) -> Fraction:
+    """Hess's law: ``sum n Hf(products) - sum m Hf(reactants)``, exact.
+
+    Species are ``(formula, phase, coefficient)`` triples. Every lookup is
+    validated before any arithmetic, so a missing compound raises rather than
+    contributing a silent zero.
+    """
+    left = _species(reactants)
+    right = _species(products)
+    total = Fraction(0)
+    for formula, phase, coefficient in right:
+        total += coefficient * enthalpy_of_formation(formula, phase)
+    for formula, phase, coefficient in left:
+        total -= coefficient * enthalpy_of_formation(formula, phase)
+    return total
+
+
+def hess_check(
+    steps: Iterable[Iterable[tuple[str, str, int]]],
+    overall_reactants: Iterable[tuple[str, str, int]],
+    overall_products: Iterable[tuple[str, str, int]],
+) -> bool:
+    """True when the given steps sum exactly to the overall reaction enthalpy.
+
+    A cycle that returns exactly to its starting material must sum to exactly
+    zero; because everything here is rational, that is a decidable statement
+    rather than a tolerance.
+    """
+    steps = list(steps)
+    if not steps:
+        raise ThermochemistryError("no steps given")
+    total = Fraction(0)
+    for step in steps:
+        step = list(step)
+        if len(step) < 2:
+            raise ThermochemistryError("a step needs reactants and products")
+        total += enthalpy_of_reaction(step[0], step[1])
+    return total == enthalpy_of_reaction(overall_reactants, overall_products)
+
+# ============================================================================
 # from ultron_core/transformer_block.py
 # ============================================================================
 
@@ -14012,22 +14018,8 @@ class AstronomyError(ValueError):
 
 
 def _astronomy_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise AstronomyError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise AstronomyError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise AstronomyError(f"{where}: {value!r} is not exact") from None
-    raise AstronomyError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=AstronomyError, noun="quantities", hint="so distances stay exact")
 
 
 def _astronomy_positive(value, where: str) -> Fraction:
@@ -14878,22 +14870,8 @@ class CircuitError(ValueError):
 
 
 def _circuits_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise CircuitError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise CircuitError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise CircuitError(f"{where}: {value!r} is not an exact number") from None
-    raise CircuitError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=CircuitError, noun="quantities", hint="so network solutions stay exact")
 
 
 def _circuits_positive(value, where: str) -> Fraction:
@@ -16234,22 +16212,8 @@ class ElectrostaticsError(ValueError):
 
 
 def _electrostatics_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise ElectrostaticsError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise ElectrostaticsError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise ElectrostaticsError(f"{where}: {value!r} is not exact") from None
-    raise ElectrostaticsError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=ElectrostaticsError, noun="quantities", hint="so fields stay exact")
 
 
 def _distance(value, where: str = "distance") -> Fraction:
@@ -16428,22 +16392,8 @@ class EquilibriumError(ValueError):
 
 
 def _equilibrium_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise EquilibriumError(f"{where}: booleans are not concentrations")
-    if isinstance(value, float):
-        raise EquilibriumError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise EquilibriumError(f"{where}: {value!r} is not exact") from None
-    raise EquilibriumError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=EquilibriumError, noun="concentrations", hint="so the equilibrium stays exact")
 
 
 def _equilibrium_positive(value, where: str) -> Fraction:
@@ -16703,22 +16653,8 @@ class FluidError(ValueError):
 
 
 def _fluids_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise FluidError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise FluidError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise FluidError(f"{where}: {value!r} is not exact") from None
-    raise FluidError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=FluidError, noun="quantities", hint="so the flow stays exact")
 
 
 def _fluids_positive(value, where: str) -> Fraction:
@@ -17001,22 +16937,8 @@ class HeatTransferError(ValueError):
 
 
 def _heat_transfer_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise HeatTransferError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise HeatTransferError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise HeatTransferError(f"{where}: {value!r} is not exact") from None
-    raise HeatTransferError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=HeatTransferError, noun="quantities", hint="so the balance stays exact")
 
 
 def _heat_transfer_positive(value, where: str) -> Fraction:
@@ -17315,22 +17237,8 @@ class MagnetismError(ValueError):
 
 
 def _magnetism_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise MagnetismError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise MagnetismError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise MagnetismError(f"{where}: {value!r} is not exact") from None
-    raise MagnetismError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=MagnetismError, noun="quantities", hint="so the field stays exact")
 
 
 def _magnetism_positive(value, where: str) -> Fraction:
@@ -18079,22 +17987,8 @@ class NuclearError(ValueError):
 
 
 def _nuclear_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise NuclearError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise NuclearError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise NuclearError(f"{where}: {value!r} is not exact") from None
-    raise NuclearError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=NuclearError, noun="quantities", hint="so the decay stays exact")
 
 
 def _nuclear_positive(value, where: str) -> Fraction:
@@ -18532,22 +18426,8 @@ class QuantumError(ValueError):
 
 
 def _quantum_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise QuantumError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise QuantumError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise QuantumError(f"{where}: {value!r} is not exact") from None
-    raise QuantumError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=QuantumError, noun="quantities", hint="so the state stays exact")
 
 
 def _quantum_positive(value, where: str) -> Fraction:
@@ -18817,22 +18697,8 @@ class RelativityError(ValueError):
 
 
 def _relativity_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise RelativityError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise RelativityError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise RelativityError(f"{where}: {value!r} is not exact") from None
-    raise RelativityError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=RelativityError, noun="quantities", hint="so the frame stays exact")
 
 
 def _speed(value, where: str = "speed") -> Fraction:
@@ -19107,24 +18973,8 @@ class StatisticalMechanicsError(ValueError):
 
 
 def _statistical_mechanics_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise StatisticalMechanicsError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise StatisticalMechanicsError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise StatisticalMechanicsError(f"{where}: {value!r} is not exact") from None
-    raise StatisticalMechanicsError(
-        f"{where}: expected a number, got {type(value).__name__}"
-    )
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=StatisticalMechanicsError, noun="quantities", hint="so the ensemble stays exact")
 
 
 def _statistical_mechanics_positive(value, where: str) -> Fraction:
@@ -19504,22 +19354,8 @@ class ThermodynamicsError(ValueError):
 
 
 def _thermodynamics_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise ThermodynamicsError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise ThermodynamicsError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise ThermodynamicsError(f"{where}: {value!r} is not an exact number") from None
-    raise ThermodynamicsError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=ThermodynamicsError, noun="quantities", hint="so the cycle stays exact")
 
 
 def kelvin(value) -> Fraction:
@@ -20771,23 +20607,8 @@ class WavesError(ValueError):
 
 
 def _waves_exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise WavesError(f"{where}: booleans are not quantities")
-    if isinstance(value, float):
-        raise WavesError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string "
-            "so relations stay exact"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise WavesError(f"{where}: {value!r} is not an exact number") from None
-    raise WavesError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=WavesError, noun="quantities", hint="so relations stay exact")
 
 
 def _waves_positive(value, where: str) -> Fraction:

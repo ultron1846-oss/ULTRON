@@ -76,6 +76,7 @@ MODULES = (
     "problem",
     "exact_linear_algebra",
     "number_theory",
+    "quantities",
     "units",
     "physical_constants",
     "stoichiometry",

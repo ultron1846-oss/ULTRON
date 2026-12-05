@@ -28,6 +28,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from fractions import Fraction
+from .quantities import exact_fraction
 from typing import Iterable, Mapping
 
 __all__ = [
@@ -58,23 +59,8 @@ class CodingError(ValueError):
 
 
 def _exact(value, where: str) -> Fraction:
-    if isinstance(value, bool):
-        raise CodingError(f"{where}: booleans are not probabilities")
-    if isinstance(value, float):
-        raise CodingError(
-            f"{where}: floats are refused; pass an int, Fraction or decimal string "
-            "so probabilities stay exact"
-        )
-    if isinstance(value, Fraction):
-        return value
-    if isinstance(value, int):
-        return Fraction(value)
-    if isinstance(value, str):
-        try:
-            return Fraction(value)
-        except (ValueError, ZeroDivisionError):
-            raise CodingError(f"{where}: {value!r} is not an exact number") from None
-    raise CodingError(f"{where}: expected a number, got {type(value).__name__}")
+    """Coerce to an exact Fraction using this domain's error type."""
+    return exact_fraction(value, where, error=CodingError, noun="probabilities", hint="so probabilities stay exact")
 
 
 @dataclass(frozen=True)
