@@ -117,6 +117,10 @@ def verify_mechanics_problem(problem: MechanicsProblem) -> bool:
 
 
 def generate(count: int = 5, *, seed: int = 0) -> list[MechanicsProblem]:
+    if not isinstance(seed, int) or isinstance(seed, bool):
+        raise TypeError("seed must be an int")
+    if seed < 0 or seed >= MAX_SEED:
+        raise ValueError(f"seed out of range: [0, {MAX_SEED})")
     if count < 0:
         raise ValueError("count must be non-negative")
     if count > 1000:

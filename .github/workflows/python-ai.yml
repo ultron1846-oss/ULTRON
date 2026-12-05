@@ -42,6 +42,14 @@ jobs:
       - name: Surface the failure as annotations
         if: failure()
         run: |
+          # Name the failing tests first: "Ran N tests" at the tail says nothing
+          # about which one broke, and the full log is not always readable from
+          # outside. unittest -v prints "FAIL: test_x (module.Class.test_x)"
+          # immediately before the traceback, so a grep finds it every time.
+          grep -E "^(FAIL|ERROR): " /tmp/suite.log | sort -u | head -20 \
+            | while IFS= read -r line; do
+            echo "::error title=failing test::$line"
+          done || true
           python -c "import importlib.metadata as m; print('::error title=versions::torch ' + m.version('torch') + ' / safetensors ' + m.version('safetensors'))" || true
           grep -A14 'Traceback (most recent call last)' /tmp/suite.log \
             | grep -vE '^\s*(File |\^|return |self\.|save_file|\s*$)' \

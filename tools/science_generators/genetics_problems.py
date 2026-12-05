@@ -182,6 +182,10 @@ def verify_hardy_weinberg_problem(problem: HardyWeinbergProblem) -> bool:
 
 def generate(count: int = 5, *, seed: int = 0) -> list:
     """A deterministic block of genetics problems, each verified before return."""
+    if not isinstance(seed, int) or isinstance(seed, bool):
+        raise TypeError("seed must be an int")
+    if seed < 0 or seed >= MAX_SEED:
+        raise ValueError(f"seed out of range: [0, {MAX_SEED})")
     if count < 0:
         raise ValueError("count must be non-negative")
     if count > 1000:

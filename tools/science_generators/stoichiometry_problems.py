@@ -182,6 +182,10 @@ def verify_stoichiometry_problem(problem: StoichiometryProblem) -> bool:
 
 
 def generate(count: int = 5, *, seed: int = 0) -> list[StoichiometryProblem]:
+    if not isinstance(seed, int) or isinstance(seed, bool):
+        raise TypeError("seed must be an int")
+    if seed < 0 or seed >= MAX_SEED:
+        raise ValueError(f"seed out of range: [0, {MAX_SEED})")
     """A deterministic block of problems, all verified before being returned.
 
     A generator that can emit an unverified item is not a verified generator, so

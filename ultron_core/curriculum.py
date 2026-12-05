@@ -49,6 +49,7 @@ from dataclasses import dataclass, field, replace
 from typing import Iterator
 
 __all__ = [
+    "iter_topics",
     "CurriculumError",
     "Topic",
     "VerificationTier",
@@ -297,41 +298,54 @@ TOPICS: tuple[Topic, ...] = (
        "mechanics.py: exact rational kinematics, energy, momentum and collisions, "
        "with dimensions enforced by units.py and floats refused"),
 
-    _t("Thermodynamics", "physics", ("Calculus",), "reference", (),
+    _t("Thermodynamics", "physics", ("Calculus",), "recomputed", ("thermodynamics",),
        "state equations are exact; real-gas behaviour is empirical"),
 
     _t("Electromagnetism", "physics", ("Multivariable Calculus", "Differential Equations"),
-       "reference", (),
-       "field integrals over simple geometries are exact; general fields are numeric"),
+       "recomputed", ("circuits",),
+       "circuits.py solves DC meshes in exact rationals and its generator checks "
+       "KCL and KVL; field integrals over simple geometries are exact, general "
+       "fields are numeric"),
 
-    _t("Optics", "physics", ("Electromagnetism",), "reference", (),
-       "ray optics is exact geometry; wave optics is numeric"),
+    _t("Optics", "physics", ("Electromagnetism",), "recomputed", ("waves",),
+       "waves.py: critical-angle sines and lens imaging are exact; wave optics is "
+       "numeric and the generator therefore asks only for sines"),
 
-    _t("Acoustics", "physics", ("Classical Mechanics",), "reference", (), ""),
+    _t("Acoustics", "physics", ("Classical Mechanics",), "reference", (),
+       "waves.py: harmonics, beats and Doppler shifts are exact ratios"),
 
     _t("Fluid Dynamics", "physics", ("Multivariable Calculus", "Differential Equations"),
        "reference", (), "only the closed-form cases are checkable"),
 
-    _t("Relativity", "physics", ("Classical Mechanics", "Electromagnetism"), "reference", (),
+    _t("Relativity", "physics", ("Classical Mechanics", "Electromagnetism"), "recomputed",
+       ("relativity",),
        "Lorentz algebra is exact; general relativity is numeric"),
 
     _t("Quantum Mechanics", "physics", ("Linear Algebra", "Differential Equations"),
-       "reference", (), "finite-dimensional problems are exact linear algebra"),
+       "recomputed", ("quantum",),
+       "quantum.py: photon energies, thresholds and hydrogen wavelengths are exact "
+       "because h is exact by definition; the generator stays in electron volts so "
+       "the answers are small rationals"),
 
     _t("Particle Physics", "physics", ("Quantum Mechanics", "Relativity"), "sourced", (),
        "the data is measured, not computed; provenance is the only contract"),
 
     _t("Nuclear Physics", "physics", ("Quantum Mechanics",), "reference", (),
-       "decay arithmetic is exact; nuclear models are empirical"),
+       "nuclear.py: whole half-lives and Q-values are exact; anything exponential "
+       "or involving a cube root is reported as inexact, and nuclear models are "
+       "empirical"),
 
     _t("Astrophysics", "physics", ("Classical Mechanics", "Thermodynamics"), "reference", (),
-       ""),
+       "astronomy.py: Kepler ratios, parallax distances and the synodic period are "
+       "exact; periods, escape speeds and magnitudes are not"),
 
     _t("Cosmology", "physics", ("Relativity", "Astrophysics"), "sourced", (),
        "observational parameters carry published uncertainties"),
 
     _t("Atomic Structure", "physics", ("Quantum Mechanics", "Electromagnetism"), "reference",
-       (), "hydrogen-like systems are exact; many-electron systems are numeric"),
+       (),
+       "electrostatics.py: Coulomb and Gauss arithmetic is exact given the measured "
+       "eps0; hydrogen-like spectra are exact, many-electron systems are numeric"),
 
     # -- chemistry --------------------------------------------------------- #
     _t("Chemical Bonding", "chemistry", ("Atomic Structure",), "sourced", (),
@@ -347,7 +361,9 @@ TOPICS: tuple[Topic, ...] = (
     _t("Inorganic Chemistry", "chemistry", ("Chemical Bonding",), "sourced", (), ""),
 
     _t("Physical Chemistry", "chemistry", ("Thermodynamics", "Quantum Mechanics"),
-       "reference", (), ""),
+       "reference", (),
+       "thermodynamics.py and equilibrium.py: gas laws, K, Ksp and dilution are "
+       "exact; pH and pKa are logarithms and are reported as inexact"),
 
     _t("Analytical Chemistry", "chemistry", ("Stoichiometry",), "reference", (),
        "titration arithmetic is exact; instrument interpretation is not"),
@@ -355,7 +371,9 @@ TOPICS: tuple[Topic, ...] = (
     _t("Biochemistry", "chemistry", ("Organic Chemistry",), "sourced", (), ""),
 
     _t("Electrochemistry", "chemistry", ("Physical Chemistry", "Electromagnetism"),
-       "reference", (), "Nernst-equation arithmetic is exact at stated conditions"),
+       "reference", (),
+       "cell arithmetic is exact at stated conditions; the Nernst logarithm is "
+       "inexact, and half-cell potentials are measured data"),
 
     _t("Thermochemistry", "chemistry", ("Thermodynamics", "Stoichiometry"), "reference",
        (), "thermochemistry.py: Hess's law over sourced formation enthalpies; the "
@@ -447,9 +465,22 @@ TOPIC_MODULES: dict[str, tuple[str, ...]] = {
     "Algorithms": ("math_solver_tool",),
     "Stoichiometry": ("stoichiometry",),
     "Classical Mechanics": ("mechanics", "units", "physical_constants"),
-    "Thermodynamics": ("units", "physical_constants"),
-    "Electromagnetism": ("units", "physical_constants"),
-    "Quantum Mechanics": ("units", "physical_constants"),
+    "Thermodynamics": ("thermodynamics", "statistical_mechanics", "units",
+                       "physical_constants"),
+    "Electromagnetism": ("circuits", "electrostatics", "magnetism", "units"),
+    "Quantum Mechanics": ("quantum",),
+    "Relativity": ("relativity",),
+    "Fluid Dynamics": ("fluids",),
+    "Astrophysics": ("astronomy", "relativity", "quantum"),
+    "Nuclear Physics": ("nuclear",),
+    "Optics": ("waves",),
+    "Acoustics": ("waves",),
+    "Atomic Structure": ("electrostatics", "quantum"),
+    "Physical Chemistry": ("thermodynamics", "equilibrium"),
+    "Analytical Chemistry": ("stoichiometry", "equilibrium"),
+    "Electrochemistry": ("electrostatics", "equilibrium"),
+    "Meteorology": ("heat_transfer", "thermodynamics"),
+    "Geology": ("fluids",),
 }
 
 TOPICS = tuple(

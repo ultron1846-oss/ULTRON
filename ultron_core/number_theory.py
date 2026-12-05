@@ -50,6 +50,8 @@ import math
 import random
 
 __all__ = [
+    "MAX_OPERAND",
+    "Classification",
     "NumberTheoryError",
     "is_prime",
     "next_prime",

@@ -15,60 +15,73 @@ sampled tokens, same decode results.
 
 Contents, in dependency order:
       0  ultron_core/automata.py
-    647  ultron_core/column_arithmetic.py
-   1036  ultron_core/compress/__init__.py
-   1050  ultron_core/compress/artifact.py
-   1217  ultron_core/compress/expert_usage.py
-   1322  ultron_core/compress/experts.py
-   1533  ultron_core/compress/low_rank.py
-   1694  ultron_core/compress/pipeline.py
-   1930  ultron_core/compress/quantization.py
-   2055  ultron_core/data_state.py
-   2270  ultron_core/dataset_resource_limits.py
-   2324  ultron_core/decoding.py
-   2435  ultron_core/exact_linear_algebra.py
-   3251  ultron_core/exact_rational.py
-   3398  ultron_core/formal_proof.py
-   3480  ultron_core/genetics.py
-   3831  ultron_core/information_theory.py
-   4274  ultron_core/math_ir.py
-   4396  ultron_core/math_tokenizer.py
-   4682  ultron_core/memory.py
-   4769  ultron_core/number_theory.py
-   5409  ultron_core/precision.py
-   5445  ultron_core/predictive.py
-   5505  ultron_core/problem.py
-   5742  ultron_core/resource_monitor.py
-   6059  ultron_core/resumable_sampler.py
-   6154  ultron_core/routing.py
-   6266  ultron_core/sampling.py
-   6456  ultron_core/schedule.py
-   6572  ultron_core/stoichiometry.py
-   7552  ultron_core/thermochemistry.py
-   7770  ultron_core/units.py
-   8429  ultron_core/config.py
-   8566  ultron_core/dataset_math_validation.py
-   8763  ultron_core/game_theory.py
-   9335  ultron_core/math_parser.py
-   9743  ultron_core/mechanics.py
-  10255  ultron_core/physical_constants.py
-  10511  ultron_core/polynomial.py
-  11216  ultron_core/verification.py
-  11386  ultron_core/algebraic.py
-  11727  ultron_core/checkpoint.py
-  12308  ultron_core/data_generation.py
-  13317  ultron_core/model.py
-  13750  ultron_core/polynomial_verifier.py
-  13923  ultron_core/symbolic.py
-  14056  ultron_core/training.py
-  14946  ultron_core/algebraic_arithmetic.py
-  15289  ultron_core/compress/report.py
-  15470  ultron_core/dataset_split_manifest.py
-  15877  ultron_core/inference.py
-  16322  ultron_core/math_solver_tool.py
-  16533  ultron_core/squarefree.py
-  16693  ultron_core/indexed_verified_dataset.py
-  17083  ultron_core/verified_dataset.py
+    648  ultron_core/column_arithmetic.py
+   1037  ultron_core/compress/__init__.py
+   1051  ultron_core/compress/artifact.py
+   1218  ultron_core/compress/expert_usage.py
+   1323  ultron_core/compress/experts.py
+   1534  ultron_core/compress/low_rank.py
+   1695  ultron_core/compress/pipeline.py
+   1931  ultron_core/compress/quantization.py
+   2056  ultron_core/data_state.py
+   2271  ultron_core/dataset_resource_limits.py
+   2325  ultron_core/decoding.py
+   2436  ultron_core/exact_linear_algebra.py
+   3256  ultron_core/exact_rational.py
+   3403  ultron_core/formal_proof.py
+   3485  ultron_core/genetics.py
+   3836  ultron_core/information_theory.py
+   4280  ultron_core/math_ir.py
+   4402  ultron_core/math_tokenizer.py
+   4688  ultron_core/memory.py
+   4775  ultron_core/number_theory.py
+   5417  ultron_core/precision.py
+   5453  ultron_core/predictive.py
+   5513  ultron_core/problem.py
+   5750  ultron_core/resource_monitor.py
+   6067  ultron_core/resumable_sampler.py
+   6162  ultron_core/routing.py
+   6274  ultron_core/sampling.py
+   6464  ultron_core/schedule.py
+   6580  ultron_core/stoichiometry.py
+   7562  ultron_core/thermochemistry.py
+   7781  ultron_core/units.py
+   8441  ultron_core/config.py
+   8578  ultron_core/dataset_math_validation.py
+   8775  ultron_core/game_theory.py
+   9347  ultron_core/math_parser.py
+   9755  ultron_core/mechanics.py
+  10267  ultron_core/physical_constants.py
+  10523  ultron_core/polynomial.py
+  11228  ultron_core/verification.py
+  11398  ultron_core/algebraic.py
+  11739  ultron_core/astronomy.py
+  12022  ultron_core/checkpoint.py
+  12603  ultron_core/circuits.py
+  12969  ultron_core/data_generation.py
+  13978  ultron_core/electrostatics.py
+  14165  ultron_core/equilibrium.py
+  14444  ultron_core/fluids.py
+  14730  ultron_core/heat_transfer.py
+  15053  ultron_core/magnetism.py
+  15385  ultron_core/model.py
+  15818  ultron_core/nuclear.py
+  16085  ultron_core/polynomial_verifier.py
+  16258  ultron_core/quantum.py
+  16561  ultron_core/relativity.py
+  16857  ultron_core/statistical_mechanics.py
+  17111  ultron_core/symbolic.py
+  17244  ultron_core/thermodynamics.py
+  17633  ultron_core/training.py
+  18523  ultron_core/waves.py
+  18824  ultron_core/algebraic_arithmetic.py
+  19167  ultron_core/compress/report.py
+  19348  ultron_core/dataset_split_manifest.py
+  19755  ultron_core/inference.py
+  20200  ultron_core/math_solver_tool.py
+  20411  ultron_core/squarefree.py
+  20571  ultron_core/indexed_verified_dataset.py
+  20961  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -149,6 +162,7 @@ module because there is nothing to approximate.
 
 
 _automata__all__ = [
+    "words_up_to",
     "AutomataError",
     "DFA",
     "NFA",
@@ -2580,6 +2594,10 @@ a parallel code path that might disagree.
 
 
 _exact_linear_algebra__all__ = [
+    "MAX_BITS",
+    "MAX_DIMENSION",
+    "evaluate_polynomial",
+    "rational_roots",
     "LinearAlgebraError",
     "ShapeError",
     "SingularMatrixError",
@@ -3959,6 +3977,7 @@ and the exact case is a first-class result rather than a lucky approximation.
 
 
 _information_theory__all__ = [
+    "source_coding_bound_note",
     "Bits",
     "CodingError",
     "Distribution",
@@ -4912,6 +4931,8 @@ small enough that rho is faster than either in practice.
 
 
 _number_theory__all__ = [
+    "MAX_OPERAND",
+    "Classification",
     "NumberTheoryError",
     "is_prime",
     "next_prime",
@@ -6694,6 +6715,8 @@ as ``319.36 +/- 0.02 g/mol`` because iron's weight itself has a range.
 
 
 _stoichiometry__all__ = [
+    "LimitingResult",
+    "mass_from_moles",
     "FORMULA_ERROR",
     "AtomicWeight",
     "Composition",
@@ -7666,6 +7689,7 @@ anything else raise instead of guessing. It is not a thermodynamic database.
 
 
 _thermochemistry__all__ = [
+    "FormationEnthalpy",
     "FORMATION_ENTHALPIES",
     "ThermochemistryError",
     "compound",
@@ -7903,6 +7927,7 @@ doing it.
 
 
 _units__all__ = [
+    "BASE_DIMENSIONS",
     "UnitError",
     "DimensionError",
     "Dimension",
@@ -11799,6 +11824,288 @@ class RealAlgebraicNumber:
         return self.divide(other)
 
 # ============================================================================
+# from ultron_core/astronomy.py
+# ============================================================================
+
+"""Orbital mechanics and stellar arithmetic, exact where the geometry is.
+
+Kepler's third law is a proportion, and proportions are exact:
+
+    T₁² / a₁³ = T₂² / a₂³     exact, the constant cancels
+    d = 1/p  parsecs          exact (parallax in arcseconds)
+    v² = GM(2/r - 1/a)        exact before the square root
+    synodic period            exact reciprocal difference
+    r_s = 2GM/c²              exact (G is measured, c is not)
+    1 ly = c × 365.25 d       exact, since the second and the light-second are
+
+and where it is not exact:
+
+    T = 2π√(a³/GM)            π, √ and a measured G
+    v_esc = √(2GM/r)          square root
+    m - M = 5 log₁₀(d/10)     logarithm
+    flux ratio for 1 magnitude irrational (100^(1/5))
+
+The pattern is worth naming: *ratios* between two orbits are exact even when
+neither period is, because every irrational factor cancels. This module therefore
+offers the ratio forms as first-class functions - :func:`kepler_ratio_check`,
+:func:`period_ratio_squared`, :func:`synodic_period` - instead of forcing a
+caller to subtract two floats and hope.
+"""
+
+
+
+
+_astronomy__all__ = [
+    "AU_IN_METRES",
+    "AstronomyError",
+    "Orbit",
+    "circular_orbital_speed",
+    "distance_modulus",
+    "escape_speed",
+    "flux_ratio_exact",
+    "flux_ratio_for_magnitudes",
+    "kepler_ratio_check",
+    "light_year_in_metres",
+    "orbital_period",
+    "parallax_distance_parsecs",
+    "period_ratio_squared",
+    "schwarzschild_radius",
+    "solar_mass_parameter",
+    "surface_gravity",
+    "synodic_period",
+    "tidal_ratio",
+    "vis_viva_squared",
+]
+
+#: The astronomical unit is defined, not measured: exactly 149 597 870 700 m.
+AU_IN_METRES = Fraction(149597870700)
+
+G = lookup("gravitational constant").value
+_astronomy_C = lookup("speed of light in vacuum").value
+
+#: A Julian year is exactly 365.25 days of 86 400 s, so a light-year is exact.
+_JULIAN_YEAR_SECONDS = Fraction(36525, 100) * 86400
+
+
+class AstronomyError(ValueError):
+    """An astronomical question is ill-posed."""
+
+
+def _astronomy_exact(value, where: str) -> Fraction:
+    if isinstance(value, bool):
+        raise AstronomyError(f"{where}: booleans are not quantities")
+    if isinstance(value, float):
+        raise AstronomyError(
+            f"{where}: floats are refused; pass an int, Fraction or decimal string"
+        )
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            raise AstronomyError(f"{where}: {value!r} is not exact") from None
+    raise AstronomyError(f"{where}: expected a number, got {type(value).__name__}")
+
+
+def _astronomy_positive(value, where: str) -> Fraction:
+    result = _astronomy_exact(value, where)
+    if result <= 0:
+        raise AstronomyError(f"{where}: must be positive")
+    return result
+
+
+def light_year_in_metres() -> Fraction:
+    """One Julian light-year in metres, exact."""
+    return _astronomy_C * _JULIAN_YEAR_SECONDS
+
+
+def solar_mass_parameter(mass) -> Fraction:
+    """``GM`` for a body of the given mass, exact given the measured ``G``."""
+    return G * _astronomy_positive(mass, "mass")
+
+
+def orbital_period(semi_major_axis, central_mass) -> InexactValue:
+    """``T = 2π√(a³/GM)`` in seconds, inexact three ways over."""
+    a = _astronomy_positive(semi_major_axis, "semi-major axis")
+    mu = solar_mass_parameter(central_mass)
+    squared = a ** 3 / mu
+    magnitude = 2 * math.pi * math.sqrt(float(squared))
+    return InexactValue(
+        f"2*pi*sqrt({a}^3/(G*M))", Fraction(magnitude).limit_denominator(10 ** 12), "s"
+    )
+
+
+def period_ratio_squared(first_axis, second_axis) -> Fraction:
+    """``(T₁/T₂)² = (a₁/a₂)³``, exact.
+
+    Returning the square avoids the cube root, which is the only irrational step
+    in the ratio; a caller who needs ``T₁/T₂`` itself must accept an approximation
+    and can take the square root of an exact quantity.
+    """
+    a1 = _astronomy_positive(first_axis, "first semi-major axis")
+    a2 = _astronomy_positive(second_axis, "second semi-major axis")
+    return (a1 / a2) ** 3
+
+
+def kepler_ratio_check(first_axis, first_period, second_axis, second_period) -> bool:
+    """Whether two orbits satisfy Kepler's third law, exactly.
+
+    Compares ``T₁²a₂³`` with ``T₂²a₁³`` by cross-multiplication, so no division or
+    rounding is involved and the answer is a decision rather than a tolerance.
+    """
+    a1 = _astronomy_positive(first_axis, "first semi-major axis")
+    t1 = _astronomy_positive(first_period, "first period")
+    a2 = _astronomy_positive(second_axis, "second semi-major axis")
+    t2 = _astronomy_positive(second_period, "second period")
+    return t1 * t1 * a2 ** 3 == t2 * t2 * a1 ** 3
+
+
+def vis_viva_squared(semi_major_axis, radius, central_mass) -> Fraction:
+    """``v² = GM(2/r - 1/a)``, exact - the orbital speed before its square root."""
+    a = _astronomy_positive(semi_major_axis, "semi-major axis")
+    r = _astronomy_positive(radius, "radius")
+    return solar_mass_parameter(central_mass) * (2 / r - 1 / a)
+
+
+def circular_orbital_speed(radius, central_mass) -> InexactValue:
+    """``v = √(GM/r)``, inexact."""
+    r = _astronomy_positive(radius, "radius")
+    squared = solar_mass_parameter(central_mass) / r
+    return InexactValue(
+        f"sqrt(G*M/{r})", Fraction(math.sqrt(float(squared))).limit_denominator(10 ** 12), "m/s"
+    )
+
+
+def escape_speed(mass, radius) -> InexactValue:
+    """``v = √(2GM/r)``, inexact; exactly ``√2`` times the circular speed."""
+    r = _astronomy_positive(radius, "radius")
+    squared = 2 * solar_mass_parameter(mass) / r
+    return InexactValue(
+        f"sqrt(2*G*M/{r})", Fraction(math.sqrt(float(squared))).limit_denominator(10 ** 12), "m/s"
+    )
+
+
+def surface_gravity(mass, radius) -> Fraction:
+    """``g = GM/r²``, exact given the measured masses and radii."""
+    r = _astronomy_positive(radius, "radius")
+    return solar_mass_parameter(mass) / (r * r)
+
+
+def synodic_period(first_period, second_period) -> Fraction:
+    """The beat between two orbital periods: ``P₁P₂/|P₁-P₂|``, exact.
+
+    This is a reciprocal difference - the same structure as parallel resistance
+    and beat frequency - which is why it is rational whenever the periods are.
+    """
+    p1 = _astronomy_positive(first_period, "first period")
+    p2 = _astronomy_positive(second_period, "second period")
+    if p1 == p2:
+        raise AstronomyError("two bodies with the same period never catch up")
+    return p1 * p2 / abs(p1 - p2)
+
+
+def parallax_distance_parsecs(parallax_arcseconds) -> Fraction:
+    """``d = 1/p`` parsecs, exact for an exact parallax angle."""
+    return 1 / _astronomy_positive(parallax_arcseconds, "parallax")
+
+
+def distance_modulus(distance_parsecs) -> InexactValue:
+    """``m - M = 5 log₁₀(d/10)``, inexact."""
+    d = _astronomy_positive(distance_parsecs, "distance")
+    magnitude = 5 * math.log10(float(d) / 10)
+    return InexactValue(
+        f"5*log10({d}/10)", Fraction(magnitude).limit_denominator(10 ** 12), "mag"
+    )
+
+
+def flux_ratio_for_magnitudes(first_magnitude, second_magnitude) -> InexactValue:
+    """How much brighter the first object is: ``100^((m₂-m₁)/5)``.
+
+    A five-magnitude difference is exactly a factor of a hundred; anything else
+    needs a fifth root and comes back as an :class:`InexactValue`.
+    """
+    m1 = _astronomy_exact(first_magnitude, "first magnitude")
+    m2 = _astronomy_exact(second_magnitude, "second magnitude")
+    difference = m2 - m1
+    magnitude = 100 ** (float(difference) / 5)
+    return InexactValue(
+        f"100^(({m2}-{m1})/5)", Fraction(magnitude).limit_denominator(10 ** 12), ""
+    )
+
+
+def flux_ratio_exact(first_magnitude, second_magnitude) -> Fraction:
+    """The flux ratio when the magnitude difference is a multiple of five.
+
+    Refuses other differences rather than approximating: a caller who wants a
+    rational answer has to ask a question that has one.
+    """
+    m1 = _astronomy_exact(first_magnitude, "first magnitude")
+    m2 = _astronomy_exact(second_magnitude, "second magnitude")
+    steps = (m2 - m1) / 5
+    if steps.denominator != 1:
+        raise AstronomyError(
+            f"a magnitude difference of {m2 - m1} is not a multiple of 5, so the "
+            "flux ratio is irrational"
+        )
+    return Fraction(100) ** steps.numerator
+
+
+def schwarzschild_radius(mass) -> Fraction:
+    """``r_s = 2GM/c²``, exact given the measured ``G``."""
+    return 2 * solar_mass_parameter(mass) / (_astronomy_C * _astronomy_C)
+
+
+def tidal_ratio(near_mass, near_distance, far_mass, far_distance) -> Fraction:
+    """Ratio of two tidal forces: ``(M₁/M₂)(r₂/r₁)³``, exact.
+
+    Tidal force falls off as the cube of distance, which is the single most
+    commonly misremembered power in the subject; keeping it as a ratio makes the
+    exponent testable.
+    """
+    return (
+        _astronomy_positive(near_mass, "near mass")
+        / _astronomy_positive(far_mass, "far mass")
+        * (_astronomy_positive(far_distance, "far distance") / _astronomy_positive(near_distance, "near distance")) ** 3
+    )
+
+
+@dataclass(frozen=True)
+class Orbit:
+    """A circular orbit, with the exact quantities kept separate from the rest."""
+
+    semi_major_axis: Fraction
+    central_mass: Fraction
+
+    def __post_init__(self) -> None:
+        # Coerce before validating: a caller passing "4" or 4 must get the same
+        # orbit, and a frozen dataclass has to be set through object.__setattr__.
+        object.__setattr__(self, "semi_major_axis", _astronomy_positive(self.semi_major_axis, "semi-major axis"))
+        object.__setattr__(self, "central_mass", _astronomy_positive(self.central_mass, "central mass"))
+
+    def parameter(self) -> Fraction:
+        return solar_mass_parameter(self.central_mass)
+
+    def speed_squared(self) -> Fraction:
+        """Circular speed squared, exact."""
+        return self.parameter() / self.semi_major_axis
+
+    def period_squared(self) -> Fraction:
+        """Period squared: ``4π²a³/GM`` - irrational because of π², but exact in its rational part."""
+        return 4 * self.semi_major_axis ** 3 / self.parameter()
+
+    def escape_speed_squared(self) -> Fraction:
+        return 2 * self.speed_squared()
+
+    def period(self) -> InexactValue:
+        return orbital_period(self.semi_major_axis, self.central_mass)
+
+    def circular_speed(self) -> InexactValue:
+        return circular_orbital_speed(self.semi_major_axis, self.central_mass)
+
+# ============================================================================
 # from ultron_core/checkpoint.py
 # ============================================================================
 
@@ -12377,6 +12684,371 @@ def load_checkpoint(path, model: torch.nn.Module, optimizer=None, map_location="
             "scheduler_state_present": sched_state is not None,
             "scheduler_restored": bool(scheduler is not None and sched_state is not None),
             "training_settings": training_settings}
+
+# ============================================================================
+# from ultron_core/circuits.py
+# ============================================================================
+
+"""Exact DC circuits, with AC where it can be stated honestly.
+
+Resistance arithmetic is rational, Kirchhoff's laws are linear equations, and
+power is a product. All three are computed exactly here, and mesh analysis is
+solved through :mod:`ultron_core.exact_linear_algebra` so a multi-loop network
+gets an exact answer rather than an iterated approximation.
+
+What is exact:
+
+* Ohm's law in all three rearrangements;
+* equivalent resistance for series and parallel combinations of any length;
+* voltage and current dividers;
+* power in its three forms (``VI``, ``I²R``, ``V²/R``) and energy in joules and
+  kilowatt-hours;
+* capacitors in series and parallel, and stored energy ``CV²/2``;
+* mesh analysis: loop currents from a resistance matrix and a source vector,
+  verified by checking that every loop's voltage drops sum to its sources;
+* Thevenin resistance from open-circuit voltage and short-circuit current.
+
+What is not:
+
+* RC and RL transients - exponentials;
+* capacitive and inductive reactance - ``1/(2πfC)`` and ``2πfL`` contain π;
+* impedance magnitudes - square roots;
+* resonant frequency - both pi and a square root.
+
+Those return :class:`~ultron_core.mechanics.InexactValue` with the exact inputs
+recorded, which is the same convention as the mechanics and thermodynamics
+modules.
+"""
+
+
+
+
+_circuits__all__ = [
+    "CircuitError",
+    "MeshResult",
+    "capacitance_parallel",
+    "capacitance_series",
+    "capacitive_reactance",
+    "charge",
+    "current",
+    "current_divider",
+    "electrical_energy",
+    "energy_kwh",
+    "equivalent_resistance",
+    "impedance_magnitude",
+    "inductive_reactance",
+    "ohms_law",
+    "power_current_resistance",
+    "power_voltage_current",
+    "power_voltage_resistance",
+    "parallel_resistance",
+    "rc_time_constant",
+    "resonant_frequency",
+    "series_resistance",
+    "solve_mesh",
+    "stored_capacitor_energy",
+    "thevenin_resistance",
+    "voltage",
+    "voltage_divider",
+]
+
+
+class CircuitError(ValueError):
+    """A circuit question is ill-posed or a network is singular."""
+
+
+def _circuits_exact(value, where: str) -> Fraction:
+    if isinstance(value, bool):
+        raise CircuitError(f"{where}: booleans are not quantities")
+    if isinstance(value, float):
+        raise CircuitError(
+            f"{where}: floats are refused; pass an int, Fraction or decimal string"
+        )
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            raise CircuitError(f"{where}: {value!r} is not an exact number") from None
+    raise CircuitError(f"{where}: expected a number, got {type(value).__name__}")
+
+
+def _circuits_positive(value, where: str) -> Fraction:
+    result = _circuits_exact(value, where)
+    if result <= 0:
+        raise CircuitError(f"{where}: must be positive")
+    return result
+
+
+# --------------------------------------------------------------------------- #
+# Ohm's law and resistors
+# --------------------------------------------------------------------------- #
+
+def voltage(current_value, resistance) -> Fraction:
+    """``V = I R``."""
+    return _circuits_exact(current_value, "current") * _circuits_exact(resistance, "resistance")
+
+
+def current(voltage_value, resistance) -> Fraction:
+    """``I = V / R``."""
+    r = _circuits_positive(resistance, "resistance")
+    return _circuits_exact(voltage_value, "voltage") / r
+
+
+def ohms_law(*, voltage=None, current=None, resistance=None) -> Fraction:
+    """Solve for whichever of V, I, R is omitted."""
+    known = {"voltage": voltage, "current": current, "resistance": resistance}
+    missing = [name for name, value in known.items() if value is None]
+    if len(missing) != 1:
+        raise CircuitError(f"exactly one of V, I, R must be omitted; missing {missing}")
+    values = {name: (_circuits_exact(value, name) if value is not None else None)
+              for name, value in known.items()}
+    if missing[0] == "voltage":
+        return values["current"] * values["resistance"]
+    if missing[0] == "current":
+        return values["voltage"] / _circuits_positive(values["resistance"], "resistance")
+    return _circuits_exact(values["voltage"], "voltage") / _circuits_positive(
+        values["current"], "current"
+    )
+
+
+def series_resistance(resistances: Iterable) -> Fraction:
+    """Sum of resistances in series, exact."""
+    values = [_circuits_exact(value, f"resistance {index}")
+              for index, value in enumerate(resistances)]
+    if not values:
+        raise CircuitError("series combination needs at least one resistor")
+    if any(value < 0 for value in values):
+        raise CircuitError("resistances cannot be negative")
+    return sum(values, Fraction(0))
+
+
+def parallel_resistance(resistances: Iterable) -> Fraction:
+    """Reciprocal of the sum of reciprocals, exact."""
+    values = [_circuits_positive(value, f"resistance {index}")
+              for index, value in enumerate(resistances)]
+    if not values:
+        raise CircuitError("parallel combination needs at least one resistor")
+    return 1 / sum((1 / value for value in values), Fraction(0))
+
+
+def equivalent_resistance(groups: Iterable[Iterable]) -> Fraction:
+    """A series of parallel groups: the usual ladder, exact."""
+    group_values = [parallel_resistance(group) for group in groups]
+    if not group_values:
+        raise CircuitError("a network needs at least one group")
+    return series_resistance(group_values)
+
+
+def voltage_divider(input_voltage, upper, lower) -> Fraction:
+    """Output across the lower resistor: ``Vin R2 / (R1 + R2)``, exact."""
+    total = _circuits_positive(upper, "upper resistance") + _circuits_positive(lower, "lower resistance")
+    return _circuits_exact(input_voltage, "input voltage") * _circuits_positive(lower, "lower") / total
+
+
+def current_divider(total_current, branch, other) -> Fraction:
+    """Current through one branch of two in parallel: ``I R_other/(R + R_other)``."""
+    b = _circuits_positive(branch, "branch resistance")
+    o = _circuits_positive(other, "other resistance")
+    return _circuits_exact(total_current, "total current") * o / (b + o)
+
+
+def thevenin_resistance(open_circuit_voltage, short_circuit_current) -> Fraction:
+    """``Rth = Voc / Isc``, exact."""
+    return _circuits_positive(open_circuit_voltage, "open-circuit voltage") / _circuits_positive(
+        short_circuit_current, "short-circuit current"
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Power and energy
+# --------------------------------------------------------------------------- #
+
+def power_voltage_current(voltage_value, current_value) -> Fraction:
+    return _circuits_exact(voltage_value, "voltage") * _circuits_exact(current_value, "current")
+
+
+def power_current_resistance(current_value, resistance) -> Fraction:
+    """``P = I² R``."""
+    i = _circuits_exact(current_value, "current")
+    return i * i * _circuits_exact(resistance, "resistance")
+
+
+def power_voltage_resistance(voltage_value, resistance) -> Fraction:
+    """``P = V² / R``."""
+    v = _circuits_exact(voltage_value, "voltage")
+    return v * v / _circuits_positive(resistance, "resistance")
+
+
+def electrical_energy(power_value, seconds) -> Fraction:
+    """``E = P t`` in joules."""
+    duration = _circuits_exact(seconds, "time")
+    if duration < 0:
+        raise CircuitError("time cannot be negative")
+    return _circuits_exact(power_value, "power") * duration
+
+
+def energy_kwh(power_watts, hours) -> Fraction:
+    """Energy in kilowatt-hours, exact (one kWh is 3.6 MJ exactly)."""
+    return _circuits_exact(power_watts, "power") * _circuits_exact(hours, "hours") / 1000
+
+
+# --------------------------------------------------------------------------- #
+# Capacitors
+# --------------------------------------------------------------------------- #
+
+def capacitance_series(capacitances: Iterable) -> Fraction:
+    """``1/C = 1/C1 + 1/C2 + ...``: the opposite rule to resistors."""
+    values = [_circuits_positive(value, f"capacitance {index}")
+              for index, value in enumerate(capacitances)]
+    if not values:
+        raise CircuitError("series capacitance needs at least one capacitor")
+    return 1 / sum((1 / value for value in values), Fraction(0))
+
+
+def capacitance_parallel(capacitances: Iterable) -> Fraction:
+    values = [_circuits_exact(value, f"capacitance {index}")
+              for index, value in enumerate(capacitances)]
+    if not values:
+        raise CircuitError("parallel capacitance needs at least one capacitor")
+    if any(value <= 0 for value in values):
+        raise CircuitError("capacitances must be positive")
+    return sum(values, Fraction(0))
+
+
+def charge(capacitance, voltage_value) -> Fraction:
+    """``Q = C V``."""
+    return _circuits_exact(capacitance, "capacitance") * _circuits_exact(voltage_value, "voltage")
+
+
+def stored_capacitor_energy(capacitance, voltage_value) -> Fraction:
+    """``E = C V² / 2``, exact."""
+    c = _circuits_exact(capacitance, "capacitance")
+    v = _circuits_exact(voltage_value, "voltage")
+    return c * v * v / 2
+
+
+def rc_time_constant(resistance, capacitance) -> Fraction:
+    """``τ = R C``, exact; the transient itself is exponential."""
+    return _circuits_exact(resistance, "resistance") * _circuits_exact(capacitance, "capacitance")
+
+
+# --------------------------------------------------------------------------- #
+# Mesh analysis
+# --------------------------------------------------------------------------- #
+
+@dataclass(frozen=True)
+class MeshResult:
+    """Loop currents of a planar network, with the residual of each equation."""
+
+    currents: tuple[Fraction, ...]
+    sources: tuple[Fraction, ...]
+    resistance_matrix: tuple[tuple[Fraction, ...], ...]
+
+    def loop_voltage_drops(self) -> tuple[Fraction, ...]:
+        """``R i`` recomputed from the returned currents."""
+        return tuple(
+            sum((value * current for value, current in zip(row, self.currents)),
+                Fraction(0))
+            for row in self.resistance_matrix
+        )
+
+    def residuals(self) -> tuple[Fraction, ...]:
+        """Each loop's drops minus its source; all zero for a correct solution."""
+        return tuple(drop - source for drop, source
+                     in zip(self.loop_voltage_drops(), self.sources))
+
+    def is_consistent(self) -> bool:
+        return all(residual == 0 for residual in self.residuals())
+
+    def __str__(self) -> str:
+        loops = ", ".join(f"i{k}={float(value):.6g} A"
+                          for k, value in enumerate(self.currents))
+        return f"mesh currents: {loops}"
+
+
+def solve_mesh(
+    resistance_matrix: Sequence[Sequence],
+    sources: Sequence,
+) -> MeshResult:
+    """Solve ``R i = V`` for loop currents, exactly.
+
+    ``resistance_matrix[k][j]`` is the resistance shared by loops ``k`` and ``j``
+    (the diagonal is the loop's own total), and ``sources[k]`` is the voltage
+    source driving loop ``k``. A singular matrix means the network is
+    underdetermined - two loops that are really one - and raises rather than
+    returning a plausible vector.
+    """
+    matrix = [[_circuits_exact(value, f"R[{k}][{j}]") for j, value in enumerate(row)]
+              for k, row in enumerate(resistance_matrix)]
+    if not matrix:
+        raise CircuitError("a network needs at least one loop")
+    width = len(matrix[0])
+    if any(len(row) != width for row in matrix):
+        raise CircuitError("the resistance matrix must be square")
+    if len(matrix) != width:
+        raise CircuitError("the resistance matrix must be square")
+    voltage_vector = [_circuits_exact(value, f"source {k}") for k, value in enumerate(sources)]
+    if len(voltage_vector) != width:
+        raise CircuitError("one source per loop is required")
+    try:
+        solution = solve(matrix, voltage_vector)
+    except SingularMatrixError:
+        raise CircuitError(
+            "the network is singular: two loops are not independent"
+        ) from None
+    return MeshResult(
+        currents=tuple(solution),
+        sources=tuple(voltage_vector),
+        resistance_matrix=tuple(tuple(row) for row in matrix),
+    )
+
+
+# --------------------------------------------------------------------------- #
+# AC quantities that are not rational
+# --------------------------------------------------------------------------- #
+
+def capacitive_reactance(frequency, capacitance) -> InexactValue:
+    """``Xc = 1/(2 π f C)`` - pi, therefore inexact."""
+    f = _circuits_positive(frequency, "frequency")
+    c = _circuits_positive(capacitance, "capacitance")
+    magnitude = 1 / (math.tau * float(f * c))
+    return InexactValue(
+        f"1/(2*pi*{f}*{c})", Fraction(magnitude).limit_denominator(10 ** 9), "ohm"
+    )
+
+
+def inductive_reactance(frequency, inductance) -> InexactValue:
+    """``Xl = 2 π f L``."""
+    f = _circuits_positive(frequency, "frequency")
+    l = _circuits_positive(inductance, "inductance")
+    magnitude = math.tau * float(f * l)
+    return InexactValue(
+        f"2*pi*{f}*{l}", Fraction(magnitude).limit_denominator(10 ** 9), "ohm"
+    )
+
+
+def impedance_magnitude(resistance, reactance) -> InexactValue:
+    """``|Z| = sqrt(R² + X²)``."""
+    r = _circuits_exact(resistance, "resistance")
+    x = _circuits_exact(reactance, "reactance")
+    magnitude = math.hypot(float(r), float(x))
+    return InexactValue(
+        f"sqrt({r}^2+{x}^2)", Fraction(magnitude).limit_denominator(10 ** 9), "ohm"
+    )
+
+
+def resonant_frequency(inductance, capacitance) -> InexactValue:
+    """``f0 = 1/(2 π sqrt(LC))``."""
+    l = _circuits_positive(inductance, "inductance")
+    c = _circuits_positive(capacitance, "capacitance")
+    magnitude = 1 / (math.tau * math.sqrt(float(l * c)))
+    return InexactValue(
+        f"1/(2*pi*sqrt({l}*{c}))", Fraction(magnitude).limit_denominator(10 ** 9), "Hz"
+    )
 
 # ============================================================================
 # from ultron_core/data_generation.py
@@ -13387,6 +14059,1408 @@ def verify_dataset(
     return manifest
 
 # ============================================================================
+# from ultron_core/electrostatics.py
+# ============================================================================
+
+"""Electrostatic fields and energies, with one measured constant made explicit.
+
+Every formula here contains ``ε₀``, the vacuum permittivity, which is a
+*measured* constant. That does not stop the arithmetic being exact: ``ε₀`` is
+stored as an exact rational approximation of its measured value, and the products,
+quotients and squares that follow are exact rational operations on that number.
+
+The distinction that matters is where π enters. ``k = 1/(4πε₀)`` is irrational and
+so are force, field and potential; but ``Q/ε₀`` (flux), ``ε₀ A / d``
+(capacitance), ``E d`` (voltage), ``ε₀ E²/2`` (energy density) and ``C V²/2``
+are rational. Those are returned as :class:`~fractions.Fraction`, the others as
+:class:`~ultron_core.mechanics.InexactValue` carrying the exact inputs.
+
+So a caller can tell at a glance whether a number they received could have been
+wrong by rounding, or only by measurement.
+"""
+
+
+
+
+_electrostatics__all__ = [
+    "EPSILON_0_IS_MEASURED",
+    "ElectrostaticsError",
+    "capacitance_parallel_plate",
+    "coulomb_force",
+    "electric_field",
+    "electric_flux",
+    "electric_potential",
+    "energy_density",
+    "field_from_uniform",
+    "force_from_field",
+    "parallel_plate_energy_density",
+    "plate_charge",
+    "potential_energy",
+    "potential_from_work",
+    "voltage_across",
+    "work_to_move",
+]
+
+#: ε₀ in F/m, as an exact rational approximation of the measured value. Every
+#: result that uses it inherits that measurement, which is why this flag exists
+#: rather than a comment nobody reads.
+EPSILON_0_IS_MEASURED = True
+
+EPSILON_0 = lookup("vacuum permittivity").value
+
+
+class ElectrostaticsError(ValueError):
+    """An electrostatic question is ill-posed."""
+
+
+def _electrostatics_exact(value, where: str) -> Fraction:
+    if isinstance(value, bool):
+        raise ElectrostaticsError(f"{where}: booleans are not quantities")
+    if isinstance(value, float):
+        raise ElectrostaticsError(
+            f"{where}: floats are refused; pass an int, Fraction or decimal string"
+        )
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            raise ElectrostaticsError(f"{where}: {value!r} is not exact") from None
+    raise ElectrostaticsError(f"{where}: expected a number, got {type(value).__name__}")
+
+
+def _distance(value, where: str = "distance") -> Fraction:
+    result = _electrostatics_exact(value, where)
+    if result == 0:
+        raise ElectrostaticsError(f"{where}: a zero separation is singular")
+    return result
+
+
+def _inexact(expression: str, magnitude: float, unit: str) -> InexactValue:
+    return InexactValue(expression, Fraction(magnitude).limit_denominator(10 ** 12), unit)
+
+
+def coulomb_force(first_charge, second_charge, separation) -> InexactValue:
+    """``F = q1 q2 / (4 π ε₀ r²)`` - π makes this irrational."""
+    q1 = _electrostatics_exact(first_charge, "first charge")
+    q2 = _electrostatics_exact(second_charge, "second charge")
+    r = _distance(separation)
+    magnitude = float(q1 * q2) / (4 * math.pi * float(EPSILON_0) * float(r) ** 2)
+    return _inexact(f"{q1}*{q2}/(4*pi*eps0*{r}^2)", magnitude, "N")
+
+
+def electric_field(charge_value, separation) -> InexactValue:
+    """``E = q / (4 π ε₀ r²)``."""
+    q = _electrostatics_exact(charge_value, "charge")
+    r = _distance(separation)
+    magnitude = float(q) / (4 * math.pi * float(EPSILON_0) * float(r) ** 2)
+    return _inexact(f"{q}/(4*pi*eps0*{r}^2)", magnitude, "V/m")
+
+
+def electric_potential(charge_value, separation) -> InexactValue:
+    """``V = q / (4 π ε₀ r)``."""
+    q = _electrostatics_exact(charge_value, "charge")
+    r = _distance(separation)
+    magnitude = float(q) / (4 * math.pi * float(EPSILON_0) * float(r))
+    return _inexact(f"{q}/(4*pi*eps0*{r})", magnitude, "V")
+
+
+def potential_energy(first_charge, second_charge, separation) -> InexactValue:
+    """``U = q1 q2 / (4 π ε₀ r)``."""
+    q1 = _electrostatics_exact(first_charge, "first charge")
+    q2 = _electrostatics_exact(second_charge, "second charge")
+    r = _distance(separation)
+    magnitude = float(q1 * q2) / (4 * math.pi * float(EPSILON_0) * float(r))
+    return _inexact(f"{q1}*{q2}/(4*pi*eps0*{r})", magnitude, "J")
+
+
+def electric_flux(enclosed_charge) -> Fraction:
+    """Gauss's law: ``Φ = Q/ε₀``, exact - no π survives the division."""
+    return _electrostatics_exact(enclosed_charge, "enclosed charge") / EPSILON_0
+
+
+def capacitance_parallel_plate(area, separation) -> Fraction:
+    """``C = ε₀ A / d``, exact."""
+    a = _electrostatics_exact(area, "area")
+    d = _distance(separation, "separation")
+    if a <= 0:
+        raise ElectrostaticsError("area must be positive")
+    return EPSILON_0 * a / d
+
+
+def plate_charge(capacitance, voltage_value) -> Fraction:
+    """``Q = C V``, exact."""
+    return _electrostatics_exact(capacitance, "capacitance") * _electrostatics_exact(voltage_value, "voltage")
+
+
+def energy_density(field_strength) -> Fraction:
+    """``u = ε₀ E² / 2``, exact."""
+    e = _electrostatics_exact(field_strength, "field strength")
+    return EPSILON_0 * e * e / 2
+
+
+def parallel_plate_energy_density(capacitance, voltage_value, volume) -> Fraction:
+    """Energy per unit volume from a capacitor, exact.
+
+    An independent route to the same quantity as :func:`energy_density`, which is
+    what makes the two checkable against each other.
+    """
+    c = _electrostatics_exact(capacitance, "capacitance")
+    v = _electrostatics_exact(voltage_value, "voltage")
+    vol = _electrostatics_exact(volume, "volume")
+    if vol <= 0:
+        raise ElectrostaticsError("volume must be positive")
+    return c * v * v / (2 * vol)
+
+
+def voltage_across(field_strength, separation) -> Fraction:
+    """Uniform field: ``V = E d``, exact."""
+    return _electrostatics_exact(field_strength, "field strength") * _electrostatics_exact(separation, "separation")
+
+
+def field_from_uniform(voltage_value, separation) -> Fraction:
+    """``E = V / d``, exact."""
+    d = _distance(separation, "separation")
+    return _electrostatics_exact(voltage_value, "voltage") / d
+
+
+def force_from_field(charge_value, field_strength) -> Fraction:
+    """``F = q E``, exact - the force magnitude, not its direction."""
+    return _electrostatics_exact(charge_value, "charge") * _electrostatics_exact(field_strength, "field strength")
+
+
+def work_to_move(charge_value, potential_difference) -> Fraction:
+    """``W = q ΔV``, exact."""
+    return _electrostatics_exact(charge_value, "charge") * _electrostatics_exact(potential_difference, "potential difference")
+
+
+def potential_from_work(work_value, charge_value) -> Fraction:
+    """``ΔV = W / q``."""
+    q = _electrostatics_exact(charge_value, "charge")
+    if q == 0:
+        raise ElectrostaticsError("a zero charge carries no potential difference")
+    return _electrostatics_exact(work_value, "work") / q
+
+# ============================================================================
+# from ultron_core/equilibrium.py
+# ============================================================================
+
+"""Chemical equilibrium: exact bookkeeping around a logarithmic core.
+
+Equilibrium calculations have two halves that get mixed up constantly. The
+*bookkeeping* is exact - dilution, mole balances, the equilibrium expression
+evaluated at given concentrations, charge balance, and the decision of whether a
+solution is acidic or basic. The *scale* is logarithmic - pH, pKa, pOH - and a
+logarithm of a rational is almost never rational.
+
+So this module returns:
+
+* :class:`Fraction` for equilibrium constants computed from concentrations, for
+  dilution, for percent dissociation, for solubility products, and for the
+  comparisons that decide acidity;
+* :class:`~ultron_core.mechanics.InexactValue` for pH, pOH, pKa, pKb, and the
+  Henderson-Hasselbalch buffer ratio.
+
+The ``pH`` of a 0.1 M strong acid is exactly 1 because that logarithm is rational;
+the ``pH`` of 0.05 M is not, and says so. ``Kw = 1e-14`` exactly at 25 °C is a
+convention, not a measurement, and is stored as such.
+"""
+
+
+
+
+_equilibrium__all__ = [
+    "KW_AT_25C",
+    "Buffer",
+    "EquilibriumError",
+    "charge_balance",
+    "dilution",
+    "dissociation_fraction",
+    "equilibrium_constant",
+    "from_exponent",
+    "is_acidic",
+    "ka_from_ph_approximation",
+    "kw_at_temperature_note",
+    "percent_dissociation",
+    "ph",
+    "ph_of_strong_acid",
+    "ph_of_strong_base",
+    "pka",
+    "poh",
+    "solubility_product",
+    "to_exponent",
+]
+
+#: ``Kw = 1e-14`` at 25 °C is the conventional value used by every textbook; it is
+#: a convention because the true value depends on temperature and pressure.
+KW_AT_25C = Fraction(1, 10 ** 14)
+
+kw_at_temperature_note = (
+    "Kw = 1e-14 is exact as a convention at 25 C; real water varies with T"
+)
+
+
+class EquilibriumError(ValueError):
+    """An equilibrium question is ill-posed."""
+
+
+def _equilibrium_exact(value, where: str) -> Fraction:
+    if isinstance(value, bool):
+        raise EquilibriumError(f"{where}: booleans are not concentrations")
+    if isinstance(value, float):
+        raise EquilibriumError(
+            f"{where}: floats are refused; pass an int, Fraction or decimal string"
+        )
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            raise EquilibriumError(f"{where}: {value!r} is not exact") from None
+    raise EquilibriumError(f"{where}: expected a number, got {type(value).__name__}")
+
+
+def _equilibrium_positive(value, where: str) -> Fraction:
+    result = _equilibrium_exact(value, where)
+    if result <= 0:
+        raise EquilibriumError(f"{where}: must be positive")
+    return result
+
+
+def to_exponent(value) -> InexactValue:
+    """``-log10(x)``: the operation that turns concentrations into pH-like scales."""
+    x = _equilibrium_positive(value, "value")
+    if x == 1:
+        return InexactValue("-log10(1)", Fraction(0), "")
+    magnitude = -math.log10(float(x))
+    return InexactValue(
+        f"-log10({x})", Fraction(magnitude).limit_denominator(10 ** 12), ""
+    )
+
+
+def from_exponent(exponent) -> Fraction:
+    """``10^-x`` when the result is rational, otherwise refused.
+
+    Only negative integer exponents are accepted, because those are the only ones
+    whose powers of ten are exact rationals. Anything else would require returning
+    a float, which is not what this module is for.
+    """
+    value = _equilibrium_exact(exponent, "exponent")
+    if value.denominator != 1:
+        raise EquilibriumError(
+            f"10^({value}) is irrational; this module only inverts integer exponents"
+        )
+    return Fraction(1, 10 ** abs(value.numerator)) if value < 0 else Fraction(
+        10 ** value.numerator
+    )
+
+
+def ph(hydrogen_ion) -> InexactValue:
+    """``pH = -log10[H+]``."""
+    return InexactValue(
+        f"-log10({_equilibrium_positive(hydrogen_ion, 'hydrogen ion')})",
+        to_exponent(hydrogen_ion).approx,
+        "",
+    )
+
+
+def poh(hydroxide) -> InexactValue:
+    """``pOH = -log10[OH-]``."""
+    return InexactValue(
+        f"-log10({_equilibrium_positive(hydroxide, 'hydroxide')})",
+        to_exponent(hydroxide).approx,
+        "",
+    )
+
+
+def ph_of_strong_acid(concentration) -> InexactValue:
+    """A strong acid dissociates completely, so ``[H+]`` equals its concentration."""
+    return ph(concentration)
+
+
+def ph_of_strong_base(concentration) -> InexactValue:
+    """``[OH-]`` equals the base concentration; ``[H+] = Kw/[OH-]``."""
+    hydroxide = _equilibrium_positive(concentration, "concentration")
+    hydrogen = KW_AT_25C / hydroxide
+    return ph(hydrogen)
+
+
+def is_acidic(hydrogen_ion, hydroxide) -> bool:
+    """Decide acidity by comparing ion concentrations, exactly.
+
+    Comparing ``[H+]`` with ``[OH-]`` avoids the logarithm entirely, which is why
+    a question about whether a solution is acidic has an exact answer even when
+    its pH does not.
+    """
+    return _equilibrium_exact(hydrogen_ion, "hydrogen ion") > _equilibrium_exact(hydroxide, "hydroxide")
+
+
+def equilibrium_constant(products, reactants) -> Fraction:
+    """``K = Π[products] / Π[reactants]`` from a mapping of concentrations.
+
+    Each mapping maps species to ``(concentration, coefficient)`` pairs; the
+    coefficient is applied as an exponent, so only integer stoichiometry is
+    allowed. A zero reactant concentration makes K undefined and is rejected.
+    """
+    numerator = Fraction(1)
+    for species, entry in products.items():
+        concentration, coefficient = entry
+        if isinstance(coefficient, bool) or not isinstance(coefficient, int):
+            raise EquilibriumError(f"{species}: coefficient must be an int")
+        numerator *= _equilibrium_positive(concentration, f"[{species}]") ** coefficient
+    denominator = Fraction(1)
+    for species, entry in reactants.items():
+        concentration, coefficient = entry
+        if isinstance(coefficient, bool) or not isinstance(coefficient, int):
+            raise EquilibriumError(f"{species}: coefficient must be an int")
+        denominator *= _equilibrium_positive(concentration, f"[{species}]") ** coefficient
+    return numerator / denominator
+
+
+def pka(ka) -> InexactValue:
+    """``pKa = -log10(Ka)``."""
+    return InexactValue(
+        f"-log10({_equilibrium_positive(ka, 'Ka')})", to_exponent(ka).approx, ""
+    )
+
+
+@dataclass(frozen=True)
+class Buffer:
+    """A weak-acid buffer, reported with its exact ratio and inexact pH."""
+
+    acid: Fraction
+    base: Fraction
+    ka: Fraction
+
+    def __post_init__(self) -> None:
+        if self.acid <= 0 or self.base <= 0:
+            raise EquilibriumError("buffer components must be positive")
+        if self.ka <= 0:
+            raise EquilibriumError("Ka must be positive")
+
+    def ratio(self) -> Fraction:
+        """``[A-]/[HA]``, exact."""
+        return self.base / self.acid
+
+    def ph(self) -> InexactValue:
+        """Henderson-Hasselbalch: ``pKa + log10(base/acid)``, hence inexact."""
+        magnitude = -math.log10(float(self.ka)) + math.log10(float(self.ratio()))
+        return InexactValue(
+            f"-log10({self.ka}) + log10({self.ratio()})",
+            Fraction(magnitude).limit_denominator(10 ** 12),
+            "",
+        )
+
+
+def dilution(initial_concentration, initial_volume, final_volume) -> Fraction:
+    """``C1 V1 = C2 V2`` solved for ``C2``, exact."""
+    c1 = _equilibrium_positive(initial_concentration, "initial concentration")
+    v1 = _equilibrium_positive(initial_volume, "initial volume")
+    v2 = _equilibrium_positive(final_volume, "final volume")
+    return c1 * v1 / v2
+
+
+def percent_dissociation(dissociated, initial) -> Fraction:
+    """``100 * x / c0``, exact."""
+    return 100 * _equilibrium_exact(dissociated, "dissociated amount") / _equilibrium_positive(
+        initial, "initial concentration"
+    )
+
+
+def dissociation_fraction(dissociated, initial) -> Fraction:
+    """``x / c0`` without the percentage scaling."""
+    return _equilibrium_exact(dissociated, "dissociated amount") / _equilibrium_positive(
+        initial, "initial concentration"
+    )
+
+
+def solubility_product(concentrations) -> Fraction:
+    """``Ksp = Π[ion]^n``, exact."""
+    total = Fraction(1)
+    for ion, entry in concentrations.items():
+        concentration, coefficient = entry
+        if isinstance(coefficient, bool) or not isinstance(coefficient, int):
+            raise EquilibriumError(f"{ion}: coefficient must be an int")
+        if coefficient < 1:
+            raise EquilibriumError(f"{ion}: coefficient must be at least 1")
+        total *= _equilibrium_positive(concentration, f"[{ion}]") ** coefficient
+    if not concentrations:
+        raise EquilibriumError("Ksp needs at least one ion")
+    return total
+
+
+def charge_balance(cations, anions) -> Fraction:
+    """Net charge: zero means the solution is electroneutral, exactly.
+
+    Returns ``Σ z[cat] - Σ |z|[an]``; the result is a number rather than a
+    boolean so a test can see *how far* a proposed composition is from balance.
+    """
+    positive = Fraction(0)
+    for ion, (concentration, charge) in cations.items():
+        positive += _equilibrium_positive(concentration, f"[{ion}]") * _equilibrium_exact(charge, f"z({ion})")
+    negative = Fraction(0)
+    for ion, (concentration, charge) in anions.items():
+        negative += _equilibrium_positive(concentration, f"[{ion}]") * abs(_equilibrium_exact(charge, f"z({ion})"))
+    return positive - negative
+
+
+def ka_from_ph_approximation(hydrogen_ion, initial_concentration) -> Fraction:
+    """``Ka ≈ [H+]² / (c0 - [H+])`` for a weak monoprotic acid, exact.
+
+    This is the standard approximation and it holds only when the acid is weak;
+    the function name says so rather than leaving the caller to discover it.
+    """
+    x = _equilibrium_positive(hydrogen_ion, "hydrogen ion")
+    c0 = _equilibrium_positive(initial_concentration, "initial concentration")
+    if x >= c0:
+        raise EquilibriumError("[H+] cannot reach the initial concentration here")
+    return x * x / (c0 - x)
+
+# ============================================================================
+# from ultron_core/fluids.py
+# ============================================================================
+
+"""Fluid mechanics, exact wherever the algebra is rational.
+
+Fluids are usually taught as a graph-and-arrow subject, and the algebra is
+nonetheless exact in more places than students expect:
+
+    Q = Av                    exact
+    A₁v₁ = A₂v₂               exact
+    P + ½ρv² + ρgh = const    exact
+    F₁/A₁ = F₂/A₂             exact (hydraulic press)
+    F_b = ρ V g               exact
+    Re = ρvd/μ                exact
+    v = √(2gh)                inexact
+    Q = πΔPr⁴/(8μL)           inexact (Hagen-Poiseuille, π)
+
+So the continuity equation, Bernoulli's equation, buoyancy, the hydraulic press
+and the Reynolds number can all be marked to the last digit; Torricelli's
+efflux speed and viscous pipe flow cannot.
+
+Bernoulli here is the *incompressible* form only. The compressible form needs
+isentropic relations and logarithms, and a module that computed it with the
+incompressible equation would produce plausible numbers that are wrong at Mach
+0.3, which is exactly the failure this project exists to avoid.
+"""
+
+
+
+
+_fluids__all__ = [
+    "buoyant_force",
+    "BernoulliPoint",
+    "FluidError",
+    "bernoulli_constant",
+    "bernoulli_pressure_drop",
+    "continuity_speed",
+    "darcy_weisbach_head_loss",
+    "dynamic_pressure",
+    "floating_fraction",
+    "flow_regime",
+    "flow_rate",
+    "hagen_poiseuille_flow",
+    "hydraulic_press_force",
+    "hydraulic_press_area",
+    "hydrostatic_pressure",
+    "pressure",
+    "reynolds_number",
+    "terminal_velocity_drag",
+    "torricelli_speed",
+    "torricelli_speed_exact",
+    "velocity_from_flow_rate",
+]
+
+
+class FluidError(ValueError):
+    """A fluid-mechanics question is ill-posed."""
+
+
+def _fluids_exact(value, where: str) -> Fraction:
+    if isinstance(value, bool):
+        raise FluidError(f"{where}: booleans are not quantities")
+    if isinstance(value, float):
+        raise FluidError(
+            f"{where}: floats are refused; pass an int, Fraction or decimal string"
+        )
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            raise FluidError(f"{where}: {value!r} is not exact") from None
+    raise FluidError(f"{where}: expected a number, got {type(value).__name__}")
+
+
+def _fluids_positive(value, where: str) -> Fraction:
+    result = _fluids_exact(value, where)
+    if result <= 0:
+        raise FluidError(f"{where}: must be positive")
+    return result
+
+
+def flow_rate(area, speed) -> Fraction:
+    """``Q = Av``, exact."""
+    return _fluids_positive(area, "area") * _fluids_exact(speed, "speed")
+
+
+def velocity_from_flow_rate(flow, area) -> Fraction:
+    """``v = Q/A``, exact."""
+    return _fluids_exact(flow, "flow rate") / _fluids_positive(area, "area")
+
+
+def continuity_speed(initial_area, initial_speed, final_area) -> Fraction:
+    """``A₁v₁ = A₂v₂`` solved for the downstream speed, exact."""
+    return flow_rate(initial_area, initial_speed) / _fluids_positive(final_area, "final area")
+
+
+def pressure(force, area) -> Fraction:
+    """``P = F/A``, exact."""
+    return _fluids_exact(force, "force") / _fluids_positive(area, "area")
+
+
+def hydrostatic_pressure(density, depth, gravity=None) -> Fraction:
+    """``P = ρgh``, exact; ``g`` defaults to the exact standard gravity."""
+    pass
+
+    g = lookup("standard gravity").value if gravity is None else _fluids_exact(gravity, "gravity")
+    return _fluids_positive(density, "density") * g * _fluids_exact(depth, "depth")
+
+
+def buoyant_force(density, volume, gravity=None) -> Fraction:
+    """Archimedes: ``F = ρ V g``, exact."""
+    pass
+
+    g = lookup("standard gravity").value if gravity is None else _fluids_exact(gravity, "gravity")
+    return _fluids_positive(density, "density") * _fluids_exact(volume, "volume") * g
+
+
+def floating_fraction(object_density, fluid_density) -> Fraction:
+    """The fraction of a floating body's volume that sits below the surface, exact.
+
+    This is Archimedes run backwards: the displaced volume carries the body's
+    weight, so the submerged fraction is the ratio of densities. A body denser
+    than the fluid does not float, which is an error rather than a fraction above
+    one.
+    """
+    body = _fluids_positive(object_density, "object density")
+    fluid = _fluids_positive(fluid_density, "fluid density")
+    if body > fluid:
+        raise FluidError(
+            f"object density {body} exceeds fluid density {fluid}: the body sinks"
+        )
+    return body / fluid
+
+
+def dynamic_pressure(density, speed) -> Fraction:
+    """``½ρv²``, exact."""
+    return _fluids_positive(density, "density") * _fluids_exact(speed, "speed") ** 2 / 2
+
+
+@dataclass(frozen=True)
+class BernoulliPoint:
+    """One station of a streamline, with its exact Bernoulli constant."""
+
+    pressure: Fraction
+    speed: Fraction
+    height: Fraction
+    density: Fraction
+
+    def __post_init__(self) -> None:
+        if self.density <= 0:
+            raise FluidError("density must be positive")
+        if self.speed < 0:
+            raise FluidError("speed cannot be negative")
+
+    def constant(self) -> Fraction:
+        """``P + ½ρv² + ρgh``, exact; the same value at every point on a streamline."""
+        pass
+
+        g = lookup("standard gravity").value
+        return self.pressure + self.density * self.speed ** 2 / 2 + self.density * g * self.height
+
+    def static_pressure_from(self, other: "BernoulliPoint") -> Fraction:
+        """Solve Bernoulli between two stations for this station's pressure."""
+        pass
+
+        g = lookup("standard gravity").value
+        drop = self.density * (self.speed ** 2 - other.speed ** 2) / 2
+        lift = self.density * g * (self.height - other.height)
+        return other.pressure - drop - lift
+
+
+def bernoulli_constant(pressure_value, density, speed, height) -> Fraction:
+    """The Bernoulli constant as a plain function, for callers avoiding dataclasses."""
+    return BernoulliPoint(
+        pressure=_fluids_exact(pressure_value, "pressure"),
+        speed=_fluids_exact(speed, "speed"),
+        height=_fluids_exact(height, "height"),
+        density=_fluids_positive(density, "density"),
+    ).constant()
+
+
+def bernoulli_pressure_drop(density, upstream_speed, downstream_speed) -> Fraction:
+    """Pressure fall for a horizontal pipe narrowing, exact."""
+    rho = _fluids_positive(density, "density")
+    return rho * (downstream_speed ** 2 - upstream_speed ** 2) / 2
+
+
+def torricelli_speed_exact(height, gravity=None) -> Fraction:
+    """``v² = 2gh`` - the exact quantity, before the square root."""
+    pass
+
+    g = lookup("standard gravity").value if gravity is None else _fluids_exact(gravity, "gravity")
+    return 2 * g * _fluids_exact(height, "height")
+
+
+def torricelli_speed(height, gravity=None) -> InexactValue:
+    """``v = √(2gh)``, inexact."""
+    squared = torricelli_speed_exact(height, gravity)
+    return InexactValue(
+        f"sqrt({squared})", Fraction(math.sqrt(float(squared))).limit_denominator(10 ** 12), "m/s"
+    )
+
+
+def reynolds_number(density, speed, diameter, viscosity) -> Fraction:
+    """``Re = ρvd/μ``, exact for given properties; the regime decision is a threshold."""
+    return (
+        _fluids_positive(density, "density")
+        * _fluids_exact(speed, "speed")
+        * _fluids_positive(diameter, "diameter")
+        / _fluids_positive(viscosity, "viscosity")
+    )
+
+
+def flow_regime(density, speed, diameter, viscosity) -> str:
+    """``laminar`` below 2000, ``transitional`` to 4000, ``turbulent`` above."""
+    re_value = reynolds_number(density, speed, diameter, viscosity)
+    if re_value < 2000:
+        return "laminar"
+    if re_value < 4000:
+        return "transitional"
+    return "turbulent"
+
+
+def hagen_poiseuille_flow(pressure_drop, radius, length, viscosity) -> InexactValue:
+    """``Q = πΔP r⁴/(8μL)``, inexact because of π."""
+    dp = _fluids_positive(pressure_drop, "pressure drop")
+    r = _fluids_positive(radius, "radius")
+    ell = _fluids_positive(length, "length")
+    mu = _fluids_positive(viscosity, "viscosity")
+    magnitude = math.pi * float(dp) * float(r) ** 4 / (8 * float(mu) * float(ell))
+    return InexactValue(
+        f"pi*{dp}*{r}^4/(8*{mu}*{ell})",
+        Fraction(magnitude).limit_denominator(10 ** 12),
+        "m^3/s",
+    )
+
+
+def darcy_weisbach_head_loss(friction_factor, length, diameter, speed, gravity=None) -> Fraction:
+    """``h_f = f (L/d) v²/(2g)``, exact when the friction factor is given.
+
+    The friction factor itself is empirical, which is why it is an input here
+    rather than something the module guesses from the Reynolds number.
+    """
+    pass
+
+    g = lookup("standard gravity").value if gravity is None else _fluids_exact(gravity, "gravity")
+    f = _fluids_exact(friction_factor, "friction factor")
+    return f * _fluids_positive(length, "length") / _fluids_positive(diameter, "diameter") * _fluids_exact(
+        speed, "speed"
+    ) ** 2 / (2 * g)
+
+
+def hydraulic_press_force(input_force, input_area, output_area) -> Fraction:
+    """``F₂ = F₁ A₂/A₁``, exact."""
+    return _fluids_exact(input_force, "input force") * _fluids_positive(output_area, "output area") / _fluids_positive(
+        input_area, "input area"
+    )
+
+
+def hydraulic_press_area(output_force, input_force, input_area) -> Fraction:
+    """The output area needed to lift a given force, exact."""
+    return _fluids_positive(input_area, "input area") * _fluids_positive(output_force, "output force") / _fluids_positive(
+        input_force, "input force"
+    )
+
+
+def terminal_velocity_drag(mass, drag_coefficient, area, density, gravity=None) -> InexactValue:
+    """``v_t = √(2mg/(ρ C_d A))``, inexact."""
+    pass
+
+    g = lookup("standard gravity").value if gravity is None else _fluids_exact(gravity, "gravity")
+    squared = 2 * _fluids_positive(mass, "mass") * g / (
+        _fluids_positive(density, "density")
+        * _fluids_positive(drag_coefficient, "drag coefficient")
+        * _fluids_positive(area, "area")
+    )
+    return InexactValue(
+        f"sqrt({squared})", Fraction(math.sqrt(float(squared))).limit_denominator(10 ** 12), "m/s"
+    )
+
+# ============================================================================
+# from ultron_core/heat_transfer.py
+# ============================================================================
+
+"""Heat transfer: conduction, convection, radiation and calorimetry.
+
+The three mechanisms split cleanly along exactness lines, which is a useful thing
+for a student to see stated plainly:
+
+    Q = k A ΔT / L          conduction, exact
+    R = L/(kA)              thermal resistance, exact
+    1/R_total = Σ 1/R_i     resistance networks, exact
+    Q = h A ΔT              convection at a stated coefficient, exact
+    Q = m c ΔT              sensible heat, exact
+    Q = m L                 latent heat, exact
+    T_mix = Σ m c T / Σ m c calorimetry, exact
+    σ T^4                   radiation, inexact once σ is needed
+    LMTD                    heat-exchanger logs, inexact
+
+The radiation case is where this module earns its keep. The Stefan-Boltzmann
+constant is **not** in ``physical_constants`` on purpose - it contains π⁵, so it
+has no exact decimal value. Here it is *derived* from constants that are exact by
+definition:
+
+    σ = 2π⁵k⁴/(15h³c²)
+
+with ``k``, ``h`` and ``c`` all exact since 2019. The derivation is the honest
+route to σ: one rounding, at the point of use, instead of a table entry that
+pretends to be exact.
+
+Calorimetry is the exact mirror image. Mixing two substances and solving for the
+final temperature is a linear equation with a rational answer, so it is returned
+as a :class:`Fraction` - and this is exactly the calculation an exam question
+asks for.
+"""
+
+
+
+
+_heat_transfer__all__ = [
+    "HeatTransferError",
+    "OverallCoefficient",
+    "calorimetry_mix_temperature",
+    "conduction_rate",
+    "convection_rate",
+    "equilibrium_temperature_of_mixture",
+    "heat_required",
+    "latent_heat_energy",
+    "lmtd",
+    "net_radiation",
+    "overall_u_value",
+    "radiation_power",
+    "resistance_parallel",
+    "resistance_series",
+    "sensible_heat",
+    "stefan_boltzmann_constant",
+    "thermal_diffusivity",
+    "thermal_resistance_conduction",
+    "thermal_resistance_convection",
+    "time_to_heat",
+]
+
+#: Exact by definition in the current SI, so σ is a ratio of exact constants and
+#: π⁵, and only the π⁵ makes it irrational.
+K_B = lookup("Boltzmann constant").value
+H_PLANCK = lookup("Planck constant").value
+C_LIGHT = lookup("speed of light in vacuum").value
+
+
+class HeatTransferError(ValueError):
+    """A heat-transfer question is ill-posed."""
+
+
+def _heat_transfer_exact(value, where: str) -> Fraction:
+    if isinstance(value, bool):
+        raise HeatTransferError(f"{where}: booleans are not quantities")
+    if isinstance(value, float):
+        raise HeatTransferError(
+            f"{where}: floats are refused; pass an int, Fraction or decimal string"
+        )
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            raise HeatTransferError(f"{where}: {value!r} is not exact") from None
+    raise HeatTransferError(f"{where}: expected a number, got {type(value).__name__}")
+
+
+def _heat_transfer_positive(value, where: str) -> Fraction:
+    result = _heat_transfer_exact(value, where)
+    if result <= 0:
+        raise HeatTransferError(f"{where}: must be positive")
+    return result
+
+
+def stefan_boltzmann_constant() -> InexactValue:
+    """``σ = 2π⁵k⁴/(15h³c²)`` derived from exact constants, not looked up.
+
+    The result is irrational only because of π⁵; every other factor is exact by
+    definition, so the reported value is as good as a double allows and the
+    derivation is visible.
+    """
+    exact_part = 2 * K_B ** 4 / (15 * H_PLANCK ** 3 * C_LIGHT ** 2)
+    magnitude = math.pi ** 5 * float(exact_part)
+    return InexactValue(
+        "2*pi^5*k^4/(15*h^3*c^2)",
+        Fraction(magnitude).limit_denominator(10 ** 12),
+        "W/(m^2 K^4)",
+    )
+
+
+def conduction_rate(conductivity, area, temperature_difference, thickness) -> Fraction:
+    """Fourier conduction ``Q/t = kAΔT/L``, exact."""
+    return (
+        _heat_transfer_positive(conductivity, "conductivity")
+        * _heat_transfer_positive(area, "area")
+        * _heat_transfer_exact(temperature_difference, "temperature difference")
+        / _heat_transfer_positive(thickness, "thickness")
+    )
+
+
+def thermal_resistance_conduction(thickness, conductivity, area) -> Fraction:
+    """``R = L/(kA)`` in K/W, exact."""
+    return _heat_transfer_positive(thickness, "thickness") / (
+        _heat_transfer_positive(conductivity, "conductivity") * _heat_transfer_positive(area, "area")
+    )
+
+
+def thermal_resistance_convection(coefficient, area) -> Fraction:
+    """``R = 1/(hA)`` in K/W, exact given the coefficient."""
+    return 1 / (_heat_transfer_positive(coefficient, "coefficient") * _heat_transfer_positive(area, "area"))
+
+
+def resistance_series(resistances) -> Fraction:
+    """Thermal resistances in series add, exactly as electrical ones do."""
+    values = [_heat_transfer_positive(r, "resistance") for r in resistances]
+    if not values:
+        raise HeatTransferError("at least one resistance is required")
+    return sum(values, Fraction(0))
+
+
+def resistance_parallel(resistances) -> Fraction:
+    """Parallel paths share the heat, so their conductances add."""
+    values = [_heat_transfer_positive(r, "resistance") for r in resistances]
+    if not values:
+        raise HeatTransferError("at least one resistance is required")
+    return 1 / sum((1 / r for r in values), Fraction(0))
+
+
+@dataclass(frozen=True)
+class OverallCoefficient:
+    """The overall heat-transfer coefficient through a layered wall.
+
+    ``U = 1/(R_total A)``, where the resistances include the surface films. This
+    is the quantity that makes a composite wall a single number, and it is exact
+    whenever every layer's properties are.
+    """
+
+    resistances: tuple[Fraction, ...]
+    area: Fraction
+
+    def __post_init__(self) -> None:
+        if not self.resistances:
+            raise HeatTransferError("a wall needs at least one layer")
+        if self.area <= 0:
+            raise HeatTransferError("area must be positive")
+        for r in self.resistances:
+            if r <= 0:
+                raise HeatTransferError("each resistance must be positive")
+
+    def total_resistance(self) -> Fraction:
+        return resistance_series(self.resistances)
+
+    def u_value(self) -> Fraction:
+        return 1 / (self.total_resistance() * self.area)
+
+    def heat_flow(self, temperature_difference) -> Fraction:
+        return _heat_transfer_exact(temperature_difference, "temperature difference") / self.total_resistance()
+
+
+def overall_u_value(resistances, area) -> Fraction:
+    """Functional form of :class:`OverallCoefficient.u_value`."""
+    return 1 / (resistance_series(resistances) * _heat_transfer_positive(area, "area"))
+
+
+def convection_rate(coefficient, area, temperature_difference) -> Fraction:
+    """Newton's law of cooling ``Q/t = hAΔT``, exact given ``h``."""
+    return (
+        _heat_transfer_positive(coefficient, "coefficient")
+        * _heat_transfer_positive(area, "area")
+        * _heat_transfer_exact(temperature_difference, "temperature difference")
+    )
+
+
+def radiation_power(emissivity, area, temperature) -> InexactValue:
+    """``ε σ A T⁴``, inexact through σ."""
+    eps = _heat_transfer_exact(emissivity, "emissivity")
+    if not 0 <= eps <= 1:
+        raise HeatTransferError("emissivity lies between 0 and 1")
+    a = _heat_transfer_positive(area, "area")
+    t = _heat_transfer_positive(temperature, "temperature")
+    sigma = stefan_boltzmann_constant().approx
+    magnitude = eps * sigma * a * t ** 4
+    return InexactValue(
+        f"{eps}*sigma*{a}*{t}^4", Fraction(float(magnitude)).limit_denominator(10 ** 12), "W"
+    )
+
+
+def net_radiation(emissivity, area, object_temperature, surroundings_temperature) -> InexactValue:
+    """Net radiated power to the surroundings: ``ε σ A (T⁴ - T_s⁴)``, inexact."""
+    eps = _heat_transfer_exact(emissivity, "emissivity")
+    a = _heat_transfer_positive(area, "area")
+    t = _heat_transfer_positive(object_temperature, "object temperature")
+    ts = _heat_transfer_positive(surroundings_temperature, "surroundings temperature")
+    sigma = stefan_boltzmann_constant().approx
+    magnitude = eps * sigma * a * (t ** 4 - ts ** 4)
+    return InexactValue(
+        f"{eps}*sigma*{a}*({t}^4-{ts}^4)",
+        Fraction(float(magnitude)).limit_denominator(10 ** 12),
+        "W",
+    )
+
+
+def sensible_heat(mass, specific_heat, temperature_change) -> Fraction:
+    """``Q = mcΔT``, exact; the change may be negative for cooling."""
+    return (
+        _heat_transfer_positive(mass, "mass")
+        * _heat_transfer_exact(specific_heat, "specific heat")
+        * _heat_transfer_exact(temperature_change, "temperature change")
+    )
+
+
+def latent_heat_energy(mass, latent_heat) -> Fraction:
+    """``Q = mL``, exact; latent heat may be of fusion or vaporisation."""
+    return _heat_transfer_positive(mass, "mass") * _heat_transfer_exact(latent_heat, "latent heat")
+
+
+def heat_required(mass, specific_heat, temperature_change) -> Fraction:
+    """Alias for :func:`sensible_heat` under the name exam questions use."""
+    return sensible_heat(mass, specific_heat, temperature_change)
+
+
+def calorimetry_mix_temperature(first_mass, first_heat, first_temperature,
+                                second_mass, second_heat, second_temperature) -> Fraction:
+    """Final temperature of two bodies in an insulated container, exact.
+
+    Energy conservation gives a weighted mean of the temperatures, weighted by
+    heat capacity - a linear equation whose solution is rational whenever the
+    inputs are. The result is guaranteed to lie between the two starting
+    temperatures, which is the check worth making.
+    """
+    c1 = _heat_transfer_positive(first_mass, "first mass") * _heat_transfer_positive(first_heat, "first specific heat")
+    c2 = _heat_transfer_positive(second_mass, "second mass") * _heat_transfer_positive(second_heat, "second specific heat")
+    t1 = _heat_transfer_exact(first_temperature, "first temperature")
+    t2 = _heat_transfer_exact(second_temperature, "second temperature")
+    return (c1 * t1 + c2 * t2) / (c1 + c2)
+
+
+def equilibrium_temperature_of_mixture(*bodies) -> Fraction:
+    """Weighted mean over any number of ``(mass, specific_heat, temperature)`` bodies."""
+    if not bodies:
+        raise HeatTransferError("at least one body is required")
+    total_capacity = Fraction(0)
+    total_energy = Fraction(0)
+    for index, body in enumerate(bodies):
+        try:
+            mass, specific_heat, temperature = body
+        except (TypeError, ValueError):
+            raise HeatTransferError(
+                f"body {index}: expected (mass, specific_heat, temperature)"
+            ) from None
+        capacity = _heat_transfer_positive(mass, f"body {index} mass") * _heat_transfer_positive(
+            specific_heat, f"body {index} specific heat"
+        )
+        total_capacity += capacity
+        total_energy += capacity * _heat_transfer_exact(temperature, f"body {index} temperature")
+    return total_energy / total_capacity
+
+
+def time_to_heat(mass, specific_heat, temperature_change, power) -> Fraction:
+    """How long a heater of the given power takes, exact."""
+    energy = sensible_heat(mass, specific_heat, temperature_change)
+    rate = _heat_transfer_positive(power, "power")
+    if energy == 0:
+        return Fraction(0)
+    if energy < 0:
+        raise HeatTransferError("heating power cannot cool a body; the sign is wrong")
+    return energy / rate
+
+
+def thermal_diffusivity(conductivity, density, specific_heat) -> Fraction:
+    """``α = k/(ρ c)``, exact."""
+    return (
+        _heat_transfer_positive(conductivity, "conductivity")
+        / (_heat_transfer_positive(density, "density") * _heat_transfer_positive(specific_heat, "specific heat"))
+    )
+
+
+def lmtd(hot_in, hot_out, cold_in, cold_out) -> InexactValue:
+    """Log-mean temperature difference for a heat exchanger, inexact.
+
+    Both ends must differ, and the two differences must have the same sign -
+    a temperature cross is a physical impossibility in a simple exchanger, not a
+    numerical inconvenience.
+    """
+    dh = _heat_transfer_exact(hot_in, "hot inlet") - _heat_transfer_exact(cold_out, "cold outlet")
+    dc = _heat_transfer_exact(hot_out, "hot outlet") - _heat_transfer_exact(cold_in, "cold inlet")
+    if dh == 0 or dc == 0:
+        raise HeatTransferError("a zero terminal difference makes the mean undefined")
+    if dh * dc < 0:
+        raise HeatTransferError("the exchanger has a temperature cross")
+    if dh == dc:
+        return InexactValue(f"({dh}+{dc})/2", Fraction(dh), "K")
+    magnitude = (float(dh) - float(dc)) / math.log(float(dh) / float(dc))
+    return InexactValue(
+        f"({dh}-{dc})/ln({dh}/{dc})", Fraction(magnitude).limit_denominator(10 ** 12), "K"
+    )
+
+# ============================================================================
+# from ultron_core/magnetism.py
+# ============================================================================
+
+"""Magnetism and induction, with the exact/inexact line drawn at ``μ₀``.
+
+``μ₀`` is measured and contains no π in the modern SI (it was redefined so that
+``μ₀ = 4π × 10⁻⁷`` is no longer exact). The formulas split accordingly:
+
+    F = qvB              exact
+    F = BIL              exact
+    Φ = BA               exact
+    emf = -N ΔΦ/Δt       exact
+    V_s/V_p = N_s/N_p    exact
+    L = NΦ/I             exact
+    τ = L/R              exact
+    B = μ₀I/(2πr)        inexact - π in the denominator
+    Z = √(R² + X²)       inexact - square root
+    P = V I cos φ        inexact whenever cos φ is
+
+So a transformer ratio, a flux, an induced emf, a solenoid's inductance and an RL
+time constant are all rational and checkable to the last digit. A field strength
+around a wire is not, and the module says which is which by return type.
+
+The induction functions take care to report the *magnitude* of an emf and, where
+it matters, the direction as a separate field, because Lenz's law is a statement
+about sign and a sign error is the most common mistake in the topic.
+"""
+
+
+
+
+_magnetism__all__ = [
+    "InducedEmf",
+    "MagnetismError",
+    "Transformer",
+    "ac_power",
+    "average_power_factor_corrected",
+    "b_field_straight_wire",
+    "b_field_solenoid",
+    "capacitive_reactance_ac",
+    "emf_motional",
+    "force_on_current",
+    "force_on_charge",
+    "impedance",
+    "induced_emf",
+    "inductive_reactance_ac",
+    "magnetic_energy",
+    "magnetic_flux",
+    "mutual_inductance_from_flux",
+    "power_factor",
+    "resonance_frequency_hz",
+    "solenoid_inductance",
+    "time_constant_rl",
+    "transformer_current",
+    "transformer_voltage",
+]
+
+MU_0 = lookup("vacuum permeability").value
+
+
+class MagnetismError(ValueError):
+    """A magnetic question is ill-posed."""
+
+
+def _magnetism_exact(value, where: str) -> Fraction:
+    if isinstance(value, bool):
+        raise MagnetismError(f"{where}: booleans are not quantities")
+    if isinstance(value, float):
+        raise MagnetismError(
+            f"{where}: floats are refused; pass an int, Fraction or decimal string"
+        )
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            raise MagnetismError(f"{where}: {value!r} is not exact") from None
+    raise MagnetismError(f"{where}: expected a number, got {type(value).__name__}")
+
+
+def _magnetism_positive(value, where: str) -> Fraction:
+    result = _magnetism_exact(value, where)
+    if result <= 0:
+        raise MagnetismError(f"{where}: must be positive")
+    return result
+
+
+def force_on_charge(charge_value, speed, field_strength) -> Fraction:
+    """``F = qvB`` for a charge moving perpendicular to the field, exact."""
+    return (
+        abs(_magnetism_exact(charge_value, "charge"))
+        * _magnetism_positive(speed, "speed")
+        * _magnetism_positive(field_strength, "field strength")
+    )
+
+
+def force_on_current(current_value, length, field_strength) -> Fraction:
+    """``F = BIL`` for a wire perpendicular to the field, exact."""
+    return (
+        _magnetism_positive(current_value, "current")
+        * _magnetism_positive(length, "length")
+        * _magnetism_positive(field_strength, "field strength")
+    )
+
+
+def b_field_straight_wire(current_value, distance) -> InexactValue:
+    """``B = μ₀I/(2πr)`` around a long straight wire - π makes it inexact."""
+    i = _magnetism_positive(current_value, "current")
+    r = _magnetism_positive(distance, "distance")
+    magnitude = float(MU_0) * float(i) / (2 * math.pi * float(r))
+    return InexactValue(
+        f"mu0*{i}/(2*pi*{r})", Fraction(magnitude).limit_denominator(10 ** 12), "T"
+    )
+
+
+def b_field_solenoid(current_value, turns, length) -> InexactValue:
+    """``B = μ₀nI`` with ``n = N/L``, inexact for the same reason."""
+    i = _magnetism_positive(current_value, "current")
+    n = _magnetism_positive(turns, "turns") / _magnetism_positive(length, "length")
+    magnitude = float(MU_0) * float(n) * float(i)
+    return InexactValue(
+        f"mu0*({turns}/{length})*{i}", Fraction(magnitude).limit_denominator(10 ** 12), "T"
+    )
+
+
+def magnetic_flux(field_strength, area, angle_degrees=90) -> Fraction:
+    """``Φ = BA cos θ``, exact when ``cos θ`` is rational.
+
+    Accepts 0, 60, 90 and 180 degrees - the angles whose cosines are rational -
+    and refuses the rest rather than quietly substituting a float.
+    """
+    b = _magnetism_exact(field_strength, "field strength")
+    a = _magnetism_exact(area, "area")
+    cosines = {0: Fraction(1), 60: Fraction(1, 2), 90: Fraction(0), 180: Fraction(-1)}
+    if angle_degrees not in cosines:
+        raise MagnetismError(
+            f"angle {angle_degrees} degrees has an irrational cosine; use 0, 60, 90 or 180"
+        )
+    return b * a * cosines[angle_degrees]
+
+
+@dataclass(frozen=True)
+class InducedEmf:
+    """An induced emf with its sign, where the sign encodes Lenz's law."""
+
+    magnitude: Fraction
+    direction: str
+
+    def __str__(self) -> str:
+        return f"{self.magnitude} V ({self.direction})"
+
+
+def induced_emf(turns, initial_flux, final_flux, time, increasing_direction="clockwise") -> InducedEmf:
+    """``emf = -N ΔΦ/Δt``.
+
+    The reported direction is the one that *opposes* the change: if flux
+    increases in the stated direction, the induced current circulates the other
+    way. Returning this as data rather than a comment is what lets a test check
+    Lenz's law instead of a number.
+    """
+    n = _magnetism_positive(turns, "turns")
+    dt = _magnetism_positive(time, "time")
+    change = _magnetism_exact(final_flux, "final flux") - _magnetism_exact(initial_flux, "initial flux")
+    if change == 0:
+        raise MagnetismError("no flux change, so no induced emf")
+    magnitude = abs(n * change / dt)
+    opposed = (
+        "counterclockwise" if increasing_direction == "clockwise" else "clockwise"
+    )
+    return InducedEmf(magnitude, opposed if change > 0 else increasing_direction)
+
+
+def emf_motional(field_strength, length, speed) -> Fraction:
+    """``emf = Bℓv`` for a rod moving perpendicular to the field, exact."""
+    return (
+        _magnetism_exact(field_strength, "field strength")
+        * _magnetism_positive(length, "length")
+        * _magnetism_positive(speed, "speed")
+    )
+
+
+def solenoid_inductance(turns, area, length) -> InexactValue:
+    """``L = μ₀N²A/ℓ``, inexact because ``μ₀`` is measured."""
+    n = _magnetism_positive(turns, "turns")
+    a = _magnetism_positive(area, "area")
+    ell = _magnetism_positive(length, "length")
+    magnitude = float(MU_0 * n * n * a / ell)
+    return InexactValue(
+        f"mu0*{n}^2*{a}/{ell}", Fraction(magnitude).limit_denominator(10 ** 15), "H"
+    )
+
+
+def mutual_inductance_from_flux(turns, flux, current_value) -> Fraction:
+    """``L = NΦ/I``, exact - the definition, with no measured constant in it."""
+    return _magnetism_positive(turns, "turns") * _magnetism_exact(flux, "flux") / _magnetism_positive(current_value, "current")
+
+
+def magnetic_energy(inductance, current_value) -> Fraction:
+    """``U = ½LI²``, exact."""
+    return _magnetism_exact(inductance, "inductance") * _magnetism_positive(current_value, "current") ** 2 / 2
+
+
+def time_constant_rl(inductance, resistance) -> Fraction:
+    """``τ = L/R``, exact."""
+    return _magnetism_exact(inductance, "inductance") / _magnetism_positive(resistance, "resistance")
+
+
+@dataclass(frozen=True)
+class Transformer:
+    """An ideal transformer, where everything is a ratio of turns."""
+
+    primary_turns: Fraction
+    secondary_turns: Fraction
+    primary_voltage: Fraction
+
+    def __post_init__(self) -> None:
+        if self.primary_turns <= 0 or self.secondary_turns <= 0:
+            raise MagnetismError("turns counts must be positive")
+        if self.primary_voltage <= 0:
+            raise MagnetismError("primary voltage must be positive")
+
+    def ratio(self) -> Fraction:
+        return self.secondary_turns / self.primary_turns
+
+    def secondary_voltage(self) -> Fraction:
+        """``V_s = V_p N_s/N_p``, exact."""
+        return self.primary_voltage * self.ratio()
+
+    def secondary_current(self, primary_current) -> Fraction:
+        """Ideal transformer conserves power: ``I_s = I_p V_p/V_s``, exact."""
+        power = self.primary_voltage * _magnetism_positive(primary_current, "primary current")
+        return power / self.secondary_voltage()
+
+    def step_up(self) -> bool:
+        return self.secondary_turns > self.primary_turns
+
+
+def transformer_voltage(primary_voltage, primary_turns, secondary_turns) -> Fraction:
+    """The bare turn ratio, for callers who do not want a dataclass."""
+    return (
+        _magnetism_positive(primary_voltage, "primary voltage")
+        * _magnetism_exact(secondary_turns, "secondary turns")
+        / _magnetism_positive(primary_turns, "primary turns")
+    )
+
+
+def transformer_current(primary_current, primary_turns, secondary_turns) -> Fraction:
+    """Ideal current ratio, the inverse of the voltage ratio, exact."""
+    return (
+        _magnetism_positive(primary_current, "primary current")
+        * _magnetism_positive(primary_turns, "primary turns")
+        / _magnetism_positive(secondary_turns, "secondary turns")
+    )
+
+
+def inductive_reactance_ac(frequency, inductance) -> InexactValue:
+    """``X_L = 2πfL``, inexact."""
+    f = _magnetism_positive(frequency, "frequency")
+    ell = _magnetism_positive(inductance, "inductance")
+    return InexactValue(
+        f"2*pi*{f}*{ell}", Fraction(2 * math.pi * float(f) * float(ell)).limit_denominator(10 ** 12), "ohm"
+    )
+
+
+def capacitive_reactance_ac(frequency, capacitance) -> InexactValue:
+    """``X_C = 1/(2πfC)``, inexact."""
+    f = _magnetism_positive(frequency, "frequency")
+    c = _magnetism_positive(capacitance, "capacitance")
+    magnitude = 1 / (2 * math.pi * float(f) * float(c))
+    return InexactValue(
+        f"1/(2*pi*{f}*{c})", Fraction(magnitude).limit_denominator(10 ** 12), "ohm"
+    )
+
+
+def impedance(resistance, reactance) -> InexactValue:
+    """``Z = √(R² + X²)``, inexact because of the square root."""
+    r = _magnetism_exact(resistance, "resistance")
+    x = _magnetism_exact(reactance, "reactance")
+    magnitude = math.hypot(float(r), float(x))
+    return InexactValue(
+        f"sqrt({r}^2+{x}^2)", Fraction(magnitude).limit_denominator(10 ** 12), "ohm"
+    )
+
+
+def power_factor(resistance, reactance) -> InexactValue:
+    """``cos φ = R/Z``, inexact."""
+    r = _magnetism_exact(resistance, "resistance")
+    x = _magnetism_exact(reactance, "reactance")
+    magnitude = float(r) / math.hypot(float(r), float(x))
+    return InexactValue(
+        f"{r}/sqrt({r}^2+{x}^2)", Fraction(magnitude).limit_denominator(10 ** 12), ""
+    )
+
+
+def ac_power(voltage_rms, current_rms, resistance, reactance) -> InexactValue:
+    """Real power ``P = V I cos φ``, inexact through ``cos φ``."""
+    v = _magnetism_positive(voltage_rms, "voltage")
+    i = _magnetism_positive(current_rms, "current")
+    factor = power_factor(resistance, reactance)
+    return InexactValue(
+        f"{v}*{i}*{factor.expression}",
+        Fraction(v * i * factor.approx).limit_denominator(10 ** 12),
+        "W",
+    )
+
+
+def average_power_factor_corrected(voltage_rms, current_rms, resistance, reactance, corrected_reactance) -> InexactValue:
+    """Real power after power-factor correction, for comparison with the before case."""
+    v = _magnetism_positive(voltage_rms, "voltage")
+    i = _magnetism_positive(current_rms, "current")
+    factor = power_factor(resistance, corrected_reactance)
+    return InexactValue(
+        f"{v}*{i}*{factor.expression}",
+        Fraction(v * i * factor.approx).limit_denominator(10 ** 12),
+        "W",
+    )
+
+
+def resonance_frequency_hz(inductance, capacitance) -> InexactValue:
+    """``f = 1/(2π√(LC))``, inexact twice over."""
+    ell = _magnetism_positive(inductance, "inductance")
+    c = _magnetism_positive(capacitance, "capacitance")
+    magnitude = 1 / (2 * math.pi * math.sqrt(float(ell) * float(c)))
+    return InexactValue(
+        f"1/(2*pi*sqrt({ell}*{c}))", Fraction(magnitude).limit_denominator(10 ** 12), "Hz"
+    )
+
+# ============================================================================
 # from ultron_core/model.py
 # ============================================================================
 
@@ -13819,6 +15893,272 @@ class NeuroSparseModel(nn.Module):
         return self.config.top_k / self.config.num_experts
 
 # ============================================================================
+# from ultron_core/nuclear.py
+# ============================================================================
+
+"""Radioactive decay and nuclear energetics.
+
+Decay is exponential, so almost everything about it is irrational:
+
+    N = N₀ e^(-λt)            inexact
+    λ = ln2 / T½              inexact
+    t½ = ln2 / λ              inexact
+    r = r₀ A^(1/3)            inexact (cube root)
+
+Two things are exact, and they happen to be the two things exam questions ask
+about most often:
+
+    N = N₀ (1/2)^n            exact for a whole number of half-lives
+    Q = (Σm_reactants - Σm_products) c²    exact, from a mass table
+    E = Δm c²                 exact, because c is exact
+
+So :func:`remaining_fraction` and :func:`q_value_mev` return :class:`Fraction`,
+while :func:`activity` and :func:`decay_constant` return
+:class:`~ultron_core.mechanics.InexactValue`. A problem that asks "after three
+half-lives, what fraction remains" has the answer 1/8 and not 0.125-ish; this
+module preserves that distinction.
+
+Masses are a measured table, so Q-values are exact arithmetic about measured
+numbers. That is stated on the function rather than left for a reader to assume.
+"""
+
+
+
+
+_nuclear__all__ = [
+    "NuclearError",
+    "DecayChain",
+    "activity",
+    "binding_energy_joules",
+    "binding_energy_mev",
+    "decay_constant",
+    "energy_per_nucleon_mev",
+    "half_life_from_decay_constant",
+    "mass_energy_joules",
+    "mass_energy_mev",
+    "mean_life",
+    "nuclear_radius_fermi",
+    "q_value_mev",
+    "remaining_amount",
+    "remaining_fraction",
+    "specific_activity",
+    "u_to_kg",
+]
+
+_nuclear_C = lookup("speed of light in vacuum").value
+_E = lookup("elementary charge").value
+_N_A = lookup("Avogadro constant").value
+_ATOMIC_MASS = lookup("atomic mass constant").value
+
+#: Joules in one MeV: 10⁶ electron volts, exact.
+MEV_IN_JOULES = 10 ** 6 * _E
+
+
+class NuclearError(ValueError):
+    """A nuclear question is ill-posed."""
+
+
+def _nuclear_exact(value, where: str) -> Fraction:
+    if isinstance(value, bool):
+        raise NuclearError(f"{where}: booleans are not quantities")
+    if isinstance(value, float):
+        raise NuclearError(
+            f"{where}: floats are refused; pass an int, Fraction or decimal string"
+        )
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            raise NuclearError(f"{where}: {value!r} is not exact") from None
+    raise NuclearError(f"{where}: expected a number, got {type(value).__name__}")
+
+
+def _nuclear_positive(value, where: str) -> Fraction:
+    result = _nuclear_exact(value, where)
+    if result <= 0:
+        raise NuclearError(f"{where}: must be positive")
+    return result
+
+
+def _whole(value, where: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise NuclearError(f"{where}: must be a whole number of half-lives")
+    if value < 0:
+        raise NuclearError(f"{where}: cannot be negative")
+    return value
+
+
+def remaining_fraction(halvings: int) -> Fraction:
+    """Fraction left after ``n`` whole half-lives: ``(1/2)^n``, exact."""
+    n = _whole(halvings, "halvings")
+    return Fraction(1, 2 ** n)
+
+
+def remaining_amount(initial, halvings: int) -> Fraction:
+    """Amount left after a whole number of half-lives, exact."""
+    return _nuclear_exact(initial, "initial amount") * remaining_fraction(halvings)
+
+
+def decay_constant(half_life) -> InexactValue:
+    """``λ = ln2/T½``, inexact; ``T½`` is in seconds."""
+    t = _nuclear_positive(half_life, "half-life")
+    magnitude = math.log(2) / float(t)
+    return InexactValue(
+        f"ln(2)/{t}", Fraction(magnitude).limit_denominator(10 ** 18), "1/s"
+    )
+
+
+def half_life_from_decay_constant(decay_rate) -> InexactValue:
+    """``T½ = ln2/λ``, inexact."""
+    lam = _nuclear_positive(decay_rate, "decay constant")
+    magnitude = math.log(2) / float(lam)
+    return InexactValue(
+        f"ln(2)/{lam}", Fraction(magnitude).limit_denominator(10 ** 12), "s"
+    )
+
+
+def mean_life(half_life) -> InexactValue:
+    """``τ = T½/ln2``, inexact; the mean lifetime, not the half-life."""
+    t = _nuclear_positive(half_life, "half-life")
+    magnitude = float(t) / math.log(2)
+    return InexactValue(
+        f"{t}/ln(2)", Fraction(magnitude).limit_denominator(10 ** 12), "s"
+    )
+
+
+def activity(initial_activity_value, half_life, elapsed_time) -> InexactValue:
+    """``A = A₀(1/2)^(t/T½)``, inexact for non-integer ratios.
+
+    When ``t/T½`` happens to be a whole number the answer is rational, and this
+    function still reports it as inexact - use :func:`remaining_amount` for the
+    case where exactness is available, rather than trusting a float to be one.
+    """
+    a0 = _nuclear_positive(initial_activity_value, "initial activity")
+    t = _nuclear_positive(half_life, "half-life")
+    elapsed = _nuclear_exact(elapsed_time, "elapsed time")
+    magnitude = float(a0) * 0.5 ** (float(elapsed) / float(t))
+    return InexactValue(
+        f"{a0}*(1/2)^({elapsed}/{t})",
+        Fraction(magnitude).limit_denominator(10 ** 12),
+        "Bq",
+    )
+
+
+def mass_energy_joules(mass) -> Fraction:
+    """``E = mc²``, exact because ``c`` is exact."""
+    return _nuclear_exact(mass, "mass") * _nuclear_C * _nuclear_C
+
+
+def mass_energy_mev(mass) -> Fraction:
+    """The same energy in MeV, exact."""
+    return mass_energy_joules(mass) / MEV_IN_JOULES
+
+
+def binding_energy_joules(mass_defect) -> Fraction:
+    """Binding energy from a mass defect in kilograms, exact."""
+    return mass_energy_joules(mass_defect)
+
+
+def binding_energy_mev(mass_defect) -> Fraction:
+    """Binding energy from a mass defect in kilograms, in MeV, exact."""
+    return mass_energy_mev(mass_defect)
+
+
+def energy_per_nucleon_mev(mass_defect, nucleons) -> Fraction:
+    """Binding energy per nucleon - the curve that peaks near iron, exactly divided."""
+    count = _nuclear_exact(nucleons, "nucleon count")
+    if count <= 0:
+        raise NuclearError("a nucleus needs at least one nucleon")
+    return binding_energy_mev(mass_defect) / count
+
+
+def q_value_mev(reactant_masses, product_masses) -> Fraction:
+    """``Q = (Σm_r - Σm_p)c²`` in MeV, exact arithmetic on a measured mass table.
+
+    A positive Q means the reaction releases energy. Accepts a sequence of masses
+    in kilograms; masses in atomic mass units can be converted with
+    :func:`u_to_kg` first so the unit is not silently assumed.
+    """
+    reactants = sum((_nuclear_positive(m, "reactant mass") for m in reactant_masses), Fraction(0))
+    products = sum((_nuclear_positive(m, "product mass") for m in product_masses), Fraction(0))
+    if not reactant_masses or not product_masses:
+        raise NuclearError("both sides of the reaction are needed")
+    return (reactants - products) * _nuclear_C * _nuclear_C / MEV_IN_JOULES
+
+
+def u_to_kg(atomic_mass_units) -> Fraction:
+    """Atomic mass units to kilograms, exact given the measured atomic mass constant."""
+    return _nuclear_exact(atomic_mass_units, "atomic mass units") * _ATOMIC_MASS
+
+
+def nuclear_radius_fermi(mass_number, r0_fermi="1.2") -> InexactValue:
+    """``r ≈ r₀ A^(1/3)``, inexact because of the cube root."""
+    a = _nuclear_positive(mass_number, "mass number")
+    r0 = _nuclear_positive(r0_fermi, "r0")
+    magnitude = float(r0) * float(a) ** (1 / 3)
+    return InexactValue(
+        f"{r0}*{a}^(1/3)", Fraction(magnitude).limit_denominator(10 ** 12), "fm"
+    )
+
+
+def specific_activity(half_life, molar_mass) -> InexactValue:
+    """Becquerels per gram: ``N_A ln2/(T½ M)``, inexact."""
+    t = _nuclear_positive(half_life, "half-life")
+    molar = _nuclear_positive(molar_mass, "molar mass")
+    magnitude = float(_N_A) * math.log(2) / (float(t) * float(molar))
+    return InexactValue(
+        f"N_A*ln(2)/({t}*{molar})", Fraction(magnitude).limit_denominator(10 ** 12), "Bq/g"
+    )
+
+
+@dataclass(frozen=True)
+class DecayChain:
+    """A sequence of whole half-lives, tracked exactly.
+
+    ``steps`` is how many half-lives elapse at each stage; each stage's remaining
+    fraction is a power of a half, and their product is the final fraction. Being
+    exact, the stages can be checked to multiply to the total, which is the
+    invariant that a floating-point version cannot demonstrate.
+    """
+
+    initial_amount: Fraction
+    steps: tuple[int, ...]
+
+    def __post_init__(self) -> None:
+        if self.initial_amount <= 0:
+            raise NuclearError("initial amount must be positive")
+        if not self.steps:
+            raise NuclearError("a decay chain needs at least one stage")
+        for step in self.steps:
+            _whole(step, "step")
+
+    def total_halvings(self) -> int:
+        return sum(self.steps)
+
+    def final_amount(self) -> Fraction:
+        return remaining_amount(self.initial_amount, self.total_halvings())
+
+    def stage_amounts(self) -> tuple[Fraction, ...]:
+        """The amount present after each stage, in order."""
+        amounts = []
+        remaining = self.initial_amount
+        for step in self.steps:
+            remaining = remaining * remaining_fraction(step)
+            amounts.append(remaining)
+        return tuple(amounts)
+
+    def verified(self) -> bool:
+        """Whether the stages multiply to the final amount - the exactness check."""
+        product = Fraction(1)
+        for value in self.stage_amounts():
+            product = value
+        return product == self.final_amount()
+
+# ============================================================================
 # from ultron_core/polynomial_verifier.py
 # ============================================================================
 
@@ -13991,6 +16331,856 @@ def validate_polynomial_identity_certificate(
     )
 
 # ============================================================================
+# from ultron_core/quantum.py
+# ============================================================================
+
+"""Quantum mechanics at the scale where the arithmetic stays exact.
+
+The 2019 SI redefinition made Planck's constant exact: ``h = 6.62607015e-34 J s``
+is a definition, not a measurement. That single fact is why so much of
+introductory quantum mechanics is *exactly* checkable:
+
+    E = hf               photon energy          exact
+    λ = h/p              de Broglie wavelength  exact
+    K_max = hf - W       photoelectric effect   exact
+    f0 = W/h             threshold frequency    exact
+    E_n = n²h²/(8mL²)    infinite square well   exact given m, L
+    E_n = (n+½)hf        harmonic oscillator    exact
+
+Where it stops being exact is where a square root or a factor of π appears:
+``p = √(2mK)``, ``ħ = h/2π``, ``α = e²/(4πε₀ħc)``, and the Bohr radius written
+with ``ħ``. Those come back as :class:`~ultron_core.mechanics.InexactValue`, so a
+caller can see which answers could be wrong by rounding and which only by the
+measured mass or length that went in.
+
+The hydrogen spectrum uses the measured Rydberg constant, so it is exact
+arithmetic about a measured number - the same compromise as stoichiometry's
+atomic weights, and the module says so instead of hiding it.
+"""
+
+
+
+
+_quantum__all__ = [
+    "ELECTRON_VOLT",
+    "H",
+    "QuantumError",
+    "bohr_energy",
+    "bohr_radius",
+    "de_broglie_from_kinetic",
+    "de_broglie_wavelength",
+    "energy_level_gap",
+    "fine_structure_constant",
+    "harmonic_oscillator_energy",
+    "hydrogen_series_limit",
+    "hydrogen_transition_energy",
+    "hydrogen_transition_wavelength",
+    "infinite_well_energy",
+    "infinite_well_gap",
+    "joules_to_ev",
+    "momentum_from_wavelength",
+    "photon_count",
+    "photon_energy",
+    "photon_energy_ev",
+    "photon_energy_from_wavelength",
+    "photon_frequency",
+    "photoelectric_max_kinetic",
+    "stopping_voltage",
+    "threshold_frequency",
+    "threshold_wavelength",
+    "satisfies_uncertainty",
+    "uncertainty_product",
+    "velocity_from_de_broglie",
+]
+
+#: ``h`` is exact by definition since 2019. Stored as a rational so that every
+#: product and quotient below is exact.
+H = lookup("Planck constant").value
+
+#: The electron volt is also exact by definition: ``1 eV = e joule``.
+ELECTRON_VOLT = lookup("elementary charge").value
+
+#: Measured, not defined - every result using it inherits that.
+ELECTRON_MASS = lookup("electron mass").value
+RYDBERG_CONSTANT = lookup("Rydberg constant").value
+BOHR_RADIUS_VALUE = lookup("Bohr radius").value
+_quantum_C = lookup("speed of light in vacuum").value
+
+
+class QuantumError(ValueError):
+    """A quantum-mechanical question is ill-posed."""
+
+
+def _quantum_exact(value, where: str) -> Fraction:
+    if isinstance(value, bool):
+        raise QuantumError(f"{where}: booleans are not quantities")
+    if isinstance(value, float):
+        raise QuantumError(
+            f"{where}: floats are refused; pass an int, Fraction or decimal string"
+        )
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            raise QuantumError(f"{where}: {value!r} is not exact") from None
+    raise QuantumError(f"{where}: expected a number, got {type(value).__name__}")
+
+
+def _quantum_positive(value, where: str) -> Fraction:
+    result = _quantum_exact(value, where)
+    if result <= 0:
+        raise QuantumError(f"{where}: must be positive")
+    return result
+
+
+def _index(n, where: str = "n") -> int:
+    if isinstance(n, bool) or not isinstance(n, int):
+        raise QuantumError(f"{where}: must be an integer quantum number")
+    if n < 1:
+        raise QuantumError(f"{where}: quantum numbers start at 1")
+    return n
+
+
+def photon_energy(frequency) -> Fraction:
+    """``E = h f`` in joules, exact because ``h`` is exact by definition."""
+    return H * _quantum_positive(frequency, "frequency")
+
+
+def photon_frequency(energy) -> Fraction:
+    """``f = E / h``, exact."""
+    return _quantum_positive(energy, "energy") / H
+
+
+def photon_energy_from_wavelength(wavelength) -> Fraction:
+    """``E = hc/λ`` in joules, exact."""
+    return H * _quantum_C / _quantum_positive(wavelength, "wavelength")
+
+
+def photon_energy_ev(frequency) -> Fraction:
+    """Photon energy in electron volts; both h and e are exact, so this is too."""
+    return photon_energy(frequency) / ELECTRON_VOLT
+
+
+def photon_count(power, time, frequency) -> Fraction:
+    """How many photons a source of the given power emits in the given time."""
+    energy = photon_energy(frequency)
+    return _quantum_positive(power, "power") * _quantum_positive(time, "time") / energy
+
+
+def photoelectric_max_kinetic(photon_energy_joules, work_function) -> Fraction:
+    """Einstein's photoelectric equation: ``K_max = hf - W``.
+
+    Below threshold there is no emission at all, which is a different statement
+    from "zero kinetic energy" and is therefore raised rather than returned.
+    """
+    energy = _quantum_positive(photon_energy_joules, "photon energy")
+    threshold = _quantum_positive(work_function, "work function")
+    if energy < threshold:
+        raise QuantumError(
+            f"photon energy {energy} J is below the work function {threshold} J"
+        )
+    return energy - threshold
+
+
+def threshold_frequency(work_function) -> Fraction:
+    """``f0 = W/h``, exact."""
+    return _quantum_positive(work_function, "work function") / H
+
+
+def threshold_wavelength(work_function) -> Fraction:
+    """``λ0 = hc/W``, exact."""
+    return H * _quantum_C / _quantum_positive(work_function, "work function")
+
+
+def stopping_voltage(max_kinetic_joules) -> Fraction:
+    """The retarding voltage that just stops the fastest photoelectrons."""
+    return _quantum_exact(max_kinetic_joules, "kinetic energy") / ELECTRON_VOLT
+
+
+def de_broglie_wavelength(momentum) -> Fraction:
+    """``λ = h/p``, exact."""
+    return H / _quantum_positive(momentum, "momentum")
+
+
+def momentum_from_wavelength(wavelength) -> Fraction:
+    """``p = h/λ``, exact."""
+    return H / _quantum_positive(wavelength, "wavelength")
+
+
+def velocity_from_de_broglie(wavelength, mass) -> Fraction:
+    """``v = p/m = h/(m λ)``, exact given the mass."""
+    momentum = momentum_from_wavelength(wavelength)
+    return momentum / _quantum_positive(mass, "mass")
+
+
+def de_broglie_from_kinetic(kinetic_energy, mass) -> InexactValue:
+    """``λ = h/√(2mK)`` - the square root makes this inexact."""
+    k = _quantum_positive(kinetic_energy, "kinetic energy")
+    m = _quantum_positive(mass, "mass")
+    magnitude = float(H) / math.sqrt(2 * float(m) * float(k))
+    return InexactValue(
+        f"h/sqrt(2*{m}*{k})", Fraction(magnitude).limit_denominator(10 ** 15), "m"
+    )
+
+
+def infinite_well_energy(level, mass, width) -> Fraction:
+    """``E_n = n²h²/(8mL²)`` for a particle in a box, exact given m and L."""
+    n = _index(level)
+    m = _quantum_positive(mass, "mass")
+    length = _quantum_positive(width, "width")
+    return n * n * H * H / (8 * m * length * length)
+
+
+def infinite_well_gap(lower, upper, mass, width) -> Fraction:
+    """Energy difference between two box levels, exact."""
+    low = _index(lower, "lower level")
+    high = _index(upper, "upper level")
+    if high <= low:
+        raise QuantumError("upper level must exceed the lower one")
+    return infinite_well_energy(high, mass, width) - infinite_well_energy(low, mass, width)
+
+
+def harmonic_oscillator_energy(level, frequency) -> Fraction:
+    """``E_n = (n + ½) h f``, exact; ``n`` here is the zero-based level index."""
+    if isinstance(level, bool) or not isinstance(level, int):
+        raise QuantumError("level: must be a non-negative integer")
+    if level < 0:
+        raise QuantumError("level: must be non-negative")
+    return (Fraction(2 * level + 1, 2)) * H * _quantum_positive(frequency, "frequency")
+
+
+def bohr_energy(level, nuclear_charge: int = 1) -> Fraction:
+    """Hydrogen-like energy ``E_n = -h c R∞ Z²/n²`` in joules.
+
+    The Rydberg constant is measured, so this is exact arithmetic on a measured
+    number; the negative sign records that bound states sit below the ionisation
+    limit, which is taken as zero.
+    """
+    n = _index(level)
+    z = _index(nuclear_charge, "nuclear charge")
+    return -H * _quantum_C * RYDBERG_CONSTANT * z * z / (n * n)
+
+
+def energy_level_gap(lower, upper, nuclear_charge: int = 1) -> Fraction:
+    """Energy absorbed going from a lower to a higher level, exact and positive."""
+    low = _index(lower, "lower level")
+    high = _index(upper, "upper level")
+    if high <= low:
+        raise QuantumError("upper level must exceed the lower one")
+    return bohr_energy(high, nuclear_charge) - bohr_energy(low, nuclear_charge)
+
+
+def hydrogen_transition_energy(upper, lower, nuclear_charge: int = 1) -> Fraction:
+    """Photon energy emitted when an electron falls from ``upper`` to ``lower``."""
+    return energy_level_gap(lower, upper, nuclear_charge)
+
+
+def hydrogen_transition_wavelength(upper, lower, nuclear_charge: int = 1) -> Fraction:
+    """``λ = hc/ΔE`` for the emitted photon, exact given the measured constants."""
+    return H * _quantum_C / hydrogen_transition_energy(upper, lower, nuclear_charge)
+
+
+def hydrogen_series_limit(lower, nuclear_charge: int = 1) -> Fraction:
+    """Shortest wavelength in a series: the transition from infinity to ``lower``."""
+    n = _index(lower, "lower level")
+    return H * _quantum_C / (-bohr_energy(n, nuclear_charge))
+
+
+def bohr_radius(level, nuclear_charge: int = 1) -> Fraction:
+    """``r_n = a0 n²/Z`` using the measured Bohr radius, exact arithmetic."""
+    n = _index(level)
+    z = _index(nuclear_charge, "nuclear charge")
+    return BOHR_RADIUS_VALUE * n * n / z
+
+
+def uncertainty_product(position_uncertainty, momentum_uncertainty) -> Fraction:
+    """``Δx Δp`` as an exact product, for comparison with the ``ħ/2`` bound."""
+    return _quantum_positive(position_uncertainty, "position uncertainty") * _quantum_positive(
+        momentum_uncertainty, "momentum uncertainty"
+    )
+
+
+def satisfies_uncertainty(position_uncertainty, momentum_uncertainty) -> bool:
+    """Whether a state respects ``Δx Δp ≥ ħ/2``.
+
+    ``ħ`` is irrational, so the comparison is made against a float stand-in; that
+    is safe here because the inequality is never decided by a part in 10¹⁵, and
+    because the function answers a yes/no question rather than producing a value.
+    """
+    product = uncertainty_product(position_uncertainty, momentum_uncertainty)
+    return float(product) >= float(H) / (4 * math.pi)
+
+
+def fine_structure_constant() -> InexactValue:
+    """``α = μ₀ c e²/(2h)`` computed here rather than read from the table.
+
+    The table stores α as a measured rational; computing it from the exact charge
+    and Planck constant is an independent route to the same number, which is what
+    makes it worth having both.
+    """
+    mu0 = lookup("vacuum permeability").value
+    charge = lookup("elementary charge").value
+    magnitude = float(mu0 * _quantum_C * charge * charge / (2 * H))
+    return InexactValue("mu0*c*e^2/(2h)", Fraction(magnitude).limit_denominator(10 ** 15), "")
+
+
+def joules_to_ev(energy_joules) -> Fraction:
+    """Convert joules to electron volts, exact because e is exact by definition."""
+    return _quantum_exact(energy_joules, "energy") / ELECTRON_VOLT
+
+# ============================================================================
+# from ultron_core/relativity.py
+# ============================================================================
+
+"""Special relativity, split by whether a square root is involved.
+
+Relativity looks like the least exact branch of physics and is in fact one of the
+most exact, because ``c`` is exact by definition:
+
+    E = mc²                   exact
+    p = mv (non-relativistic)  exact
+    u ⊕ v = (u+v)/(1+uv/c²)   exact
+    s² = c²Δt² - Δx²          exact
+    Δt' = γΔt                 inexact - γ contains a square root
+    L' = L/γ                  inexact
+    K = (γ-1)mc²              inexact
+
+The exact group is large enough to carry the subject: the velocity-addition
+formula, invariant intervals, rest energy, light travel time, and the energy
+released in a mass defect are all rational operations on rational inputs. The
+inexact group is exactly the set of quantities that need ``1/√(1-β²)``.
+
+That split is also physically meaningful: a problem that only adds velocities or
+converts mass to energy can be marked to the last digit, while one asking for a
+dilated lifetime can only be marked to the precision of ``c`` - which is infinite,
+since ``c`` is exact, and of the input speed, which is not.
+"""
+
+
+
+
+_relativity__all__ = [
+    "C",
+    "RelativityError",
+    "Lorentz",
+    "beta",
+    "energy_from_momentum",
+    "invariant_interval",
+    "relativistic_kinetic_energy",
+    "length_contraction",
+    "light_travel_time",
+    "lorentz_factor",
+    "gamma_minus_one",
+    "mass_defect_energy",
+    "relativistic_momentum",
+    "proper_interval",
+    "rapidity",
+    "relativistic_doppler",
+    "rest_energy",
+    "rest_energy_ev",
+    "time_dilation",
+    "total_energy",
+    "velocity_addition",
+]
+
+#: Exact by definition, so no result built only from ``c`` and rationals is
+#: approximate.
+C = lookup("speed of light in vacuum").value
+
+
+class RelativityError(ValueError):
+    """A relativistic question is ill-posed."""
+
+
+def _relativity_exact(value, where: str) -> Fraction:
+    if isinstance(value, bool):
+        raise RelativityError(f"{where}: booleans are not quantities")
+    if isinstance(value, float):
+        raise RelativityError(
+            f"{where}: floats are refused; pass an int, Fraction or decimal string"
+        )
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            raise RelativityError(f"{where}: {value!r} is not exact") from None
+    raise RelativityError(f"{where}: expected a number, got {type(value).__name__}")
+
+
+def _speed(value, where: str = "speed") -> Fraction:
+    """A speed that must be strictly below ``c``."""
+    speed = _relativity_exact(value, where)
+    if abs(speed) >= C:
+        raise RelativityError(
+            f"{where}: {speed} m/s is at or beyond c; only slower-than-light frames "
+            "have a Lorentz factor"
+        )
+    return speed
+
+
+def beta(speed) -> Fraction:
+    """``β = v/c``, exact, and below 1 for any valid speed."""
+    return _speed(speed) / C
+
+
+def lorentz_factor(speed) -> InexactValue:
+    """``γ = 1/√(1-β²)``, inexact because of the square root."""
+    b = beta(speed)
+    magnitude = 1 / math.sqrt(1 - float(b) ** 2)
+    return InexactValue(f"1/sqrt(1-({b})^2)", Fraction(magnitude).limit_denominator(10 ** 12), "")
+
+
+def time_dilation(proper_time, speed) -> InexactValue:
+    """``Δt = γ Δt₀``: moving clocks run slow relative to the lab."""
+    t0 = _relativity_exact(proper_time, "proper time")
+    gamma = lorentz_factor(speed)
+    return InexactValue(
+        f"{t0}/sqrt(1-({beta(speed)})^2)",
+        Fraction(t0 * gamma.approx).limit_denominator(10 ** 12),
+        "s",
+    )
+
+
+def length_contraction(proper_length, speed) -> InexactValue:
+    """``L = L₀/γ``: moving objects measure short."""
+    length = _relativity_exact(proper_length, "proper length")
+    b = beta(speed)
+    magnitude = float(length) * math.sqrt(1 - float(b) ** 2)
+    return InexactValue(
+        f"{length}*sqrt(1-({b})^2)", Fraction(magnitude).limit_denominator(10 ** 12), "m"
+    )
+
+
+def rest_energy(mass) -> Fraction:
+    """``E₀ = mc²`` in joules - exact, because ``c`` is exact."""
+    return _relativity_exact(mass, "mass") * C * C
+
+
+def rest_energy_ev(mass) -> Fraction:
+    """Rest energy in electron volts, exact for the same reason."""
+    charge = lookup("elementary charge").value
+    return rest_energy(mass) / charge
+
+
+def total_energy(mass, speed) -> InexactValue:
+    """``E = γmc²``, inexact because of γ."""
+    m = _relativity_exact(mass, "mass")
+    gamma = lorentz_factor(speed)
+    return InexactValue(
+        f"{m}*{C}^2/sqrt(1-({beta(speed)})^2)",
+        Fraction(gamma.approx * m * C * C).limit_denominator(10 ** 12),
+        "J",
+    )
+
+
+def gamma_minus_one(b: Fraction) -> float:
+    """``γ-1`` computed without cancellation: ``β²/(√(1-β²)(1+√(1-β²)))``.
+
+    Forming ``γ`` and subtracting one loses every significant digit once β is
+    small - at 1 m/s, ``γ-1`` is about 5.6e-18, and the subtraction returns zero.
+    The rationalised form is algebraically identical and numerically usable, which
+    is the difference between "the answer is tiny" and "the answer is zero".
+    """
+    value = float(b)
+    root = math.sqrt(1 - value * value)
+    return value * value / (root * (1 + root))
+
+
+def relativistic_kinetic_energy(mass, speed) -> InexactValue:
+    """``K = (γ-1)mc²``, inexact, computed in the cancellation-free form."""
+    m = _relativity_exact(mass, "mass")
+    b = beta(speed)
+    factor = gamma_minus_one(b)
+    return InexactValue(
+        f"({m}*{C}^2)*(1/sqrt(1-({b})^2)-1)",
+        Fraction(factor * m * C * C).limit_denominator(10 ** 12),
+        "J",
+    )
+
+
+def relativistic_momentum(mass, speed) -> InexactValue:
+    """``p = γmv``, inexact."""
+    m = _relativity_exact(mass, "mass")
+    v = _speed(speed)
+    b = v / C
+    factor = 1 / math.sqrt(1 - float(b) ** 2)
+    return InexactValue(
+        f"{m}*{v}/sqrt(1-({b})^2)",
+        Fraction(factor * m * v).limit_denominator(10 ** 12),
+        "kg m/s",
+    )
+
+
+def energy_from_momentum(mass, momentum_value) -> InexactValue:
+    """``E = √(p²c² + m²c⁴)``, inexact."""
+    m = _relativity_exact(mass, "mass")
+    p = _relativity_exact(momentum_value, "momentum")
+    magnitude = math.sqrt(float(p * p * C * C + m * m * C ** 4))
+    return InexactValue(
+        f"sqrt(({p}*{C})^2+({m}*{C}^2)^2)",
+        Fraction(magnitude).limit_denominator(10 ** 12),
+        "J",
+    )
+
+
+def velocity_addition(first_speed, second_speed) -> Fraction:
+    """``u ⊕ v = (u+v)/(1+uv/c²)``, exact - and never reaching ``c``.
+
+    This is the formula that makes the speed of light invariant: for any ``u`` and
+    ``v`` below ``c`` the result is below ``c``, and for ``u = c`` it is ``c``.
+    Being exact, it can be tested by the inequality rather than by agreement to
+    some number of digits.
+    """
+    u = _relativity_exact(first_speed, "first speed")
+    v = _relativity_exact(second_speed, "second speed")
+    if abs(u) > C or abs(v) > C:
+        raise RelativityError("no inertial observer moves faster than light")
+    return (u + v) / (1 + u * v / (C * C))
+
+
+@dataclass(frozen=True)
+class Lorentz:
+    """A Lorentz boost by ``β``, kept exact in its off-diagonal terms.
+
+    ``γ`` itself is irrational, so the boost matrix cannot be exact. The class
+    therefore stores ``β`` and exposes the factor separately, which lets a caller
+    check the identities (``γ² - (γβ)² = 1``) to floating precision knowing
+    exactly where the inexactness entered.
+    """
+
+    speed: Fraction
+
+    def __post_init__(self) -> None:
+        _speed(self.speed)
+
+    def beta(self) -> Fraction:
+        return self.speed / C
+
+    def gamma(self) -> InexactValue:
+        return lorentz_factor(self.speed)
+
+    def gamma_beta(self) -> InexactValue:
+        b = self.beta()
+        magnitude = float(b) / math.sqrt(1 - float(b) ** 2)
+        return InexactValue(f"({b})/sqrt(1-({b})^2)", Fraction(magnitude).limit_denominator(10 ** 12), "")
+
+    def identity_residual(self) -> float:
+        """``γ² - (γβ)² - 1``, which should be zero to floating precision."""
+        return self.gamma().approx ** 2 - self.gamma_beta().approx ** 2 - 1
+
+
+def invariant_interval(time_gap, space_gap) -> Fraction:
+    """``s² = c²Δt² - Δx²``, exact.
+
+    Called a *squared* interval on purpose: the interval itself needs a square
+    root and is only comparable through this exact quantity.
+    """
+    dt = _relativity_exact(time_gap, "time gap")
+    dx = _relativity_exact(space_gap, "space gap")
+    return C * C * dt * dt - dx * dx
+
+
+def proper_interval(time_gap, space_gap) -> InexactValue:
+    """``√|s²|`` with its sign, since the interval can be spacelike."""
+    squared = invariant_interval(time_gap, space_gap)
+    magnitude = math.sqrt(abs(float(squared)))
+    kind = "timelike" if squared > 0 else ("lightlike" if squared == 0 else "spacelike")
+    return InexactValue(
+        f"sqrt(|{squared}|) [{kind}]", Fraction(magnitude).limit_denominator(10 ** 12), "m"
+    )
+
+
+def light_travel_time(distance) -> Fraction:
+    """``t = d/c``, exact."""
+    return _relativity_exact(distance, "distance") / C
+
+
+def mass_defect_energy(initial_mass, final_mass) -> Fraction:
+    """Energy released when mass disappears: ``(m_i - m_f)c²``, exact."""
+    return (_relativity_exact(initial_mass, "initial mass") - _relativity_exact(final_mass, "final mass")) * C * C
+
+
+def rapidity(speed) -> InexactValue:
+    """``η = artanh β``, inexact; rapidities add where velocities do not."""
+    b = beta(speed)
+    magnitude = math.atanh(float(b))
+    return InexactValue(f"artanh({b})", Fraction(magnitude).limit_denominator(10 ** 12), "")
+
+
+def relativistic_doppler(rest_frequency, speed, approaching: bool = True) -> InexactValue:
+    """``f = f₀ √((1∓β)/(1±β))``, inexact."""
+    f0 = _relativity_exact(rest_frequency, "frequency")
+    b = beta(speed)
+    sign = 1 if approaching else -1
+    magnitude = float(f0) * math.sqrt((1 + sign * float(b)) / (1 - sign * float(b)))
+    return InexactValue(
+        f"{f0}*sqrt((1{'+' if approaching else '-'}{b})/(1{'-' if approaching else '+'}{b}))",
+        Fraction(magnitude).limit_denominator(10 ** 12),
+        "Hz",
+    )
+
+# ============================================================================
+# from ultron_core/statistical_mechanics.py
+# ============================================================================
+
+"""Statistical mechanics: exact where the physics is algebraic.
+
+The subject is introduced through exponentials - ``e^(-E/kT)``, partition
+functions, Boltzmann factors - and every one of those is irrational. What
+textbooks then do for a whole chapter is quadratic:
+
+    ⟨E⟩ = (f/2) kT          equipartition, exact
+    ⟨v²⟩ = 3kT/m            exact
+    v_rms²/v_p² = 3/2       exact ratio, no square roots needed
+    C_v = (f/2) R           exact, and it must match the gas-law result
+    W = 2^N                 microstates of N two-state systems, exact
+
+So this module keeps two families of functions apart on purpose:
+
+* **exact** - equipartition energies, heat capacities, mean-square speeds,
+  microstate counts, and ratios of squared speeds;
+* **inexact** - anything that evaluates a Boltzmann factor, a partition function,
+  a logarithm of a microstate count, or an actual speed rather than its square.
+
+The ratio ``v_rms²/v_p² = 3/2`` is the clearest illustration: both speeds are
+irrational, their ratio is not. A caller who asks for the ratio never touches a
+square root.
+"""
+
+
+
+
+_statistical_mechanics__all__ = [
+    "StatisticalMechanicsError",
+    "TwoLevelSystem",
+    "boltzmann_ratio",
+    "degenerate_boltzmann_ratio",
+    "equipartition_energy",
+    "heat_capacity_from_degrees",
+    "mean_speed_squared",
+    "microstate_count",
+    "most_probable_speed_squared",
+    "partition_function",
+    "planck_peak_wavelength",
+    "rms_speed_squared",
+    "speed_ratio_squared",
+    "entropy_from_microstates",
+    "entropy_of_two_state_system",
+]
+
+_K_B = lookup("Boltzmann constant").value
+_H = lookup("Planck constant").value
+_statistical_mechanics_C = lookup("speed of light in vacuum").value
+_R = lookup("molar gas constant").value
+
+
+class StatisticalMechanicsError(ValueError):
+    """A statistical-mechanics question is ill-posed."""
+
+
+def _statistical_mechanics_exact(value, where: str) -> Fraction:
+    if isinstance(value, bool):
+        raise StatisticalMechanicsError(f"{where}: booleans are not quantities")
+    if isinstance(value, float):
+        raise StatisticalMechanicsError(
+            f"{where}: floats are refused; pass an int, Fraction or decimal string"
+        )
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            raise StatisticalMechanicsError(f"{where}: {value!r} is not exact") from None
+    raise StatisticalMechanicsError(
+        f"{where}: expected a number, got {type(value).__name__}"
+    )
+
+
+def _statistical_mechanics_positive(value, where: str) -> Fraction:
+    result = _statistical_mechanics_exact(value, where)
+    if result <= 0:
+        raise StatisticalMechanicsError(f"{where}: must be positive")
+    return result
+
+
+def equipartition_energy(degrees_of_freedom, temperature) -> Fraction:
+    """``⟨E⟩ = (f/2) kT``, exact - ``k`` is exact by definition since 2019."""
+    f = _statistical_mechanics_positive(degrees_of_freedom, "degrees of freedom")
+    t = _statistical_mechanics_positive(temperature, "temperature")
+    return f * _K_B * t / 2
+
+
+def heat_capacity_from_degrees(degrees_of_freedom) -> Fraction:
+    """``C_v = (f/2) R``, exact; the same result thermodynamics derives from cp - cv."""
+    f = _statistical_mechanics_positive(degrees_of_freedom, "degrees of freedom")
+    return f * _R / 2
+
+
+def rms_speed_squared(temperature, mass) -> Fraction:
+    """``⟨v²⟩ = 3kT/m``, exact - the square of the rms speed, before the root."""
+    return 3 * _K_B * _statistical_mechanics_positive(temperature, "temperature") / _statistical_mechanics_positive(mass, "mass")
+
+
+def mean_speed_squared(temperature, mass) -> InexactValue:
+    """``⟨v²⟩ = 3kT/m`` reported as a value; identical to the exact form above."""
+    squared = rms_speed_squared(temperature, mass)
+    return InexactValue(
+        f"3*k*{temperature}/{mass}",
+        Fraction(float(squared)).limit_denominator(10 ** 15),
+        "m^2/s^2",
+    )
+
+
+def most_probable_speed_squared(temperature, mass) -> Fraction:
+    """``v_p² = 2kT/m``, exact."""
+    return 2 * _K_B * _statistical_mechanics_positive(temperature, "temperature") / _statistical_mechanics_positive(mass, "mass")
+
+
+def speed_ratio_squared() -> Fraction:
+    """``v_rms²/v_p² = 3/2`` for any ideal gas.
+
+    Both speeds depend on temperature and mass, and both of those cancel - which
+    is why this is a constant of the theory rather than a number to compute.
+    """
+    return Fraction(3, 2)
+
+
+def microstate_count(two_state_systems) -> Fraction:
+    """``W = 2^N`` for N independent two-state systems, exact."""
+    if isinstance(two_state_systems, bool) or not isinstance(two_state_systems, int):
+        raise StatisticalMechanicsError("the system count must be an integer")
+    if two_state_systems < 0:
+        raise StatisticalMechanicsError("the system count cannot be negative")
+    return Fraction(2) ** two_state_systems
+
+
+def entropy_from_microstates(count) -> InexactValue:
+    """``S = k ln W``, inexact because of the logarithm."""
+    w = _statistical_mechanics_positive(count, "microstate count")
+    magnitude = float(_K_B) * math.log(float(w))
+    return InexactValue(
+        f"k*ln({w})", Fraction(magnitude).limit_denominator(10 ** 24), "J/K"
+    )
+
+
+def entropy_of_two_state_system(systems) -> InexactValue:
+    """``S = N k ln 2``, inexact; the entropy of N independent bits."""
+    n = microstate_count(systems)
+    magnitude = float(_K_B) * math.log(float(n))
+    return InexactValue(
+        f"k*ln(2^{int(systems)})", Fraction(magnitude).limit_denominator(10 ** 24), "J/K"
+    )
+
+
+def boltzmann_ratio(first_energy, second_energy, temperature) -> InexactValue:
+    """``P₁/P₂ = e^(-(E₁-E₂)/kT)``, inexact."""
+    e1 = _statistical_mechanics_exact(first_energy, "first energy")
+    e2 = _statistical_mechanics_exact(second_energy, "second energy")
+    t = _statistical_mechanics_positive(temperature, "temperature")
+    magnitude = math.exp(-float(e1 - e2) / (float(_K_B) * float(t)))
+    return InexactValue(
+        f"exp(-({e1}-{e2})/(k*{t}))",
+        Fraction(magnitude).limit_denominator(10 ** 18),
+        "",
+    )
+
+
+def degenerate_boltzmann_ratio(first_energy, first_degeneracy, second_energy,
+                               second_degeneracy, temperature) -> InexactValue:
+    """The same ratio weighted by degeneracies, inexact."""
+    g1 = _statistical_mechanics_positive(first_degeneracy, "first degeneracy")
+    g2 = _statistical_mechanics_positive(second_degeneracy, "second degeneracy")
+    base = boltzmann_ratio(first_energy, second_energy, temperature)
+    return InexactValue(
+        f"({g1}/{g2})*{base.expression}",
+        Fraction(float(g1) / float(g2) * base.approx).limit_denominator(10 ** 18),
+        "",
+    )
+
+
+def partition_function(energies, temperature, degeneracies=None) -> InexactValue:
+    """``Z = Σ g_i e^(-E_i/kT)``, inexact; the normaliser for every probability."""
+    levels = [_statistical_mechanics_exact(e, "level energy") for e in energies]
+    if not levels:
+        raise StatisticalMechanicsError("a partition function needs at least one level")
+    if degeneracies is None:
+        weights = [Fraction(1)] * len(levels)
+    else:
+        weights = [_statistical_mechanics_positive(g, "degeneracy") for g in degeneracies]
+        if len(weights) != len(levels):
+            raise StatisticalMechanicsError("energies and degeneracies must pair up")
+    t = _statistical_mechanics_positive(temperature, "temperature")
+    magnitude = sum(
+        float(weight) * math.exp(-float(level) / (float(_K_B) * float(t)))
+        for weight, level in zip(weights, levels)
+    )
+    return InexactValue(
+        f"sum(g_i*exp(-E_i/(k*{t})))",
+        Fraction(magnitude).limit_denominator(10 ** 18),
+        "",
+    )
+
+
+def planck_peak_wavelength(temperature) -> InexactValue:
+    """Wien's displacement law: ``λ_max = b/T`` with ``b`` derived, not looked up.
+
+    ``b = hc/(k·x)`` where ``x ≈ 4.965114`` solves ``x = 5(1 - e^-x)``; that root
+    is found by Newton iteration here, which is the only place in the module where
+    a number is computed rather than evaluated.
+    """
+    t = _statistical_mechanics_positive(temperature, "temperature")
+    x = 4.965114231744276
+    for _ in range(40):
+        # f(x) = 5(1-e^-x) - x, f'(x) = 5e^-x - 1
+        f = 5 * (1 - math.exp(-x)) - x
+        derivative = 5 * math.exp(-x) - 1
+        if derivative == 0:
+            break
+        x -= f / derivative
+    b = float(_H) * float(_statistical_mechanics_C) / (float(_K_B) * x)
+    magnitude = b / float(t)
+    return InexactValue(
+        f"(h*c/(k*{Fraction(x).limit_denominator(10 ** 6)}))/{t}",
+        Fraction(magnitude).limit_denominator(10 ** 18),
+        "m",
+    )
+
+
+@dataclass(frozen=True)
+class TwoLevelSystem:
+    """A two-level system with an exact degeneracy and an inexact population ratio."""
+
+    gap: Fraction
+    upper_degeneracy: Fraction
+
+    def __post_init__(self) -> None:
+        if self.gap <= 0:
+            raise StatisticalMechanicsError("the gap must be positive")
+        if self.upper_degeneracy <= 0:
+            raise StatisticalMechanicsError("the degeneracy must be positive")
+
+    def population_ratio(self, temperature) -> InexactValue:
+        """``N_upper/N_lower = g·e^(-gap/kT)``, inexact."""
+        return degenerate_boltzmann_ratio(
+            self.gap, self.upper_degeneracy, Fraction(0), Fraction(1), temperature
+        )
+
+    def is_inverted(self, temperature) -> bool:
+        """Whether the upper population exceeds the lower - a comparison, not a value."""
+        return self.population_ratio(temperature).as_float() > 1
+
+# ============================================================================
 # from ultron_core/symbolic.py
 # ============================================================================
 
@@ -14121,6 +17311,394 @@ def simplify(expression: Expr) -> Expr:
     if node.kind == ExprKind.POW and _constant_value(node.args[1]) == Fraction(1):
         return _with_assumptions(node.args[0], node.assumptions)
     return node
+
+# ============================================================================
+# from ultron_core/thermodynamics.py
+# ============================================================================
+
+"""Exact thermodynamics: ideal-gas state changes, cycles, and efficiencies.
+
+Thermodynamics is checkable in a way most of chemistry is not, because its
+bookkeeping is arithmetic: the first law is a conservation statement, a Carnot
+efficiency is a ratio, and the ideal-gas law is an equation. What is *not*
+rational is anything with a logarithm in it - isothermal work, entropy of
+expansion - and those are returned as :class:`~ultron_core.mechanics.InexactValue`
+carrying the exact ratio they came from.
+
+The split, stated once:
+
+* exact - temperatures, pressures, volumes, moles, heat capacities, work and heat
+  for isobaric and isochoric processes, Carnot and heat-pump efficiencies, energy
+  balances around a cycle, temperature conversions;
+* inexact - isothermal and adiabatic work, entropy changes, anything with ``ln``.
+
+A cycle's net energy must be zero. That is the strongest check available here and
+the tests use it as the oracle: a sequence of steps that returns to its starting
+state must sum to exactly zero heat minus work, with no tolerance.
+"""
+
+
+
+
+_thermodynamics__all__ = [
+    "CYCLE_TOLERANCE_NOTE",
+    "R",
+    "GasState",
+    "Process",
+    "ThermodynamicsError",
+    "adiabatic_work",
+    "carnot_efficiency",
+    "celsius",
+    "celsius_to_kelvin",
+    "cycle_efficiency",
+    "check_cycle",
+    "cubic_expansion",
+    "degrees_of_freedom_heat_capacity",
+    "fahrenheit_to_celsius",
+    "heat_pump_cop",
+    "ideal_gas_pressure",
+    "ideal_gas_temperature",
+    "ideal_gas_volume",
+    "isobaric_heat",
+    "isobaric_work",
+    "isochoric_heat",
+    "isothermal_work",
+    "kelvin",
+    "moles_from_pvt",
+    "refrigerator_cop",
+    "stefan_boltzmann_power",
+    "thermal_energy_change",
+]
+
+#: R is exact in SI (it is defined as N_A k_B, both exact), so gas arithmetic is
+#: rational whenever the amounts are.
+R = lookup("molar gas constant").value
+
+#: The Stefan-Boltzmann constant is measured (it contains pi and h), so radiative
+#: power is not rational; this note travels with anything that uses it.
+CYCLE_TOLERANCE_NOTE = "cycles balance exactly; no tolerance is applied anywhere"
+
+
+class ThermodynamicsError(ValueError):
+    """A thermodynamic state or process is ill-posed."""
+
+
+def _thermodynamics_exact(value, where: str) -> Fraction:
+    if isinstance(value, bool):
+        raise ThermodynamicsError(f"{where}: booleans are not quantities")
+    if isinstance(value, float):
+        raise ThermodynamicsError(
+            f"{where}: floats are refused; pass an int, Fraction or decimal string"
+        )
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            raise ThermodynamicsError(f"{where}: {value!r} is not an exact number") from None
+    raise ThermodynamicsError(f"{where}: expected a number, got {type(value).__name__}")
+
+
+def kelvin(value) -> Fraction:
+    """An absolute temperature in kelvin; must be non-negative."""
+    temperature = _thermodynamics_exact(value, "temperature")
+    if temperature < 0:
+        raise ThermodynamicsError("absolute temperature cannot be negative")
+    return temperature
+
+
+def celsius(value) -> Fraction:
+    """Celsius to kelvin."""
+    return kelvin(_thermodynamics_exact(value, "temperature") + Fraction("273.15"))
+
+
+def celsius_to_kelvin(value) -> Fraction:
+    return celsius(value)
+
+
+def fahrenheit_to_celsius(value) -> Fraction:
+    """``(F - 32) * 5/9``, exact."""
+    fahrenheit = _thermodynamics_exact(value, "temperature")
+    return (fahrenheit - 32) * Fraction(5, 9)
+
+
+@dataclass(frozen=True)
+class GasState:
+    """An ideal-gas state: pressure (Pa), volume (m^3), moles, temperature (K)."""
+
+    pressure: Fraction
+    volume: Fraction
+    moles: Fraction
+    temperature: Fraction
+
+    def __post_init__(self) -> None:
+        if self.pressure <= 0 or self.volume <= 0 or self.moles <= 0:
+            raise ThermodynamicsError("pressure, volume and moles must be positive")
+        if self.temperature <= 0:
+            raise ThermodynamicsError("temperature must be positive in kelvin")
+        # The state must satisfy the ideal-gas law, which is the whole point of
+        # calling it a state: an inconsistent triple is rejected on construction.
+        expected = self.moles * R * self.temperature / self.volume
+        if expected != self.pressure:
+            raise ThermodynamicsError(
+                f"state is not consistent with PV = nRT: expected P = {expected}, "
+                f"got {self.pressure}"
+            )
+
+    @classmethod
+    def from_parts(cls, *, pressure=None, volume=None, moles=None, temperature=None):
+        """Fill in whichever of P, V, n, T is missing."""
+        known = {"pressure": pressure, "volume": volume, "moles": moles,
+                 "temperature": temperature}
+        missing = [name for name, value in known.items() if value is None]
+        if len(missing) != 1:
+            raise ThermodynamicsError(
+                f"exactly one of P, V, n, T must be omitted; missing {missing}"
+            )
+        values = {
+            name: (_thermodynamics_exact(value, name) if value is not None else None)
+            for name, value in known.items()
+        }
+        if values["temperature"] is not None:
+            values["temperature"] = kelvin(values["temperature"])
+        target = missing[0]
+        if target == "pressure":
+            values["pressure"] = (values["moles"] * R * values["temperature"]
+                                  / values["volume"])
+        elif target == "volume":
+            values["volume"] = (values["moles"] * R * values["temperature"]
+                                / values["pressure"])
+        elif target == "moles":
+            values["moles"] = (values["pressure"] * values["volume"]
+                               / (R * values["temperature"]))
+        else:
+            values["temperature"] = (values["pressure"] * values["volume"]
+                                     / (values["moles"] * R))
+        return cls(**values)
+
+    def isothermal(self, volume: Fraction) -> "GasState":
+        """Another state at the same temperature."""
+        return GasState.from_parts(moles=self.moles, temperature=self.temperature,
+                                   volume=_thermodynamics_exact(volume, "volume"))
+
+    def isobaric(self, temperature: Fraction) -> "GasState":
+        return GasState.from_parts(moles=self.moles, pressure=self.pressure,
+                                   temperature=kelvin(temperature))
+
+    def __str__(self) -> str:
+        return (f"P={float(self.pressure):.6g} Pa, V={float(self.volume):.6g} m^3, "
+                f"n={float(self.moles):.6g} mol, T={float(self.temperature):.6g} K")
+
+
+def ideal_gas_pressure(moles, volume, temperature) -> Fraction:
+    """``P = nRT/V``."""
+    n = _thermodynamics_exact(moles, "moles")
+    v = _thermodynamics_exact(volume, "volume")
+    t = kelvin(temperature)
+    if v <= 0 or n <= 0:
+        raise ThermodynamicsError("moles and volume must be positive")
+    return n * R * t / v
+
+
+def ideal_gas_volume(moles, pressure, temperature) -> Fraction:
+    n = _thermodynamics_exact(moles, "moles")
+    p = _thermodynamics_exact(pressure, "pressure")
+    t = kelvin(temperature)
+    if p <= 0:
+        raise ThermodynamicsError("pressure must be positive")
+    return n * R * t / p
+
+
+def ideal_gas_temperature(pressure, volume, moles) -> Fraction:
+    p = _thermodynamics_exact(pressure, "pressure")
+    v = _thermodynamics_exact(volume, "volume")
+    n = _thermodynamics_exact(moles, "moles")
+    if n <= 0:
+        raise ThermodynamicsError("moles must be positive")
+    return p * v / (n * R)
+
+
+def moles_from_pvt(pressure, volume, temperature) -> Fraction:
+    return _thermodynamics_exact(pressure, "pressure") * _thermodynamics_exact(volume, "volume") / (
+        R * kelvin(temperature)
+    )
+
+
+def degrees_of_freedom_heat_capacity(degrees: int) -> tuple[Fraction, Fraction]:
+    """``(Cv, Cp)`` for an ideal gas with ``degrees`` of freedom, exact.
+
+    Monatomic gases have 3, diatomic 5 at ordinary temperatures, polyatomic 6.
+    ``Cp - Cv = R`` must hold, and it does because both come from the same R.
+    """
+    if isinstance(degrees, bool) or not isinstance(degrees, int):
+        raise ThermodynamicsError("degrees of freedom must be an int")
+    if degrees < 1 or degrees > 12:
+        raise ThermodynamicsError("degrees of freedom must lie in 1..12")
+    cv = Fraction(degrees, 2) * R
+    return cv, cv + R
+
+
+def isobaric_work(moles, temperature_change) -> Fraction:
+    """``W = n R ΔT``: expansion work at constant pressure, exact."""
+    n = _thermodynamics_exact(moles, "moles")
+    delta = _thermodynamics_exact(temperature_change, "temperature change")
+    return n * R * delta
+
+
+def isobaric_heat(moles, temperature_change, *, degrees: int = 5) -> Fraction:
+    """``Q = n Cp ΔT``, exact."""
+    _, cp = degrees_of_freedom_heat_capacity(degrees)
+    return _thermodynamics_exact(moles, "moles") * cp * _thermodynamics_exact(temperature_change, "temperature change")
+
+
+def isochoric_heat(moles, temperature_change, *, degrees: int = 5) -> Fraction:
+    """``Q = n Cv ΔT`` at constant volume, exact."""
+    cv, _ = degrees_of_freedom_heat_capacity(degrees)
+    return _thermodynamics_exact(moles, "moles") * cv * _thermodynamics_exact(temperature_change, "temperature change")
+
+
+def thermal_energy_change(heat, work_done) -> Fraction:
+    """First law: ``ΔU = Q - W`` with ``W`` the work done *by* the gas."""
+    return _thermodynamics_exact(heat, "heat") - _thermodynamics_exact(work_done, "work")
+
+
+def isothermal_work(moles, temperature, volume_ratio) -> InexactValue:
+    """``W = n R T ln(V2/V1)`` - irrational whenever the ratio is not 1."""
+    n = _thermodynamics_exact(moles, "moles")
+    t = kelvin(temperature)
+    ratio = _thermodynamics_exact(volume_ratio, "volume ratio")
+    if ratio <= 0:
+        raise ThermodynamicsError("volume ratio must be positive")
+    exact_part = n * R * t
+    if ratio == 1:
+        return InexactValue("0", Fraction(0), "J")
+    approximate = Fraction(
+        float(exact_part) * math.log(float(ratio))
+    ).limit_denominator(10 ** 12)
+    return InexactValue(f"n*R*T*ln({ratio})", approximate, "J")
+
+
+def adiabatic_work(moles, initial_temperature, final_temperature, *, degrees: int = 5):
+    """``W = n Cv (T1 - T2)`` for a reversible adiabatic expansion, exact."""
+    cv, _ = degrees_of_freedom_heat_capacity(degrees)
+    n = _thermodynamics_exact(moles, "moles")
+    t1 = kelvin(initial_temperature)
+    t2 = kelvin(final_temperature)
+    return n * cv * (t1 - t2)
+
+
+def carnot_efficiency(hot, cold) -> Fraction:
+    """``1 - Tc/Th``, exact, and rejected when the temperatures are impossible."""
+    hot_k = kelvin(hot)
+    cold_k = kelvin(cold)
+    if hot_k == 0:
+        raise ThermodynamicsError("hot reservoir must be above absolute zero")
+    if cold_k > hot_k:
+        raise ThermodynamicsError("cold reservoir cannot exceed the hot one")
+    return 1 - cold_k / hot_k
+
+
+def heat_pump_cop(hot, cold) -> Fraction:
+    """Coefficient of performance for heating: ``Th / (Th - Tc)``, exact."""
+    hot_k = kelvin(hot)
+    cold_k = kelvin(cold)
+    if hot_k <= cold_k:
+        raise ThermodynamicsError("hot reservoir must exceed the cold one")
+    return hot_k / (hot_k - cold_k)
+
+
+def refrigerator_cop(hot, cold) -> Fraction:
+    """Coefficient of performance for cooling: ``Tc / (Th - Tc)``, exact."""
+    hot_k = kelvin(hot)
+    cold_k = kelvin(cold)
+    if hot_k <= cold_k:
+        raise ThermodynamicsError("hot reservoir must exceed the cold one")
+    return cold_k / (hot_k - cold_k)
+
+
+@dataclass(frozen=True)
+class Process:
+    """One step of a cycle: heat absorbed and work done by the gas."""
+
+    name: str
+    heat: Fraction
+    work: Fraction
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.name, str) or not self.name:
+            raise ThermodynamicsError("a process needs a name")
+
+    @property
+    def energy_change(self) -> Fraction:
+        return self.heat - self.work
+
+
+def check_cycle(steps: Iterable[Process]) -> bool:
+    """True when a sequence of steps returns the gas to its starting energy.
+
+    A complete cycle has ``ΔU = 0``, so the total heat absorbed must equal the
+    total work done. This is the conservation check available to a system with no
+    state variables modelled, and it is exact.
+    """
+    steps = list(steps)
+    if not steps:
+        raise ThermodynamicsError("a cycle needs at least one step")
+    net_heat = sum((step.heat for step in steps), Fraction(0))
+    net_work = sum((step.work for step in steps), Fraction(0))
+    return net_heat == net_work
+
+
+def cycle_efficiency(steps: Sequence[Process]) -> Fraction:
+    """``W_net / Q_in`` over a cycle, exact; raises if no heat is absorbed."""
+    net_work = sum((step.work for step in steps), Fraction(0))
+    heat_in = sum((step.heat for step in steps if step.heat > 0), Fraction(0))
+    if heat_in <= 0:
+        raise ThermodynamicsError("the cycle absorbs no heat, so efficiency is undefined")
+    return net_work / heat_in
+
+
+def cubic_expansion(initial_length, coefficient, temperature_change) -> Fraction:
+    """Linear expansion ``ΔL = α L ΔT``, exact. Volume follows as ``3α`` to first order."""
+    length = _thermodynamics_exact(initial_length, "initial length")
+    alpha = _thermodynamics_exact(coefficient, "expansion coefficient")
+    delta = _thermodynamics_exact(temperature_change, "temperature change")
+    return length * alpha * delta
+
+
+def stefan_boltzmann_power(area, temperature, emissivity=1) -> InexactValue:
+    """Radiated power ``ε σ A T^4``.
+
+    The Stefan-Boltzmann constant contains pi, so this cannot be rational; the
+    value is computed from the published constant and reported as inexact.
+    """
+    sigma = _sigma()
+    area_value = _thermodynamics_exact(area, "area")
+    temperature_value = kelvin(temperature)
+    epsilon = _thermodynamics_exact(emissivity, "emissivity")
+    if area_value <= 0:
+        raise ThermodynamicsError("area must be positive")
+    magnitude = epsilon * sigma * area_value * temperature_value ** 4
+    return InexactValue(
+        "eps*sigma*A*T^4", Fraction(float(magnitude)).limit_denominator(10 ** 12), "W"
+    )
+
+
+def _sigma() -> Fraction:
+    """The Stefan-Boltzmann constant, derived rather than looked up.
+
+    It is absent from the constants table because it contains pi^5 and therefore
+    has no exact value; computing it here from k, h and c (all exact by
+    definition) puts the single rounding at the point of use. Returning zero when
+    the table lacked it - which this used to do - silently turned every radiated
+    power into zero.
+    """
+    pass
+
+    return stefan_boltzmann_constant().approx
+    return True
 
 # ============================================================================
 # from ultron_core/training.py
@@ -15010,6 +18588,306 @@ def make_seeded_generator(seed: int) -> torch.Generator:
     generator = torch.Generator(device="cpu")
     generator.manual_seed(seed)
     return generator
+
+# ============================================================================
+# from ultron_core/waves.py
+# ============================================================================
+
+"""Exact wave optics and acoustics.
+
+Angles are almost never rational, but the quantities that *decide* things are:
+``sin θc = n2/n1``, ``1/f = 1/do + 1/di``, ``f_n = n f_1``, ``λ_n = 2L/n``,
+``Δf = |f1 - f2|``, and the Doppler shift, which is a ratio of speeds. So this
+module computes the arithmetic exactly and refuses to pretend it has an angle
+when it has a sine.
+
+The rule:
+
+* exact - refractive index from speed, the *sine* of a critical angle and
+  therefore the total-internal-reflection decision, thin-lens and mirror imaging,
+  magnifications, lens powers including combinations, fringe spacing, Doppler
+  shifts, beat frequencies, harmonic series, standing-wave wavelengths;
+* inexact - an angle in degrees, an intensity level in decibels, a diffracted
+  angle: anything that needs ``asin``, ``atan`` or ``log``.
+
+The tests check the imaging equation and Snell's law as equalities through
+:func:`check_image_equation` and :func:`check_snell`, which re-evaluate the
+relations from the returned values rather than trusting the solver.
+"""
+
+
+
+
+_waves__all__ = [
+    "Lens",
+    "WavesError",
+    "beat_frequency",
+    "check_image_equation",
+    "check_snell",
+    "combined_lenses",
+    "critical_angle_sine",
+    "doppler",
+    "fringe_spacing",
+    "harmonic_frequency",
+    "image_distance",
+    "intensity_level_db",
+    "lens_power",
+    "magnification",
+    "refractive_index",
+    "snell_sine",
+    "sound_wavelength",
+    "standing_wave_wavelength",
+    "total_internal_reflection",
+    "wave_speed",
+]
+
+#: c is exact by definition, which makes every refractive index from a measured
+#: speed an exact ratio of an exact and a measured number.
+SPEED_OF_LIGHT = lookup("speed of light in vacuum").value
+
+
+class WavesError(ValueError):
+    """A wave or optics question is ill-posed."""
+
+
+def _waves_exact(value, where: str) -> Fraction:
+    if isinstance(value, bool):
+        raise WavesError(f"{where}: booleans are not quantities")
+    if isinstance(value, float):
+        raise WavesError(
+            f"{where}: floats are refused; pass an int, Fraction or decimal string "
+            "so relations stay exact"
+        )
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            raise WavesError(f"{where}: {value!r} is not an exact number") from None
+    raise WavesError(f"{where}: expected a number, got {type(value).__name__}")
+
+
+def _waves_positive(value, where: str) -> Fraction:
+    result = _waves_exact(value, where)
+    if result <= 0:
+        raise WavesError(f"{where}: must be positive")
+    return result
+
+
+def refractive_index(speed_in_medium) -> Fraction:
+    """``n = c / v``, exact when the speed is."""
+    speed = _waves_positive(speed_in_medium, "speed")
+    if speed > SPEED_OF_LIGHT:
+        raise WavesError("nothing travels faster than light in vacuum")
+    return SPEED_OF_LIGHT / speed
+
+
+def snell_sine(incident_index, refracted_index, incident_sine) -> Fraction:
+    """``n1 sin θ1 = n2 sin θ2`` solved for ``sin θ2``, exact.
+
+    Returning the sine rather than an angle is deliberate: ``sin θ2`` is rational
+    whenever the inputs are, and ``θ2`` is not. A caller who needs degrees should
+    ask for them explicitly and accept an approximation.
+    """
+    n1 = _waves_positive(incident_index, "incident index")
+    n2 = _waves_positive(refracted_index, "refracted index")
+    sine = _waves_exact(incident_sine, "incident sine")
+    if sine < 0 or sine > 1:
+        raise WavesError("a sine must lie in [0, 1]")
+    return n1 * sine / n2
+
+
+def critical_angle_sine(incident_index, refracted_index) -> Fraction:
+    """``sin θc = n2 / n1``: exact, and rejects total internal reflection cases."""
+    n1 = _waves_positive(incident_index, "incident index")
+    n2 = _waves_positive(refracted_index, "refracted index")
+    if n1 <= n2:
+        raise WavesError(
+            f"no critical angle when n1 ({n1}) <= n2 ({n2}); light refracts out"
+        )
+    return n2 / n1
+
+
+def total_internal_reflection(incident_index, refracted_index, incident_sine) -> bool:
+    """Decide total internal reflection exactly by comparing sines.
+
+    This is the useful production of the sine form: whether light escapes is a
+    rational comparison, so the answer is a boolean rather than a rounded angle.
+    """
+    n1 = _waves_positive(incident_index, "incident index")
+    n2 = _waves_positive(refracted_index, "refracted index")
+    sine = _waves_exact(incident_sine, "incident sine")
+    if sine < 0 or sine > 1:
+        raise WavesError("a sine must lie in [0, 1]")
+    return n1 > n2 and sine > n2 / n1
+
+
+def check_snell(incident_index, refracted_index, incident_sine, refracted_sine) -> bool:
+    """Verify ``n1 sin θ1 = n2 sin θ2`` from the values themselves."""
+    left = _waves_positive(incident_index, "incident index") * _waves_exact(incident_sine, "sin1")
+    right = _waves_positive(refracted_index, "refracted index") * _waves_exact(refracted_sine, "sin2")
+    return left == right
+
+
+@dataclass(frozen=True)
+class Lens:
+    """A thin lens or mirror with a focal length, and its imaging result."""
+
+    focal_length: Fraction
+    object_distance: Fraction
+    image_distance: Fraction
+    magnification: Fraction
+
+    def __post_init__(self) -> None:
+        if self.focal_length == 0:
+            raise WavesError("a focal length cannot be zero")
+        if self.object_distance <= 0:
+            raise WavesError("object distance must be positive")
+
+    @property
+    def is_real_image(self) -> bool:
+        """A positive image distance means a real image in this sign convention."""
+        return self.image_distance > 0
+
+    @property
+    def is_inverted(self) -> bool:
+        return self.magnification < 0
+
+    def power(self) -> Fraction:
+        """Lens power in dioptres, ``1/f`` with f in metres."""
+        return 1 / self.focal_length
+
+    def __str__(self) -> str:
+        kind = "real" if self.is_real_image else "virtual"
+        return (f"f={float(self.focal_length):.4g} m, image at "
+                f"{float(self.image_distance):.4g} m ({kind}), "
+                f"m={float(self.magnification):.4g}")
+
+
+def image_distance(focal_length, object_distance) -> Fraction:
+    """``1/f = 1/do + 1/di`` solved for ``di``, exact.
+
+    ``di = do f / (do - f)``. An object at the focal point has no image at all,
+    which is rejected rather than returning infinity.
+    """
+    f = _waves_exact(focal_length, "focal length")
+    do = _waves_positive(object_distance, "object distance")
+    if f == 0:
+        raise WavesError("a focal length cannot be zero")
+    if do == f:
+        raise WavesError("an object at the focal point forms no image")
+    return do * f / (do - f)
+
+
+def magnification(object_distance, image_distance_value) -> Fraction:
+    """``m = -di/do``, exact; negative means inverted."""
+    do = _waves_positive(object_distance, "object distance")
+    di = _waves_exact(image_distance_value, "image distance")
+    return -di / do
+
+
+def check_image_equation(focal_length, object_distance, image_distance_value) -> bool:
+    """Verify ``1/f = 1/do + 1/di`` exactly."""
+    f = _waves_exact(focal_length, "focal length")
+    do = _waves_positive(object_distance, "object distance")
+    di = _waves_exact(image_distance_value, "image distance")
+    if f == 0 or do == 0 or di == 0:
+        return False
+    return 1 / f == 1 / do + 1 / di
+
+
+def lens_power(focal_length) -> Fraction:
+    """Dioptres: ``1/f`` for f in metres."""
+    f = _waves_exact(focal_length, "focal length")
+    if f == 0:
+        raise WavesError("a focal length cannot be zero")
+    return 1 / f
+
+
+def combined_lenses(first_focal, second_focal) -> Fraction:
+    """Two thin lenses in contact: ``1/f = 1/f1 + 1/f2``, exact."""
+    f1 = _waves_exact(first_focal, "first focal length")
+    f2 = _waves_exact(second_focal, "second focal length")
+    if f1 == 0 or f2 == 0:
+        raise WavesError("focal lengths cannot be zero")
+    return 1 / (1 / f1 + 1 / f2)
+
+
+def fringe_spacing(wavelength, screen_distance, slit_separation) -> Fraction:
+    """Double-slit fringe spacing ``λ L / d``, exact."""
+    lam = _waves_positive(wavelength, "wavelength")
+    length = _waves_positive(screen_distance, "screen distance")
+    spacing = _waves_positive(slit_separation, "slit separation")
+    return lam * length / spacing
+
+
+def doppler(emitted_frequency, source_speed, observer_speed, *, speed, approaching=True):
+    """Doppler shift for sound: ``f' = f (v ± vo) / (v ∓ vs)``, exact.
+
+    ``approaching`` selects the signs together, because mixing them is the classic
+    error and a boolean makes the intent explicit.
+    """
+    frequency = _waves_positive(emitted_frequency, "emitted frequency")
+    medium = _waves_positive(speed, "speed of sound")
+    source = _waves_exact(source_speed, "source speed")
+    observer = _waves_exact(observer_speed, "observer speed")
+    if abs(source) >= medium:
+        raise WavesError("a source cannot reach the speed of sound here")
+    if abs(observer) >= medium:
+        raise WavesError("an observer cannot reach the speed of sound here")
+    if approaching:
+        return frequency * (medium + observer) / (medium - source)
+    return frequency * (medium - observer) / (medium + source)
+
+
+def beat_frequency(first, second) -> Fraction:
+    """``|f1 - f2|``, exact."""
+    return abs(_waves_exact(first, "first frequency") - _waves_exact(second, "second frequency"))
+
+
+def wave_speed(frequency, wavelength) -> Fraction:
+    """``v = f λ``, exact."""
+    return _waves_positive(frequency, "frequency") * _waves_positive(wavelength, "wavelength")
+
+
+def sound_wavelength(speed, frequency) -> Fraction:
+    """``λ = v / f``, exact."""
+    return _waves_positive(speed, "speed") / _waves_positive(frequency, "frequency")
+
+
+def harmonic_frequency(fundamental, number) -> Fraction:
+    """The n-th harmonic of a string or open pipe: ``n f1``, exact."""
+    base = _waves_positive(fundamental, "fundamental frequency")
+    if isinstance(number, bool) or not isinstance(number, int):
+        raise WavesError("harmonic number must be an int")
+    if number < 1:
+        raise WavesError("harmonic numbers start at 1")
+    return base * number
+
+
+def standing_wave_wavelength(length, number) -> Fraction:
+    """Wavelength of the n-th standing wave on a string of fixed length: ``2L/n``."""
+    span = _waves_positive(length, "length")
+    if isinstance(number, bool) or not isinstance(number, int):
+        raise WavesError("mode number must be an int")
+    if number < 1:
+        raise WavesError("mode numbers start at 1")
+    return 2 * span / number
+
+
+def intensity_level_db(intensity, reference=Fraction("1e-12")) -> InexactValue:
+    """``10 log10(I/I0)`` decibels - logarithmic, so reported as inexact."""
+    value = _waves_positive(intensity, "intensity")
+    floor = _waves_positive(reference, "reference intensity")
+    decibels = 10 * math.log10(float(value / floor))
+    return InexactValue(
+        f"10*log10(I/{floor})",
+        Fraction(decibels).limit_denominator(10 ** 9),
+        "dB",
+    )
 
 # ============================================================================
 # from ultron_core/algebraic_arithmetic.py
@@ -17153,7 +21031,15 @@ class VerifiedIndexedSplitStore:
 # Re-exported as a deliberate test seam: test_verified_dataset.py patches
 # ultron_core.verified_dataset.load_verified_split_rows_by_split to prove the
 # combined loader path is never used.
-_verified_dataset__all__ = ["load_verified_split_rows_by_split"]
+_verified_dataset__all__ = [
+    "load_verified_split_rows_by_split",
+    "IndexedVerifiedMathDataset",
+    "VerifiedMathDataset",
+    "build_verified_split_loader",
+    "build_verified_split_loaders",
+    "close_verified_split_loaders",
+    "collate_verified_math_batch",
+]
 
 _SPLITS = ("train", "validation", "test")
 

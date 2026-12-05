@@ -34,6 +34,7 @@ from dataclasses import dataclass
 from typing import Iterable, Iterator, Mapping, Sequence
 
 __all__ = [
+    "words_up_to",
     "AutomataError",
     "DFA",
     "NFA",

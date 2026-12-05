@@ -80,6 +80,19 @@ MODULES = (
     "automata",
     "genetics",
     "thermochemistry",
+    "thermodynamics",
+    "waves",
+    "circuits",
+    "electrostatics",
+    "equilibrium",
+    "quantum",
+    "relativity",
+    "magnetism",
+    "fluids",
+    "heat_transfer",
+    "astronomy",
+    "nuclear",
+    "statistical_mechanics",
     # The curriculum names these as the checkers for their topics
     # (see ultron_core/curriculum.py TOPIC_MODULES); a checker the bundle cannot
     # reach is not a foundation, so they are bundled rather than merely present.

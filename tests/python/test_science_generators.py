@@ -16,8 +16,13 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from tools.science_generators import (  # noqa: E402
+    circuits_problems,
     mechanics_problems,
+    quantum_problems,
+    relativity_problems,
     stoichiometry_problems,
+    thermodynamics_problems,
+    waves_problems,
 )
 from tools.science_generators.mechanics_problems import (  # noqa: E402
     MechanicsProblem,
@@ -183,15 +188,25 @@ class RegistryTest(unittest.TestCase):
 
     def test_registry_exists_and_lists_topics(self):
         self.assertIn("topics", self.registry)
-        self.assertEqual(len(self.registry["topics"]), 3)
+        self.assertEqual(len(self.registry["topics"]), 8)
 
     def test_topics_match_the_modules(self):
-        from tools.science_generators import genetics_problems
+        from tools.science_generators import (
+            circuits_problems,
+            genetics_problems,
+            quantum_problems,
+            thermodynamics_problems,
+        )
 
         declared = {entry["topic"] for entry in self.registry["topics"]}
         self.assertEqual(declared, {stoichiometry_problems.TOPIC,
                                     mechanics_problems.TOPIC,
-                                    genetics_problems.TOPIC})
+                                    genetics_problems.TOPIC,
+                                    thermodynamics_problems.TOPIC,
+                                    circuits_problems.TOPIC,
+                                    quantum_problems.TOPIC,
+                                    waves_problems.TOPIC,
+                                    relativity_problems.TOPIC})
 
     def test_every_claim_of_validation_is_backed(self):
         for entry in self.registry["topics"]:
@@ -304,7 +319,221 @@ class GeneticsGeneratorTest(unittest.TestCase):
         with self.assertRaises(TypeError):
             self.genetics.build_cross_fields(1.5)
 
-    def test_registry_lists_three_topics(self):
+    def test_registry_includes_genetics(self):
         registry = json.loads(REGISTRY.read_text())
         declared = {entry["topic"] for entry in registry["topics"]}
-        self.assertEqual(declared, {"stoichiometry", "mechanics", "genetics"})
+        self.assertIn("genetics", declared)
+        self.assertTrue({"stoichiometry", "mechanics"} <= declared)
+
+
+class ThermodynamicsGeneratorTest(unittest.TestCase):
+    def test_generates_the_requested_count(self):
+        self.assertEqual(len(thermodynamics_problems.generate(7)), 7)
+
+    def test_deterministic_for_a_seed(self):
+        first = [p.to_dict() for p in thermodynamics_problems.generate(5, seed=11)]
+        second = [p.to_dict() for p in thermodynamics_problems.generate(5, seed=11)]
+        self.assertEqual(first, second)
+
+    def test_different_seeds_differ(self):
+        first = [p.to_dict()["prompt"] for p in thermodynamics_problems.generate(5, seed=0)]
+        second = [p.to_dict()["prompt"] for p in thermodynamics_problems.generate(5, seed=50)]
+        self.assertNotEqual(first, second)
+
+    def test_every_problem_verifies(self):
+        for problem in thermodynamics_problems.generate(40):
+            if hasattr(problem, "volume_ratio"):
+                self.assertTrue(thermodynamics_problems.verify_volume_ratio_problem(problem))
+            else:
+                self.assertTrue(thermodynamics_problems.verify_carnot_problem(problem))
+
+    def test_volume_ratios_are_small_fractions(self):
+        for problem in thermodynamics_problems.generate(20):
+            if hasattr(problem, "volume_ratio"):
+                self.assertLess(problem.volume_ratio.denominator, 100)
+
+    def test_carnot_efficiency_below_one(self):
+        for problem in thermodynamics_problems.generate(20):
+            if hasattr(problem, "efficiency"):
+                self.assertTrue(0 <= problem.efficiency < 1)
+
+    def test_answers_are_plain_strings(self):
+        for problem in thermodynamics_problems.generate(6):
+            for value in problem.answer().values():
+                self.assertIsInstance(value, str)
+
+    def test_seed_range_enforced(self):
+        with self.assertRaises(ValueError):
+            thermodynamics_problems.generate(3, seed=thermodynamics_problems.MAX_SEED)
+
+    def test_count_limits(self):
+        with self.assertRaises(ValueError):
+            thermodynamics_problems.generate(-1)
+        with self.assertRaises(ValueError):
+            thermodynamics_problems.generate(1001)
+
+    def test_verifier_rejects_a_wrong_type(self):
+        with self.assertRaises(TypeError):
+            thermodynamics_problems.verify_carnot_problem("not a problem")
+
+
+class CircuitsGeneratorTest(unittest.TestCase):
+    def test_generates_the_requested_count(self):
+        self.assertEqual(len(circuits_problems.generate(7)), 7)
+
+    def test_deterministic_for_a_seed(self):
+        first = [p.to_dict() for p in circuits_problems.generate(5, seed=4)]
+        second = [p.to_dict() for p in circuits_problems.generate(5, seed=4)]
+        self.assertEqual(first, second)
+
+    def test_every_problem_verifies(self):
+        for problem in circuits_problems.generate(40):
+            if hasattr(problem, "equivalent"):
+                self.assertTrue(circuits_problems.verify_network_problem(problem))
+            else:
+                self.assertTrue(circuits_problems.verify_energy_problem(problem))
+
+    def test_equivalent_resistance_never_below_the_series_resistor(self):
+        for problem in circuits_problems.generate(20):
+            if hasattr(problem, "equivalent"):
+                self.assertGreaterEqual(problem.equivalent, problem.series)
+
+    def test_energy_is_positive(self):
+        for problem in circuits_problems.generate(20):
+            if hasattr(problem, "kilowatt_hours"):
+                self.assertGreater(problem.kilowatt_hours, 0)
+
+    def test_answers_are_plain_strings(self):
+        for problem in circuits_problems.generate(6):
+            for value in problem.answer().values():
+                self.assertIsInstance(value, str)
+
+    def test_seed_range_enforced(self):
+        with self.assertRaises(ValueError):
+            circuits_problems.generate(3, seed=circuits_problems.MAX_SEED)
+
+
+class QuantumGeneratorTest(unittest.TestCase):
+    def test_generates_the_requested_count(self):
+        self.assertEqual(len(quantum_problems.generate(7)), 7)
+
+    def test_deterministic_for_a_seed(self):
+        first = [p.to_dict() for p in quantum_problems.generate(5, seed=9)]
+        second = [p.to_dict() for p in quantum_problems.generate(5, seed=9)]
+        self.assertEqual(first, second)
+
+    def test_every_problem_verifies(self):
+        for problem in quantum_problems.generate(40):
+            if hasattr(problem, "photon_ev"):
+                self.assertTrue(quantum_problems.verify_photoelectric_problem(problem))
+            else:
+                self.assertTrue(quantum_problems.verify_hydrogen_problem(problem))
+
+    def test_photoelectric_kinetic_is_non_negative(self):
+        for problem in quantum_problems.generate(20):
+            if hasattr(problem, "kinetic_ev"):
+                self.assertGreaterEqual(problem.kinetic_ev, 0)
+
+    def test_hydrogen_ratio_exceeds_one(self):
+        for problem in quantum_problems.generate(20):
+            if hasattr(problem, "wavelength_ratio"):
+                self.assertGreater(problem.wavelength_ratio, 1)
+
+    def test_balmer_ratio_matches_the_closed_form(self):
+        for problem in quantum_problems.generate(10):
+            if hasattr(problem, "upper"):
+                n = problem.upper
+                self.assertEqual(problem.ratio, Fraction(n * n, n * n - 4))
+
+    def test_answers_are_plain_strings(self):
+        for problem in quantum_problems.generate(6):
+            for value in problem.answer().values():
+                self.assertIsInstance(value, str)
+
+    def test_seed_range_enforced(self):
+        with self.assertRaises(ValueError):
+            quantum_problems.generate(3, seed=quantum_problems.MAX_SEED)
+
+
+class WavesGeneratorTest(unittest.TestCase):
+    def test_generates_and_verifies(self):
+        problems = waves_problems.generate(20)
+        self.assertEqual(len(problems), 20)
+        for problem in problems:
+            if hasattr(problem, "sine"):
+                self.assertTrue(waves_problems.verify_critical_angle_problem(problem))
+            else:
+                self.assertTrue(waves_problems.verify_lens_problem(problem))
+
+    def test_deterministic(self):
+        first = [p.to_dict() for p in waves_problems.generate(6, seed=3)]
+        second = [p.to_dict() for p in waves_problems.generate(6, seed=3)]
+        self.assertEqual(first, second)
+
+    def test_critical_sines_are_proper_fractions(self):
+        for problem in waves_problems.generate(20):
+            if hasattr(problem, "sine"):
+                self.assertGreater(problem.sine, 0)
+                self.assertLess(problem.sine, 1)
+
+    def test_real_images_are_positive(self):
+        for problem in waves_problems.generate(20):
+            if hasattr(problem, "image_distance"):
+                self.assertGreater(problem.image_distance, 0)
+                self.assertLess(problem.magnification, 0)
+
+    def test_lens_answers_satisfy_the_equation(self):
+        for problem in waves_problems.generate(10):
+            if hasattr(problem, "focal_length"):
+                self.assertEqual(
+                    Fraction(1, problem.focal_length),
+                    Fraction(1, problem.object_distance) + Fraction(1, problem.image_distance),
+                )
+
+    def test_seed_bounds(self):
+        with self.assertRaises(ValueError):
+            waves_problems.generate(2, seed=waves_problems.MAX_SEED)
+        with self.assertRaises(ValueError):
+            waves_problems.generate(-1)
+
+
+class RelativityGeneratorTest(unittest.TestCase):
+    def test_generates_and_verifies(self):
+        problems = relativity_problems.generate(20)
+        self.assertEqual(len(problems), 20)
+        for problem in problems:
+            if hasattr(problem, "result_beta"):
+                self.assertTrue(relativity_problems.verify_addition_problem(problem))
+            else:
+                self.assertTrue(relativity_problems.verify_dilation_problem(problem))
+
+    def test_deterministic(self):
+        first = [p.to_dict() for p in relativity_problems.generate(6, seed=7)]
+        second = [p.to_dict() for p in relativity_problems.generate(6, seed=7)]
+        self.assertEqual(first, second)
+
+    def test_no_result_reaches_light_speed(self):
+        for problem in relativity_problems.generate(30):
+            if hasattr(problem, "result_beta"):
+                self.assertLess(problem.result_beta, 1)
+
+    def test_composition_exceeds_both_inputs(self):
+        for problem in relativity_problems.generate(20):
+            if hasattr(problem, "result_beta"):
+                self.assertGreater(problem.result_beta, problem.first_beta)
+                self.assertGreater(problem.result_beta, problem.second_beta)
+
+    def test_dilation_is_larger_than_proper_time(self):
+        for problem in relativity_problems.generate(20):
+            if hasattr(problem, "dilated_time"):
+                self.assertGreater(problem.dilated_time, problem.proper_time)
+
+    def test_gamma_matches_its_beta(self):
+        for problem in relativity_problems.generate(20):
+            if hasattr(problem, "gamma"):
+                b = float(problem.beta)
+                self.assertAlmostEqual(1 / (1 - b * b) ** 0.5, float(problem.gamma), places=9)
+
+    def test_seed_bounds(self):
+        with self.assertRaises(ValueError):
+            relativity_problems.generate(2, seed=relativity_problems.MAX_SEED)

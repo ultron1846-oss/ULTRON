@@ -31,6 +31,7 @@ from fractions import Fraction
 from typing import Iterable, Mapping
 
 __all__ = [
+    "source_coding_bound_note",
     "Bits",
     "CodingError",
     "Distribution",

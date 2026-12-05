@@ -30,6 +30,7 @@ from fractions import Fraction
 from typing import Iterable, Mapping
 
 __all__ = [
+    "FormationEnthalpy",
     "FORMATION_ENTHALPIES",
     "ThermochemistryError",
     "compound",
