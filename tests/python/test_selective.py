@@ -7,6 +7,7 @@ from ultron_core.selective import (
     SelectiveError,
     answer_with_engine,
     answer_with_guarantee,
+    repair_loop,
     risk_coverage,
 )
 from ultron_core.test_time import always_abstain
@@ -106,6 +107,52 @@ class EngineFirstTest(unittest.TestCase):
         self.assertEqual(result.text, "45")
         self.assertEqual(result.calls, 1)
         self.assertIn("verified", result.reason)
+
+
+class RepairLoopTest(unittest.TestCase):
+    def test_it_returns_the_first_answer_that_verifies(self):
+        result = repair_loop("What is 2 + 3?", scripted("6", "5"))
+        self.assertEqual(result.text, "5")
+        self.assertTrue(result.verified)
+
+    def test_it_never_proposes_a_refuted_answer_twice(self):
+        seen = []
+
+        def solve(question, temperature):
+            seen.append(temperature)
+            return "6"          # the same wrong answer, every time
+
+        result = repair_loop("What is 2 + 3?", solve, n=4)
+        self.assertTrue(result.abstained)
+        # One attempt is spent on "6"; the repeats are recognised and never re-verified,
+        # but they are still model calls, so the budget is honestly reported.
+        self.assertEqual(result.calls, 4)
+        self.assertEqual(len(seen), 4)
+
+    def test_the_temperature_rises_so_a_confident_error_is_not_reproduced(self):
+        heats = []
+
+        def solve(question, temperature):
+            heats.append(temperature)
+            return "6"
+
+        repair_loop("What is 2 + 3?", solve, n=4, temperature=0.8, escalate=0.4)
+        self.assertEqual(heats[0], 0.0)
+        self.assertLess(heats[1], heats[2])
+        self.assertLessEqual(max(heats), 1.6)
+
+    def test_a_refusal_names_what_failed(self):
+        result = repair_loop("What is 2 + 3?", scripted("6"), n=2)
+        self.assertTrue(result.abstained)
+        self.assertIn("wrong", result.reason)
+
+    def test_a_zero_budget_is_refused(self):
+        with self.assertRaises(SelectiveError):
+            repair_loop("What is 2 + 3?", scripted("5"), n=0)
+
+    def test_a_negative_escalation_is_refused(self):
+        with self.assertRaises(SelectiveError):
+            repair_loop("What is 2 + 3?", scripted("5"), escalate=-0.1)
 
 
 class RiskCoverageTest(unittest.TestCase):

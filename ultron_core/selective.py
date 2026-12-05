@@ -15,14 +15,21 @@ from dataclasses import dataclass
 from typing import Callable, Sequence
 
 from .answer_checking import expected_answer
-from .sft import exact_match
-from .test_time import CallBudget, Verdict, arithmetic_verifier, best_of_n
+from .sft import exact_match, normalise_answer
+from .test_time import (
+    CallBudget,
+    Verdict,
+    arithmetic_verifier,
+    best_of_n,
+    verifier_critique,
+)
 
 __all__ = [
     "SelectiveAnswer",
     "SelectiveError",
     "answer_with_engine",
     "answer_with_guarantee",
+    "repair_loop",
     "risk_coverage",
 ]
 
@@ -142,3 +149,46 @@ def answer_with_engine(
     if computed is not None:
         return SelectiveAnswer(question, computed, True, 0, "computed by the exact engine")
     return answer_with_guarantee(question, solve, **kwargs)
+
+
+def repair_loop(
+    question: str,
+    solve: Callable[[str, float], str],
+    *,
+    n: int = 5,
+    temperature: float = 0.8,
+    escalate: float = 0.4,
+    verifier: Callable[[str, str], Verdict] = arithmetic_verifier,
+    budget: CallBudget | None = None,
+) -> SelectiveAnswer:
+    """Sample, verify, and retry without ever repeating an answer that already failed.
+
+    The repair here is a resample at a higher temperature rather than a rewrite, because
+    that is what a 796K-parameter model can act on: prose critique is not something it can
+    follow. What the loop does add is memory - a refuted answer is not proposed twice - and
+    an escalating temperature, so a confidently wrong answer is not reproduced five times.
+    """
+    if n < 1:
+        raise SelectiveError("n must be at least 1")
+    if escalate < 0:
+        raise SelectiveError("escalate cannot be negative")
+    spent = budget if budget is not None else CallBudget(limit=n)
+    tried: set[str] = set()
+    calls = 0
+    last_critique = "no candidate was produced"
+    for index in range(n):
+        if spent.remaining < 1:
+            break
+        spent.spend()
+        heat = 0.0 if index == 0 else min(temperature + escalate * (index - 1), 1.6)
+        draft = solve(question, heat)
+        calls += 1
+        key = normalise_answer(draft)
+        if draft.strip() and key in tried:
+            continue
+        tried.add(key)
+        verdict = verifier(question, draft)
+        if verdict.checked and verdict.correct and draft.strip():
+            return SelectiveAnswer(question, draft, True, calls, "verified by the checker")
+        last_critique = verifier_critique(question, draft, verdict)
+    return SelectiveAnswer(question, None, False, calls, f"refused: {last_critique}")

@@ -91,13 +91,52 @@ guess.
 precision 1.000, 0.00 model calls**. That is the calculator doing the work, not the model -
 reported as a property of the system, never as model ability.
 
+## Generation 3 — repair, not discard
+
+**Start review found four defects in the code this generation touches:**
+
+1. `critic_refine` returned the *last* draft even when an earlier draft had verified - the
+   same "verified must win" bug already fixed once in `best_of_n`.
+2. Nothing turned a `Verdict` into critique text, so every caller invented its own wording
+   and a refutation could fail to reach the critic entirely.
+3. `Outcome.oracle_pass` returned `self.verified` - no reference answer involved. A ceiling
+   that can never disagree with selection is not a ceiling; it was the same bug that made
+   the best-of-N tables look tidy.
+4. No revision strategy existed that a 796K model could actually follow.
+
+**What was built.** `verifier_critique()` (verdict to actionable text), `repair_loop()` in
+`selective.py` (resample without repeating a refuted answer, with an escalating
+temperature), `Outcome.matched(reference)` replacing the fake ceiling, and the
+`critic_refine` selection fix.
+
+**Measured.** Repair against plain verified sampling at the same budget, four-shape model,
+426 withheld questions, n=5:
+
+| Task | Guarantee | Repair | Change |
+|---|---:|---:|---:|
+| two-digit | 0.949 | 0.955 | +1 question |
+| two-digit, no carry | 0.953 | 0.953 | 0 |
+| three-term | 0.983 | 1.000 | +1 question |
+| single-digit | 0.900 | 0.850 | -3 questions |
+
+**Total answered: 404 against 403.** This is a null result, and the acceptance criterion
+allowed for one: there is no evidence the repair loop helps at this budget. The mechanism is
+visible in the rows - the escalating temperature buys diversity where the model is weak but
+capable, and destroys answers where it is nearly right. Reported rather than tuned away,
+because tuning the escalation against the same held-out questions would be fitting the test.
+
+**End review found and fixed:** a duplicated `verified` property introduced by my own patch
+(the module briefly defined it twice), and `repair_loop` missing the `budget` parameter every
+sibling function accepts, which the measurement tool caught immediately.
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
 - **Generation 2: done, with narrowed scope** (expression family only; 426/426 exact, zero
   model calls).
-- Generations 3–12: **not done.** Reasons are specific, not vague: 3 needs a revision
+- **Generation 3: done** — code landed; measurement is a documented null.
+- Generations 4–12: **not done.** Reasons are specific, not vague: 3 needs a revision
   experiment, 4–5 need a code-repair harness, 6–9 need training runs of 10–20 minutes each,
   11 needs a batched decoder, 12 needs the registry. None is blocked; each is a session's
-  work, and this session spent its budget on fixing the sampler bug above, which had to
-  come first because it invalidated published numbers.
+  work. Generation 4 comes next: a code-repair scaffold with tamper detection, which also
+  supplies the failure summaries Generation 5 refines.
