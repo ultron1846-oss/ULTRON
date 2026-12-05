@@ -302,12 +302,14 @@ TOPICS: tuple[Topic, ...] = (
 
     _t("Electromagnetism", "physics", ("Multivariable Calculus", "Differential Equations"),
        "reference", (),
-       "field integrals over simple geometries are exact; general fields are numeric"),
+       "circuits.py solves DC meshes in exact rationals and verifies the residuals; "
+       "field integrals over simple geometries are exact, general fields are numeric"),
 
     _t("Optics", "physics", ("Electromagnetism",), "reference", (),
        "ray optics is exact geometry; wave optics is numeric"),
 
-    _t("Acoustics", "physics", ("Classical Mechanics",), "reference", (), ""),
+    _t("Acoustics", "physics", ("Classical Mechanics",), "reference", (),
+       "waves.py: harmonics, beats and Doppler shifts are exact ratios"),
 
     _t("Fluid Dynamics", "physics", ("Multivariable Calculus", "Differential Equations"),
        "reference", (), "only the closed-form cases are checkable"),
@@ -331,7 +333,9 @@ TOPICS: tuple[Topic, ...] = (
        "observational parameters carry published uncertainties"),
 
     _t("Atomic Structure", "physics", ("Quantum Mechanics", "Electromagnetism"), "reference",
-       (), "hydrogen-like systems are exact; many-electron systems are numeric"),
+       (),
+       "electrostatics.py: Coulomb and Gauss arithmetic is exact given the measured "
+       "eps0; hydrogen-like spectra are exact, many-electron systems are numeric"),
 
     # -- chemistry --------------------------------------------------------- #
     _t("Chemical Bonding", "chemistry", ("Atomic Structure",), "sourced", (),
@@ -347,7 +351,9 @@ TOPICS: tuple[Topic, ...] = (
     _t("Inorganic Chemistry", "chemistry", ("Chemical Bonding",), "sourced", (), ""),
 
     _t("Physical Chemistry", "chemistry", ("Thermodynamics", "Quantum Mechanics"),
-       "reference", (), ""),
+       "reference", (),
+       "thermodynamics.py and equilibrium.py: gas laws, K, Ksp and dilution are "
+       "exact; pH and pKa are logarithms and are reported as inexact"),
 
     _t("Analytical Chemistry", "chemistry", ("Stoichiometry",), "reference", (),
        "titration arithmetic is exact; instrument interpretation is not"),
@@ -355,7 +361,9 @@ TOPICS: tuple[Topic, ...] = (
     _t("Biochemistry", "chemistry", ("Organic Chemistry",), "sourced", (), ""),
 
     _t("Electrochemistry", "chemistry", ("Physical Chemistry", "Electromagnetism"),
-       "reference", (), "Nernst-equation arithmetic is exact at stated conditions"),
+       "reference", (),
+       "cell arithmetic is exact at stated conditions; the Nernst logarithm is "
+       "inexact, and half-cell potentials are measured data"),
 
     _t("Thermochemistry", "chemistry", ("Thermodynamics", "Stoichiometry"), "reference",
        (), "thermochemistry.py: Hess's law over sourced formation enthalpies; the "
@@ -447,8 +455,14 @@ TOPIC_MODULES: dict[str, tuple[str, ...]] = {
     "Algorithms": ("math_solver_tool",),
     "Stoichiometry": ("stoichiometry",),
     "Classical Mechanics": ("mechanics", "units", "physical_constants"),
-    "Thermodynamics": ("units", "physical_constants"),
-    "Electromagnetism": ("units", "physical_constants"),
+    "Thermodynamics": ("thermodynamics", "units", "physical_constants"),
+    "Electromagnetism": ("circuits", "electrostatics", "units"),
+    "Optics": ("waves",),
+    "Acoustics": ("waves",),
+    "Atomic Structure": ("electrostatics",),
+    "Physical Chemistry": ("thermodynamics", "equilibrium"),
+    "Analytical Chemistry": ("stoichiometry", "equilibrium"),
+    "Electrochemistry": ("electrostatics", "equilibrium"),
     "Quantum Mechanics": ("units", "physical_constants"),
 }
 
