@@ -1,0 +1,161 @@
+# What Ultron is able to do
+
+This file is the honest answer to one question, kept current as the repository grows.
+It separates three things that are easy to blur together:
+
+1. **Trained** — there are weights, produced by a run whose loss curve is in this
+   repository, and a measured held-out number.
+2. **Implemented** — the mechanism exists and is covered by tests, but no weights
+   carry it. It is a component, not a behaviour.
+3. **Absent** — nothing exists yet, whatever the roadmap says.
+
+Last audited at the commit that added the language model itself
+(`ultron_core/lm.py`, `ultron_core/pretrain.py`, `tools/train_ultron.py`).
+Numbers quoted here come from `docs/language_model.md` and the module docstrings they
+point at; they are measured on the CPU in this container, not estimated.
+
+## The short answer
+
+Ultron today is a **verified component library plus one small language model that has
+actually been trained**. The best model of the sweep is 886,144 parameters, trained for
+92 seconds on the repository's own documentation, and it reaches a held-out loss of
+2.268 nats/token (3.27 bits/token, perplexity 9.66) on ten documents it never saw. It
+cannot solve problems, hold a conversation, or do arithmetic. The 80,000-line library
+around it is what a real training run *would* need; the run itself is now small enough
+to finish on two CPU cores.
+
+A sample of what it produces, verbatim, is unglamorous and worth quoting:
+
+> " the directly to the signed is true from the last as a checker of most constants.
+> - A subtraction and the "
+
+That is local syntax with no meaning behind it. It is what 0.9M parameters trained on
+0.6M tokens of repository prose can do, and claiming more would be dishonest.
+
+| Question | Answer today | Evidence |
+|---|---|---|
+| Does Ultron have weights? | Yes, up to 1.82M parameters; the best held-out run is 886K | `docs/language_model.md`, `tools/train_ultron.py` |
+| Can it be trained end to end from a corpus? | Yes: tokenizer → split → packing → training → checkpoint | 85 tests across four new test files |
+| Does it generalise to held-out documents? | Yes, measured against a disjoint split | held-out loss in `docs/language_model.md` |
+| Can it solve maths or science problems? | **No.** Nothing in the training run teaches it to | scoring section below |
+| Can it hold a conversation? | **No.** There is no instruction-tuning stage and no chat format | absent |
+| Is it as capable as a frontier model? | **No**, and the gap is quantified below | this file |
+| Can it be scaled to a few billion parameters? | The architecture yes, verified on the meta device; the training no, see below | `ultron_core/scale.py`, `docs/BILLION_PARAMETER_PLAN.md` |
+
+## Pillar 1 — compute, data, talent
+
+| Requirement | Status | What exists | What is missing |
+|---|---|---|---|
+| Accelerators | Absent (by environment) | `torch.cuda.is_available()` is `False`; every measurement in this file is CPU, 2 vCPU, 1 thread per matmul | GPU kernels, multi-node launch, NCCL |
+| Enough tokens | Scaled down | 0.58M tokens of repository documentation, split document-wise | The 10T-token corpora frontier runs use; a deduplicated web crawl |
+| Training throughput | Scaled down | 3,700-22,000 tokens/s depending on size; every run writes its own tokens/s | Megatron-class parallelism, activation recomputation at scale |
+| Model size as a configurable axis | Implemented | `ultron_core/scale.py`: 1B/3B/7B presets, parameter counts verified two ways | weights at that size: 35.5 GiB of state against 2.7 GiB of RAM |
+| Team / iteration | Not applicable | One agent, one branch, one PR per batch | Everything a research organisation provides |
+
+The compute claim is deliberately unglamorous: on this hardware a frontier run is
+impossible, so the deliverable is a *correct* pipeline whose numbers are real. The
+FLOPs accounting that makes the gap concrete is in the scaling section of
+`docs/language_model.md`.
+
+## Pillar 2 — architecture and pretraining recipe
+
+| Ingredient | Status | Where | Measured |
+|---|---|---|---|
+| Decoder-only transformer | **Trained** | `ultron_core/transformer_block.py`, `ultron_core/lm.py` | pre-norm blocks, RMSNorm, SwiGLU, no biases |
+| Grouped-query attention | **Trained** | `ultron_core/attention.py` | 1 KV head for 6 query heads in the run |
+| Rotary positions | **Trained** | `ultron_core/attention.py` | base 10,000; chunked-prefill cache equivalence 2.4e-7 |
+| QK-norm | **Trained** | `ultron_core/attention.py` | per-head RMSNorm before rotation |
+| Byte-level BPE tokenizer | **Trained** | `ultron_core/bpe.py` | 1,536 tokens, 2.27 chars/token, lossless on emoji and invalid UTF-8 |
+| Document-level split (no leakage) | **Trained** | `ultron_core/data_pipeline.py` | 89 train / 10 held-out documents, disjoint |
+| Packed fixed-length windows | **Trained** | `ultron_core/data_pipeline.py` | `[windows, context+1]`, targets shifted by one |
+| Tied input/output embeddings | **Trained** | `ultron_core/lm.py` | head costs zero extra parameters |
+| Muon on matrices, AdamW on the rest | **Trained** | `ultron_core/muon.py`, `ultron_core/pretrain.py` | 28 matrices on Muon, 10 tensors on AdamW |
+| Warmup-cosine schedule | **Trained** | `ultron_core/training_stability.py` | one schedule drives both optimisers |
+| Gradient clipping | **Trained** | `ultron_core/training_stability.py` | clip count recorded; a 1e-4 limit clips every step in tests |
+| Loss-spike guard | Implemented | `ultron_core/training_stability.py` | skipped steps do not move weights (test) |
+| Resumable checkpoints | **Trained** | `ultron_core/pretrain.py` | weights, both optimiser states, step, both configs |
+| Mixture of experts | Implemented | `ultron_core/mlp_moe.py`, `routing.py` | sparse output ≡ dense within 2.98e-8; load CV 0.461 → 0.043 |
+| Long context via windowed attention | Implemented | `ultron_core/long_context.py` | 128k context cache 32× smaller at 4k window |
+| Paged KV cache | Implemented | `ultron_core/paged_kv_cache.py` | fragmentation waste 0.229 vs 0.928 |
+| Latent / compressed attention | Implemented | `ultron_core/latent_attention.py` | — |
+| Speculative decoding | Implemented | `ultron_core/speculative.py` | 3.36 tokens/step at acceptance 2.40 |
+| Quantization for serving | Implemented | `ultron_core/quantization.py` | int4 per-group-128 at 4.25 bits, error 0.12 |
+| Continued pretraining at longer context | Absent | — | the run uses a single 64-token context |
+| Low-precision (FP8/BF16) training | Absent | `ultron_core/precision.py` only describes policy | no FP8 matmul exists on CPU |
+| Multi-token prediction heads | Absent | — | — |
+| Data mixture / curriculum at scale | Absent | `ultron_core/curriculum.py` covers the maths checker track only | no code/web/multilingual mixture |
+
+## Pillar 3 — post-training
+
+| Stage | Status | Note |
+|---|---|---|
+| Supervised fine-tuning on instructions | Absent | The `SFT` label appears in the roadmap only; nothing in the run uses instruction data |
+| Preference optimisation (DPO/PPO) | Absent | No preference dataset, no reward model |
+| RL with verifiable rewards | Absent | The verifiers exist (`ultron_core/curriculum.py`, Level-1 maths tools); nothing yet scores a sampled completion against them |
+| Chain-of-thought distillation | Absent | — |
+| Tool use / retrieval during generation | Absent from the model | The deterministic maths engine is separate code, not a model capability |
+
+This is the largest honest gap. The trained model predicts documentation text; it has
+never seen an instruction/answer pair, so asking it a question is out of distribution by
+construction.
+
+## Pillar 4 — serving
+
+| Requirement | Status | Where | Measured |
+|---|---|---|---|
+| KV cache with incremental decode | **Trained** (used) | `ultron_core/attention.py` | token-by-token decode matches a full pass to 2.4e-7 |
+| Batched greedy/sampled generation | **Trained** (used) | `ultron_core/lm.py` | greedy is deterministic; sampling reproducible per generator seed |
+| Continuous batching | Implemented | `ultron_core/serving_scheduler.py` | 3.57× throughput and 6.25× utilisation on a skewed workload |
+| Admission with reserved blocks |Implemented | `ultron_core/serving_scheduler.py` | 0 preemptions vs 1, mean batch 1.28 vs 1.88 |
+| Speculative decoding | Implemented | `ultron_core/speculative.py` | 3.36 tokens per verification step |
+| Quantized weights | Implemented | `ultron_core/quantization.py` | 4.25 bits/weight at 0.12 error |
+| HTTP server / OpenAI-compatible API | Absent | — | no service binds a socket |
+| Multi-tenant isolation, rate limits, auth | Absent | — | — |
+| Streaming tokens over a socket | Absent | — | — |
+
+## Can it be a few-billion-parameter model?
+
+That question has two different answers and they must not be merged.
+
+* **The architecture: yes.** `build_meta_model(preset("3b"))` instantiates
+  2,715,719,168 parameters on the meta device in about a second, and
+  `verify_parameter_count` agrees with an independent analytic derivation. No layer,
+  head count or width is hard-coded to the small model.
+* **The training: no, not on this machine.** The 3B preset needs 35.5 GiB of
+  mixed-precision optimiser state and roughly 713 accelerator-hours; this container has
+  2.7 GiB of RAM, no swap and no GPU. The ratio is about 15x before a single activation.
+
+`tools/scale_report.py` prints the full cost table with every assumption stated. No 3B
+weights exist in this repository, and none will be created by changing a constant.
+
+## Grading the model against real problems
+
+The verifiers in this repository can score an answer exactly, and
+`tools/evaluate_checkpoint.py` is the harness for the older notebook checkpoint format.
+For the language model trained here the expected score is **zero**, and the reason is
+structural rather than mysterious: the model was trained on prose from this repository,
+never on problem/solution pairs, and it answers by continuing text. Any claim that it
+"solves arithmetic" would be false. The honest statement is that the *infrastructure* to
+score a sampled completion exists and the model is not yet the thing being scored.
+
+## What would move each row from absent to implemented
+
+Ordered by cost, cheapest first:
+
+1. **Instruction data and an SFT pass** — a few thousand prompt/answer pairs in the same
+   tokenizer, a masked loss over the answer span only, and the same trainer. Days, not
+   months, on CPU at this model size.
+2. **Verifier-scored RL** — sample completions, score with the existing Level-1
+   checkers, use the score as a reward. The pieces exist; the loop does not.
+3. **Longer context** — train at 64, then continue at 512 with the windowed attention
+   already implemented, and report the loss at both lengths.
+4. **A served endpoint** — wrap `UltronLM.generate` behind continuous batching and
+   return tokens over HTTP. The scheduler and cache are already measured.
+5. **Scale** — the same code with more layers and more tokens, which needs hardware this
+   container does not have.
+
+## Rules this file follows
+
+* A row says **trained** only when a checkpoint exists whose loss curve is committed.
+* A number appears only with the module or document that produced it.
+* Anything untested is called out as untested rather than described as working.

@@ -57,6 +57,13 @@ MODULES = (
     "latent_attention",
     "quantization",
     "serving_scheduler",
+    "long_context",
+    "bpe",
+    "data_pipeline",
+    "lm",
+    "pretrain",
+    "scale",
+    "sft",
     "model",
     "sampling",
     "decoding",
@@ -258,6 +265,14 @@ def _external_imports(parsed: dict[str, ast.Module], order) -> list[str]:
                 for alias in node.names:
                     if alias.name.split(".")[0] == "ultron_core":
                         continue
+                    # A plain import binds a name too, so it has to claim it:
+                    # without this, ``import torch.nn.functional as F`` and
+                    # ``from torch.nn import functional as F`` both survive and
+                    # the bundle lints as a redefinition.
+                    bound = alias.asname or alias.name.split(".")[0]
+                    if bound in claimed:
+                        continue
+                    claimed.add(bound)
                     statement = f"import {alias.name}"
                     if alias.asname:
                         statement += f" as {alias.asname}"
