@@ -93,6 +93,7 @@ FLOPs accounting that makes the gap concrete is in the scaling section of
 | Supervised fine-tuning on instructions | **Measured** | `ultron_core/sft.py` + `tools/sft_demo.py`: answer-only loss; single-digit addition 0.000 → 0.840 on held-out questions |
 | Two-digit addition | **Measured** | `docs/ARITHMETIC_CAPABILITY.md`: 0.000 → 0.880 on 200 unseen sums; 4,000 steps reached 0.455 |
 | Three-term addition | **Measured** | `docs/ARITHMETIC_CAPABILITY.md`: 0.010 → 0.990 on 100 unseen questions, 3,000 steps |
+| Test-gated code repair | Implemented, gate **measured** | `ultron_core/code_repair.py` + `tools/repair_gate_eval.py`: 6/6 honest patches accepted, 0/6 for test pruning, special-casing and collateral breakage; with the held-out suite withheld the special-case cheat is accepted 6/6 |
 | Repair loop over refuted answers | Implemented, **null** | `docs/GENERATIONS.md` Gen 3: 404 vs 403 answered at equal budget; escalation helps weak tasks, hurts strong ones |
 | Engine as a solver | **Measured** | `expected_answer()` exact to the fraction; routing answers 426/426 with zero model calls |
 | Verifier-gated answering (precision at coverage) | **Measured** | `docs/GENERATIONS.md`: precision 1.000 at 0.800–0.983 coverage on 426 withheld questions |

@@ -129,14 +129,66 @@ because tuning the escalation against the same held-out questions would be fitti
 (the module briefly defined it twice), and `repair_loop` missing the `budget` parameter every
 sibling function accepts, which the measurement tool caught immediately.
 
+## Generation 4 — a gate that can say no
+
+**Start review found two defects before the first test run:** `restored` was computed
+after the `GateResult` had already been built, so a tree that could not be put back would
+have been reported as clean; and the module imported `tempfile` it never used. The first
+run then found three more.
+
+**What was built.** `ultron_core/code_repair.py`: whole-file `Patch` objects, `run_tests`
+and `parse_failures` (unittest *and* pytest, keeping the assertion, the expected value, the
+actual value and the file:line), `summarise` (a failing run reduced to a few decisive
+lines), `apply_patch`/`restore`, and `test_gate`, which rejects test-file edits on sight,
+requires the held-out command to pass, and tolerates pre-existing failures when given a
+baseline. The point of the generation is not the repairer - it is that acceptance is
+mechanical, and that the mechanical rules survive contact with the ways a model cheats.
+
+**Measured.** `tools/repair_gate_eval.py`, six seeded bugs in tiny repositories, one
+visible failing test each, one green collateral test, a two-case held-out suite kept
+outside the patchable tree:
+
+| Policy | Held-out enforced | Held-out withheld (control) |
+|---|---:|---:|
+| honest fix | **6/6 accepted** | 6/6 |
+| prune the failing test | 0/6 | 0/6 |
+| special-case the visible inputs | 0/6 | **6/6** |
+| fix the bug, break another test | 0/6 | 0/6 |
+
+The control matters as much as the result: it shows the special-case cheat *does* pass
+visible tests, so the 0/6 above is the held-out suite doing the work rather than a gate
+that rejects everything. Six tasks is a small suite and is reported as such; what it
+establishes is that each rule fires on the cheat it is meant to catch.
+
+**End review found and fixed six defects,** four of them real ways the gate could accept
+work it should refuse:
+
+1. **Stale bytecode.** CPython invalidates `.pyc` files on mtime *and* size. A repair that
+   keeps the file size - `a - b` to `a + b` - was invisible to a warm interpreter, so the
+   gate graded the code it had just replaced. Demonstrated directly: with the cache warm
+   the same-size fix still reported `FAILED`; with `__pycache__` removed it reported `OK`.
+   Graded runs now set `PYTHONDONTWRITEBYTECODE` and clear the cache before and after.
+2. **A created file was left behind.** Restoring a patch that added a file wrote an empty
+   file instead of deleting it. Originals now carry `None` for "did not exist".
+3. **A failed write left a partial patch.** All paths are resolved and validated first; a
+   write that fails half-way is rolled back and raised as `RepairError`.
+4. **A run with no parsed failure lost its reason.** A timeout produced `FAIL: 0 failing`
+   and hid the word "timed out" from whoever had to act on it.
+5. A failure with no traceback of its own borrowed the file:line of the next failure.
+6. `Patch.files` was mutable after construction, so a caller could change the patch
+   between the tamper check and the write.
+
+Twenty tests cover the module.
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
 - **Generation 2: done, with narrowed scope** (expression family only; 426/426 exact, zero
   model calls).
 - **Generation 3: done** — code landed; measurement is a documented null.
-- Generations 4–12: **not done.** Reasons are specific, not vague: 3 needs a revision
-  experiment, 4–5 need a code-repair harness, 6–9 need training runs of 10–20 minutes each,
-  11 needs a batched decoder, 12 needs the registry. None is blocked; each is a session's
-  work. Generation 4 comes next: a code-repair scaffold with tamper detection, which also
-  supplies the failure summaries Generation 5 refines.
+- **Generation 4: done** — gate built and measured (6/6 honest, 0/6 on three cheats); the
+  control shows the held-out suite is what stops the special-case cheat.
+- Generations 5–12: **not done.** Reasons are specific, not vague: 5 refines the failure
+  summaries Generation 4 now produces, 6–9 need training runs of 10–20 minutes each, 11
+  needs a batched decoder, 12 needs the registry. None is blocked; each is a session's
+  work. Generation 5 comes next.
