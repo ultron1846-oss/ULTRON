@@ -5,6 +5,7 @@ import unittest
 from ultron_core.selective import (
     SelectiveAnswer,
     SelectiveError,
+    answer_with_engine,
     answer_with_guarantee,
     risk_coverage,
 )
@@ -81,6 +82,30 @@ class SelectiveAnswerInvariantTest(unittest.TestCase):
     def test_an_empty_question_is_refused(self):
         with self.assertRaises(SelectiveError):
             SelectiveAnswer("  ", None, False, 1, "nonsense")
+
+
+class EngineFirstTest(unittest.TestCase):
+    def test_the_engine_answers_without_calling_the_model(self):
+        calls = {"n": 0}
+
+        def solve(question: str, temperature: float) -> str:
+            calls["n"] += 1
+            return "999"
+
+        result = answer_with_engine("What is 47 + 38?", solve)
+        self.assertEqual(result.text, "85")
+        self.assertEqual(result.calls, 0)
+        self.assertEqual(calls["n"], 0)
+        self.assertIn("engine", result.reason)
+
+    def test_it_falls_back_to_the_model_when_the_engine_refuses(self):
+        # The engine solves expressions only; this template it refuses, but the
+        # linear-equation checker can still verify the model's answer.
+        question = "Solve 3578*j - 176670 = -348*j for j"
+        result = answer_with_engine(question, scripted("45"), n=3)
+        self.assertEqual(result.text, "45")
+        self.assertEqual(result.calls, 1)
+        self.assertIn("verified", result.reason)
 
 
 class RiskCoverageTest(unittest.TestCase):
