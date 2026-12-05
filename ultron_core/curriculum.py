@@ -298,13 +298,14 @@ TOPICS: tuple[Topic, ...] = (
        "mechanics.py: exact rational kinematics, energy, momentum and collisions, "
        "with dimensions enforced by units.py and floats refused"),
 
-    _t("Thermodynamics", "physics", ("Calculus",), "reference", (),
+    _t("Thermodynamics", "physics", ("Calculus",), "recomputed", ("thermodynamics",),
        "state equations are exact; real-gas behaviour is empirical"),
 
     _t("Electromagnetism", "physics", ("Multivariable Calculus", "Differential Equations"),
-       "reference", (),
-       "circuits.py solves DC meshes in exact rationals and verifies the residuals; "
-       "field integrals over simple geometries are exact, general fields are numeric"),
+       "recomputed", ("circuits",),
+       "circuits.py solves DC meshes in exact rationals and its generator checks "
+       "KCL and KVL; field integrals over simple geometries are exact, general "
+       "fields are numeric"),
 
     _t("Optics", "physics", ("Electromagnetism",), "reference", (),
        "ray optics is exact geometry; wave optics is numeric"),
@@ -319,7 +320,10 @@ TOPICS: tuple[Topic, ...] = (
        "Lorentz algebra is exact; general relativity is numeric"),
 
     _t("Quantum Mechanics", "physics", ("Linear Algebra", "Differential Equations"),
-       "reference", (), "finite-dimensional problems are exact linear algebra"),
+       "recomputed", ("quantum",),
+       "quantum.py: photon energies, thresholds and hydrogen wavelengths are exact "
+       "because h is exact by definition; the generator stays in electron volts so "
+       "the answers are small rationals"),
 
     _t("Particle Physics", "physics", ("Quantum Mechanics", "Relativity"), "sourced", (),
        "the data is measured, not computed; provenance is the only contract"),
