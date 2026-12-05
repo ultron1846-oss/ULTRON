@@ -157,6 +157,13 @@ is the obvious next step and has not been run. No extrapolation beyond two digit
 memorisation analysis was run beyond holding questions out by pair. Saying "Ultron can add
 two-digit numbers" is supported; saying "Ultron can do arithmetic" is not.
 
+## A note on head geometry
+
+The runs recorded here used **four heads** at 128 wide, which was the default when they were
+made. The tool now derives the head count from the width (`suggest_head_count`), so add
+`--heads 4 --kv-heads 1` to reproduce these exact numbers; without it you get a
+two-head model with half as many parameters. See `docs/MODEL_SIZING.md`.
+
 ## Reproducing
 
 ```bash

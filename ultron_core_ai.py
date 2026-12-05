@@ -79,29 +79,29 @@ Contents, in dependency order:
   19590  ultron_core/fluids.py
   19862  ultron_core/heat_transfer.py
   20171  ultron_core/lm.py
-  20464  ultron_core/magnetism.py
-  20782  ultron_core/model.py
-  21215  ultron_core/nuclear.py
-  21468  ultron_core/polynomial_verifier.py
-  21641  ultron_core/quantum.py
-  21930  ultron_core/relativity.py
-  22212  ultron_core/statistical_mechanics.py
-  22450  ultron_core/symbolic.py
-  22583  ultron_core/thermodynamics.py
-  22958  ultron_core/training.py
-  23848  ultron_core/waves.py
-  24134  ultron_core/algebraic_arithmetic.py
-  24477  ultron_core/compress/report.py
-  24658  ultron_core/dataset_split_manifest.py
-  25065  ultron_core/inference.py
-  25510  ultron_core/math_solver_tool.py
-  25721  ultron_core/pretrain.py
-  26136  ultron_core/scale.py
-  26499  ultron_core/sft.py
-  26798  ultron_core/squarefree.py
-  26958  ultron_core/indexed_verified_dataset.py
-  27348  ultron_core/test_time.py
-  27719  ultron_core/verified_dataset.py
+  20521  ultron_core/magnetism.py
+  20839  ultron_core/model.py
+  21272  ultron_core/nuclear.py
+  21525  ultron_core/polynomial_verifier.py
+  21698  ultron_core/quantum.py
+  21987  ultron_core/relativity.py
+  22269  ultron_core/statistical_mechanics.py
+  22507  ultron_core/symbolic.py
+  22640  ultron_core/thermodynamics.py
+  23015  ultron_core/training.py
+  23905  ultron_core/waves.py
+  24191  ultron_core/algebraic_arithmetic.py
+  24534  ultron_core/compress/report.py
+  24715  ultron_core/dataset_split_manifest.py
+  25122  ultron_core/inference.py
+  25567  ultron_core/math_solver_tool.py
+  25778  ultron_core/pretrain.py
+  26193  ultron_core/scale.py
+  26556  ultron_core/sft.py
+  26855  ultron_core/squarefree.py
+  27015  ultron_core/indexed_verified_dataset.py
+  27405  ultron_core/test_time.py
+  27776  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -20286,6 +20286,8 @@ _lm__all__ = [
     "LMConfig",
     "UltronLM",
     "bits_per_token",
+    "estimate_parameters",
+    "suggest_head_count",
     "perplexity",
     "token_accuracy",
 ]
@@ -20514,6 +20516,61 @@ class UltronLM(nn.Module):
             f"vocab={self.config.vocab_size}, hidden={self.config.hidden_size}, "
             f"layers={self.config.num_layers}, params={self.parameter_count():,}"
         )
+
+
+def suggest_head_count(hidden_size: int, head_dim: int = 64) -> int:
+    """A head count whose head width is about ``head_dim`` and which divides the width.
+
+    Sizes were previously fixed at four heads, which is right for a 128-wide model and
+    wrong for anything larger: a 768-wide model would get 192-value heads. Deriving the
+    count keeps the geometry sane at every size.
+    """
+    if hidden_size <= 0:
+        raise LMError("hidden_size must be positive")
+    if head_dim <= 0:
+        raise LMError("head_dim must be positive")
+    heads = max(1, hidden_size // head_dim)
+    while heads > 1 and hidden_size % heads:
+        heads -= 1
+    return heads
+
+
+def estimate_parameters(config: LMConfig) -> dict[str, int]:
+    """Parameter count computed from the shape alone, without building the model.
+
+    A 2.7-billion-parameter configuration cannot be instantiated on a machine with
+    2.7 GiB of memory, but its size can still be checked against the target. The
+    arithmetic mirrors the modules exactly - embedding, per-block attention with
+    grouped query attention and QK-norm, the SwiGLU width rule, and two norms per
+    block - and a test compares it with real builds at several sizes.
+    """
+    width = config.hidden_size
+    head_dim = width // config.num_heads
+    kv_width = head_dim * config.num_kv_heads
+    intermediate = config.intermediate_size
+    if intermediate is None:
+        # Same rule as SwiGLU: 8/3 of the width, truncated, then rounded up to 64.
+        raw = int(8 * width / 3)
+        intermediate = max(64, ((raw + 63) // 64) * 64)
+
+    attention = width * width + 2 * width * kv_width + width * width
+    qk_norm = 2 * head_dim if config.qk_norm else 0
+    feed_forward = 3 * width * intermediate
+    norms = 2 * width
+    block = attention + qk_norm + feed_forward + norms
+
+    embedding = config.vocab_size * width
+    head = 0 if config.tied_embeddings else config.vocab_size * width
+    final_norm = width
+    stack = block * config.num_layers
+    return {
+        "embedding": embedding,
+        "stack": stack,
+        "head": head,
+        "final_norm": final_norm,
+        "block": block,
+        "unique": embedding + stack + head + final_norm,
+    }
 
 
 def bits_per_token(loss_nats: float) -> float:

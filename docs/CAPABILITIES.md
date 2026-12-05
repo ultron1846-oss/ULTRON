@@ -89,6 +89,7 @@ FLOPs accounting that makes the gap concrete is in the scaling section of
 
 | Stage | Status | Note |
 |---|---|---|
+| Model size is a configuration | **Measured** | `docs/MODEL_SIZING.md`: estimator exact at 7 shapes (886K-267M); presets 24M / 63.7M / 2.673B; 22.7M trained at 267 tok/s |
 | Supervised fine-tuning on instructions | **Measured** | `ultron_core/sft.py` + `tools/sft_demo.py`: answer-only loss; single-digit addition 0.000 → 0.840 on held-out questions |
 | Two-digit addition | **Measured** | `docs/ARITHMETIC_CAPABILITY.md`: 0.000 → 0.880 on 200 unseen sums; 4,000 steps reached 0.455 |
 | Three-term addition | **Measured** | `docs/ARITHMETIC_CAPABILITY.md`: 0.010 → 0.990 on 100 unseen questions, 3,000 steps |

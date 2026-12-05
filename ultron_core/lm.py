@@ -37,6 +37,8 @@ __all__ = [
     "LMConfig",
     "UltronLM",
     "bits_per_token",
+    "estimate_parameters",
+    "suggest_head_count",
     "perplexity",
     "token_accuracy",
 ]
@@ -265,6 +267,61 @@ class UltronLM(nn.Module):
             f"vocab={self.config.vocab_size}, hidden={self.config.hidden_size}, "
             f"layers={self.config.num_layers}, params={self.parameter_count():,}"
         )
+
+
+def suggest_head_count(hidden_size: int, head_dim: int = 64) -> int:
+    """A head count whose head width is about ``head_dim`` and which divides the width.
+
+    Sizes were previously fixed at four heads, which is right for a 128-wide model and
+    wrong for anything larger: a 768-wide model would get 192-value heads. Deriving the
+    count keeps the geometry sane at every size.
+    """
+    if hidden_size <= 0:
+        raise LMError("hidden_size must be positive")
+    if head_dim <= 0:
+        raise LMError("head_dim must be positive")
+    heads = max(1, hidden_size // head_dim)
+    while heads > 1 and hidden_size % heads:
+        heads -= 1
+    return heads
+
+
+def estimate_parameters(config: LMConfig) -> dict[str, int]:
+    """Parameter count computed from the shape alone, without building the model.
+
+    A 2.7-billion-parameter configuration cannot be instantiated on a machine with
+    2.7 GiB of memory, but its size can still be checked against the target. The
+    arithmetic mirrors the modules exactly - embedding, per-block attention with
+    grouped query attention and QK-norm, the SwiGLU width rule, and two norms per
+    block - and a test compares it with real builds at several sizes.
+    """
+    width = config.hidden_size
+    head_dim = width // config.num_heads
+    kv_width = head_dim * config.num_kv_heads
+    intermediate = config.intermediate_size
+    if intermediate is None:
+        # Same rule as SwiGLU: 8/3 of the width, truncated, then rounded up to 64.
+        raw = int(8 * width / 3)
+        intermediate = max(64, ((raw + 63) // 64) * 64)
+
+    attention = width * width + 2 * width * kv_width + width * width
+    qk_norm = 2 * head_dim if config.qk_norm else 0
+    feed_forward = 3 * width * intermediate
+    norms = 2 * width
+    block = attention + qk_norm + feed_forward + norms
+
+    embedding = config.vocab_size * width
+    head = 0 if config.tied_embeddings else config.vocab_size * width
+    final_norm = width
+    stack = block * config.num_layers
+    return {
+        "embedding": embedding,
+        "stack": stack,
+        "head": head,
+        "final_norm": final_norm,
+        "block": block,
+        "unique": embedding + stack + head + final_norm,
+    }
 
 
 def bits_per_token(loss_nats: float) -> float:

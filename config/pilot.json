@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "model": {
+    "vocab_size": 1024,
+    "context": 256,
+    "hidden_size": 512,
+    "num_layers": 8,
+    "num_heads": 8,
+    "num_kv_heads": 4,
+    "intermediate_size": null,
+    "rope_base": 10000.0
+  },
+  "training": {
+    "steps": 20000,
+    "batch_size": 8,
+    "learning_rate": 0.0006,
+    "warmup_steps": 60,
+    "weight_decay": 0.01,
+    "grad_clip": 1.0,
+    "eval_fraction": 0.1,
+    "eval_batches": 16,
+    "seed": 0,
+    "threads": 2
+  }
+}
