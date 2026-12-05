@@ -137,10 +137,13 @@ class BestOfNTest(unittest.TestCase):
         self.assertEqual(outcome.answer, "42")
         self.assertFalse(outcome.verified)
 
-    def test_the_oracle_ceiling_is_reported(self):
+    def test_the_ceiling_is_measured_against_the_reference_not_the_verifier(self):
+        """`oracle_pass` used to return the verifier's own verdict - a ceiling that could
+        never disagree with selection. It now needs the reference answer."""
         solve, _ = scripted([WRONG, WRONG, RIGHT])
         outcome = best_of_n(QUESTION, solve, n=3, early_exit=False)
-        self.assertTrue(outcome.oracle_pass)
+        self.assertTrue(outcome.matched(RIGHT))
+        self.assertFalse(outcome.matched("999"))
         self.assertEqual(outcome.summary()["candidates"], 3.0)
 
     def test_a_budget_stops_the_search(self):

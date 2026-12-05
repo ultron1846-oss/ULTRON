@@ -101,7 +101,7 @@ Contents, in dependency order:
   26863  ultron_core/squarefree.py
   27023  ultron_core/indexed_verified_dataset.py
   27413  ultron_core/test_time.py
-  27784  ultron_core/verified_dataset.py
+  27811  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -27515,6 +27515,7 @@ _test_time__all__ = [
     "summarise",
     "best_of_n",
     "critic_refine",
+    "verifier_critique",
     "ensemble",
 ]
 
@@ -27656,10 +27657,16 @@ class Outcome:
     def verified(self) -> bool:
         return any(candidate.verdict.correct is True for candidate in self.candidates)
 
-    @property
-    def oracle_pass(self) -> bool:
-        """Whether *any* candidate was correct: the ceiling N samples can reach."""
-        return self.verified
+    def matched(self, reference: str) -> bool:
+        """Whether any candidate actually equals the reference answer.
+
+        This needs the reference, which is the point: the earlier ``oracle_pass`` returned
+        the verifier's own judgement, so it could never disagree with selection and could
+        not measure a ceiling at all.
+        """
+        target = normalise_answer(reference)
+        return any(normalise_answer(candidate.text) == target
+                   for candidate in self.candidates)
 
     def summary(self) -> dict[str, float | str | bool]:
         return {
@@ -27779,9 +27786,29 @@ def critic_refine(
             Candidate(text=draft, verdict=verdict, source=f"refine_{round_index + 1}")
         )
 
-    outcome.answer = draft
+    # A later, refuted revision must not overwrite an earlier draft that verified.
+    verified = [candidate for candidate in outcome.candidates
+                if candidate.verdict.correct is True and candidate.text.strip()]
+    outcome.answer = verified[0].text if verified else draft
     outcome.calls = spent.used
     return outcome
+
+
+def verifier_critique(question: str, draft: str, verdict: Verdict) -> str:
+    """Turn a verdict into the critique a reviser can act on.
+
+    Without this adapter every caller invents its own wording, and a refutation can fail to
+    reach the critic at all - a loop that never learns the answer was wrong can talk for ten
+    rounds without moving.
+    """
+    checked = "the checker recomputed it" if verdict.checked else "no checker covers it"
+    if verdict.correct is True:
+        return f"The answer {draft!r} is correct ({checked}); keep it."
+    if verdict.correct is False:
+        return (f"The answer {draft!r} is wrong ({checked}; {verdict.reason}). "
+                f"Answer {question.strip()!r} again with a single exact value.")
+    return (f"The answer {draft!r} could not be verified ({checked}). "
+            "Give one numeric value and nothing else.")
 
 
 def ensemble(
