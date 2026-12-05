@@ -183,12 +183,15 @@ class RegistryTest(unittest.TestCase):
 
     def test_registry_exists_and_lists_topics(self):
         self.assertIn("topics", self.registry)
-        self.assertEqual(len(self.registry["topics"]), 2)
+        self.assertEqual(len(self.registry["topics"]), 3)
 
     def test_topics_match_the_modules(self):
+        from tools.science_generators import genetics_problems
+
         declared = {entry["topic"] for entry in self.registry["topics"]}
         self.assertEqual(declared, {stoichiometry_problems.TOPIC,
-                                    mechanics_problems.TOPIC})
+                                    mechanics_problems.TOPIC,
+                                    genetics_problems.TOPIC})
 
     def test_every_claim_of_validation_is_backed(self):
         for entry in self.registry["topics"]:
@@ -236,3 +239,72 @@ class CoverageIntegrationTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GeneticsGeneratorTest(unittest.TestCase):
+    def setUp(self):
+        from tools.science_generators import genetics_problems
+
+        self.genetics = genetics_problems
+
+    def test_generated_problems_verify(self):
+        for problem in self.genetics.generate(20, seed=0):
+            if hasattr(problem, "recessive_probability"):
+                self.assertTrue(self.genetics.verify_cross_problem(problem))
+            else:
+                self.assertTrue(self.genetics.verify_hardy_weinberg_problem(problem))
+
+    def test_monohybrid_probability_is_one_quarter(self):
+        found = False
+        for seed in range(40):
+            problem = self.genetics.build_cross_fields(seed)["problem"]
+            if (problem.mother, problem.father) == ("Aa", "Aa"):
+                self.assertEqual(problem.recessive_probability, Fraction(1, 4))
+                found = True
+        self.assertTrue(found, "no Aa x Aa cross generated")
+
+    def test_trivial_crosses_are_excluded(self):
+        for mother, father in self.genetics.CROSS_PAIRS:
+            self.assertNotEqual((mother, father), ("AA", "AA"))
+
+    def test_tampered_cross_probability_rejected(self):
+        problem = self.genetics.build_cross_fields(1)["problem"]
+        broken = type(problem)(
+            seed=problem.seed, mother=problem.mother, father=problem.father,
+            recessive_probability=problem.recessive_probability + Fraction(1, 4),
+        )
+        self.assertFalse(self.genetics.verify_cross_problem(broken))
+
+    def test_hardy_weinberg_square_expansion(self):
+        for seed in range(10):
+            problem = self.genetics.build_hardy_weinberg_fields(seed)["problem"]
+            p = problem.frequency
+            expected = {"AA": p * p, "Aa": 2 * p * (1 - p), "aa": (1 - p) ** 2}
+            self.assertEqual(problem.genotype_frequency, expected[problem.genotype])
+
+    def test_tampered_hardy_weinberg_rejected(self):
+        problem = self.genetics.build_hardy_weinberg_fields(3)["problem"]
+        broken = type(problem)(
+            seed=problem.seed, allele=problem.allele, frequency=problem.frequency,
+            genotype=problem.genotype,
+            genotype_frequency=problem.genotype_frequency + Fraction(1, 10),
+        )
+        self.assertFalse(self.genetics.verify_hardy_weinberg_problem(broken))
+
+    def test_determinism(self):
+        first = [p.answer() for p in self.genetics.generate(4, seed=8)]
+        second = [p.answer() for p in self.genetics.generate(4, seed=8)]
+        self.assertEqual(first, second)
+
+    def test_bad_count_and_seed(self):
+        with self.assertRaises(ValueError):
+            self.genetics.generate(-1)
+        with self.assertRaises(ValueError):
+            self.genetics.build_cross_fields(self.genetics.MAX_SEED)
+        with self.assertRaises(TypeError):
+            self.genetics.build_cross_fields(1.5)
+
+    def test_registry_lists_three_topics(self):
+        registry = json.loads(REGISTRY.read_text())
+        declared = {entry["topic"] for entry in registry["topics"]}
+        self.assertEqual(declared, {"stoichiometry", "mechanics", "genetics"})

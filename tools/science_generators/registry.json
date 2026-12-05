@@ -32,6 +32,21 @@
       "verification": "answers re-checked against the average-velocity and work-energy identities",
       "benchmark_status": "not_benchmarked",
       "mastery_status": "not_mastered"
+    },
+    {
+      "topic": "genetics",
+      "title": "Mendelian ratios and Hardy-Weinberg",
+      "field": "Biology",
+      "status": "generator_available_not_mastered",
+      "generator_topic": "genetics",
+      "catalog_id": "science:genetics",
+      "grade_band": "Science",
+      "includes_word_problems": true,
+      "has_generator": true,
+      "independent_validation_status": "independently_validated",
+      "verification": "recessive frequencies counted from gamete pairs; Hardy-Weinberg from the expanded square",
+      "benchmark_status": "not_benchmarked",
+      "mastery_status": "not_mastered"
     }
   ]
 }
