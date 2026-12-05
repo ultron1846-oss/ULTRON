@@ -14,56 +14,70 @@ file behaves identically to it: same configuration hash, same logits, same
 sampled tokens, same decode results.
 
 Contents, in dependency order:
-      0  ultron_core/compress/__init__.py
-     14  ultron_core/compress/artifact.py
-    181  ultron_core/compress/expert_usage.py
-    286  ultron_core/compress/experts.py
-    497  ultron_core/compress/low_rank.py
-    658  ultron_core/compress/pipeline.py
-    894  ultron_core/compress/quantization.py
-   1019  ultron_core/data_state.py
-   1234  ultron_core/dataset_resource_limits.py
-   1288  ultron_core/decoding.py
-   1399  ultron_core/exact_linear_algebra.py
-   2215  ultron_core/exact_rational.py
-   2362  ultron_core/math_tokenizer.py
-   2648  ultron_core/memory.py
-   2735  ultron_core/number_theory.py
-   3375  ultron_core/precision.py
-   3411  ultron_core/predictive.py
-   3471  ultron_core/problem.py
-   3708  ultron_core/resource_monitor.py
-   4025  ultron_core/resumable_sampler.py
-   4120  ultron_core/routing.py
-   4232  ultron_core/sampling.py
-   4422  ultron_core/schedule.py
-   4538  ultron_core/units.py
-   5197  ultron_core/config.py
-   5334  ultron_core/dataset_math_validation.py
-   5531  ultron_core/physical_constants.py
-   5787  ultron_core/checkpoint.py
-   6368  ultron_core/data_generation.py
-   7377  ultron_core/model.py
-   7810  ultron_core/training.py
-   8700  ultron_core/compress/report.py
-   8881  ultron_core/dataset_split_manifest.py
-   9288  ultron_core/inference.py
-   9733  ultron_core/indexed_verified_dataset.py
-  10123  ultron_core/verified_dataset.py
+      0  ultron_core/column_arithmetic.py
+    389  ultron_core/compress/__init__.py
+    403  ultron_core/compress/artifact.py
+    570  ultron_core/compress/expert_usage.py
+    675  ultron_core/compress/experts.py
+    886  ultron_core/compress/low_rank.py
+   1047  ultron_core/compress/pipeline.py
+   1283  ultron_core/compress/quantization.py
+   1408  ultron_core/data_state.py
+   1623  ultron_core/dataset_resource_limits.py
+   1677  ultron_core/decoding.py
+   1788  ultron_core/exact_linear_algebra.py
+   2604  ultron_core/exact_rational.py
+   2751  ultron_core/formal_proof.py
+   2833  ultron_core/math_ir.py
+   2955  ultron_core/math_tokenizer.py
+   3241  ultron_core/memory.py
+   3328  ultron_core/number_theory.py
+   3968  ultron_core/precision.py
+   4004  ultron_core/predictive.py
+   4064  ultron_core/problem.py
+   4301  ultron_core/resource_monitor.py
+   4618  ultron_core/resumable_sampler.py
+   4713  ultron_core/routing.py
+   4825  ultron_core/sampling.py
+   5015  ultron_core/schedule.py
+   5131  ultron_core/stoichiometry.py
+   6111  ultron_core/units.py
+   6770  ultron_core/config.py
+   6907  ultron_core/dataset_math_validation.py
+   7104  ultron_core/math_parser.py
+   7512  ultron_core/physical_constants.py
+   7768  ultron_core/polynomial.py
+   8473  ultron_core/verification.py
+   8643  ultron_core/algebraic.py
+   8984  ultron_core/checkpoint.py
+   9565  ultron_core/data_generation.py
+  10574  ultron_core/model.py
+  11007  ultron_core/polynomial_verifier.py
+  11180  ultron_core/symbolic.py
+  11313  ultron_core/training.py
+  12203  ultron_core/algebraic_arithmetic.py
+  12546  ultron_core/compress/report.py
+  12727  ultron_core/dataset_split_manifest.py
+  13134  ultron_core/inference.py
+  13579  ultron_core/math_solver_tool.py
+  13790  ultron_core/squarefree.py
+  13950  ultron_core/indexed_verified_dataset.py
+  14340  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
 
+import re
 import hashlib
 import hmac
 import io
 import math
 import os
 import pickle
-import re
 import tempfile
 import torch
 import copy
+import subprocess
 import json
 import random
 import shutil
@@ -73,20 +87,412 @@ import time
 import argparse
 import sqlite3
 import inspect
+from dataclasses import dataclass, replace, asdict
 from pathlib import Path
 from typing import Any, Mapping, Sequence, Iterable, Callable, Iterator
 from torch import nn
 from threading import Lock
-from dataclasses import replace, dataclass, asdict
 from collections import Counter
 from torch.nn import functional as F
 from fractions import Fraction
+from enum import Enum
 from types import MappingProxyType
 from contextlib import nullcontext
 from abc import ABC, abstractmethod
 from copy import deepcopy
 from torch.utils.data import Sampler, DataLoader, Dataset, SequentialSampler
+from itertools import product
 from torch.utils.checkpoint import checkpoint as activation_checkpoint
+from hashlib import sha256
+from math import comb
+
+# ============================================================================
+# from ultron_core/column_arithmetic.py
+# ============================================================================
+
+"""Arithmetic traces a checker can replay, and a checker that does.
+
+A transformer of fixed depth is a circuit of fixed depth. Multiplying two n-digit
+numbers needs work proportional to n, so a model that must emit the answer in one
+step is being asked to do something its architecture cannot do at any parameter
+count: it can memorise a region of the input space and nothing more. The escape is
+to make the model emit the *procedure* - one token per piece of work - so each
+emitted token buys a fresh forward pass and the effective depth grows with the
+number of tokens.
+
+That only helps if the procedure is real. ULTRON's existing arithmetic examples
+say "Compute 248 + 319." and then "Result = 567.", which restates the answer
+rather than showing it: the model still computes in one step, and now has a second
+chance to get it wrong. This module writes the trace a person actually writes -
+one column at a time, with the carry in and the carry out both named - and then
+*replays* it.
+
+The trace grammar is fixed and machine-checkable:
+
+    col 0: 8 + 9 + carry in 0 = 17, write 7 carry out 1
+    col 1: 4 + 1 + carry in 1 = 6, write 6 carry out 0
+    answer: 567
+
+    col 0: 0 - 1 - borrow in 0 = -1, write 9 borrow out 1
+    answer: 999
+
+    partial 0: 248 * 9 = 2232
+    partial 1: 248 * 3 = 744
+    answer: 9672
+
+Because both carries are named, :func:`replay` can check the arithmetic of every
+column *without seeing the operands*: each column must satisfy
+``x + y + carry_in == total`` and ``10 * carry_out + digit == total``, carries must
+chain, and the digits must assemble to the stated answer. A trace that lies about
+one digit or one carry is rejected. :func:`verify` adds what replay cannot know:
+that the operands used in each column are the operands of the question, and that
+the replayed result is the true one.
+
+Nothing here runs a model or claims a capability. It produces honest targets, and
+the machine that can refuse them.
+"""
+
+
+
+SUPPORTED_OPERATORS = ("+", "-", "*")
+
+#: The validation status a record earns by being replayed and verified, as
+#: opposed to "semantically_checked", which only asserts the final answer.
+VALIDATION_STATUS = "trace_replayed"
+
+_ADD = re.compile(
+    r"^col (?P<index>\d+): (?P<x>\d+) \+ (?P<y>\d+) \+ carry in (?P<carry_in>\d+) "
+    r"= (?P<total>\d+), write (?P<digit>\d+) carry out (?P<carry_out>\d+)$"
+)
+_SUB = re.compile(
+    r"^col (?P<index>\d+): (?P<x>\d+) - (?P<y>\d+) - borrow in (?P<borrow_in>\d+) "
+    r"= (?P<value>-?\d+), write (?P<digit>\d+) borrow out (?P<borrow_out>\d+)$"
+)
+_MUL = re.compile(
+    r"^partial (?P<shift>\d+): (?P<a>\d+) \* (?P<digit>\d+) = (?P<product>\d+)$"
+)
+_ANSWER = re.compile(r"^answer: (?P<value>\d+)$")
+
+
+class TraceError(ValueError):
+    """Raised when a trace is malformed, inconsistent, or does not verify."""
+
+
+def _digits(value: int) -> list[int]:
+    """Digits of a non-negative integer, least significant first."""
+    if value == 0:
+        return [0]
+    out: list[int] = []
+    while value:
+        out.append(value % 10)
+        value //= 10
+    return out
+
+
+def _as_int(value) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError("operands must be integers")
+    if value < 0:
+        raise ValueError("column traces cover non-negative operands only")
+    return value
+
+
+def exact(operator: str, a: int, b: int) -> int:
+    """The true result, computed independently of any trace."""
+    _as_int(a), _as_int(b)
+    if operator == "+":
+        return a + b
+    if operator == "-":
+        if a < b:
+            raise ValueError("subtraction traces require a >= b (no negative results)")
+        return a - b
+    if operator == "*":
+        return a * b
+    raise ValueError(f"unsupported operator {operator!r}")
+
+
+# --------------------------------------------------------------------------- #
+# writing traces
+# --------------------------------------------------------------------------- #
+
+
+def addition_steps(a: int, b: int) -> list[str]:
+    """One line per column, least significant first, then the answer line."""
+    _as_int(a), _as_int(b)
+    left, right = _digits(a), _digits(b)
+    columns = max(len(left), len(right))
+    carry = 0
+    lines: list[str] = []
+    for column in range(columns):
+        x = left[column] if column < len(left) else 0
+        y = right[column] if column < len(right) else 0
+        total = x + y + carry
+        digit, carry_out = total % 10, total // 10
+        lines.append(
+            f"col {column}: {x} + {y} + carry in {carry} = {total}, "
+            f"write {digit} carry out {carry_out}"
+        )
+        carry = carry_out
+    if carry:
+        # A final carry is its own column with no operand digits.
+        lines.append(
+            f"col {columns}: 0 + 0 + carry in {carry} = {carry}, "
+            f"write {carry} carry out 0"
+        )
+    lines.append(f"answer: {a + b}")
+    return lines
+
+
+def subtraction_steps(a: int, b: int) -> list[str]:
+    """Column subtraction with explicit borrows; requires ``a >= b``."""
+    _as_int(a), _as_int(b)
+    if a < b:
+        raise ValueError("subtraction traces require a >= b (no negative results)")
+    left, right = _digits(a), _digits(b)
+    borrow = 0
+    lines: list[str] = []
+    for column in range(len(left)):
+        x = left[column]
+        y = right[column] if column < len(right) else 0
+        value = x - y - borrow
+        borrow_out = 1 if value < 0 else 0
+        digit = value + 10 if value < 0 else value
+        lines.append(
+            f"col {column}: {x} - {y} - borrow in {borrow} = {value}, "
+            f"write {digit} borrow out {borrow_out}"
+        )
+        borrow = borrow_out
+    if borrow:
+        raise AssertionError("a >= b cannot end with an outstanding borrow")
+    lines.append(f"answer: {a - b}")
+    return lines
+
+
+def multiplication_steps(a: int, b: int) -> list[str]:
+    """One partial product per digit of ``b``, then the stated total."""
+    _as_int(a), _as_int(b)
+    lines: list[str] = []
+    for shift, digit in enumerate(_digits(b)):
+        lines.append(f"partial {shift}: {a} * {digit} = {a * digit}")
+    lines.append(f"answer: {a * b}")
+    return lines
+
+
+_WRITERS = {
+    "+": addition_steps,
+    "-": subtraction_steps,
+    "*": multiplication_steps,
+}
+
+
+def trace(operator: str, a: int, b: int) -> list[str]:
+    """Return the trace lines for ``a <operator> b``, answer line last."""
+    writer = _WRITERS.get(operator)
+    if writer is None:
+        raise ValueError(f"unsupported operator {operator!r}")
+    return writer(a, b)
+
+
+# --------------------------------------------------------------------------- #
+# replaying traces
+# --------------------------------------------------------------------------- #
+
+
+def _answer_line(lines: list[str]) -> int:
+    for line in reversed(lines):
+        match = _ANSWER.fullmatch(line.strip())
+        if match:
+            return int(match.group("value"))
+    raise TraceError("trace has no well-formed answer line")
+
+
+def _assemble(written: list[int]) -> int:
+    total = 0
+    for place, digit in enumerate(written):
+        total += digit * (10 ** place)
+    return total
+
+
+def replay(operator: str, lines) -> int:
+    """Check a trace's internal arithmetic and rebuild its answer.
+
+    The operands are never consulted: every claim the trace makes is checked
+    against the other claims in the same trace. That is what makes this a check
+    of the trace rather than a recomputation that ignores it.
+    """
+    if operator not in _WRITERS:
+        raise ValueError(f"unsupported operator {operator!r}")
+    if isinstance(lines, (str, bytes)):
+        raise TypeError("trace must be a sequence of lines, not a single string")
+    if not isinstance(lines, (list, tuple)):
+        raise TypeError("trace must be a sequence of lines")
+    if not lines:
+        raise TraceError("trace is empty")
+    lines = [str(line) for line in lines]
+    stated = _answer_line(lines)
+
+    if operator in ("+", "-"):
+        pattern = _ADD if operator == "+" else _SUB
+        written: list[int] = []
+        expected_index = 0
+        pending = 0
+        for line in lines:
+            text = line.strip()
+            if not text.startswith("col "):
+                continue
+            match = pattern.fullmatch(text)
+            if match is None:
+                raise TraceError(f"column line does not match the trace grammar: {text!r}")
+            fields = {key: int(value) for key, value in match.groupdict().items()}
+            if fields["index"] != expected_index:
+                raise TraceError(
+                    f"column {fields['index']} out of order, expected {expected_index}"
+                )
+            if operator == "+":
+                if fields["carry_in"] != pending:
+                    raise TraceError(
+                        f"column {fields['index']} receives carry {fields['carry_in']}, "
+                        f"but the previous column carried {pending}"
+                    )
+                if fields["x"] + fields["y"] + fields["carry_in"] != fields["total"]:
+                    raise TraceError(f"column {fields['index']} sum is wrong: {text!r}")
+                if 10 * fields["carry_out"] + fields["digit"] != fields["total"]:
+                    raise TraceError(f"column {fields['index']} digit/carry disagree: {text!r}")
+                pending = fields["carry_out"]
+            else:
+                if fields["borrow_in"] != pending:
+                    raise TraceError(
+                        f"column {fields['index']} receives borrow {fields['borrow_in']}, "
+                        f"but the previous column borrowed {pending}"
+                    )
+                if fields["x"] - fields["y"] - fields["borrow_in"] != fields["value"]:
+                    raise TraceError(f"column {fields['index']} difference is wrong: {text!r}")
+                if fields["value"] + 10 * fields["borrow_out"] != fields["digit"]:
+                    raise TraceError(f"column {fields['index']} digit/borrow disagree: {text!r}")
+                pending = fields["borrow_out"]
+            written.append(fields["digit"])
+            expected_index += 1
+        if not written:
+            raise TraceError("trace contains no column lines")
+        if operator == "+" and pending:
+            raise TraceError("trace ends with an unwritten carry")
+        assembled = _assemble(written)
+    else:
+        partials: list[tuple[int, int]] = []
+        expected_shift = 0
+        for line in lines:
+            text = line.strip()
+            if not text.startswith("partial "):
+                continue
+            match = _MUL.fullmatch(text)
+            if match is None:
+                raise TraceError(f"partial line does not match the trace grammar: {text!r}")
+            fields = {key: int(value) for key, value in match.groupdict().items()}
+            if fields["shift"] != expected_shift:
+                raise TraceError(
+                    f"partial {fields['shift']} out of order, expected {expected_shift}"
+                )
+            if fields["a"] * fields["digit"] != fields["product"]:
+                raise TraceError(f"partial {fields['shift']} product is wrong: {text!r}")
+            partials.append((fields["product"], fields["shift"]))
+            expected_shift += 1
+        if not partials:
+            raise TraceError("trace contains no partial-product lines")
+        assembled = sum(product * (10 ** shift) for product, shift in partials)
+
+    if assembled != stated:
+        raise TraceError(f"trace assembles to {assembled} but states answer {stated}")
+    return assembled
+
+
+def verify(operator: str, a: int, b: int, lines) -> int:
+    """Replay the trace, then hold it against the operands and the true result."""
+    replayed = replay(operator, lines)
+    truth = exact(operator, a, b)
+    if replayed != truth:
+        raise TraceError(f"trace replays to {replayed}, but {a} {operator} {b} is {truth}")
+
+    if operator in ("+", "-"):
+        left, right = _digits(a), _digits(b)
+        pattern = _ADD if operator == "+" else _SUB
+        for line in lines:
+            text = line.strip()
+            match = pattern.fullmatch(text)
+            if match is None:
+                continue
+            fields = {key: int(value) for key, value in match.groupdict().items()}
+            index = fields["index"]
+            expected_x = left[index] if index < len(left) else 0
+            expected_y = right[index] if index < len(right) else 0
+            if fields["x"] != expected_x:
+                raise TraceError(
+                    f"column {index} uses {fields['x']} where {a} has {expected_x}: {text!r}"
+                )
+            if fields["y"] != expected_y:
+                raise TraceError(
+                    f"column {index} uses {fields['y']} where {b} has {expected_y}: {text!r}"
+                )
+    else:
+        multiplier_digits = _digits(b)
+        for line in lines:
+            match = _MUL.fullmatch(line.strip())
+            if match is None:
+                continue
+            fields = {key: int(value) for key, value in match.groupdict().items()}
+            shift = fields["shift"]
+            expected_digit = multiplier_digits[shift] if shift < len(multiplier_digits) else None
+            if expected_digit is None:
+                raise TraceError(f"partial {shift} has no corresponding digit in {b}")
+            if fields["digit"] != expected_digit:
+                raise TraceError(
+                    f"partial {shift} multiplies by {fields['digit']}, "
+                    f"but digit {shift} of {b} is {expected_digit}"
+                )
+            if fields["a"] != a:
+                raise TraceError(f"partial {shift} multiplies {fields['a']} instead of {a}")
+    return replayed
+
+
+@dataclass(frozen=True)
+class ColumnRecord:
+    """A verified trace in the shape the dataset writers already speak."""
+
+    input_text: str
+    target_text: str
+    exact_answer: str
+    operator: str
+    a: int
+    b: int
+    topic: str = "column_arithmetic"
+
+    def to_dict(self) -> dict:
+        return {
+            "input_text": self.input_text,
+            "target_text": self.target_text,
+            "exact_answer": self.exact_answer,
+            "topic": self.topic,
+            "generation_parameters": {"a": self.a, "b": self.b, "operator": self.operator},
+            "validation_status": VALIDATION_STATUS,
+            "provenance": (
+                "ultron_core.column_arithmetic; replay() checked every column's "
+                "arithmetic and rebuilt the answer from the emitted digits, then "
+                "verify() compared it with exact()"
+            ),
+        }
+
+
+def record(operator: str, a: int, b: int) -> ColumnRecord:
+    """Build one training record whose target is the trace, already verified."""
+    lines = trace(operator, a, b)
+    verify(operator, a, b, lines)
+    return ColumnRecord(
+        input_text=f"{a} {operator} {b}",
+        target_text="\n".join(lines),
+        exact_answer=str(exact(operator, a, b)),
+        operator=operator,
+        a=a,
+        b=b,
+    )
 
 # ============================================================================
 # from ultron_core/compress.py
@@ -2115,7 +2521,7 @@ def _bareiss(matrix: list[list[int]]) -> int:
 # --------------------------------------------------------------------------- #
 
 
-def evaluate(coefficients: Sequence[Fraction], point) -> Fraction:
+def evaluate_polynomial(coefficients: Sequence[Fraction], point) -> Fraction:
     """Horner evaluation of a polynomial given constant-term first."""
     point = _exact_linear_algebra_exact(point, where="evaluation point")
     total = Fraction(0)
@@ -2188,7 +2594,7 @@ def _first_rational_root(coefficients: Sequence[Fraction]) -> Fraction | None:
             candidates.add(Fraction(numerator, denominator))
             candidates.add(Fraction(-numerator, denominator))
     for candidate in sorted(candidates):
-        if evaluate(coefficients, candidate) == 0:
+        if evaluate_polynomial(coefficients, candidate) == 0:
             return candidate
     return None
 
@@ -2437,6 +2843,208 @@ def parse_bounded_rational(value: int | str | Fraction) -> Fraction:
     except (ValueError, ZeroDivisionError) as exc:
         raise ValueError("value is not a valid exact rational") from exc
     return bound_rational(parsed)
+
+# ============================================================================
+# from ultron_core/formal_proof.py
+# ============================================================================
+
+"""Opt-in local Lean proof artifact checker for Stage D.
+
+Proof files are never executed during import or CI. The caller explicitly
+invokes verify_lean_file, which launches Lean without a shell and with timeout.
+"""
+
+_NAME=re.compile(r"^[A-Za-z_][A-Za-z0-9_'.]*$")
+_FORBIDDEN=re.compile(r"\b(?:sorry|admit)\b")
+
+def _strip_lean_comments_and_strings(source:str)->str:
+    """Replace nested block comments, line comments and strings with spaces."""
+    out=[]; i=0; depth=0; in_string=False
+    while i<len(source):
+        if depth:
+            if source.startswith("/-",i): depth+=1; out.extend("  "); i+=2
+            elif source.startswith("-/",i): depth-=1; out.extend("  "); i+=2
+            else: out.append("\n" if source[i]=="\n" else " "); i+=1
+        elif in_string:
+            if source[i]=="\\": out.extend("  "); i+=min(2,len(source)-i)
+            elif source[i]=='"': out.append(" "); i+=1; in_string=False
+            else: out.append("\n" if source[i]=="\n" else " "); i+=1
+        elif source.startswith("/-",i): depth=1; out.extend("  "); i+=2
+        elif source.startswith("--",i):
+            while i<len(source) and source[i]!="\n": out.append(" "); i+=1
+        elif source[i]=='"': in_string=True; out.append(" "); i+=1
+        else: out.append(source[i]); i+=1
+    if depth: raise ValueError("unterminated Lean block comment")
+    if in_string: raise ValueError("unterminated Lean string")
+    return "".join(out)
+
+def preflight_lean_source(source:str,theorem_name:str)->dict:
+    if not isinstance(source,str): raise TypeError("source must be text")
+    if not isinstance(theorem_name,str) or not _NAME.fullmatch(theorem_name):
+        raise ValueError("theorem_name must be a Lean identifier")
+    code=_strip_lean_comments_and_strings(source)
+    issues=[]
+    if _FORBIDDEN.search(code): issues.append("source contains forbidden sorry/admit placeholder")
+    if not re.search(r"\b(?:theorem|lemma)\s+"+re.escape(theorem_name)+r"\b",code):
+        issues.append(f"source does not declare theorem or lemma {theorem_name}")
+    return {"preflight_passed":not issues,"theorem_name":theorem_name,"issues":issues}
+
+def verify_lean_file(path, theorem_name:str, *, lean_executable:str="lean", timeout_seconds:float=30.0)->dict:
+    """Explicitly ask local Lean to type-check one source file; never shell-run."""
+    file_path=Path(path)
+    if file_path.suffix!=".lean": raise ValueError("proof file must have .lean extension")
+    if isinstance(timeout_seconds,bool) or not isinstance(timeout_seconds,(int,float)) or not 0<timeout_seconds<=120:
+        raise ValueError("timeout_seconds must be greater than 0 and at most 120")
+    if not isinstance(lean_executable,str) or not lean_executable.strip() or "\n" in lean_executable:
+        raise ValueError("lean_executable must be a non-empty executable path")
+    try: source=file_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        return {"status":"file_error","verified":False,"theorem_name":theorem_name,"error":str(exc)}
+    try: preflight=preflight_lean_source(source,theorem_name)
+    except (TypeError,ValueError) as exc:
+        return {"status":"preflight_error","verified":False,"theorem_name":theorem_name,"error":str(exc)}
+    if not preflight["preflight_passed"]:
+        return {"status":"rejected","verified":False,"theorem_name":theorem_name,"issues":preflight["issues"],"lean_invoked":False}
+    try:
+        result=subprocess.run([lean_executable,str(file_path)],capture_output=True,text=True,
+                              timeout=float(timeout_seconds),check=False,shell=False)
+    except FileNotFoundError:
+        return {"status":"lean_unavailable","verified":False,"theorem_name":theorem_name,"lean_invoked":False}
+    except subprocess.TimeoutExpired:
+        return {"status":"timeout","verified":False,"theorem_name":theorem_name,"lean_invoked":True,"timeout_seconds":timeout_seconds}
+    except OSError as exc:
+        return {"status":"execution_error","verified":False,"theorem_name":theorem_name,"lean_invoked":False,"error":str(exc)}
+    output=(result.stdout or "")+"\n"+(result.stderr or "")
+    # Lean can accept 'sorry' with a warning; never accept a sorry-warning.
+    if re.search(r"\b(?:declaration|uses).{0,80}\bsorry\b",output,re.IGNORECASE):
+        return {"status":"rejected_sorry_warning","verified":False,"theorem_name":theorem_name,"lean_invoked":True,"returncode":result.returncode,"output":output[-4000:]}
+    return {"status":"verified" if result.returncode==0 else "lean_failed",
+            "verified":result.returncode==0,"theorem_name":theorem_name,
+            "lean_invoked":True,"returncode":result.returncode,"output":output[-4000:],
+            "limitations":["Verification applies only to the named theorem in this local Lean invocation and its imported environment.",
+                          "This adapter does not search for proofs or translate natural-language claims.",
+                          "A proof accepted by Lean does not establish that the theorem statement matches the intended problem."]}
+
+# ============================================================================
+# from ultron_core/math_ir.py
+# ============================================================================
+
+SUPPORTED_FUNCTIONS = frozenset({"sin", "cos", "tan", "asin", "acos", "atan", "exp", "ln", "log", "sqrt", "abs"})
+
+
+class ExprKind(str, Enum):
+    INTEGER="integer"; RATIONAL="rational"; SYMBOL="symbol"; ADD="add"; SUB="sub"; MUL="mul"; DIV="div"; POW="pow"; NEG="neg"; CALL="call"; EQUAL="equal"; NOT_EQUAL="not_equal"; LESS_THAN="less_than"; LESS_EQUAL="less_equal"; GREATER_THAN="greater_than"; GREATER_EQUAL="greater_equal"
+
+@dataclass(frozen=True)
+class Expr:
+    kind: ExprKind
+    value: str | int | None = None
+    args: tuple["Expr", ...] = ()
+    assumptions: tuple[str, ...] = ()
+
+    def __post_init__(self):
+        if not isinstance(self.kind, ExprKind):
+            raise TypeError("kind must be an ExprKind")
+        if not isinstance(self.args, tuple) or any(not isinstance(arg, Expr) for arg in self.args):
+            raise TypeError("args must be a tuple of Expr nodes")
+        if not isinstance(self.assumptions, tuple) or any(not isinstance(item, str) for item in self.assumptions):
+            raise TypeError("assumptions must be a tuple of strings")
+        arity = {
+            ExprKind.INTEGER: 0, ExprKind.RATIONAL: 0, ExprKind.SYMBOL: 0,
+            ExprKind.ADD: None, ExprKind.SUB: 2, ExprKind.MUL: None, ExprKind.DIV: 2, ExprKind.POW: 2,
+            ExprKind.NEG: 1, ExprKind.CALL: 1, ExprKind.EQUAL: 2, ExprKind.NOT_EQUAL: 2,
+            ExprKind.LESS_THAN: 2, ExprKind.LESS_EQUAL: 2, ExprKind.GREATER_THAN: 2, ExprKind.GREATER_EQUAL: 2,
+        }[self.kind]
+        if arity is not None and len(self.args) != arity:
+            raise ValueError(f"{self.kind.value} requires {arity} args")
+        if self.kind in (ExprKind.ADD, ExprKind.MUL) and len(self.args) < 2:
+            raise ValueError(f"{self.kind.value} requires at least two args")
+        if self.kind == ExprKind.INTEGER:
+            if isinstance(self.value, bool) or not isinstance(self.value, int):
+                raise TypeError("integer expression value must be an int")
+        elif self.kind == ExprKind.RATIONAL:
+            if isinstance(self.value, bool) or not isinstance(self.value, (str, int)):
+                raise TypeError("rational expression value must be a string or int")
+            try:
+                Fraction(str(self.value))
+            except (ValueError, ZeroDivisionError) as exc:
+                raise ValueError("rational expression value must be a valid non-zero-denominator rational") from exc
+        elif self.kind == ExprKind.SYMBOL:
+            if not isinstance(self.value, str) or not self.value.isidentifier():
+                raise ValueError("symbol expression value must be a valid identifier")
+        elif self.kind == ExprKind.CALL:
+            if not isinstance(self.value, str) or self.value not in SUPPORTED_FUNCTIONS:
+                raise ValueError("unsupported mathematical function")
+        elif self.value is not None:
+            raise ValueError("operator expression cannot have value")
+
+    def to_dict(self) -> dict:
+        """Return a lossless, version-independent structural representation."""
+        return {
+            "kind": self.kind.value,
+            "value": self.value,
+            "args": [argument.to_dict() for argument in self.args],
+            "assumptions": list(self.assumptions),
+        }
+
+    @classmethod
+    def from_dict(cls, value: dict) -> "Expr":
+        if not isinstance(value, dict) or set(value) != {"kind", "value", "args", "assumptions"}:
+            raise ValueError("expression document must contain kind, value, args and assumptions only")
+        if not isinstance(value["kind"], str):
+            raise TypeError("expression kind must be a string")
+        if not isinstance(value["args"], list) or not isinstance(value["assumptions"], list):
+            raise TypeError("expression args and assumptions must be lists")
+        try:
+            kind = ExprKind(value["kind"])
+        except ValueError as exc:
+            raise ValueError(f"unsupported expression kind: {value['kind']}") from exc
+        args = tuple(cls.from_dict(argument) for argument in value["args"])
+        assumptions = tuple(value["assumptions"])
+        return cls(kind=kind, value=value["value"], args=args, assumptions=assumptions)
+
+    def canonical_json(self) -> str:
+        """Canonical structural JSON; this does not perform algebraic simplification."""
+        return json.dumps(self.to_dict(), sort_keys=True, ensure_ascii=False,
+                          separators=(",", ":"))
+
+    def structural_hash(self) -> str:
+        return hashlib.sha256(self.canonical_json().encode("utf-8")).hexdigest()
+
+
+class VerificationStatus(str, Enum):
+    """FORMALLY_VERIFIED is reserved for future validated proof-kernel receipts."""
+    CANDIDATE="candidate"; EXPERIMENTALLY_SUPPORTED="experimentally_supported"; DERIVED="derived"; EXACT_CHECKED="exact_checked"; FORMALLY_VERIFIED="formally_verified"; REJECTED="rejected"; UNRESOLVED="unresolved"
+
+@dataclass(frozen=True)
+class FormulaCandidate:
+    expression: Expr
+    domain: tuple[str,...]=()
+    assumptions: tuple[str,...]=()
+    provenance: tuple[str,...]=()
+    status: VerificationStatus=VerificationStatus.CANDIDATE
+    evidence: tuple[str,...]=()
+    candidate_id: str=""
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.expression, Expr):
+            raise TypeError("expression must be an Expr")
+        for name in ("domain", "assumptions", "provenance", "evidence"):
+            value = getattr(self, name)
+            if not isinstance(value, tuple) or any(not isinstance(item, str) for item in value):
+                raise TypeError(f"{name} must be a tuple of strings")
+        if not isinstance(self.status, VerificationStatus):
+            raise TypeError("status must be a VerificationStatus")
+        if not isinstance(self.candidate_id, str):
+            raise TypeError("candidate_id must be a string")
+
+    def can_enter_trusted_knowledge(self) -> bool:
+        """Fail closed until a real proof-kernel receipt can be validated.
+
+        The status enum is ordinary candidate metadata and can be constructed
+        by callers; it is not evidence that a theorem was formally checked.
+        """
+        return False
 
 # ============================================================================
 # from ultron_core/math_tokenizer.py
@@ -4604,6 +5212,985 @@ def learning_rate_at(base_rate: float, schedule: LRSchedule, step: int) -> float
     return float(base_rate) * schedule.multiplier(step)
 
 # ============================================================================
+# from ultron_core/stoichiometry.py
+# ============================================================================
+
+"""Exact stoichiometry: formula parsing, balancing from conservation, limiting reagents.
+
+Why this topic gets built first among the sciences
+-------------------------------------------------
+
+Most of a 93-topic curriculum cannot be checked. Stoichiometry can, and it is the
+rare case where the check is not a tolerance but an identity: atoms are conserved,
+so a balanced equation is an integer solution of a linear system, and its
+correctness is decidable exactly. That makes chemistry's most arithmetic corner
+the honest beachhead for science data in this repository.
+
+Three kinds of exactness are kept strictly apart, because conflating them is how
+chemistry teaching material ends up subtly wrong:
+
+*Atomic bookkeeping* is exact. Formula parsing, atom counts, coefficients, mole
+ratios, limiting reagents, yields: all integer or rational arithmetic, all
+checkable by an independent route (mass conservation, least common multiples).
+
+*Atomic weights* are not exact. Every element has an interval, and twelve common
+ones have no single published value at all because natural isotopic composition
+varies by source. So :func:`molar_mass` returns a **range**, not a number, and a
+caller that wants one number has to choose a conventional value deliberately.
+
+*Molar masses computed from those weights* inherit the interval. Adding two
+interval masses adds intervals, which is done here by plain rational interval
+arithmetic rather than by picking midpoints and pretending.
+
+The practical consequence: ``balance("Fe + O2 -> Fe2O3")`` is decidable and
+either succeeds or raises, while ``molar_mass("Fe2O3")`` answers with bounds such
+as ``319.36 +/- 0.02 g/mol`` because iron's weight itself has a range.
+"""
+
+
+
+_stoichiometry__all__ = [
+    "FORMULA_ERROR",
+    "AtomicWeight",
+    "Composition",
+    "Equation",
+    "FormulaError",
+    "MassRange",
+    "ReactionError",
+    "UnknownElement",
+    "balance",
+    "element",
+    "elements",
+    "empirical_formula",
+    "formula_mass",
+    "limiting_reagent",
+    "molar_mass",
+    "molecular_formula",
+    "moles_from_mass",
+    "parse_composition",
+    "parse_equation",
+    "percent_composition",
+    "percent_yield",
+    "theoretical_yield",
+]
+
+FORMULA_ERROR = "FormulaError is raised for unparseable or non-neutral formulas"
+
+
+class FormulaError(ValueError):
+    """A formula could not be parsed or is chemically impossible."""
+
+
+class UnknownElement(KeyError):
+    """The element is not in this module's table."""
+
+
+class ReactionError(ValueError):
+    """An equation cannot be balanced, or a stoichiometry question is ill-posed."""
+
+
+# --------------------------------------------------------------------------- #
+# The periodic table, as intervals
+# --------------------------------------------------------------------------- #
+
+@dataclass(frozen=True)
+class AtomicWeight:
+    """A standard atomic weight as an interval, in g/mol.
+
+    ``low == high`` means the value is a single published number (the element has
+    no significant natural variation, or has only one stable isotope).
+    ``interval`` elements such as hydrogen and oxygen keep their real bounds,
+    because their atomic weight genuinely depends on the sample's origin.
+    """
+
+    symbol: str
+    number: int
+    low: Fraction
+    high: Fraction
+
+    def __post_init__(self) -> None:
+        if self.low > self.high:
+            raise ValueError(f"{self.symbol}: low weight exceeds high weight")
+
+    @property
+    def conventional(self) -> Fraction:
+        """The value most tables print: the midpoint."""
+        return (self.low + self.high) / 2
+
+    @property
+    def is_interval(self) -> bool:
+        return self.low != self.high
+
+    def __str__(self) -> str:
+        if not self.is_interval:
+            return f"{self.symbol} {float(self.low):.6g}"
+        return f"{self.symbol} [{float(self.low):.6g}, {float(self.high):.6g}]"
+
+
+def _weight(symbol: str, number: int, low: str, high: str | None = None) -> AtomicWeight:
+    return AtomicWeight(symbol, number, Fraction(low), Fraction(high or low))
+
+
+#: IUPAC conventional atomic weights (abridged, 2021). The twelve elements with
+#: significant natural variation carry their published interval; everything else
+#: carries the single conventional value. This is a subset of the table, chosen so
+#: that every symbol here can be checked against a printed table by hand.
+_TABLE = {
+    # symbol: (Z, low, high)
+    "H": (1, "1.00784", "1.00811"),
+    "He": (2, "4.002602"),
+    "Li": (3, "6.938", "6.997"),
+    "Be": (4, "9.0121831"),
+    "B": (5, "10.806", "10.821"),
+    "C": (6, "12.0096", "12.0116"),
+    "N": (7, "14.00643", "14.00728"),
+    "O": (8, "15.99903", "15.99977"),
+    "F": (9, "18.998403162"),
+    "Ne": (10, "20.1797"),
+    "Na": (11, "22.98976928"),
+    "Mg": (12, "24.304", "24.307"),
+    "Al": (13, "26.9815384"),
+    "Si": (14, "28.084", "28.086"),
+    "P": (15, "30.973761998"),
+    "S": (16, "32.059", "32.076"),
+    "Cl": (17, "35.446", "35.457"),
+    "Ar": (18, "39.948"),
+    "K": (19, "39.0983"),
+    "Ca": (20, "40.078"),
+    "Sc": (21, "44.955907"),
+    "Ti": (22, "47.867"),
+    "V": (23, "50.9415"),
+    "Cr": (24, "51.9961"),
+    "Mn": (25, "54.938043"),
+    "Fe": (26, "55.845"),
+    "Co": (27, "58.933194"),
+    "Ni": (28, "58.6934"),
+    "Cu": (29, "63.546"),
+    "Zn": (30, "65.38"),
+    "Ga": (31, "69.723"),
+    "Ge": (32, "72.630"),
+    "As": (33, "74.921595"),
+    "Se": (34, "78.971"),
+    "Br": (35, "79.901", "79.907"),
+    "Kr": (36, "83.798"),
+    "Rb": (37, "85.4678"),
+    "Sr": (38, "87.62"),
+    "Y": (39, "88.905838"),
+    "Zr": (40, "91.224"),
+    "Nb": (41, "92.90637"),
+    "Mo": (42, "95.95"),
+    "Ru": (44, "101.07"),
+    "Rh": (45, "102.90549"),
+    "Pd": (46, "106.42"),
+    "Ag": (47, "107.8682"),
+    "Cd": (48, "112.414"),
+    "In": (49, "114.818"),
+    "Sn": (50, "118.710"),
+    "Sb": (51, "121.760"),
+    "Te": (52, "127.60"),
+    "I": (53, "126.90447"),
+    "Xe": (54, "131.293"),
+    "Cs": (55, "132.90545196"),
+    "Ba": (56, "137.327"),
+    "La": (57, "138.90546"),
+    "Ce": (58, "140.116"),
+    "Nd": (60, "144.242"),
+    "Sm": (62, "150.36"),
+    "Eu": (63, "151.964"),
+    "Gd": (64, "157.25"),
+    "Tb": (65, "158.925354"),
+    "Dy": (66, "162.500"),
+    "Ho": (67, "164.930328"),
+    "Er": (68, "167.259"),
+    "Tm": (69, "168.934218"),
+    "Yb": (70, "173.045"),
+    "Lu": (71, "174.9668"),
+    "Hf": (72, "178.486"),
+    "Ta": (73, "180.94788"),
+    "W": (74, "183.84"),
+    "Re": (75, "186.207"),
+    "Os": (76, "190.23"),
+    "Ir": (77, "192.217"),
+    "Pt": (78, "195.084"),
+    "Au": (79, "196.966570"),
+    "Hg": (80, "200.592"),
+    "Tl": (81, "204.38", "204.39"),
+    "Pb": (82, "207.2"),
+    "Bi": (83, "208.98040"),
+    "Th": (90, "232.0377"),
+    "U": (92, "238.02891"),
+}
+
+_WEIGHTS = {symbol: _weight(symbol, number, low, high)
+            for symbol, (number, low, *rest) in _TABLE.items()
+            for high in (rest[0] if rest else None,)}
+
+
+def element(symbol: str) -> AtomicWeight:
+    """Look up an element by symbol, case-sensitively (``Fe``, not ``FE``)."""
+    if not isinstance(symbol, str):
+        raise TypeError("element symbol must be a string")
+    try:
+        return _WEIGHTS[symbol]
+    except KeyError:
+        raise UnknownElement(f"unknown element {symbol!r}; table has {len(_WEIGHTS)}") from None
+
+
+def elements() -> tuple[str, ...]:
+    """Every symbol in the table, in atomic-number order."""
+    return tuple(sorted(_WEIGHTS, key=lambda s: _TABLE[s][0]))
+
+
+# --------------------------------------------------------------------------- #
+# Formula parsing
+# --------------------------------------------------------------------------- #
+
+_stoichiometry_TOKEN = re.compile(r"([A-Z][a-z]?)|(\d+)|(\()|(\))|([·*.])|(\s+)")
+_SUBSCRIPT_DIGITS = str.maketrans("0123456789", "0123456789")
+
+
+class _Parser:
+    """Recursive descent over a chemical formula.
+
+    Grammar::
+
+        formula   := group (('·' | '*' | '.') group)*
+        group     := term+ | '(' term+ ')' count? | number group
+        term      := element count?
+        count     := digits
+    """
+
+    def __init__(self, text: str) -> None:
+        self.text = text
+        self.pos = 0
+        self.tokens = self._tokenize(text)
+
+    @staticmethod
+    def _tokenize(text: str) -> list[tuple[str, str]]:
+        normalised = text.translate(_SUBSCRIPT_DIGITS).replace(" ", "")
+        tokens: list[tuple[str, str]] = []
+        index = 0
+        while index < len(normalised):
+            character = normalised[index]
+            if character.isupper():
+                piece = character
+                index += 1
+                while index < len(normalised) and normalised[index].islower():
+                    piece += normalised[index]
+                    index += 1
+                tokens.append(("element", piece))
+                continue
+            if character.isdigit():
+                piece = ""
+                while index < len(normalised) and normalised[index].isdigit():
+                    piece += normalised[index]
+                    index += 1
+                tokens.append(("count", piece))
+                continue
+            if character in "([":
+                tokens.append(("open", character))
+            elif character in ")]":
+                tokens.append(("close", character))
+            elif character in "·*.":
+                tokens.append(("hydrate", character))
+            elif character.isspace():
+                pass
+            else:
+                raise FormulaError(f"unexpected character {character!r} in {text!r}")
+            index += 1
+        return tokens
+
+    def parse(self) -> dict[str, int]:
+        composition = self._formula()
+        if self.pos != len(self.tokens):
+            raise FormulaError(f"trailing input in {self.text!r}")
+        return composition
+
+    def _peek(self) -> tuple[str, str] | None:
+        return self.tokens[self.pos] if self.pos < len(self.tokens) else None
+
+    def _take(self) -> tuple[str, str]:
+        token = self.tokens[self.pos]
+        self.pos += 1
+        return token
+
+    def _formula(self) -> dict[str, int]:
+        total = self._group()
+        while self._peek() and self._peek()[0] == "hydrate":
+            self._take()
+            # A leading multiplier applies to the next group, e.g. CuSO4·5H2O
+            multiplier = 1
+            if self._peek() and self._peek()[0] == "count":
+                multiplier = int(self._take()[1])
+            part = self._group()
+            for symbol, count in part.items():
+                total[symbol] = total.get(symbol, 0) + multiplier * count
+        return total
+
+    def _group(self) -> dict[str, int]:
+        composition: dict[str, int] = {}
+        saw_term = False
+        while True:
+            token = self._peek()
+            if token is None:
+                break
+            kind, value = token
+            if kind == "element":
+                self._take()
+                count = 1
+                if self._peek() and self._peek()[0] == "count":
+                    count = int(self._take()[1])
+                if count == 0:
+                    raise FormulaError(f"zero subscript on {value} in {self.text!r}")
+                composition[value] = composition.get(value, 0) + count
+                saw_term = True
+            elif kind == "open":
+                self._take()
+                inner = self._group()
+                if not self._peek() or self._peek()[0] != "close":
+                    raise FormulaError(f"unbalanced parenthesis in {self.text!r}")
+                self._take()
+                count = 1
+                if self._peek() and self._peek()[0] == "count":
+                    count = int(self._take()[1])
+                for symbol, inner_count in inner.items():
+                    composition[symbol] = composition.get(symbol, 0) + count * inner_count
+                saw_term = True
+            elif kind == "count":
+                # A leading coefficient inside a group is only valid at hydrate level.
+                raise FormulaError(f"unexpected leading number in {self.text!r}")
+            else:
+                break
+        if not saw_term:
+            raise FormulaError(f"empty group in {self.text!r}")
+        return composition
+
+
+def parse_composition(formula: str) -> dict[str, int]:
+    """Parse a formula into ``{element: count}``, validating every symbol.
+
+    Supports nested parentheses, hydrates (``CuSO4·5H2O``), and dot notation.
+    Charges, radicals, phases and stoichiometric coefficients are rejected
+    rather than silently ignored.
+    """
+    if not isinstance(formula, str) or not formula.strip():
+        raise FormulaError("a formula must be a non-empty string")
+    if any(character.isspace() for character in formula):
+        raise FormulaError(f"whitespace inside formula {formula!r}")
+    composition = _Parser(formula).parse()
+    for symbol in composition:
+        element(symbol)
+    if not composition:
+        raise FormulaError(f"{formula!r} contains no elements")
+    return composition
+
+
+# --------------------------------------------------------------------------- #
+# Masses as intervals
+# --------------------------------------------------------------------------- #
+
+@dataclass(frozen=True)
+class MassRange:
+    """A mass in g/mol (or any consistent unit) as an interval.
+
+    Interval arithmetic is exact over the rationals: adding ``[a, b]`` and
+    ``[c, d]`` gives ``[a+c, b+d]``, multiplying by a non-negative integer scales
+    both ends. No midpoint rounding happens anywhere.
+    """
+
+    low: Fraction
+    high: Fraction
+    unit: str = "g/mol"
+
+    def __post_init__(self) -> None:
+        if self.low > self.high:
+            raise ValueError("MassRange low exceeds high")
+        if self.unit and not isinstance(self.unit, str):
+            raise TypeError("unit must be a string")
+
+    @property
+    def midpoint(self) -> Fraction:
+        return (self.low + self.high) / 2
+
+    @property
+    def width(self) -> Fraction:
+        return self.high - self.low
+
+    def __add__(self, other: "MassRange") -> "MassRange":
+        if self.unit != other.unit:
+            raise ValueError(f"cannot add {self.unit} and {other.unit}")
+        return MassRange(self.low + other.low, self.high + other.high, self.unit)
+
+    def __mul__(self, factor: int | Fraction) -> "MassRange":
+        if isinstance(factor, float):
+            raise TypeError("MassRange scales by int or Fraction, not float")
+        factor = Fraction(factor)
+        if factor < 0:
+            raise ValueError("MassRange scales by a non-negative factor")
+        return MassRange(self.low * factor, self.high * factor, self.unit)
+
+    __rmul__ = __mul__
+
+    def __truediv__(self, factor: int | Fraction) -> "MassRange":
+        if isinstance(factor, float):
+            raise TypeError("MassRange divides by int or Fraction, not float")
+        factor = Fraction(factor)
+        if factor == 0:
+            raise ZeroDivisionError("cannot divide a mass range by zero")
+        if factor < 0:
+            raise ValueError("MassRange divides by a positive factor")
+        return MassRange(self.low / factor, self.high / factor, self.unit)
+
+    def __str__(self) -> str:
+        if self.low == self.high:
+            return f"{_decimal(self.low)} {self.unit}".strip()
+        return (f"{_decimal(self.low)}..{_decimal(self.high)} {self.unit}").strip()
+
+    def __repr__(self) -> str:
+        return f"MassRange({_decimal(self.low)}, {_decimal(self.high)}, {self.unit!r})"
+
+    def rounded(self, places: int = 3) -> tuple[float, float, str]:
+        """Present as floats for display only; never use this for further arithmetic."""
+        if places < 0:
+            raise ValueError("places must be non-negative")
+        return round(float(self.low), places), round(float(self.high), places), self.unit
+
+
+def _decimal(value: Fraction, places: int = 6) -> str:
+    """Render a rational as a decimal string with trailing zeros trimmed."""
+    scaled = value * 10 ** places
+    whole = scaled.numerator // scaled.denominator
+    remainder = scaled.numerator % scaled.denominator
+    # Round half up on the magnitude of the discarded part.
+    if remainder * 2 >= scaled.denominator:
+        whole += 1
+    sign = "-" if whole < 0 else ""
+    whole = abs(whole)
+    integer, fraction = divmod(whole, 10 ** places)
+    if fraction == 0:
+        return f"{sign}{integer}"
+    digits = str(fraction).rjust(places, "0").rstrip("0")
+    return f"{sign}{integer}.{digits}"
+
+
+@dataclass(frozen=True)
+class Composition:
+    """A validated formula plus its mass range."""
+
+    formula: str
+    counts: Mapping[str, int]
+
+    def __post_init__(self) -> None:
+        if not self.counts:
+            raise ValueError("a composition needs at least one element")
+        object.__setattr__(self, "counts", dict(self.counts))
+
+    @property
+    def atom_count(self) -> int:
+        return sum(self.counts.values())
+
+    @property
+    def elements(self) -> tuple[str, ...]:
+        return tuple(sorted(self.counts, key=lambda s: _TABLE[s][0]))
+
+    def moles_of_element(self, symbol: str, moles: Fraction) -> Fraction:
+        if symbol not in self.counts:
+            raise FormulaError(f"{symbol} does not occur in {self.formula}")
+        return Fraction(moles) * self.counts[symbol]
+
+    def __str__(self) -> str:
+        return self.formula
+
+
+def molar_mass(formula: str, *, unit: str = "g/mol") -> MassRange:
+    """Molar mass of a formula, as an interval honouring every element's range."""
+    counts = parse_composition(formula)
+    low = Fraction(0)
+    high = Fraction(0)
+    for symbol, count in counts.items():
+        weight = element(symbol)
+        low += weight.low * count
+        high += weight.high * count
+    return MassRange(low, high, unit)
+
+
+#: Alias kept because stoichiometry problems say "formula mass".
+formula_mass = molar_mass
+
+
+def percent_composition(formula: str) -> dict[str, MassRange]:
+    """Mass percentage of each element, as intervals that sum to 100 when exact."""
+    counts = parse_composition(formula)
+    total = molar_mass(formula)
+    result: dict[str, MassRange] = {}
+    for symbol in counts:
+        part = molar_mass(f"{symbol}{counts[symbol]}")
+        result[symbol] = MassRange(
+            part.low / total.high * 100,
+            part.high / total.low * 100,
+            "percent",
+        )
+    return result
+
+
+def moles_from_mass(formula: str, mass: Fraction | str | int) -> MassRange:
+    """Moles in a given mass - an interval, because the molar mass is one."""
+    if isinstance(mass, float):
+        raise TypeError("pass an int, Fraction or decimal string, not a float")
+    mass = Fraction(mass)
+    if mass < 0:
+        raise ValueError("mass must be non-negative")
+    molar = molar_mass(formula)
+    return MassRange(mass / molar.high, mass / molar.low, "mol")
+
+
+def mass_from_moles(formula: str, moles: Fraction | str | int) -> MassRange:
+    if isinstance(moles, float):
+        raise TypeError("pass an int, Fraction or decimal string, not a float")
+    moles = Fraction(moles)
+    if moles < 0:
+        raise ValueError("moles must be non-negative")
+    return molar_mass(formula) * moles
+
+
+# --------------------------------------------------------------------------- #
+# Empirical and molecular formulas
+# --------------------------------------------------------------------------- #
+
+def _gcd_all(values: Iterable[int]) -> int:
+    from math import gcd
+
+    result = 0
+    for value in values:
+        result = gcd(result, value)
+    return result or 1
+
+
+def _hill_order(symbols: Iterable[str]) -> list[str]:
+    """Hill system order: C first, then H, then the rest alphabetically.
+
+    Without carbon, everything is alphabetical. This is the convention printed
+    formulas use (``CH2O``, not ``H2CO``), and getting it wrong makes a correct
+    answer look wrong to anyone reading it.
+    """
+    unique = list(dict.fromkeys(symbols))
+    if "C" in unique:
+        rest = sorted(symbol for symbol in unique if symbol not in ("C", "H"))
+        ordered = ["C"] + (["H"] if "H" in unique else []) + rest
+        return ordered
+    return sorted(unique)
+
+
+def empirical_formula(
+    percentages: Mapping[str, Fraction | str | int],
+    *,
+    tolerance: Fraction | str = "0.05",
+) -> str:
+    """Smallest whole-number formula consistent with a percent composition.
+
+    This is the one place in the module where the answer is an *estimate*, and
+    pretending otherwise produces nonsense: a composition quoted as ``40.0% C``
+    is a measurement, so dividing by atomic weights gives a rational with a huge
+    denominator, and clearing denominators exactly yields absurd subscripts.
+
+    Instead each element's ratio is normalised by the smallest ratio, and the
+    smallest multiplier ``m`` is found for which every ``m * ratio`` is within
+    ``tolerance`` of an integer. That is the honest operation - a best integer
+    interpretation of rounded data - and it can fail, in which case it raises
+    rather than inventing a formula.
+    """
+    if not percentages:
+        raise FormulaError("percent composition is empty")
+    if isinstance(tolerance, float):
+        raise TypeError("tolerance must be an int, Fraction or decimal string")
+    tolerance = Fraction(tolerance)
+    if tolerance <= 0:
+        raise FormulaError("tolerance must be positive")
+    ratios: list[tuple[str, Fraction]] = []
+    for symbol, value in percentages.items():
+        element(symbol)  # validate
+        if isinstance(value, float):
+            raise TypeError("percentages must be int, Fraction or decimal string")
+        amount = Fraction(value)
+        if amount <= 0:
+            raise FormulaError(f"{symbol} must have a positive percentage")
+        ratios.append((symbol, amount / element(symbol).conventional))
+    smallest = min(ratio for _, ratio in ratios)
+    normalised = [(symbol, ratio / smallest) for symbol, ratio in ratios]
+
+    best: list[tuple[str, int]] | None = None
+    for multiplier in range(1, 25):
+        integers: list[tuple[str, int]] = []
+        for symbol, ratio in normalised:
+            scaled = ratio * multiplier
+            nearest = int(scaled + Fraction(1, 2))
+            if nearest < 1:
+                integers = []
+                break
+            if abs(scaled - nearest) > tolerance * multiplier:
+                integers = []
+                break
+            integers.append((symbol, nearest))
+        if integers:
+            best = integers
+            break
+    if best is None:
+        raise FormulaError(
+            "no small integer ratio fits this composition within tolerance "
+            f"{tolerance}; the data may be inconsistent or the tolerance too tight"
+        )
+    divisor = _gcd_all(count for _, count in best)
+    counts = {symbol: count // divisor for symbol, count in best}
+    parts = []
+    for symbol in _hill_order(counts):
+        count = counts[symbol]
+        parts.append(symbol if count == 1 else f"{symbol}{count}")
+    return "".join(parts)
+
+
+def molecular_formula(empirical: str, molar_mass_value: Fraction | str | int) -> str:
+    """Multiply an empirical formula up to a stated molar mass."""
+    if isinstance(molar_mass_value, float):
+        raise TypeError("pass an int, Fraction or decimal string, not a float")
+    target = Fraction(molar_mass_value)
+    if target <= 0:
+        raise ValueError("molar mass must be positive")
+    counts = parse_composition(empirical)
+    unit_mass = molar_mass(empirical).midpoint
+    multiple = target / unit_mass
+    rounded = int(multiple + Fraction(1, 2))
+    if rounded < 1:
+        raise ReactionError(f"molar mass {target} is smaller than the empirical formula")
+    if abs(multiple - rounded) > Fraction(1, 20):
+        raise ReactionError(
+            f"{target} g/mol is not a near-integer multiple of {empirical} "
+            f"({_decimal(unit_mass)} g/mol)"
+        )
+    parts = []
+    for symbol in _hill_order(counts):
+        total = counts[symbol] * rounded
+        parts.append(symbol if total == 1 else f"{symbol}{total}")
+    return "".join(parts)
+
+
+# --------------------------------------------------------------------------- #
+# Balancing from conservation of atoms
+# --------------------------------------------------------------------------- #
+
+@dataclass(frozen=True)
+class Equation:
+    """A balanced equation with integer coefficients.
+
+    ``reactants`` and ``products`` are ``(formula, coefficient)`` pairs in the
+    order they were written. Conservation is checked in ``__post_init__`` by
+    counting atoms on both sides - an oracle that shares no code with the linear
+    algebra that found the coefficients.
+    """
+
+    reactants: tuple[tuple[str, int], ...]
+    products: tuple[tuple[str, int], ...]
+
+    def __post_init__(self) -> None:
+        if not self.reactants or not self.products:
+            raise ReactionError("an equation needs both reactants and products")
+        left: dict[str, int] = {}
+        right: dict[str, int] = {}
+        for formula, coefficient in self.reactants:
+            if coefficient <= 0:
+                raise ReactionError("coefficients must be positive")
+            for symbol, count in parse_composition(formula).items():
+                left[symbol] = left.get(symbol, 0) + count * coefficient
+        for formula, coefficient in self.products:
+            if coefficient <= 0:
+                raise ReactionError("coefficients must be positive")
+            for symbol, count in parse_composition(formula).items():
+                right[symbol] = right.get(symbol, 0) + count * coefficient
+        if left != right:
+            differing = {
+                symbol: (left.get(symbol, 0), right.get(symbol, 0))
+                for symbol in set(left) | set(right)
+                if left.get(symbol, 0) != right.get(symbol, 0)
+            }
+            raise ReactionError(f"atoms are not conserved: {differing}")
+
+    @property
+    def coefficients(self) -> tuple[int, ...]:
+        return tuple(c for _, c in self.reactants) + tuple(c for _, c in self.products)
+
+    def coefficient_of(self, formula: str) -> int:
+        for name, coefficient in self.reactants + self.products:
+            if name == formula:
+                return coefficient
+        raise ReactionError(f"{formula} is not in this equation")
+
+    def side_of(self, formula: str) -> str:
+        for name, _ in self.reactants:
+            if name == formula:
+                return "reactant"
+        for name, _ in self.products:
+            if name == formula:
+                return "product"
+        raise ReactionError(f"{formula} is not in this equation")
+
+    def __str__(self) -> str:
+        def render(pairs):
+            return " + ".join(f"{c if c != 1 else ''}{f}" for f, c in pairs)
+
+        return f"{render(self.reactants)} -> {render(self.products)}"
+
+
+def parse_equation(text: str) -> tuple[list[str], list[str]]:
+    """Split ``"Fe + O2 -> Fe2O3"`` into species lists, validating syntax."""
+    if not isinstance(text, str):
+        raise ReactionError("equation must be a string")
+    cleaned = text.strip()
+    if not cleaned:
+        raise ReactionError("equation is empty")
+    arrow = None
+    for candidate in ("->", "=>", "→", "="):
+        if candidate in cleaned:
+            arrow = candidate
+            break
+    if arrow is None:
+        raise ReactionError(f"no arrow in equation {text!r}")
+    left, _, right = cleaned.partition(arrow)
+    reactants = [piece.strip() for piece in left.split("+") if piece.strip()]
+    products = [piece.strip() for piece in right.split("+") if piece.strip()]
+    if not reactants or not products:
+        raise ReactionError(f"equation {text!r} needs both sides")
+    phase = re.compile(r"\((?:s|l|g|aq)\)$")
+    for species in reactants + products:
+        if any(character.isspace() for character in species):
+            raise ReactionError(
+                f"species {species!r} contains whitespace; phases like (s) are not supported"
+            )
+        if phase.search(species):
+            raise ReactionError(
+                f"species {species!r} carries a phase label; strip it before balancing "
+                "(phases do not affect atom counts)"
+            )
+        try:
+            parse_composition(species)
+        except FormulaError as error:
+            raise ReactionError(f"bad species {species!r} in equation: {error}") from None
+    return reactants, products
+
+
+def _nullspace_one(matrix: list[list[Fraction]]) -> list[Fraction] | None:
+    """Return a basis vector for a one-dimensional nullspace, else None."""
+    rows = [list(row) for row in matrix]
+    row_count = len(rows)
+    column_count = len(rows[0]) if rows else 0
+    pivot_columns: list[int] = []
+    current_row = 0
+    for column in range(column_count):
+        pivot = None
+        for candidate in range(current_row, row_count):
+            if rows[candidate][column] != 0:
+                pivot = candidate
+                break
+        if pivot is None:
+            continue
+        rows[current_row], rows[pivot] = rows[pivot], rows[current_row]
+        pivot_value = rows[current_row][column]
+        rows[current_row] = [value / pivot_value for value in rows[current_row]]
+        for other in range(row_count):
+            if other != current_row and rows[other][column] != 0:
+                factor = rows[other][column]
+                rows[other] = [
+                    value - factor * pivot_entry
+                    for value, pivot_entry in zip(rows[other], rows[current_row])
+                ]
+        pivot_columns.append(column)
+        current_row += 1
+        if current_row == row_count:
+            break
+    free_columns = [c for c in range(column_count) if c not in pivot_columns]
+    if len(free_columns) != 1:
+        return None
+    vector = [Fraction(0)] * column_count
+    vector[free_columns[0]] = Fraction(1)
+    for row_index, column in enumerate(pivot_columns):
+        vector[column] = -rows[row_index][free_columns[0]]
+    return vector
+
+
+def balance(equation: str | tuple[Iterable[str], Iterable[str]]) -> Equation:
+    """Balance an equation by solving the atom-conservation system exactly.
+
+    Reactant columns are positive, product columns negative, and a nonzero
+    integer vector in the nullspace with strictly positive entries is the
+    balancing. Unbalanceable or underdetermined equations raise rather than
+    returning a plausible-looking guess.
+    """
+    if isinstance(equation, str):
+        reactants, products = parse_equation(equation)
+    else:
+        reactants = [str(item) for item in equation[0]]
+        products = [str(item) for item in equation[1]]
+        for species in reactants + products:
+            parse_composition(species)
+    species = reactants + products
+    if len(species) > 200:
+        raise ReactionError("refusing equations with more than 200 species")
+    symbols: list[str] = []
+    for name in species:
+        for symbol in parse_composition(name):
+            if symbol not in symbols:
+                symbols.append(symbol)
+    matrix: list[list[Fraction]] = []
+    for symbol in symbols:
+        row: list[Fraction] = []
+        for index, name in enumerate(species):
+            count = parse_composition(name).get(symbol, 0)
+            row.append(Fraction(count) if index < len(reactants) else Fraction(-count))
+        matrix.append(row)
+    vector = _nullspace_one(matrix)
+    if vector is None:
+        raise ReactionError(
+            f"{equation if isinstance(equation, str) else species} cannot be balanced: "
+            "the conservation system does not have a unique one-dimensional solution"
+        )
+    if any(value <= 0 for value in vector):
+        raise ReactionError("no all-positive balancing exists for these species")
+    denominator_lcm = 1
+    for value in vector:
+        denominator_lcm = denominator_lcm * value.denominator // _gcd_all(
+            [denominator_lcm, value.denominator]
+        )
+    integers = [int(value * denominator_lcm) for value in vector]
+    divisor = _gcd_all(integers)
+    integers = [value // divisor for value in integers]
+    split = len(reactants)
+    # Reject a "solution" that silently omits a species: coefficient 0 means
+    # the species does not participate, and silently dropping it would turn an
+    # unbalanceable equation into a wrong but confident answer.
+    if any(value == 0 for value in integers):
+        raise ReactionError("the unique balancing sets a coefficient to zero")
+    return Equation(
+        tuple(zip(reactants, integers[:split])),
+        tuple(zip(products, integers[split:])),
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Limiting reagents and yields
+# --------------------------------------------------------------------------- #
+
+@dataclass(frozen=True)
+class LimitingResult:
+    """Which reactant runs out, how much product forms, and what is left over."""
+
+    limiting: str
+    excess: tuple[str, ...]
+    extent: Fraction
+    product: str
+    product_moles: Fraction
+    leftover: Mapping[str, Fraction]
+
+    def __str__(self) -> str:
+        leftover = ", ".join(
+            f"{name}: {_decimal(amount)} mol" for name, amount in sorted(self.leftover.items())
+        )
+        return (
+            f"limiting reagent {self.limiting}; extent {_decimal(self.extent)} mol; "
+            f"{self.product} {_decimal(self.product_moles)} mol"
+            + (f"; left over {leftover}" if leftover else "")
+        )
+
+
+def limiting_reagent(
+    equation: Equation | str,
+    amounts: Mapping[str, Fraction | str | int],
+    product: str,
+) -> LimitingResult:
+    """Determine the limiting reagent from amounts in moles.
+
+    Amounts must cover every reactant; the product must be on the product side.
+    The extent of reaction is the minimum of ``moles / coefficient`` over
+    reactants, which is exact rational arithmetic.
+    """
+    balanced = equation if isinstance(equation, Equation) else balance(equation)
+    if not amounts:
+        raise ReactionError("no reactant amounts given")
+    if balanced.side_of(product) != "product":
+        raise ReactionError(f"{product} is not a product of {balanced}")
+    offered: dict[str, Fraction] = {}
+    for formula, value in amounts.items():
+        if balanced.side_of(formula) != "reactant":
+            raise ReactionError(f"{formula} is not a reactant of {balanced}")
+        if isinstance(value, float):
+            raise TypeError("amounts must be int, Fraction or decimal string")
+        amount = Fraction(value)
+        if amount < 0:
+            raise ReactionError(f"negative amount for {formula}")
+        offered[formula] = amount
+    missing = [formula for formula, _ in balanced.reactants if formula not in offered]
+    if missing:
+        raise ReactionError(f"no amount given for reactant(s) {missing}")
+    extents = {
+        formula: offered[formula] / coefficient
+        for formula, coefficient in balanced.reactants
+    }
+    limiting = min(extents, key=lambda name: extents[name])
+    extent = extents[limiting]
+    leftover = {
+        formula: offered[formula] - extent * coefficient
+        for formula, coefficient in balanced.reactants
+        if formula != limiting and offered[formula] - extent * coefficient > 0
+    }
+    product_moles = extent * balanced.coefficient_of(product)
+    return LimitingResult(
+        limiting=limiting,
+        excess=tuple(sorted(leftover)),
+        extent=extent,
+        product=product,
+        product_moles=product_moles,
+        leftover=leftover,
+    )
+
+
+def theoretical_yield(
+    equation: Equation | str,
+    amounts: Mapping[str, Fraction | str | int],
+    product: str,
+) -> Fraction:
+    """Product moles at complete conversion of the limiting reagent."""
+    return limiting_reagent(equation, amounts, product).product_moles
+
+
+def percent_yield(actual: Fraction | str | int, theoretical: Fraction | str | int) -> Fraction:
+    """Actual over theoretical, as a percentage; raises on nonsense inputs."""
+    if isinstance(actual, float) or isinstance(theoretical, float):
+        raise TypeError("yields must be int, Fraction or decimal string")
+    actual_value = Fraction(actual)
+    theoretical_value = Fraction(theoretical)
+    if theoretical_value <= 0:
+        raise ReactionError("theoretical yield must be positive")
+    if actual_value < 0:
+        raise ReactionError("actual yield cannot be negative")
+    return actual_value * 100 / theoretical_value
+
+
+# --------------------------------------------------------------------------- #
+# A worked, verified example used by the tests and the docs
+# --------------------------------------------------------------------------- #
+
+def _combustion_example() -> Equation:
+    return balance("C3H8 + O2 -> CO2 + H2O")
+
+
+if __name__ == "__main__":  # pragma: no cover
+    print("elements:", len(elements()))
+    print("molar mass Fe2O3:", molar_mass("Fe2O3"))
+    print("molar mass CuSO4.5H2O:", molar_mass("CuSO4·5H2O"))
+    print("balanced:", _combustion_example())
+    result = limiting_reagent(
+        _combustion_example(), {"C3H8": "1", "O2": "5"}, "CO2"
+    )
+    print(result)
+
+# ============================================================================
 # from ultron_core/units.py
 # ============================================================================
 
@@ -4962,7 +6549,7 @@ class Unit:
         return self.symbol
 
 
-_TOKEN = re.compile(r"\s*(\()|\)|\*|/|\^|([A-Za-zμ]+)|(-?\d+)")
+_units_TOKEN = re.compile(r"\s*(\()|\)|\*|/|\^|([A-Za-zμ]+)|(-?\d+)")
 
 
 def _tokenize(text: str) -> list[tuple[str, str]]:
@@ -4975,7 +6562,7 @@ def _tokenize(text: str) -> list[tuple[str, str]]:
     tokens: list[tuple[str, str]] = []
     position = 0
     while position < len(text):
-        match = _TOKEN.match(text, position)
+        match = _units_TOKEN.match(text, position)
         if not match:
             raise UnitError(f"unexpected character {text[position]!r} in unit {text!r}")
         position = match.end()
@@ -5594,6 +7181,413 @@ def validate_generated_math_sample(row: object) -> bool:
         return False
 
 # ============================================================================
+# from ultron_core/math_parser.py
+# ============================================================================
+
+"""Recursive-descent parser for ULTRON's explicitly supported scalar-math grammar.
+
+The parser converts lexer output into the existing typed Expr IR. It does not
+use eval/exec, infer mathematical domains, or claim support for full LaTeX.
+"""
+
+
+
+
+class MathParseError(ValueError):
+    """A syntax error with a source-character offset."""
+
+    def __init__(self, message: str, offset: int):
+        self.offset = offset
+        super().__init__(f"{message} at offset {offset}")
+
+
+_LATEX_SYMBOLS = {
+    r"\alpha": "α", r"\beta": "β", r"\gamma": "γ",
+    r"\delta": "δ", r"\theta": "θ", r"\lambda": "λ",
+    r"\mu": "μ", r"\pi": "π", r"\sigma": "σ",
+    r"\phi": "φ", r"\omega": "ω",
+}
+
+_SUPERSCRIPT_DIGITS = dict(zip("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789"))
+_SUPERSCRIPT_SIGNS = {"⁺": "+", "⁻": "-"}
+
+_COMPARISON_OPERATORS = {
+    "=": (ExprKind.EQUAL, 1), "≠": (ExprKind.NOT_EQUAL, 1),
+    "<": (ExprKind.LESS_THAN, 1), "≤": (ExprKind.LESS_EQUAL, 1),
+    ">": (ExprKind.GREATER_THAN, 1), "≥": (ExprKind.GREATER_EQUAL, 1),
+    "!=": (ExprKind.NOT_EQUAL, 2), "<=": (ExprKind.LESS_EQUAL, 2),
+    ">=": (ExprKind.GREATER_EQUAL, 2),
+}
+
+
+class _RecursiveParser:
+    def __init__(self, tokens: tuple[MathToken, ...], max_nesting: int):
+        self.tokens = tuple(token for token in tokens if token.kind != "whitespace")
+        self.position = 0
+        self.max_nesting = max_nesting
+        self.nesting = 0
+        self.end_offset = tokens[-1].offset + len(tokens[-1].value) if tokens else 0
+
+    def _enter(self, offset: int) -> None:
+        self.nesting += 1
+        if self.nesting > self.max_nesting:
+            self.nesting -= 1
+            raise MathParseError("maximum parser nesting exceeded", offset)
+
+    def _leave(self) -> None:
+        self.nesting -= 1
+
+    def _peek(self) -> MathToken | None:
+        return self.tokens[self.position] if self.position < len(self.tokens) else None
+
+    def _take(self) -> MathToken:
+        token = self._peek()
+        if token is None:
+            raise MathParseError("unexpected end of input", self.end_offset)
+        self.position += 1
+        return token
+
+    def _accept(self, *values: str) -> MathToken | None:
+        token = self._peek()
+        if token is not None and token.value in values:
+            self.position += 1
+            return token
+        return None
+
+    def _expect(self, value: str) -> MathToken:
+        token = self._accept(value)
+        if token is None:
+            current = self._peek()
+            offset = current.offset if current is not None else self.end_offset
+            raise MathParseError(f"expected {value!r}", offset)
+        return token
+
+    @staticmethod
+    def _is_digit(token: MathToken | None) -> bool:
+        # The grammar accepts ASCII numeric literals. Superscript digits are
+        # parsed only by the exponent production, never as ordinary numbers.
+        return token is not None and token.value in "0123456789"
+
+    @staticmethod
+    def _is_identifier(token: MathToken | None) -> bool:
+        return token is not None and token.kind == "identifier"
+
+    def parse(self) -> Expr:
+        if not self.tokens:
+            raise MathParseError("expression is empty", 0)
+        expression = self._parse_comparison()
+        remaining = self._peek()
+        if remaining is not None:
+            raise MathParseError(
+                f"unexpected token {remaining.value!r}", remaining.offset
+            )
+        return expression
+
+    def _parse_comparison(self) -> Expr:
+        left = self._parse_sum()
+        token = self._peek()
+        if token is None:
+            return left
+
+        pair = token.value
+        next_token = self.tokens[self.position + 1] if self.position + 1 < len(self.tokens) else None
+        if (pair in ("!", "<", ">") and next_token is not None
+                and next_token.value == "="
+                and next_token.offset == token.offset + len(token.value)):
+            pair += "="
+        spec = _COMPARISON_OPERATORS.get(pair)
+        if spec is None:
+            return left
+        kind, width = spec
+        self.position += width
+        right = self._parse_sum()
+        trailing = self._peek()
+        if trailing is not None and trailing.value in ("=", "≠", "<", ">", "≤", "≥", "!"):
+            raise MathParseError("chained comparisons are not supported", trailing.offset)
+        return Expr(kind, args=(left, right))
+
+    def _parse_sum(self) -> Expr:
+        result = self._parse_product()
+        while True:
+            operator = self._accept("+", "-")
+            if operator is None:
+                return result
+            right = self._parse_product()
+            kind = ExprKind.ADD if operator.value == "+" else ExprKind.SUB
+            result = Expr(kind, args=(result, right))
+
+    def _starts_primary(self, token: MathToken | None) -> bool:
+        if token is None:
+            return False
+        return (
+            self._is_digit(token)
+            or self._is_identifier(token)
+            or token.value in ("(", ".")
+            or token.value in _LATEX_SYMBOLS
+        )
+
+    def _parse_product(self) -> Expr:
+        result = self._parse_unary()
+        while True:
+            operator = self._accept("*", "×", "·", "/", "÷")
+            if operator is not None:
+                right = self._parse_unary()
+                kind = ExprKind.MUL if operator.value in ("*", "×", "·") else ExprKind.DIV
+                result = Expr(kind, args=(result, right))
+                continue
+
+            following = self._peek()
+            if not self._starts_primary(following):
+                return result
+            if result.kind in (ExprKind.INTEGER, ExprKind.RATIONAL) and (
+                self._is_digit(following) or following.value == "."
+            ):
+                raise MathParseError(
+                    "adjacent numeric literals require an explicit operator",
+                    following.offset,
+                )
+
+            right = self._parse_unary()
+            result = Expr(ExprKind.MUL, args=(result, right))
+
+    def _parse_unary(self) -> Expr:
+        operator = self._accept("+", "-")
+        if operator is None:
+            return self._parse_power()
+        self._enter(operator.offset)
+        try:
+            operand = self._parse_unary()
+        finally:
+            self._leave()
+        if operator.value == "+":
+            return operand
+        return Expr(ExprKind.NEG, args=(operand,))
+
+    def _parse_power(self) -> Expr:
+        base = self._parse_primary()
+        token = self._peek()
+        if token is not None and (
+            token.value in _SUPERSCRIPT_DIGITS or token.value in _SUPERSCRIPT_SIGNS
+        ):
+            start = token.offset
+            previous_end = start
+            sign = 1
+            if token.value in _SUPERSCRIPT_SIGNS:
+                sign = -1 if token.value == "⁻" else 1
+                self.position += 1
+                previous_end += len(token.value)
+            digits = []
+            while self._peek() is not None and self._peek().value in _SUPERSCRIPT_DIGITS:
+                current = self._peek()
+                if current.offset != previous_end:
+                    break
+                self.position += 1
+                digits.append(_SUPERSCRIPT_DIGITS[current.value])
+                previous_end = current.offset + len(current.value)
+            if not digits:
+                raise MathParseError("superscript sign must be followed by digits", start)
+            exponent = Expr(ExprKind.INTEGER, value=sign * int("".join(digits)))
+            base = Expr(ExprKind.POW, args=(base, exponent))
+
+        operator = self._accept("^")
+        if operator is not None:
+            self._enter(operator.offset)
+            try:
+                exponent = self._parse_unary()
+            finally:
+                self._leave()
+            return Expr(ExprKind.POW, args=(base, exponent))
+        return base
+
+    def _parse_number(self) -> Expr:
+        first = self._peek()
+        assert first is not None
+        pieces = []
+        previous_end = first.offset
+
+        if first.value == ".":
+            pieces.append(".")
+            self.position += 1
+            next_token = self._peek()
+            if not self._is_digit(next_token) or next_token.offset != previous_end + 1:
+                raise MathParseError("decimal point must be followed by digits", first.offset)
+            previous_end += 1
+        while self._is_digit(self._peek()) and self._peek().offset == previous_end:
+            token = self._take()
+            pieces.append(token.value)
+            previous_end = token.offset + len(token.value)
+
+        if self._peek() is not None and self._peek().value == ".":
+            dot = self._peek()
+            if dot.offset == previous_end:
+                self.position += 1
+                pieces.append(".")
+                previous_end += 1
+                if not self._is_digit(self._peek()) or self._peek().offset != previous_end:
+                    raise MathParseError("decimal point must be followed by digits", dot.offset)
+                while self._is_digit(self._peek()) and self._peek().offset == previous_end:
+                    token = self._take()
+                    pieces.append(token.value)
+                    previous_end = token.offset + len(token.value)
+
+        raw = "".join(pieces)
+        try:
+            if "." in raw:
+                exact = Fraction(raw)
+                return Expr(ExprKind.RATIONAL, value=f"{exact.numerator}/{exact.denominator}")
+            return Expr(ExprKind.INTEGER, value=int(raw))
+        except (ValueError, ZeroDivisionError) as exc:
+            raise MathParseError("invalid exact numeric literal", first.offset) from exc
+
+    def _parse_identifier(self) -> Expr:
+        first = self._take()
+        pieces = [_LATEX_SYMBOLS.get(first.value, first.value)]
+        previous_end = first.offset + len(first.value)
+
+        # A contiguous alphanumeric name is one symbol (for example velocity2).
+        if first.value not in _LATEX_SYMBOLS:
+            while (
+                (self._is_identifier(self._peek()) or self._is_digit(self._peek()))
+                and self._peek().offset == previous_end
+            ):
+                token = self._take()
+                pieces.append(token.value)
+                previous_end = token.offset + len(token.value)
+
+        # Support one simple subscript: x_1, x_i and x_{12}.
+        underscore = self._peek()
+        if underscore is not None and underscore.value == "_" and underscore.offset == previous_end:
+            self.position += 1
+            pieces.append("_")
+            previous_end = underscore.offset + 1
+            braced = self._peek()
+            if braced is not None and braced.value == "{" and braced.offset == previous_end:
+                self.position += 1
+                previous_end += 1
+                subscript = []
+                while self._peek() is not None and self._peek().value != "}":
+                    token = self._peek()
+                    if token.offset != previous_end or not (
+                        self._is_identifier(token) or self._is_digit(token)
+                    ):
+                        raise MathParseError("subscript must contain contiguous letters or digits", token.offset)
+                    token = self._take()
+                    subscript.append(token.value)
+                    previous_end = token.offset + len(token.value)
+                closing = self._peek()
+                if closing is None or closing.value != "}" or closing.offset != previous_end or not subscript:
+                    offset = closing.offset if closing is not None else self.end_offset
+                    raise MathParseError("invalid braced subscript", offset)
+                self.position += 1
+                pieces.extend(subscript)
+            else:
+                subscript = []
+                while self._peek() is not None and self._peek().offset == previous_end and (
+                    self._is_identifier(self._peek()) or self._is_digit(self._peek())
+                ):
+                    token = self._take()
+                    subscript.append(token.value)
+                    previous_end = token.offset + len(token.value)
+                if not subscript:
+                    raise MathParseError("subscript marker must be followed by letters or digits", underscore.offset)
+                pieces.extend(subscript)
+
+        name = "".join(pieces)
+        if not name.isidentifier():
+            raise MathParseError("invalid identifier", first.offset)
+        return Expr(ExprKind.SYMBOL, value=name)
+
+    def _parse_primary(self) -> Expr:
+        token = self._peek()
+        if token is None:
+            raise MathParseError("expected a number, symbol or parenthesized expression", self.end_offset)
+        if self._is_digit(token) or token.value == ".":
+            return self._parse_number()
+        if self._is_identifier(token) or token.value in _LATEX_SYMBOLS:
+            symbol = self._parse_identifier()
+            following = self._peek()
+            if following is not None and following.value == "(":
+                if symbol.kind != ExprKind.SYMBOL or symbol.value not in {
+                    "sin", "cos", "tan", "asin", "acos", "atan",
+                    "exp", "ln", "log", "sqrt", "abs",
+                }:
+                    raise MathParseError("unknown or unsupported function name", following.offset)
+                self.position += 1
+                self._enter(following.offset)
+                try:
+                    argument = self._parse_sum()
+                    self._expect(")")
+                finally:
+                    self._leave()
+                return Expr(ExprKind.CALL, value=symbol.value, args=(argument,))
+            return symbol
+        opening = self._accept("(")
+        if opening is not None:
+            self._enter(opening.offset)
+            try:
+                expression = self._parse_sum()
+                self._expect(")")
+                return expression
+            finally:
+                self._leave()
+        raise MathParseError(
+            f"unsupported token {token.value!r}; this grammar accepts scalar arithmetic and one comparison",
+            token.offset,
+        )
+
+
+class MathParser:
+    """Parse supported mathematical text into ULTRON's existing Expr IR.
+
+    Grammar: exact decimal/integer literals, identifiers, parentheses, unary
+    signs, +, -, *, /, ×, ·, ÷, right-associative integer/general powers, and
+    one top-level equality. Adjacent factors imply multiplication (2x, 2(x+1)).
+    Contiguous letters/digits form one identifier (velocity2), never an implicit product.
+    """
+
+    def __init__(
+        self,
+        tokenizer: MathTokenizer | None = None,
+        *,
+        max_source_chars: int = 100_000,
+        max_tokens: int = 512,
+        max_nesting: int = 128,
+    ):
+        for name, value in (
+            ("max_source_chars", max_source_chars),
+            ("max_tokens", max_tokens),
+            ("max_nesting", max_nesting),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                raise ValueError(f"{name} must be a positive integer")
+        self.tokenizer = tokenizer or MathTokenizer()
+        self.max_source_chars = max_source_chars
+        self.max_tokens = max_tokens
+        self.max_nesting = max_nesting
+
+    def parse(self, source: str) -> Expr:
+        if not isinstance(source, str):
+            raise TypeError("mathematical input must be a string")
+        if len(source) > self.max_source_chars:
+            raise MathParseError("maximum source length exceeded", self.max_source_chars)
+        try:
+            tokens = self.tokenizer.tokenize(source)
+        except ValueError as exc:
+            match = re.search(r"at offset (\d+)$", str(exc))
+            if match is None:
+                raise
+            message = str(exc).rsplit(" at offset ", 1)[0]
+            raise MathParseError(message, int(match.group(1))) from exc
+        if len(tokens) > self.max_tokens:
+            raise MathParseError("maximum token count exceeded", tokens[self.max_tokens].offset)
+        return _RecursiveParser(tokens, self.max_nesting).parse()
+
+
+def parse_math(source: str, tokenizer: MathTokenizer | None = None) -> Expr:
+    """Convenience function for parsing source text into an Expr."""
+    return MathParser(tokenizer).parse(source)
+
+# ============================================================================
 # from ultron_core/physical_constants.py
 # ============================================================================
 
@@ -5847,6 +7841,1219 @@ def describe() -> dict:
         "claim": "values are exact rationals; measured constants carry a relative "
                  "uncertainty and are not presented as exact",
     }
+
+# ============================================================================
+# from ultron_core/polynomial.py
+# ============================================================================
+
+"""Bounded exact sparse-polynomial algebra over rational coefficients."""
+
+Monomial = tuple[tuple[str, int], ...]
+Term = tuple[Monomial, Fraction]
+
+class PolynomialError(ValueError):
+    """Expression is outside the supported polynomial domain or resource budget."""
+
+@dataclass(frozen=True)
+class PolynomialLimits:
+    max_total_degree: int = 64
+    max_terms: int = 4096
+    max_exponent: int = 64
+
+    def __post_init__(self):
+        for name in ("max_total_degree", "max_terms", "max_exponent"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(f"{name} must be a non-negative integer")
+        if self.max_terms == 0:
+            raise ValueError("max_terms must be a positive integer")
+
+DEFAULT_LIMITS = PolynomialLimits()
+# Absolute ceilings also apply to direct Polynomial(...) construction.
+HARD_LIMITS = PolynomialLimits(max_total_degree=256, max_terms=16384, max_exponent=256)
+ZERO_MONOMIAL: Monomial = ()
+
+def _validate_monomial(monomial):
+    if not isinstance(monomial, tuple):
+        raise TypeError("monomial must be a tuple")
+    previous = None
+    for item in monomial:
+        if not isinstance(item, tuple) or len(item) != 2:
+            raise TypeError("monomial entries must be (symbol, exponent) tuples")
+        name, exponent = item
+        if not isinstance(name, str) or not name.isidentifier():
+            raise ValueError("monomial symbols must be valid identifiers")
+        if isinstance(exponent, bool) or not isinstance(exponent, int) or exponent <= 0:
+            raise ValueError("monomial exponents must be positive integers")
+        if previous is not None and name <= previous:
+            raise ValueError("monomial symbols must be unique and lexicographically ordered")
+        previous = name
+
+def _check_budget(terms, limits):
+    if len(terms) > limits.max_terms:
+        raise PolynomialError(f"polynomial term count {len(terms)} exceeds max_terms={limits.max_terms}")
+    for monomial in terms:
+        degree = sum(power for _, power in monomial)
+        if degree > limits.max_total_degree:
+            raise PolynomialError(f"polynomial total degree {degree} exceeds max_total_degree={limits.max_total_degree}")
+        if any(power > limits.max_exponent for _, power in monomial):
+            raise PolynomialError(f"monomial exponent exceeds max_exponent={limits.max_exponent}")
+
+def _polynomial_canonical(terms, limits):
+    cleaned = {m: c for m, c in terms.items() if c}
+    _check_budget(cleaned, limits)
+    return tuple((m, cleaned[m]) for m in sorted(cleaned))
+
+def _resolve_univariate_symbol(polynomials, variable):
+    if variable is not None and (
+        not isinstance(variable, str) or not variable.isidentifier()
+    ):
+        raise ValueError("variable must be a valid identifier or None")
+    symbols = set()
+    for polynomial in polynomials:
+        for monomial, _ in polynomial.terms:
+            if len(monomial) > 1:
+                raise PolynomialError("univariate operation does not accept multivariate monomials")
+            if monomial:
+                symbols.add(monomial[0][0])
+    if len(symbols) > 1:
+        raise PolynomialError("univariate operation requires one shared variable")
+    inferred = next(iter(symbols), None)
+    if variable is not None and inferred not in (None, variable):
+        raise PolynomialError(
+            f"polynomial variable {inferred!r} does not match requested variable {variable!r}"
+        )
+    return variable or inferred
+
+
+def _merge_monomials(left, right):
+    powers = dict(left)
+    for symbol, exponent in right:
+        powers[symbol] = powers.get(symbol, 0) + exponent
+    return tuple(sorted(powers.items()))
+
+@dataclass(frozen=True)
+class Polynomial:
+    """Immutable canonical sparse polynomial with exact Fraction coefficients."""
+    terms: tuple[Term, ...] = ()
+
+    def __post_init__(self):
+        if not isinstance(self.terms, tuple):
+            raise TypeError("terms must be a tuple")
+        previous = None
+        for term in self.terms:
+            if not isinstance(term, tuple) or len(term) != 2:
+                raise TypeError("each term must be a (monomial, coefficient) tuple")
+            monomial, coefficient = term
+            _validate_monomial(monomial)
+            if not isinstance(coefficient, Fraction):
+                raise TypeError("polynomial coefficients must be fractions.Fraction values")
+            if coefficient == 0:
+                raise ValueError("zero coefficients must be omitted from canonical terms")
+            if previous is not None and monomial <= previous:
+                raise ValueError("polynomial terms must be unique and canonically ordered")
+            previous = monomial
+        _check_budget(dict(self.terms), HARD_LIMITS)
+
+    @classmethod
+    def zero(cls):
+        return cls(())
+
+    @classmethod
+    def one(cls):
+        return cls(((ZERO_MONOMIAL, Fraction(1)),))
+
+    @classmethod
+    def constant(cls, value):
+        if isinstance(value, bool) or not isinstance(value, (int, Fraction)):
+            raise TypeError("constant must be an integer or Fraction")
+        value = Fraction(value)
+        return cls(()) if value == 0 else cls(((ZERO_MONOMIAL, value),))
+
+    @classmethod
+    def variable(cls, name):
+        if not isinstance(name, str) or not name.isidentifier():
+            raise ValueError("variable name must be a valid identifier")
+        return cls(((((name, 1),), Fraction(1)),))
+
+    @classmethod
+    def from_expr(cls, expression: Expr, *, limits: PolynomialLimits = DEFAULT_LIMITS):
+        if not isinstance(expression, Expr):
+            raise TypeError("expression must be an Expr")
+        if not isinstance(limits, PolynomialLimits):
+            raise TypeError("limits must be PolynomialLimits")
+        return cls._from_expr(expression, limits)
+
+    @classmethod
+    def _from_expr(cls, expr, limits):
+        if expr.assumptions:
+            raise PolynomialError("expressions with assumptions are not supported")
+        kind = expr.kind
+        if kind == ExprKind.INTEGER:
+            result = cls.constant(expr.value)
+        elif kind == ExprKind.RATIONAL:
+            result = cls.constant(Fraction(str(expr.value)))
+        elif kind == ExprKind.SYMBOL:
+            result = cls.variable(expr.value)
+        elif kind == ExprKind.NEG:
+            result = cls._from_expr(expr.args[0], limits).scale(-1, limits=limits)
+        elif kind == ExprKind.ADD:
+            result = cls.zero()
+            for child in expr.args:
+                result = result.add(cls._from_expr(child, limits), limits=limits)
+        elif kind == ExprKind.SUB:
+            left, right = (cls._from_expr(child, limits) for child in expr.args)
+            result = left.add(right.scale(-1, limits=limits), limits=limits)
+        elif kind == ExprKind.MUL:
+            result = cls.one()
+            for child in expr.args:
+                result = result.multiply(cls._from_expr(child, limits), limits=limits)
+        elif kind == ExprKind.DIV:
+            numerator, denominator = (cls._from_expr(child, limits) for child in expr.args)
+            if any(monomial for monomial, _ in denominator.terms):
+                raise PolynomialError("division by a variable polynomial is not supported")
+            if not denominator.terms:
+                raise PolynomialError("division by zero is undefined")
+            result = numerator.scale(1 / denominator.terms[0][1], limits=limits)
+        elif kind == ExprKind.POW:
+            base, exponent_node = expr.args
+            if exponent_node.kind != ExprKind.INTEGER:
+                raise PolynomialError("polynomial powers must be non-negative integer literals")
+            exponent = exponent_node.value
+            if exponent < 0:
+                raise PolynomialError("negative powers are not polynomials")
+            if exponent > limits.max_exponent:
+                raise PolynomialError(f"power {exponent} exceeds max_exponent={limits.max_exponent}")
+            result = cls._from_expr(base, limits).power(exponent, limits=limits)
+        else:
+            raise PolynomialError(f"expression kind {kind.value!r} is not supported in polynomial algebra")
+        _check_budget(dict(result.terms), limits)
+        return result
+
+    def _as_dict(self):
+        return dict(self.terms)
+
+    def add(self, other, *, limits=DEFAULT_LIMITS):
+        if not isinstance(other, Polynomial):
+            raise TypeError("other must be a Polynomial")
+        if not isinstance(limits, PolynomialLimits):
+            raise TypeError("limits must be PolynomialLimits")
+        # Enforce the caller's budget on inputs as well as the result. Without
+        # this, oversized operands can bypass limits by cancelling in addition.
+        _check_budget(dict(self.terms), limits)
+        _check_budget(dict(other.terms), limits)
+        terms = self._as_dict()
+        for monomial, coefficient in other.terms:
+            terms[monomial] = terms.get(monomial, Fraction(0)) + coefficient
+        return Polynomial(_polynomial_canonical(terms, limits))
+
+    def scale(self, coefficient, *, limits=DEFAULT_LIMITS):
+        if isinstance(coefficient, bool) or not isinstance(coefficient, (int, Fraction)):
+            raise TypeError("scale coefficient must be an integer or Fraction")
+        if not isinstance(limits, PolynomialLimits):
+            raise TypeError("limits must be PolynomialLimits")
+        # Validate before scaling (especially scale-by-zero), which otherwise
+        # could erase an over-budget input and hide the limit violation.
+        _check_budget(dict(self.terms), limits)
+        scalar = Fraction(coefficient)
+        return Polynomial(_polynomial_canonical({m: c * scalar for m, c in self.terms}, limits))
+
+    def multiply(self, other, *, limits=DEFAULT_LIMITS):
+        if not isinstance(other, Polynomial):
+            raise TypeError("other must be a Polynomial")
+        if not isinstance(limits, PolynomialLimits):
+            raise TypeError("limits must be PolynomialLimits")
+        _check_budget(dict(self.terms), limits)
+        _check_budget(dict(other.terms), limits)
+        terms = {}
+        for lm, lc in self.terms:
+            for rm, rc in other.terms:
+                monomial = _merge_monomials(lm, rm)
+                terms[monomial] = terms.get(monomial, Fraction(0)) + lc * rc
+                _check_budget({m: c for m, c in terms.items() if c}, limits)
+        return Polynomial(_polynomial_canonical(terms, limits))
+
+    def power(self, exponent, *, limits=DEFAULT_LIMITS):
+        if isinstance(exponent, bool) or not isinstance(exponent, int):
+            raise TypeError("polynomial exponent must be an integer")
+        if exponent < 0:
+            raise PolynomialError("negative powers are not polynomials")
+        if not isinstance(limits, PolynomialLimits):
+            raise TypeError("limits must be PolynomialLimits")
+        _check_budget(dict(self.terms), limits)
+        if exponent > limits.max_exponent:
+            raise PolynomialError(f"power {exponent} exceeds max_exponent={limits.max_exponent}")
+        result, factor, remaining = Polynomial.one(), self, exponent
+        while remaining:
+            if remaining & 1:
+                result = result.multiply(factor, limits=limits)
+            remaining >>= 1
+            if remaining:
+                factor = factor.multiply(factor, limits=limits)
+        return result
+
+    def evaluate(self, environment: Mapping[str, int | Fraction]) -> Fraction:
+        if not isinstance(environment, Mapping):
+            raise TypeError("environment must be a mapping")
+        normalized = {}
+        for name, value in environment.items():
+            if not isinstance(name, str) or not name.isidentifier():
+                raise ValueError("environment keys must be valid identifiers")
+            if isinstance(value, bool) or not isinstance(value, (int, Fraction)):
+                raise TypeError("environment values must be integers or Fractions")
+            normalized[name] = Fraction(value)
+        total = Fraction(0)
+        for monomial, coefficient in self.terms:
+            value = coefficient
+            for symbol, exponent in monomial:
+                if symbol not in normalized:
+                    raise ValueError(f"missing variable {symbol}")
+                value *= normalized[symbol] ** exponent
+            total += value
+        return total
+
+    def to_expr(self) -> Expr:
+        """Export a deterministic structural expression in the existing IR."""
+        terms = []
+        for monomial, coefficient in self.terms:
+            factors = []
+            if not monomial or coefficient != 1:
+                if coefficient.denominator == 1:
+                    factors.append(Expr(ExprKind.INTEGER, value=coefficient.numerator))
+                else:
+                    factors.append(Expr(ExprKind.RATIONAL, value=f"{coefficient.numerator}/{coefficient.denominator}"))
+            for symbol, exponent in monomial:
+                variable = Expr(ExprKind.SYMBOL, value=symbol)
+                factors.append(variable if exponent == 1 else Expr(
+                    ExprKind.POW, args=(variable, Expr(ExprKind.INTEGER, value=exponent))
+                ))
+            terms.append(factors[0] if len(factors) == 1 else Expr(ExprKind.MUL, args=tuple(factors)))
+        if not terms:
+            return Expr(ExprKind.INTEGER, value=0)
+        return terms[0] if len(terms) == 1 else Expr(ExprKind.ADD, args=tuple(terms))
+
+    def divide_univariate(
+        self,
+        divisor: "Polynomial",
+        *,
+        variable: str | None = None,
+        limits: PolynomialLimits = DEFAULT_LIMITS,
+    ) -> tuple["Polynomial", "Polynomial"]:
+        """Return exact quotient and remainder over Q for univariate inputs only.
+
+        The method rejects multivariate terms instead of applying an ambiguous
+        monomial order. Coefficients are Fractions, so each division step is
+        exact. The invariant is self = quotient * divisor + remainder, with
+        remainder zero or degree(remainder) < degree(divisor).
+        """
+        if not isinstance(divisor, Polynomial):
+            raise TypeError("divisor must be a Polynomial")
+        if not isinstance(limits, PolynomialLimits):
+            raise TypeError("limits must be PolynomialLimits")
+        if variable is not None and (
+            not isinstance(variable, str) or not variable.isidentifier()
+        ):
+            raise ValueError("variable must be a valid identifier or None")
+        if not divisor.terms:
+            raise PolynomialError("polynomial division by zero")
+
+        _check_budget(dict(self.terms), limits)
+        _check_budget(dict(divisor.terms), limits)
+
+        symbols = set()
+        for polynomial in (self, divisor):
+            for monomial, _ in polynomial.terms:
+                if len(monomial) > 1:
+                    raise PolynomialError("univariate division does not accept multivariate monomials")
+                if monomial:
+                    symbols.add(monomial[0][0])
+        if len(symbols) > 1:
+            raise PolynomialError("univariate division requires one shared variable")
+        inferred = next(iter(symbols), None)
+        if variable is not None and inferred not in (None, variable):
+            raise PolynomialError(
+                f"polynomial variable {inferred!r} does not match requested variable {variable!r}"
+            )
+        selected = variable or inferred
+
+        def degree_map(polynomial):
+            result = {}
+            for monomial, coefficient in polynomial.terms:
+                degree = monomial[0][1] if monomial else 0
+                result[degree] = coefficient
+            return result
+
+        def monomial_for(degree):
+            return () if degree == 0 else ((selected, degree),)
+
+        remainder = degree_map(self)
+        divisor_terms = degree_map(divisor)
+        divisor_degree = max(divisor_terms)
+        divisor_lead = divisor_terms[divisor_degree]
+        quotient = {}
+
+        while remainder:
+            remainder_degree = max(remainder)
+            if remainder_degree < divisor_degree:
+                break
+            shift = remainder_degree - divisor_degree
+            if shift > limits.max_exponent:
+                raise PolynomialError(
+                    f"quotient exponent {shift} exceeds max_exponent={limits.max_exponent}"
+                )
+            factor = remainder[remainder_degree] / divisor_lead
+            quotient[shift] = quotient.get(shift, Fraction(0)) + factor
+            if quotient[shift] == 0:
+                del quotient[shift]
+
+            for degree, coefficient in divisor_terms.items():
+                target_degree = degree + shift
+                remainder[target_degree] = (
+                    remainder.get(target_degree, Fraction(0)) - factor * coefficient
+                )
+                if remainder[target_degree] == 0:
+                    del remainder[target_degree]
+
+            quotient_terms = {
+                monomial_for(degree): coefficient
+                for degree, coefficient in quotient.items()
+                if coefficient
+            }
+            remainder_terms = {
+                monomial_for(degree): coefficient
+                for degree, coefficient in remainder.items()
+                if coefficient
+            }
+            _check_budget(quotient_terms, limits)
+            _check_budget(remainder_terms, limits)
+
+        quotient_terms = {
+            monomial_for(degree): coefficient
+            for degree, coefficient in quotient.items()
+            if coefficient
+        }
+        remainder_terms = {
+            monomial_for(degree): coefficient
+            for degree, coefficient in remainder.items()
+            if coefficient
+        }
+        return (
+            Polynomial(_polynomial_canonical(quotient_terms, limits)),
+            Polynomial(_polynomial_canonical(remainder_terms, limits)),
+        )
+
+    def exact_divide_univariate(
+        self,
+        divisor: "Polynomial",
+        *,
+        variable: str | None = None,
+        limits: PolynomialLimits = DEFAULT_LIMITS,
+    ) -> "Polynomial":
+        """Return the exact univariate quotient or fail if a remainder exists."""
+        quotient, remainder = self.divide_univariate(
+            divisor, variable=variable, limits=limits
+        )
+        if remainder.terms:
+            raise PolynomialError("univariate polynomial division is not exact")
+        return quotient
+
+    def gcd_univariate(
+        self,
+        other: "Polynomial",
+        *,
+        variable: str | None = None,
+        limits: PolynomialLimits = DEFAULT_LIMITS,
+    ) -> "Polynomial":
+        """Return the monic Euclidean GCD over Q for univariate polynomials."""
+        if not isinstance(other, Polynomial):
+            raise TypeError("other must be a Polynomial")
+        if not self.terms and not other.terms:
+            raise PolynomialError("gcd(0, 0) is undefined")
+        if not isinstance(limits, PolynomialLimits):
+            raise TypeError("limits must be PolynomialLimits")
+
+        # Validate the left operand even when the right operand is zero and
+        # the Euclidean loop would otherwise be skipped entirely.
+        if not other.terms:
+            self.divide_univariate(Polynomial.one(), variable=variable, limits=limits)
+
+        left, right = self, other
+        while right.terms:
+            _, remainder = left.divide_univariate(
+                right, variable=variable, limits=limits
+            )
+            left, right = right, remainder
+
+        if not left.terms:
+            raise PolynomialError("gcd(0, 0) is undefined")
+        return left.scale(1 / left.terms[-1][1], limits=limits)
+
+    def derivative_univariate(
+        self,
+        *,
+        variable: str | None = None,
+        limits: PolynomialLimits = DEFAULT_LIMITS,
+    ) -> "Polynomial":
+        """Differentiate exactly with respect to the sole univariate symbol."""
+        if not isinstance(limits, PolynomialLimits):
+            raise TypeError("limits must be PolynomialLimits")
+        _check_budget(dict(self.terms), limits)
+        selected = _resolve_univariate_symbol((self,), variable)
+        if selected is None:
+            return Polynomial.zero()
+        derivative_terms = {}
+        for monomial, coefficient in self.terms:
+            if not monomial:
+                continue
+            symbol, exponent = monomial[0]
+            if symbol != selected:
+                raise PolynomialError("polynomial variable does not match derivative variable")
+            derivative_monomial = (
+                () if exponent == 1 else ((selected, exponent - 1),)
+            )
+            derivative_terms[derivative_monomial] = coefficient * exponent
+        return Polynomial(_polynomial_canonical(derivative_terms, limits))
+
+    def sturm_sequence_univariate(
+        self,
+        *,
+        variable: str | None = None,
+        limits: PolynomialLimits = DEFAULT_LIMITS,
+    ) -> tuple["Polynomial", ...]:
+        """Build the exact Sturm sequence over Q for a nonzero univariate polynomial."""
+        if not isinstance(limits, PolynomialLimits):
+            raise TypeError("limits must be PolynomialLimits")
+        if not self.terms:
+            raise PolynomialError("Sturm sequence is undefined for the zero polynomial")
+        _check_budget(dict(self.terms), limits)
+        selected = _resolve_univariate_symbol((self,), variable)
+        derivative = self.derivative_univariate(variable=selected, limits=limits)
+        sequence = [self]
+        if not derivative.terms:
+            return tuple(sequence)
+        sequence.append(derivative)
+        while sequence[-1].terms:
+            _, remainder = sequence[-2].divide_univariate(
+                sequence[-1], variable=selected, limits=limits
+            )
+            if not remainder.terms:
+                break
+            sequence.append(remainder.scale(-1, limits=limits))
+            if len(sequence) > limits.max_total_degree + 2:
+                raise PolynomialError("Sturm sequence exceeded the configured degree budget")
+        return tuple(sequence)
+
+    def real_root_count_univariate(
+        self,
+        lower: int | Fraction,
+        upper: int | Fraction,
+        *,
+        variable: str | None = None,
+        limits: PolynomialLimits = DEFAULT_LIMITS,
+    ) -> int:
+        """Count distinct real roots in (lower, upper) using exact Sturm variations.
+
+        Interval endpoints must be exact integers/Fractions and must not be roots.
+        The method counts roots; it does not approximate or isolate their values.
+        """
+        if isinstance(lower, bool) or not isinstance(lower, (int, Fraction)):
+            raise TypeError("lower endpoint must be an integer or Fraction")
+        if isinstance(upper, bool) or not isinstance(upper, (int, Fraction)):
+            raise TypeError("upper endpoint must be an integer or Fraction")
+        if not isinstance(limits, PolynomialLimits):
+            raise TypeError("limits must be PolynomialLimits")
+        lower, upper = Fraction(lower), Fraction(upper)
+        if lower >= upper:
+            raise ValueError("lower endpoint must be strictly less than upper endpoint")
+        if not self.terms:
+            raise PolynomialError("the zero polynomial has no finite root count")
+        _check_budget(dict(self.terms), limits)
+
+        selected = _resolve_univariate_symbol((self,), variable)
+        environment_lower = {} if selected is None else {selected: lower}
+        environment_upper = {} if selected is None else {selected: upper}
+        if self.evaluate(environment_lower) == 0 or self.evaluate(environment_upper) == 0:
+            raise PolynomialError("Sturm interval endpoints must not be roots")
+
+        sequence = self.sturm_sequence_univariate(
+            variable=selected, limits=limits
+        )
+
+        def variations_at(environment):
+            signs = []
+            for polynomial in sequence:
+                value = polynomial.evaluate(environment)
+                if value > 0:
+                    signs.append(1)
+                elif value < 0:
+                    signs.append(-1)
+            return sum(left != right for left, right in zip(signs, signs[1:]))
+
+        count = variations_at(environment_lower) - variations_at(environment_upper)
+        if count < 0:
+            raise PolynomialError("Sturm variation count violated monotonicity")
+        return count
+
+    def isolate_real_roots_univariate(
+        self,
+        lower: int | Fraction,
+        upper: int | Fraction,
+        *,
+        max_width: int | Fraction = Fraction(1, 1000),
+        max_depth: int = 64,
+        max_intervals: int = 4096,
+        variable: str | None = None,
+        limits: PolynomialLimits = DEFAULT_LIMITS,
+    ) -> tuple[tuple[Fraction, Fraction], ...]:
+        """Return disjoint rational isolating intervals for distinct real roots.
+
+        Each returned pair (a, b) contains exactly one distinct root in its
+        open interval. A pair (r, r) denotes an exactly detected rational root.
+        Non-degenerate interval endpoints are guaranteed not to be roots.
+        The algorithm uses square-free reduction and exact Sturm counts only;
+        it performs no floating-point approximation.
+        """
+        for name, endpoint in (("lower", lower), ("upper", upper)):
+            if isinstance(endpoint, bool) or not isinstance(endpoint, (int, Fraction)):
+                raise TypeError(f"{name} endpoint must be an integer or Fraction")
+        if isinstance(max_width, bool) or not isinstance(max_width, (int, Fraction)):
+            raise TypeError("max_width must be an integer or Fraction")
+        lower, upper, max_width = Fraction(lower), Fraction(upper), Fraction(max_width)
+        if lower >= upper:
+            raise ValueError("lower endpoint must be strictly less than upper endpoint")
+        if max_width <= 0:
+            raise ValueError("max_width must be strictly positive")
+        if isinstance(max_depth, bool) or not isinstance(max_depth, int) or max_depth < 0:
+            raise ValueError("max_depth must be a non-negative integer")
+        if isinstance(max_intervals, bool) or not isinstance(max_intervals, int) or max_intervals < 1:
+            raise ValueError("max_intervals must be a positive integer")
+        if not isinstance(limits, PolynomialLimits):
+            raise TypeError("limits must be PolynomialLimits")
+        if not self.terms:
+            raise PolynomialError("the zero polynomial has no finite root isolation")
+        _check_budget(dict(self.terms), limits)
+        selected = _resolve_univariate_symbol((self,), variable)
+        if selected is None:
+            return ()
+
+        lower_env, upper_env = {selected: lower}, {selected: upper}
+        if self.evaluate(lower_env) == 0 or self.evaluate(upper_env) == 0:
+            raise PolynomialError("isolation interval endpoints must not be roots")
+
+        derivative = self.derivative_univariate(variable=selected, limits=limits)
+        repeated_factor = self.gcd_univariate(
+            derivative, variable=selected, limits=limits
+        )
+        square_free = self.exact_divide_univariate(
+            repeated_factor, variable=selected, limits=limits
+        )
+        if not square_free.terms:
+            raise PolynomialError("square-free polynomial unexpectedly vanished")
+
+        queue = [(square_free, lower, upper, 0)]
+        isolated = []
+        processed = 0
+        while queue:
+            current, left, right, depth = queue.pop()
+            processed += 1
+            if processed > max_intervals:
+                raise PolynomialError(
+                    f"root isolation exceeded max_intervals={max_intervals}"
+                )
+            count = current.real_root_count_univariate(
+                left, right, variable=selected, limits=limits
+            )
+            if count == 0:
+                continue
+            if count == 1 and right - left <= max_width:
+                # A rational root removed from the square-free polynomial may
+                # still sit at an endpoint of a neighboring interval. Move
+                # such endpoints inward without crossing the remaining root.
+                # This preserves the public invariant against the ORIGINAL
+                # polynomial, not merely the reduced polynomial.
+                if self.evaluate({selected: left}) == 0:
+                    shifted = False
+                    exact_root = None
+                    for attempt in range(max_depth):
+                        candidate = left + (right - left) / (2 ** (attempt + 1))
+                        if current.evaluate({selected: candidate}) == 0:
+                            exact_root = candidate
+                            break
+                        if current.real_root_count_univariate(
+                            candidate, right, variable=selected, limits=limits
+                        ) == count:
+                            left = candidate
+                            shifted = True
+                            break
+                    if exact_root is not None:
+                        isolated.append((exact_root, exact_root))
+                        continue
+                    if not shifted:
+                        raise PolynomialError(
+                            "could not move isolating interval away from a root endpoint within max_depth"
+                        )
+                if self.evaluate({selected: right}) == 0:
+                    shifted = False
+                    exact_root = None
+                    for attempt in range(max_depth):
+                        candidate = right - (right - left) / (2 ** (attempt + 1))
+                        if current.evaluate({selected: candidate}) == 0:
+                            exact_root = candidate
+                            break
+                        if current.real_root_count_univariate(
+                            left, candidate, variable=selected, limits=limits
+                        ) == count:
+                            right = candidate
+                            shifted = True
+                            break
+                    if exact_root is not None:
+                        isolated.append((exact_root, exact_root))
+                        continue
+                    if not shifted:
+                        raise PolynomialError(
+                            "could not move isolating interval away from a root endpoint within max_depth"
+                        )
+                isolated.append((left, right))
+                continue
+            if depth >= max_depth:
+                raise PolynomialError(
+                    f"root isolation exceeded max_depth={max_depth}"
+                )
+
+            midpoint = (left + right) / 2
+            midpoint_value = current.evaluate({selected: midpoint})
+            if midpoint_value == 0:
+                # square_free has no repeated factors, so one exact linear
+                # division removes this root and makes midpoint a valid
+                # non-root endpoint for both remaining subintervals.
+                linear_factor = Polynomial.variable(selected).add(
+                    Polynomial.constant(-midpoint), limits=limits
+                )
+                reduced = current.exact_divide_univariate(
+                    linear_factor, variable=selected, limits=limits
+                )
+                isolated.append((midpoint, midpoint))
+                if reduced.terms:
+                    queue.append((reduced, left, midpoint, depth + 1))
+                    queue.append((reduced, midpoint, right, depth + 1))
+                continue
+
+            queue.append((current, midpoint, right, depth + 1))
+            queue.append((current, left, midpoint, depth + 1))
+
+        return tuple(sorted(isolated))
+
+    def canonical_key(self):
+        return self.terms
+
+# ============================================================================
+# from ultron_core/verification.py
+# ============================================================================
+
+@dataclass(frozen=True)
+class ProbeResult:
+    status: VerificationStatus
+    samples_checked: int
+    counterexample: dict[str, Fraction] | None
+    note: str
+
+
+def _symbols(expr: Expr) -> set[str]:
+    found = {str(expr.value)} if expr.kind == ExprKind.SYMBOL else set()
+    for child in expr.args:
+        found.update(_symbols(child))
+    return found
+
+
+def _verification_has_assumptions(expr: Expr) -> bool:
+    return bool(expr.assumptions) or any(_verification_has_assumptions(child) for child in expr.args)
+
+
+class EvaluationLimitError(ValueError):
+    """Raised when exact evaluation would exceed the configured work budget."""
+
+
+def evaluate(
+    expr: Expr, env: dict[str, Fraction], *, max_abs_exponent: int = 1024
+) -> Fraction:
+    if isinstance(max_abs_exponent, bool) or not isinstance(max_abs_exponent, int) or max_abs_exponent < 0:
+        raise ValueError("max_abs_exponent must be a non-negative integer")
+    if expr.kind == ExprKind.INTEGER:
+        return Fraction(int(expr.value))
+    if expr.kind == ExprKind.RATIONAL:
+        return Fraction(str(expr.value))
+    if expr.kind == ExprKind.SYMBOL:
+        if str(expr.value) not in env:
+            raise ValueError(f'missing variable {expr.value}')
+        return env[str(expr.value)]
+    values = [evaluate(arg, env, max_abs_exponent=max_abs_exponent) for arg in expr.args]
+    if expr.kind in {
+        ExprKind.EQUAL, ExprKind.NOT_EQUAL, ExprKind.LESS_THAN,
+        ExprKind.LESS_EQUAL, ExprKind.GREATER_THAN, ExprKind.GREATER_EQUAL,
+    }:
+        if any(isinstance(value, bool) for value in values):
+            raise ValueError("nested comparison values are not supported")
+        left, right = values
+        if expr.kind == ExprKind.EQUAL:
+            return left == right
+        if expr.kind == ExprKind.NOT_EQUAL:
+            return left != right
+        if expr.kind == ExprKind.LESS_THAN:
+            return left < right
+        if expr.kind == ExprKind.LESS_EQUAL:
+            return left <= right
+        if expr.kind == ExprKind.GREATER_THAN:
+            return left > right
+        return left >= right
+    if expr.kind == ExprKind.CALL:
+        raise ValueError(f"exact evaluator does not implement function {expr.value}")
+    if any(isinstance(value, bool) for value in values):
+        raise ValueError("comparison results cannot be used as scalar operands")
+    if expr.kind == ExprKind.ADD:
+        return sum(values, Fraction(0))
+    if expr.kind == ExprKind.SUB:
+        return values[0] - values[1]
+    if expr.kind == ExprKind.MUL:
+        result = Fraction(1)
+        for value in values:
+            result *= value
+        return result
+    if expr.kind == ExprKind.DIV:
+        if values[1] == 0:
+            raise ZeroDivisionError("division by zero")
+        return values[0] / values[1]
+    if expr.kind == ExprKind.NEG:
+        return -values[0]
+    if expr.kind == ExprKind.POW:
+        if values[1].denominator != 1:
+            raise ValueError('integer exponents only')
+        exponent = int(values[1])
+        if abs(exponent) > max_abs_exponent:
+            raise EvaluationLimitError(
+                f"absolute exponent {abs(exponent)} exceeds max_abs_exponent={max_abs_exponent}"
+            )
+        if values[0] == 0 and exponent == 0:
+            raise ValueError("zero to the zero power is undefined")
+        return values[0] ** exponent
+    raise ValueError(f'unsupported expression {expr.kind.value}')
+
+
+def probe_candidate(
+    candidate: FormulaCandidate,
+    variable_names: Sequence[str] = ("x", "y"),
+    sample_values: Sequence[int | str | Fraction] = (-3, -2, -1, 0, 1, 2, 3),
+    max_samples: int = 100_000,
+    max_abs_exponent: int = 1024,
+) -> ProbeResult:
+    if not isinstance(candidate, FormulaCandidate):
+        raise TypeError("candidate must be a FormulaCandidate")
+    if not isinstance(variable_names, (tuple, list)):
+        raise TypeError("variable_names must be a tuple or list of identifiers")
+    if not isinstance(sample_values, (tuple, list)):
+        raise TypeError("sample_values must be a tuple or list of exact rationals")
+    if any(not isinstance(name, str) or not name.isidentifier() for name in variable_names):
+        raise ValueError("variable_names must contain valid identifiers")
+    if len(set(variable_names)) != len(variable_names):
+        raise ValueError("variable_names must be unique")
+    if isinstance(max_samples, bool) or not isinstance(max_samples, int) or max_samples <= 0:
+        raise ValueError("max_samples must be a positive integer")
+    if isinstance(max_abs_exponent, bool) or not isinstance(max_abs_exponent, int) or max_abs_exponent < 0:
+        raise ValueError("max_abs_exponent must be a non-negative integer")
+    if not sample_values:
+        raise ValueError("sample_values must not be empty")
+    if any(
+        isinstance(value, bool) or not isinstance(value, (int, str, Fraction))
+        for value in sample_values
+    ):
+        raise TypeError("sample_values must contain exact integers, rational strings, or Fractions")
+    try:
+        exact_samples = tuple(Fraction(value) for value in sample_values)
+    except (ValueError, ZeroDivisionError, TypeError) as exc:
+        raise ValueError("sample_values must contain valid finite rationals") from exc
+    if len(set(exact_samples)) != len(exact_samples):
+        raise ValueError("sample_values must be unique after rational normalization")
+
+    equation = candidate.expression
+    if equation.kind != ExprKind.EQUAL:
+        raise ValueError("candidate expression must be an equality")
+    if candidate.domain or candidate.assumptions or _verification_has_assumptions(equation):
+        raise ValueError("finite probing does not interpret candidate domains or assumptions")
+    missing = _symbols(equation) - set(variable_names)
+    if missing:
+        raise ValueError("variable_names omits symbols: " + ", ".join(sorted(missing)))
+    total_samples = len(exact_samples) ** len(variable_names)
+    if total_samples > max_samples:
+        raise ValueError(
+            f"finite probe requires {total_samples} samples, exceeding max_samples={max_samples}"
+        )
+    checked = 0
+    for values in product(exact_samples, repeat=len(variable_names)):
+        env = {name: value for name, value in zip(variable_names, values)}
+        try:
+            lhs, rhs = (
+                evaluate(arg, env, max_abs_exponent=max_abs_exponent)
+                for arg in equation.args
+            )
+        except EvaluationLimitError:
+            raise
+        except (ZeroDivisionError, ValueError):
+            continue
+        checked += 1
+        if lhs != rhs:
+            return ProbeResult(
+                VerificationStatus.REJECTED,
+                checked,
+                env,
+                "A finite-domain counterexample was found; candidate is rejected.",
+            )
+    if checked == 0:
+        raise ValueError("no valid sample points were evaluated")
+    return ProbeResult(
+        VerificationStatus.EXPERIMENTALLY_SUPPORTED,
+        checked,
+        None,
+        "No counterexample in the tested finite domain. This is not a proof.",
+    )
+
+# ============================================================================
+# from ultron_core/algebraic.py
+# ============================================================================
+
+"""Exact real algebraic numbers represented by rational polynomials and isolating intervals.
+
+This module deliberately does not claim that a defining polynomial is minimal.
+All decisions use exact rational arithmetic and bounded Sturm/GCD operations.
+"""
+
+
+
+
+def _infer_variable(polynomial: Polynomial, variable: str | None) -> str:
+    if not isinstance(polynomial, Polynomial):
+        raise TypeError("polynomial must be a Polynomial")
+    if variable is not None:
+        if not isinstance(variable, str) or not variable.isidentifier():
+            raise ValueError("variable must be a valid identifier")
+        for monomial, _ in polynomial.terms:
+            if len(monomial) > 1:
+                raise PolynomialError("algebraic numbers require univariate polynomials")
+            if monomial and monomial[0][0] != variable:
+                raise PolynomialError("polynomial variable does not match requested variable")
+        return variable
+    symbols = {
+        monomial[0][0]
+        for monomial, _ in polynomial.terms
+        if monomial
+    }
+    if any(len(monomial) > 1 for monomial, _ in polynomial.terms):
+        raise PolynomialError("algebraic numbers require univariate polynomials")
+    if len(symbols) != 1:
+        raise PolynomialError("a non-constant univariate polynomial is required")
+    return next(iter(symbols))
+
+
+@dataclass(frozen=True, eq=False)
+class RealAlgebraicNumber:
+    """One real root, identified by a defining polynomial and rational interval.
+
+    A non-degenerate interval (lower, upper) must contain exactly one distinct
+    root and have non-root endpoints. A degenerate interval (r, r) represents
+    the exact rational root r. The defining polynomial need not be minimal.
+    """
+
+    polynomial: Polynomial
+    variable: str
+    lower: Fraction
+    upper: Fraction
+    limits: PolynomialLimits = DEFAULT_LIMITS
+
+    def __post_init__(self):
+        if not isinstance(self.polynomial, Polynomial):
+            raise TypeError("polynomial must be a Polynomial")
+        if not isinstance(self.limits, PolynomialLimits):
+            raise TypeError("limits must be PolynomialLimits")
+        if not self.polynomial.terms:
+            raise PolynomialError("the zero polynomial cannot define an algebraic number")
+        _infer_variable(self.polynomial, self.variable)
+        if isinstance(self.lower, bool) or not isinstance(self.lower, (int, Fraction)):
+            raise TypeError("lower must be an integer or Fraction")
+        if isinstance(self.upper, bool) or not isinstance(self.upper, (int, Fraction)):
+            raise TypeError("upper must be an integer or Fraction")
+        lower, upper = Fraction(self.lower), Fraction(self.upper)
+        object.__setattr__(self, "lower", lower)
+        object.__setattr__(self, "upper", upper)
+        if lower == upper:
+            if self.polynomial.evaluate({self.variable: lower}) != 0:
+                raise PolynomialError("degenerate interval must be an exact rational root")
+            return
+        if lower > upper:
+            raise ValueError("lower must be less than or equal to upper")
+        if (
+            self.polynomial.evaluate({self.variable: lower}) == 0
+            or self.polynomial.evaluate({self.variable: upper}) == 0
+        ):
+            raise PolynomialError("isolating interval endpoints must not be roots")
+        count = self.polynomial.real_root_count_univariate(
+            lower, upper, variable=self.variable, limits=self.limits
+        )
+        if count != 1:
+            raise PolynomialError(
+                f"isolating interval must contain exactly one distinct real root; found {count}"
+            )
+
+    @classmethod
+    def from_isolating_interval(
+        cls,
+        polynomial: Polynomial,
+        lower: int | Fraction,
+        upper: int | Fraction,
+        *,
+        variable: str | None = None,
+        limits: PolynomialLimits = DEFAULT_LIMITS,
+    ) -> "RealAlgebraicNumber":
+        selected = _infer_variable(polynomial, variable)
+        return cls(polynomial, selected, lower, upper, limits)
+
+    @classmethod
+    def from_rational(
+        cls,
+        value: int | Fraction,
+        *,
+        variable: str = "x",
+        limits: PolynomialLimits = DEFAULT_LIMITS,
+    ) -> "RealAlgebraicNumber":
+        if isinstance(value, bool) or not isinstance(value, (int, Fraction)):
+            raise TypeError("value must be an integer or Fraction")
+        if not isinstance(variable, str) or not variable.isidentifier():
+            raise ValueError("variable must be a valid identifier")
+        rational = Fraction(value)
+        defining = Polynomial.variable(variable).add(
+            Polynomial.constant(-rational), limits=limits
+        )
+        return cls(defining, variable, rational, rational, limits)
+
+    @property
+    def is_rational(self) -> bool:
+        return self.lower == self.upper
+
+    @property
+    def rational_value(self) -> Fraction | None:
+        return self.lower if self.is_rational else None
+
+    def refine(self) -> "RealAlgebraicNumber":
+        """Return a narrower exact interval, or the exact rational root."""
+        if self.is_rational:
+            return self
+        midpoint = (self.lower + self.upper) / 2
+        if self.polynomial.evaluate({self.variable: midpoint}) == 0:
+            return RealAlgebraicNumber.from_rational(
+                midpoint, variable=self.variable, limits=self.limits
+            )
+        left_count = self.polynomial.real_root_count_univariate(
+            self.lower, midpoint, variable=self.variable, limits=self.limits
+        )
+        if left_count == 1:
+            return RealAlgebraicNumber(
+                self.polynomial, self.variable, self.lower, midpoint, self.limits
+            )
+        return RealAlgebraicNumber(
+            self.polynomial, self.variable, midpoint, self.upper, self.limits
+        )
+
+    def same_value_as(self, other: "RealAlgebraicNumber") -> bool:
+        """Decide equality exactly using rational-root evaluation or polynomial GCD."""
+        if not isinstance(other, RealAlgebraicNumber):
+            raise TypeError("other must be a RealAlgebraicNumber")
+        if self.variable != other.variable:
+            raise ValueError("algebraic numbers must use the same variable name")
+        if self.is_rational and other.is_rational:
+            return self.lower == other.lower
+        if self.is_rational:
+            return (
+                other.lower < self.lower < other.upper
+                and other.polynomial.evaluate({other.variable: self.lower}) == 0
+            )
+        if other.is_rational:
+            return (
+                self.lower < other.lower < self.upper
+                and self.polynomial.evaluate({self.variable: other.lower}) == 0
+            )
+        overlap_lower = max(self.lower, other.lower)
+        overlap_upper = min(self.upper, other.upper)
+        if overlap_lower >= overlap_upper:
+            return False
+        common = self.polynomial.gcd_univariate(
+            other.polynomial, variable=self.variable, limits=self.limits
+        )
+        if not any(monomial for monomial, _ in common.terms):
+            return False
+        return common.real_root_count_univariate(
+            overlap_lower, overlap_upper, variable=self.variable, limits=self.limits
+        ) == 1
+
+    def compare_to(
+        self,
+        other: "RealAlgebraicNumber",
+        *,
+        max_refinements: int = 4096,
+    ) -> int:
+        """Return -1, 0 or 1 using exact equality and interval refinement."""
+        if not isinstance(other, RealAlgebraicNumber):
+            raise TypeError("other must be a RealAlgebraicNumber")
+        if isinstance(max_refinements, bool) or not isinstance(max_refinements, int) or max_refinements < 0:
+            raise ValueError("max_refinements must be a non-negative integer")
+        if self.variable != other.variable:
+            raise ValueError("algebraic numbers must use the same variable name")
+        if self.same_value_as(other):
+            return 0
+
+        left, right = self, other
+        for step in range(max_refinements + 1):
+            if left.is_rational and right.is_rational:
+                return (left.lower > right.lower) - (left.lower < right.lower)
+            if left.is_rational and not right.is_rational:
+                if (
+                    right.lower < left.lower < right.upper
+                    and right.polynomial.evaluate({right.variable: left.lower}) == 0
+                ):
+                    return 0
+            if right.is_rational and not left.is_rational:
+                if (
+                    left.lower < right.lower < left.upper
+                    and left.polynomial.evaluate({left.variable: right.lower}) == 0
+                ):
+                    return 0
+            if left.is_rational:
+                if left.lower <= right.lower:
+                    return -1
+                if left.lower >= right.upper:
+                    return 1
+            if right.is_rational:
+                if right.lower <= left.lower:
+                    return 1
+                if right.lower >= left.upper:
+                    return -1
+            if left.upper <= right.lower:
+                return -1
+            if right.upper <= left.lower:
+                return 1
+            if step == max_refinements:
+                break
+            if left.is_rational:
+                right = right.refine()
+            elif right.is_rational:
+                left = left.refine()
+            elif left.upper - left.lower >= right.upper - right.lower:
+                left = left.refine()
+            else:
+                right = right.refine()
+        raise PolynomialError(
+            f"algebraic comparison exceeded max_refinements={max_refinements}"
+        )
+
+    def affine_transform(
+        self,
+        multiplier: int | Fraction,
+        offset: int | Fraction = 0,
+    ) -> "RealAlgebraicNumber":
+        """Return multiplier*self + offset exactly over Q.
+
+        The defining polynomial is transformed by
+        q(y) = multiplier**degree * p((y - offset) / multiplier).
+        The selected root interval is mapped with endpoint order preserved.
+        The result need not have a minimal defining polynomial.
+        """
+        for name, value in (("multiplier", multiplier), ("offset", offset)):
+            if isinstance(value, bool) or not isinstance(value, (int, Fraction)):
+                raise TypeError(f"{name} must be an integer or Fraction")
+        multiplier, offset = Fraction(multiplier), Fraction(offset)
+        if multiplier == 0:
+            raise ValueError("multiplier must be non-zero")
+
+        if self.is_rational:
+            return RealAlgebraicNumber.from_rational(
+                multiplier * self.lower + offset,
+                variable=self.variable,
+                limits=self.limits,
+            )
+
+        coefficients = {}
+        degree = 0
+        for monomial, coefficient in self.polynomial.terms:
+            power = monomial[0][1] if monomial else 0
+            coefficients[power] = coefficient
+            degree = max(degree, power)
+
+        x = Polynomial.variable(self.variable)
+        shifted = x.add(Polynomial.constant(-offset), limits=self.limits)
+        transformed = Polynomial.zero()
+        for power in range(degree, -1, -1):
+            transformed = transformed.multiply(shifted, limits=self.limits)
+            coefficient = coefficients.get(power, Fraction(0))
+            transformed = transformed.add(
+                Polynomial.constant(
+                    coefficient * multiplier ** (degree - power)
+                ),
+                limits=self.limits,
+            )
+
+        first = multiplier * self.lower + offset
+        second = multiplier * self.upper + offset
+        lower, upper = min(first, second), max(first, second)
+        return RealAlgebraicNumber(
+            transformed, self.variable, lower, upper, self.limits
+        )
+
+
+    def add(self, other: "RealAlgebraicNumber", *, max_refinements: int = 4096,
+            limits: PolynomialLimits | None = None) -> "RealAlgebraicNumber":
+        """Return the exact algebraic sum, or fail if certification exceeds its budget."""
+        pass
+        return add(self, other, max_refinements=max_refinements, limits=limits)
+
+    def subtract(self, other: "RealAlgebraicNumber", *, max_refinements: int = 4096,
+                 limits: PolynomialLimits | None = None) -> "RealAlgebraicNumber":
+        """Return the exact algebraic difference."""
+        pass
+        return subtract(self, other, max_refinements=max_refinements, limits=limits)
+
+    def multiply(self, other: "RealAlgebraicNumber", *, max_refinements: int = 4096,
+                 limits: PolynomialLimits | None = None) -> "RealAlgebraicNumber":
+        """Return the exact algebraic product."""
+        pass
+        return multiply(self, other, max_refinements=max_refinements, limits=limits)
+
+    def divide(self, other: "RealAlgebraicNumber", *, max_refinements: int = 4096,
+               limits: PolynomialLimits | None = None) -> "RealAlgebraicNumber":
+        """Return the exact algebraic quotient; reject a zero divisor."""
+        pass
+        return divide(self, other, max_refinements=max_refinements, limits=limits)
+
+    def reciprocal(self, *, max_refinements: int = 4096,
+                   limits: PolynomialLimits | None = None) -> "RealAlgebraicNumber":
+        """Return the exact multiplicative inverse; reject zero."""
+        pass
+        return reciprocal(self, max_refinements=max_refinements, limits=limits)
+
+    def __add__(self, other):
+        if not isinstance(other, RealAlgebraicNumber):
+            return NotImplemented
+        return self.add(other)
+
+    def __sub__(self, other):
+        if not isinstance(other, RealAlgebraicNumber):
+            return NotImplemented
+        return self.subtract(other)
+
+    def __mul__(self, other):
+        if not isinstance(other, RealAlgebraicNumber):
+            return NotImplemented
+        return self.multiply(other)
+
+    def __truediv__(self, other):
+        if not isinstance(other, RealAlgebraicNumber):
+            return NotImplemented
+        return self.divide(other)
 
 # ============================================================================
 # from ultron_core/checkpoint.py
@@ -7869,6 +11076,310 @@ class NeuroSparseModel(nn.Module):
         return self.config.top_k / self.config.num_experts
 
 # ============================================================================
+# from ultron_core/polynomial_verifier.py
+# ============================================================================
+
+"""Exact, bounded verification of polynomial identities over Q.
+
+This module proves only identities representable by the existing sparse-polynomial
+IR. It is not a general theorem prover and does not interpret domains or assumptions.
+"""
+
+
+
+
+_CERTIFICATE_SCHEMA = "ultron.polynomial_identity.v1"
+
+
+@dataclass(frozen=True)
+class PolynomialIdentityResult:
+    """Result of checking one equality in the supported polynomial ring."""
+
+    status: VerificationStatus
+    expression_sha256: str
+    certificate_json: str | None
+    certificate_sha256: str | None
+    difference_terms: tuple[Term, ...]
+    note: str
+
+
+def _validate_limits(limits: PolynomialLimits) -> None:
+    if not isinstance(limits, PolynomialLimits):
+        raise TypeError("limits must be PolynomialLimits")
+    for name in ("max_total_degree", "max_terms", "max_exponent"):
+        if getattr(limits, name) > getattr(HARD_LIMITS, name):
+            raise ValueError(f"{name} exceeds hard verifier limit")
+
+
+def _polynomial_verifier_has_assumptions(expression: Expr) -> bool:
+    return bool(expression.assumptions) or any(
+        _polynomial_verifier_has_assumptions(child) for child in expression.args
+    )
+
+
+def _serialize_terms(polynomial: Polynomial) -> list[dict]:
+    return [
+        {
+            "monomial": [[name, exponent] for name, exponent in monomial],
+            "coefficient": [coefficient.numerator, coefficient.denominator],
+        }
+        for monomial, coefficient in polynomial.terms
+    ]
+
+
+def _make_certificate(expression: Expr, left: Polynomial, right: Polynomial,
+                      difference: Polynomial, limits: PolynomialLimits,
+                      status: VerificationStatus) -> tuple[str, str]:
+    payload = {
+        "schema": _CERTIFICATE_SCHEMA,
+        "expression_sha256": expression.structural_hash(),
+        "limits": {
+            "max_total_degree": limits.max_total_degree,
+            "max_terms": limits.max_terms,
+            "max_exponent": limits.max_exponent,
+        },
+        "left": _serialize_terms(left),
+        "right": _serialize_terms(right),
+        "difference": _serialize_terms(difference),
+        "status": status.value,
+    }
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return encoded, sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def verify_polynomial_identity(
+    candidate: Expr | FormulaCandidate,
+    *,
+    limits: PolynomialLimits = PolynomialLimits(),
+) -> PolynomialIdentityResult:
+    """Verify an equality exactly, or return UNRESOLVED outside the supported domain.
+
+    Supported expressions are rational-coefficient polynomials using addition,
+    subtraction, multiplication, non-negative integer powers, unary negation,
+    and division by a non-zero rational constant. Candidate domain conditions
+    and assumptions are deliberately not interpreted.
+    """
+    if isinstance(candidate, FormulaCandidate):
+        expression = candidate.expression
+        if candidate.domain or candidate.assumptions:
+            return PolynomialIdentityResult(
+                VerificationStatus.UNRESOLVED, expression.structural_hash(),
+                None, None, (), "Candidate domain/assumptions are not interpreted.",
+            )
+    elif isinstance(candidate, Expr):
+        expression = candidate
+    else:
+        raise TypeError("candidate must be an Expr or FormulaCandidate")
+
+    expression_hash = expression.structural_hash()
+    if expression.kind != ExprKind.EQUAL:
+        return PolynomialIdentityResult(
+            VerificationStatus.UNRESOLVED, expression_hash, None, None, (),
+            "Only equality expressions can be checked as polynomial identities.",
+        )
+    if _polynomial_verifier_has_assumptions(expression):
+        return PolynomialIdentityResult(
+            VerificationStatus.UNRESOLVED, expression_hash, None, None, (),
+            "Expressions with assumptions are outside the verifier's scope.",
+        )
+    _validate_limits(limits)
+
+    try:
+        left = Polynomial.from_expr(expression.args[0], limits=limits)
+        right = Polynomial.from_expr(expression.args[1], limits=limits)
+        difference = left.add(right.scale(-1, limits=limits), limits=limits)
+    except PolynomialError as exc:
+        return PolynomialIdentityResult(
+            VerificationStatus.UNRESOLVED, expression_hash, None, None, (),
+            f"Expression is outside the bounded polynomial domain: {exc}",
+        )
+
+    status = (
+        VerificationStatus.EXACT_CHECKED
+        if not difference.terms
+        else VerificationStatus.REJECTED
+    )
+    certificate_json, certificate_sha256 = _make_certificate(
+        expression, left, right, difference, limits, status
+    )
+    note = (
+        "Exact sparse-polynomial normalization proves LHS-RHS is the zero "
+        "polynomial over Q in the supported grammar."
+        if status == VerificationStatus.EXACT_CHECKED
+        else "Exact polynomial normalization found a non-zero LHS-RHS; this is not an identity."
+    )
+    return PolynomialIdentityResult(
+        status, expression_hash, certificate_json, certificate_sha256,
+        difference.terms, note,
+    )
+
+
+def validate_polynomial_identity_certificate(
+    candidate: Expr | FormulaCandidate,
+    certificate_json: str,
+) -> bool:
+    """Re-run the bounded checker and validate a canonical certificate byte-for-byte."""
+    if not isinstance(certificate_json, str) or len(certificate_json) > 1_000_000:
+        return False
+    try:
+        supplied = json.loads(certificate_json)
+        canonical = json.dumps(supplied, sort_keys=True, separators=(",", ":"))
+        if not isinstance(supplied, dict) or supplied.get("schema") != _CERTIFICATE_SCHEMA:
+            return False
+        limit_values = supplied.get("limits")
+        if not isinstance(limit_values, dict) or set(limit_values) != {
+            "max_total_degree", "max_terms", "max_exponent"
+        }:
+            return False
+        if any(isinstance(value, bool) or not isinstance(value, int) for value in limit_values.values()):
+            return False
+        limits = PolynomialLimits(**limit_values)
+        _validate_limits(limits)
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return False
+    if canonical != certificate_json:
+        return False
+    result = verify_polynomial_identity(candidate, limits=limits)
+    if result.status != VerificationStatus.EXACT_CHECKED:
+        return False
+    return (
+        result.certificate_json == certificate_json
+        and result.certificate_sha256 == sha256(certificate_json.encode("utf-8")).hexdigest()
+    )
+
+# ============================================================================
+# from ultron_core/symbolic.py
+# ============================================================================
+
+"""Conservative exact-arithmetic simplification for the current scalar Expr IR.
+
+Only local identities and exact constant folding are applied. No distribution,
+factorization, domain inference, trigonometry, or theorem proving is attempted.
+"""
+
+
+
+
+_CONSTANT_KINDS = {ExprKind.INTEGER, ExprKind.RATIONAL}
+_ARITHMETIC_KINDS = {
+    ExprKind.ADD, ExprKind.SUB, ExprKind.MUL, ExprKind.DIV,
+    ExprKind.POW, ExprKind.NEG,
+}
+
+
+def _symbolic_has_assumptions(expr: Expr) -> bool:
+    return bool(expr.assumptions) or any(_symbolic_has_assumptions(child) for child in expr.args)
+
+
+def _is_constant(expr: Expr) -> bool:
+    return expr.kind in _CONSTANT_KINDS or (
+        expr.kind in _ARITHMETIC_KINDS and all(_is_constant(child) for child in expr.args)
+    )
+
+
+def _constant_value(expr: Expr) -> Fraction | None:
+    if not _is_constant(expr) or _symbolic_has_assumptions(expr):
+        return None
+    try:
+        return evaluate(expr, {}, max_abs_exponent=64)
+    except (ValueError, ZeroDivisionError, EvaluationLimitError):
+        return None
+
+
+def _atom(value: Fraction, assumptions: tuple[str, ...] = ()) -> Expr:
+    if value.denominator == 1:
+        return Expr(ExprKind.INTEGER, value=int(value), assumptions=assumptions)
+    return Expr(
+        ExprKind.RATIONAL,
+        value=f"{value.numerator}/{value.denominator}",
+        assumptions=assumptions,
+    )
+
+
+def _with_assumptions(expr: Expr, extra: tuple[str, ...]) -> Expr:
+    if not extra:
+        return expr
+    merged = tuple(dict.fromkeys(expr.assumptions + extra))
+    return Expr(expr.kind, value=expr.value, args=expr.args, assumptions=merged)
+
+
+def simplify(expression: Expr) -> Expr:
+    """Return a conservatively simplified expression without mutating input.
+
+    Exact folding is capped at exponent magnitude 64. Division by zero and
+    over-budget constants remain explicit expression nodes.
+    """
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    if not expression.args:
+        return expression
+
+    children = tuple(simplify(child) for child in expression.args)
+    node = Expr(expression.kind, value=expression.value, args=children,
+                assumptions=expression.assumptions)
+
+    if node.kind == ExprKind.EQUAL:
+        return node
+
+    # Fold a fully numeric subtree only after exact, bounded evaluation.
+    folded = _constant_value(node)
+    if folded is not None:
+        return _atom(folded, node.assumptions)
+
+    if node.kind == ExprKind.NEG:
+        child = node.args[0]
+        if child.kind == ExprKind.NEG and not child.assumptions and not node.assumptions:
+            return child.args[0]
+        return node
+
+    if node.kind in (ExprKind.ADD, ExprKind.MUL):
+        flattened = []
+        for child in node.args:
+            if child.kind == node.kind and not child.assumptions:
+                flattened.extend(child.args)
+            else:
+                flattened.append(child)
+
+        identity = Fraction(0) if node.kind == ExprKind.ADD else Fraction(1)
+        combined = Fraction(0) if node.kind == ExprKind.ADD else Fraction(1)
+        first_constant = None
+        remaining = []
+        for child in flattened:
+            value = _constant_value(child)
+            if value is None:
+                remaining.append(child)
+            else:
+                if first_constant is None:
+                    first_constant = len(remaining)
+                if node.kind == ExprKind.ADD:
+                    combined += value
+                else:
+                    combined *= value
+
+        if first_constant is not None:
+            has_non_identity = combined != identity
+            if has_non_identity or not remaining:
+                remaining.insert(first_constant, _atom(combined))
+        if node.kind == ExprKind.ADD:
+            remaining = [item for item in remaining if _constant_value(item) != Fraction(0)]
+        else:
+            remaining = [item for item in remaining if _constant_value(item) != Fraction(1)]
+
+        if not remaining:
+            return _atom(identity, node.assumptions)
+        if len(remaining) == 1:
+            return _with_assumptions(remaining[0], node.assumptions)
+        return Expr(node.kind, args=tuple(remaining), assumptions=node.assumptions)
+
+    if node.kind == ExprKind.SUB and _constant_value(node.args[1]) == Fraction(0):
+        return _with_assumptions(node.args[0], node.assumptions)
+    if node.kind == ExprKind.DIV and _constant_value(node.args[1]) == Fraction(1):
+        return _with_assumptions(node.args[0], node.assumptions)
+    if node.kind == ExprKind.POW and _constant_value(node.args[1]) == Fraction(1):
+        return _with_assumptions(node.args[0], node.assumptions)
+    return node
+
+# ============================================================================
 # from ultron_core/training.py
 # ============================================================================
 
@@ -8758,6 +12269,348 @@ def make_seeded_generator(seed: int) -> torch.Generator:
     return generator
 
 # ============================================================================
+# from ultron_core/algebraic_arithmetic.py
+# ============================================================================
+
+"""Bounded exact arithmetic for real algebraic numbers.
+
+The resultant construction is deliberately capped by matrix dimension and the
+existing sparse-polynomial budgets. It selects the intended real root only
+when a certified rational interval contains exactly one distinct resultant
+root. No floating-point approximation or minimal-polynomial claim is made.
+"""
+
+
+
+MAX_RESULTANT_MATRIX = 10
+DEFAULT_MAX_REFINE = 4096
+
+
+def _effective_limits(left: RealAlgebraicNumber,
+                      right: RealAlgebraicNumber | None,
+                      requested: PolynomialLimits | None) -> PolynomialLimits:
+    policies = [left.limits]
+    if right is not None:
+        policies.append(right.limits)
+    if requested is not None:
+        if not isinstance(requested, PolynomialLimits):
+            raise TypeError("limits must be PolynomialLimits or None")
+        policies.append(requested)
+    return PolynomialLimits(
+        max_total_degree=min(item.max_total_degree for item in policies),
+        max_terms=min(item.max_terms for item in policies),
+        max_exponent=min(item.max_exponent for item in policies),
+    )
+
+
+def _coefficients(value: RealAlgebraicNumber) -> dict[int, Fraction]:
+    result: dict[int, Fraction] = {}
+    for monomial, coefficient in value.polynomial.terms:
+        if len(monomial) > 1:
+            raise PolynomialError("algebraic arithmetic requires univariate polynomials")
+        power = monomial[0][1] if monomial else 0
+        result[power] = coefficient
+    if not result:
+        raise PolynomialError("zero polynomial cannot define an algebraic number")
+    return result
+
+
+def _poly_from_z(coefficients: dict[int, Fraction], variable: str,
+                 limits: PolynomialLimits) -> Polynomial:
+    terms = []
+    for power, coefficient in coefficients.items():
+        if coefficient:
+            monomial = () if power == 0 else ((variable, power),)
+            terms.append((monomial, Fraction(coefficient)))
+    polynomial = Polynomial(tuple(sorted(terms)))
+    # Re-enter through a bounded operation so caller-supplied limits apply
+    # even when the reversed polynomial is built directly from sparse terms.
+    return polynomial.add(Polynomial.zero(), limits=limits)
+
+
+def _z_monomial(power: int, variable: str,
+                limits: PolynomialLimits) -> Polynomial:
+    if power == 0:
+        return Polynomial.one()
+    return Polynomial((( ((variable, power),), Fraction(1)),))
+
+
+def _add_poly(left: Polynomial, right: Polynomial,
+              limits: PolynomialLimits) -> Polynomial:
+    return left.add(right, limits=limits)
+
+
+def _mul_poly(left: Polynomial, right: Polynomial,
+              limits: PolynomialLimits) -> Polynomial:
+    return left.multiply(right, limits=limits)
+
+
+def _resultant_matrix(left: RealAlgebraicNumber,
+                      right: RealAlgebraicNumber,
+                      operation: str,
+                      variable: str,
+                      limits: PolynomialLimits) -> list[list[Polynomial]]:
+    """Build Sylvester matrix for P(x) and transformed Q(x,z)."""
+    p = _coefficients(left)
+    q = _coefficients(right)
+    m, n = max(p), max(q)
+    if m + n < 1:
+        raise PolynomialError("resultant requires at least one non-constant polynomial")
+    transformed: dict[int, Polynomial] = {}
+    if operation in ("add", "subtract"):
+        # Q(z - x) for addition; Q(x - z) is not used. Subtraction is
+        # represented by negating the right operand before this construction.
+        for source_power, coefficient in q.items():
+            for x_power in range(source_power + 1):
+                z_power = source_power - x_power
+                term = _z_monomial(z_power, variable, limits).scale(
+                    coefficient * comb(source_power, x_power)
+                    * ((-1) ** x_power), limits=limits
+                )
+                transformed[x_power] = _add_poly(
+                    transformed.get(x_power, Polynomial.zero()), term, limits
+                )
+    elif operation == "mul":
+        # x^n Q(z/x) = sum q_j z^j x^(n-j).
+        for source_power, coefficient in q.items():
+            x_power = n - source_power
+            term = _z_monomial(source_power, variable, limits).scale(
+                coefficient, limits=limits
+            )
+            transformed[x_power] = _add_poly(
+                transformed.get(x_power, Polynomial.zero()), term, limits
+            )
+    else:
+        raise ValueError("unsupported resultant operation")
+
+    # For products, Q may have zero as another conjugate. Then x^n Q(z/x)
+    # can have lower degree in x; trim its zero leading coefficients before
+    # constructing the Sylvester matrix or the determinant would vanish.
+    transformed_degree = max(
+        (power for power, coefficient in transformed.items() if coefficient.terms),
+        default=0,
+    )
+    p_desc = [Polynomial.constant(p.get(power, 0)) for power in range(m, -1, -1)]
+    q_desc = [transformed.get(power, Polynomial.zero())
+              for power in range(transformed_degree, -1, -1)]
+    size = m + transformed_degree
+    if size > MAX_RESULTANT_MATRIX:
+        raise PolynomialError(
+            f"resultant matrix size {size} exceeds hard limit {MAX_RESULTANT_MATRIX}"
+        )
+    matrix = [[Polynomial.zero() for _ in range(size)] for _ in range(size)]
+
+    # transformed_degree shifted rows of P, followed by m shifted rows of Q.
+    for row in range(transformed_degree):
+        for index, coefficient in enumerate(p_desc):
+            matrix[row][row + index] = coefficient
+    for row in range(m):
+        for index, coefficient in enumerate(q_desc):
+            matrix[transformed_degree + row][row + index] = coefficient
+    return matrix
+
+
+def _determinant(matrix: list[list[Polynomial]],
+                 limits: PolynomialLimits) -> Polynomial:
+    """Exact polynomial DP determinant.
+
+    The subset dynamic program is O(n*2^n) states/transitions, avoiding the
+    factorial permutation expansion. All coefficients remain exact Q-polynomials.
+    """
+    size = len(matrix)
+    if size == 0:
+        return Polynomial.one()
+    states: dict[int, Polynomial] = {0: Polynomial.one()}
+    for row in range(size):
+        next_states: dict[int, Polynomial] = {}
+        for mask, partial in states.items():
+            for column in range(size):
+                bit = 1 << column
+                if mask & bit:
+                    continue
+                inversions = (mask >> (column + 1)).bit_count()
+                term = _mul_poly(partial, matrix[row][column], limits)
+                if inversions & 1:
+                    term = term.scale(-1, limits=limits)
+                target = mask | bit
+                next_states[target] = _add_poly(
+                    next_states.get(target, Polynomial.zero()), term, limits
+                )
+        states = next_states
+    return states.get((1 << size) - 1, Polynomial.zero())
+
+
+def resultant_polynomial(left: RealAlgebraicNumber,
+                         right: RealAlgebraicNumber,
+                         operation: str,
+                         *,
+                         variable: str | None = None,
+                         limits: PolynomialLimits | None = None) -> Polynomial:
+    """Return a resultant polynomial for sum, difference or product of algebraic values.
+
+    The output may contain extraneous factors and is not guaranteed minimal.
+    """
+    if not isinstance(left, RealAlgebraicNumber) or not isinstance(right, RealAlgebraicNumber):
+        raise TypeError("left and right must be RealAlgebraicNumber instances")
+    if left.variable != right.variable:
+        raise ValueError("algebraic operands must use the same source variable")
+    if variable is None:
+        variable = left.variable
+    if not isinstance(variable, str) or not variable.isidentifier():
+        raise ValueError("result variable must be a valid identifier")
+    limits = _effective_limits(left, right, limits)
+    if operation not in ("add", "subtract", "mul"):
+        raise ValueError("operation must be 'add', 'subtract', or 'mul'")
+
+    rhs = right
+    if operation == "subtract":
+        rhs = right.affine_transform(-1)
+    matrix = _resultant_matrix(left, rhs, "add" if operation == "subtract" else operation,
+                               variable, limits)
+    result = _determinant(matrix, limits)
+    if not result.terms:
+        raise PolynomialError("resultant unexpectedly vanished")
+    return result
+
+
+def _interval_bounds(left: RealAlgebraicNumber,
+                     right: RealAlgebraicNumber,
+                     operation: str) -> tuple[Fraction, Fraction]:
+    a, b = left.lower, left.upper
+    c, d = right.lower, right.upper
+    if operation == "add":
+        return a + c, b + d
+    if operation == "subtract":
+        return a - d, b - c
+    products = (a * c, a * d, b * c, b * d)
+    return min(products), max(products)
+
+
+def _refine_wider(left: RealAlgebraicNumber,
+                  right: RealAlgebraicNumber
+                  ) -> tuple[RealAlgebraicNumber, RealAlgebraicNumber]:
+    if left.is_rational and right.is_rational:
+        raise PolynomialError("cannot refine two exact rational operands")
+    if left.is_rational:
+        return left, right.refine()
+    if right.is_rational:
+        return left.refine(), right
+    if left.upper - left.lower >= right.upper - right.lower:
+        return left.refine(), right
+    return left, right.refine()
+
+
+def _combine(left: RealAlgebraicNumber, right: RealAlgebraicNumber,
+             operation: str, *, max_refinements: int = DEFAULT_MAX_REFINE,
+             limits: PolynomialLimits | None = None) -> RealAlgebraicNumber:
+    if not isinstance(left, RealAlgebraicNumber) or not isinstance(right, RealAlgebraicNumber):
+        raise TypeError("both operands must be RealAlgebraicNumber instances")
+    if left.variable != right.variable:
+        raise ValueError("algebraic operands must use the same source variable")
+    if isinstance(max_refinements, bool) or not isinstance(max_refinements, int) or max_refinements < 0:
+        raise ValueError("max_refinements must be a non-negative integer")
+    limits = _effective_limits(left, right, limits)
+
+    if (
+        operation == "subtract"
+        and limits == left.limits
+        and limits == right.limits
+        and left.same_value_as(right)
+    ):
+        return RealAlgebraicNumber.from_rational(0, variable=left.variable, limits=limits)
+    if left.is_rational and right.is_rational:
+        a, b = left.lower, right.lower
+        value = a + b if operation == "add" else a - b if operation == "subtract" else a * b
+        return RealAlgebraicNumber.from_rational(value, variable=left.variable, limits=limits)
+
+    # Keep the operand's variable label on the result so arithmetic chains
+    # remain composable with values created from the same source variable.
+    polynomial = resultant_polynomial(
+        left, right, operation, variable=left.variable, limits=limits
+    )
+    a, b = left, right
+    for attempt in range(max_refinements + 1):
+        lower, upper = _interval_bounds(a, b, operation)
+        if lower == upper:
+            return RealAlgebraicNumber.from_rational(
+                lower, variable=left.variable, limits=limits
+            )
+        if (
+            polynomial.evaluate({left.variable: lower}) == 0
+            or polynomial.evaluate({left.variable: upper}) == 0
+        ):
+            count = -1
+        else:
+            count = polynomial.real_root_count_univariate(
+                lower, upper, variable=left.variable, limits=limits
+            )
+        if count == 1:
+            return RealAlgebraicNumber.from_isolating_interval(
+                polynomial, lower, upper, variable=left.variable, limits=limits
+            )
+        if attempt == max_refinements:
+            break
+        a, b = _refine_wider(a, b)
+    raise PolynomialError(
+        f"could not certify a unique resultant root within max_refinements={max_refinements}"
+    )
+
+
+def add(left: RealAlgebraicNumber, right: RealAlgebraicNumber, **kwargs) -> RealAlgebraicNumber:
+    return _combine(left, right, "add", **kwargs)
+
+
+def subtract(left: RealAlgebraicNumber, right: RealAlgebraicNumber, **kwargs) -> RealAlgebraicNumber:
+    return _combine(left, right, "subtract", **kwargs)
+
+
+def multiply(left: RealAlgebraicNumber, right: RealAlgebraicNumber, **kwargs) -> RealAlgebraicNumber:
+    return _combine(left, right, "mul", **kwargs)
+
+
+def reciprocal(value: RealAlgebraicNumber, *,
+               max_refinements: int = DEFAULT_MAX_REFINE,
+               limits: PolynomialLimits | None = None) -> RealAlgebraicNumber:
+    """Return 1/value exactly; reject zero and refine until its interval avoids 0."""
+    if not isinstance(value, RealAlgebraicNumber):
+        raise TypeError("value must be a RealAlgebraicNumber")
+    if isinstance(max_refinements, bool) or not isinstance(max_refinements, int) or max_refinements < 0:
+        raise ValueError("max_refinements must be a non-negative integer")
+    limits = _effective_limits(value, None, limits)
+    current = value
+    if current.is_rational:
+        if current.lower == 0:
+            raise ZeroDivisionError("division by the algebraic number zero")
+        return RealAlgebraicNumber.from_rational(
+            1 / current.lower, variable=value.variable, limits=limits
+        )
+    for _ in range(max_refinements + 1):
+        if current.lower > 0 or current.upper < 0:
+            break
+        if current.polynomial.evaluate({current.variable: 0}) == 0:
+            raise ZeroDivisionError("selected algebraic value is zero")
+        current = current.refine()
+    else:
+        raise PolynomialError("could not certify that divisor is non-zero")
+    coefficients = _coefficients(current)
+    degree = max(coefficients)
+    reversed_coefficients = {
+        degree - power: coefficient for power, coefficient in coefficients.items()
+    }
+    polynomial = _poly_from_z(reversed_coefficients, current.variable, limits)
+    first, second = 1 / current.lower, 1 / current.upper
+    lower, upper = min(first, second), max(first, second)
+    return RealAlgebraicNumber.from_isolating_interval(
+        polynomial, lower, upper, variable=current.variable, limits=limits
+    )
+
+
+def divide(left: RealAlgebraicNumber, right: RealAlgebraicNumber, **kwargs) -> RealAlgebraicNumber:
+    inverse = reciprocal(right, limits=kwargs.get("limits"),
+                         max_refinements=kwargs.get("max_refinements", DEFAULT_MAX_REFINE))
+    return multiply(left, inverse, **kwargs)
+
+# ============================================================================
 # from ultron_core/compress/report.py
 # ============================================================================
 
@@ -8967,7 +12820,7 @@ def _strict_object(pairs):
         result[key]=value
     return result
 
-def _canonical(value):
+def _dataset_split_manifest_canonical(value):
     return json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode("utf-8")
 
 def _valid_hash(value):
@@ -9179,8 +13032,8 @@ def prepare_dataset_split_manifest(dataset_path,output_path,*,split_seed=0,valid
     payload={"schema_version":1,"split_method":_METHOD,"dataset_sha256":manifest["sha256"],
              "split_seed":split_seed,"validation_fraction":float(validation_fraction),
              "test_fraction":float(test_fraction),"split_ids":split_ids}
-    payload["sha256"]=hashlib.sha256(_canonical(payload)).hexdigest()
-    encoded=_canonical(payload)+b"\n"
+    payload["sha256"]=hashlib.sha256(_dataset_split_manifest_canonical(payload)).hexdigest()
+    encoded=_dataset_split_manifest_canonical(payload)+b"\n"
     if len(encoded)>resource_limits.max_split_manifest_bytes: raise ValueError("split manifest exceeds configured max_split_manifest_bytes")
     output.parent.mkdir(parents=True,exist_ok=True)
     fd,name=tempfile.mkstemp(prefix=f".{output.name}.",suffix=".tmp",dir=output.parent)
@@ -9226,7 +13079,7 @@ def validate_dataset_split_manifest(dataset_path,split_manifest_path,*,resource_
     saved=payload["sha256"]
     if not _valid_hash(saved): raise ValueError("split manifest SHA-256 malformed")
     unsigned={k:v for k,v in payload.items() if k!="sha256"}
-    if hashlib.sha256(_canonical(unsigned)).hexdigest()!=saved: raise ValueError("split manifest SHA-256 mismatch")
+    if hashlib.sha256(_dataset_split_manifest_canonical(unsigned)).hexdigest()!=saved: raise ValueError("split manifest SHA-256 mismatch")
     split_ids=payload["split_ids"]
     if not isinstance(split_ids,dict) or set(split_ids)!={"train","validation","test"}: raise ValueError("split IDs schema invalid")
     for name,ids in split_ids.items():
@@ -9267,7 +13120,7 @@ def _read_bound_split_payload(split_manifest_path, verified, *, resource_limits=
     unsigned = {key: value for key, value in payload.items() if key != "sha256"}
     if (saved_digest != verified.split_manifest_sha256
             or not _valid_hash(saved_digest)
-            or hashlib.sha256(_canonical(unsigned)).hexdigest() != saved_digest
+            or hashlib.sha256(_dataset_split_manifest_canonical(unsigned)).hexdigest() != saved_digest
             or payload.get("dataset_sha256") != verified.dataset_sha256):
         raise ValueError("split manifest changed between validation and row loading")
     split_ids = payload.get("split_ids")
@@ -9786,6 +13639,375 @@ def load_compressed_inference_engine(
         active_tokenizer,
         load_metadata=metadata,
     )
+
+# ============================================================================
+# from ultron_core/math_solver_tool.py
+# ============================================================================
+
+"""Safe deterministic math solver exposed as a callable ULTRON agent tool.
+
+The tool delegates parsing and exact arithmetic to ULTRON's existing Expr IR.
+It intentionally supports a documented subset and fails closed outside it.
+"""
+
+
+
+
+MAX_INPUT_CHARS = 4096
+MAX_ABS_EXPONENT = 64
+_PARSER = MathParser(max_source_chars=MAX_INPUT_CHARS, max_tokens=256, max_nesting=64)
+
+
+def _render(expr: Expr) -> str:
+    """Render a compact, unambiguous expression from the typed IR."""
+    if expr.kind == ExprKind.INTEGER:
+        return str(expr.value)
+    if expr.kind == ExprKind.RATIONAL:
+        return str(expr.value)
+    if expr.kind == ExprKind.SYMBOL:
+        return str(expr.value)
+    if expr.kind == ExprKind.CALL:
+        return f"{expr.value}({_render(expr.args[0])})"
+    if expr.kind == ExprKind.NEG:
+        return f"-({_render(expr.args[0])})"
+    if expr.kind == ExprKind.POW:
+        return f"({_render(expr.args[0])})^({_render(expr.args[1])})"
+    operators = {
+        ExprKind.ADD: " + ",
+        ExprKind.SUB: " - ",
+        ExprKind.MUL: " * ",
+        ExprKind.DIV: " / ",
+        ExprKind.EQUAL: " = ",
+        ExprKind.NOT_EQUAL: " != ",
+        ExprKind.LESS_THAN: " < ",
+        ExprKind.LESS_EQUAL: " <= ",
+        ExprKind.GREATER_THAN: " > ",
+        ExprKind.GREATER_EQUAL: " >= ",
+    }
+    operator = operators.get(expr.kind)
+    if operator is None:
+        raise ValueError(f"cannot render unsupported node {expr.kind.value}")
+    return "(" + operator.join(_render(child) for child in expr.args) + ")"
+
+
+def _fraction_input(value: Any, name: str) -> Fraction:
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        raise TypeError(f"{name} must be an integer or exact rational string")
+    try:
+        return parse_bounded_rational(value)
+    except ValueError as exc:
+        raise ValueError(f"{name} must be a valid exact rational within bounds: {exc}") from exc
+
+
+def _linear_coefficients(expr: Expr, variable: str) -> tuple[Fraction, Fraction]:
+    """Return (coefficient, constant) for a supported linear expression."""
+    if expr.kind == ExprKind.INTEGER:
+        return Fraction(0), Fraction(int(expr.value))
+    if expr.kind == ExprKind.RATIONAL:
+        return Fraction(0), Fraction(str(expr.value))
+    if expr.kind == ExprKind.SYMBOL:
+        if expr.value == variable:
+            return Fraction(1), Fraction(0)
+        raise ValueError(f"equation contains unsupported symbol {expr.value!r}")
+    if expr.kind == ExprKind.NEG:
+        a, b = _linear_coefficients(expr.args[0], variable)
+        return -a, -b
+    if expr.kind == ExprKind.ADD:
+        pairs = [_linear_coefficients(child, variable) for child in expr.args]
+        return sum((a for a, _ in pairs), Fraction(0)), sum((b for _, b in pairs), Fraction(0))
+    if expr.kind == ExprKind.SUB:
+        a1, b1 = _linear_coefficients(expr.args[0], variable)
+        a2, b2 = _linear_coefficients(expr.args[1], variable)
+        return a1 - a2, b1 - b2
+    if expr.kind == ExprKind.MUL:
+        variable_factor: tuple[Fraction, Fraction] | None = None
+        scale = Fraction(1)
+        for child in expr.args:
+            a, b = _linear_coefficients(child, variable)
+            if a:
+                if variable_factor is not None:
+                    raise ValueError("only linear equations are supported; variable products are nonlinear")
+                variable_factor = (a, b)
+            else:
+                scale *= b
+        if variable_factor is None:
+            return Fraction(0), scale
+        return variable_factor[0] * scale, variable_factor[1] * scale
+    if expr.kind == ExprKind.POW:
+        raise ValueError("nonlinear powers are unsupported by the linear solver")
+    if expr.kind == ExprKind.DIV:
+        numerator_a, numerator_b = _linear_coefficients(expr.args[0], variable)
+        denominator_a, denominator_b = _linear_coefficients(expr.args[1], variable)
+        if denominator_a:
+            raise ValueError("division by an expression containing the variable is nonlinear")
+        if denominator_b == 0:
+            raise ZeroDivisionError("equation divides by zero")
+        return numerator_a / denominator_b, numerator_b / denominator_b
+    raise ValueError(f"linear solver does not support {expr.kind.value}")
+
+
+def solve_linear(source: str, variable: str | None = None) -> dict[str, Any]:
+    equation = _PARSER.parse(source)
+    if equation.kind != ExprKind.EQUAL:
+        raise ValueError("solve requires one equality, such as 2x + 3 = 7")
+    symbols = set()
+
+    def collect(node: Expr) -> None:
+        if node.kind == ExprKind.SYMBOL:
+            symbols.add(str(node.value))
+        for child in node.args:
+            collect(child)
+
+    collect(equation)
+    if variable is None:
+        if len(symbols) != 1:
+            raise ValueError("provide variable when the equation does not contain exactly one symbol")
+        variable = next(iter(symbols))
+    if not isinstance(variable, str) or not variable.isidentifier():
+        raise ValueError("variable must be a valid identifier")
+    unexpected = symbols - {variable}
+    if unexpected:
+        raise ValueError("equation contains other symbols: " + ", ".join(sorted(unexpected)))
+
+    left_a, left_b = _linear_coefficients(equation.args[0], variable)
+    right_a, right_b = _linear_coefficients(equation.args[1], variable)
+    coefficient = left_a - right_a
+    constant = right_b - left_b
+    if coefficient == 0:
+        if constant == 0:
+            return {"status": "identity", "variable": variable, "message": "Every value of the variable satisfies this equation."}
+        return {"status": "no_solution", "variable": variable, "message": "The equation has no solution."}
+    answer = constant / coefficient
+    return {
+        "status": "solved",
+        "variable": variable,
+        "value": f"{answer.numerator}/{answer.denominator}" if answer.denominator != 1 else str(answer.numerator),
+        "steps": [
+            f"Collect terms: {coefficient}*{variable} = {constant}",
+            f"Divide by {coefficient}: {variable} = {_format_fraction(answer)}",
+        ],
+        "exact": True,
+    }
+
+
+def _format_fraction(value: Fraction) -> str:
+    return str(value.numerator) if value.denominator == 1 else f"{value.numerator}/{value.denominator}"
+
+
+def run_math_solver(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Execute the registered tool with strict argument validation."""
+    if not isinstance(arguments, dict):
+        raise TypeError("tool arguments must be an object")
+    if any(not isinstance(key, str) for key in arguments):
+        raise ValueError("tool argument keys must be strings")
+    allowed = {"operation", "expression", "variables", "variable"}
+    extra = set(arguments) - allowed
+    if extra:
+        raise ValueError("unknown argument(s): " + ", ".join(sorted(extra)))
+    operation = arguments.get("operation")
+    source = arguments.get("expression")
+    if not isinstance(operation, str) or operation not in {"evaluate", "simplify", "solve"}:
+        raise ValueError("operation must be evaluate, simplify, or solve")
+    if not isinstance(source, str) or not source.strip():
+        raise ValueError("expression must be a non-empty string")
+    if len(source) > MAX_INPUT_CHARS:
+        raise ValueError(f"expression exceeds {MAX_INPUT_CHARS} characters")
+
+    if operation == "solve":
+        variable = arguments.get("variable")
+        if variable is not None and (not isinstance(variable, str) or not variable.isidentifier()):
+            raise ValueError("variable must be a valid identifier")
+        return {"tool": "math_solver", **solve_linear(source, variable)}
+
+    expression = _PARSER.parse(source)
+    if operation == "simplify":
+        result = simplify(expression)
+        return {
+            "tool": "math_solver",
+            "status": "simplified",
+            "expression": _render(result),
+            "exact": True,
+            "scope": "conservative exact simplification; not general symbolic equivalence",
+        }
+
+    raw_variables = arguments.get("variables", {})
+    if not isinstance(raw_variables, dict):
+        raise TypeError("variables must be an object of exact rational values")
+    if len(raw_variables) > 64:
+        raise ValueError("at most 64 variable bindings are allowed")
+    env = {}
+    for name, value in raw_variables.items():
+        if not isinstance(name, str) or not name.isidentifier():
+            raise ValueError("variable names must be valid identifiers")
+        env[name] = _fraction_input(value, f"variables.{name}")
+    value = evaluate(expression, env, max_abs_exponent=MAX_ABS_EXPONENT)
+    if isinstance(value, bool):
+        return {"tool": "math_solver", "status": "evaluated", "value": value, "exact": True}
+    return {
+        "tool": "math_solver",
+        "status": "evaluated",
+        "value": _format_fraction(value),
+        "exact": True,
+    }
+
+# ============================================================================
+# from ultron_core/squarefree.py
+# ============================================================================
+
+"""Exact square-free normalization and selected-root factor identification.
+
+This module separates repeated factors over Q and identifies the square-free
+component containing a certified real root. It does not perform irreducible
+factorization and never labels a square-free component as minimal.
+"""
+
+
+
+
+@dataclass(frozen=True)
+class SquareFreeFactor:
+    """A monic square-free polynomial occurring with positive multiplicity."""
+
+    polynomial: Polynomial
+    multiplicity: int
+
+
+@dataclass(frozen=True)
+class SelectedRootFactor:
+    """Square-free component containing the algebraic number's selected root."""
+
+    polynomial: Polynomial
+    multiplicity: int
+
+
+def _degree_and_leading(polynomial: Polynomial) -> tuple[int, Fraction]:
+    if not polynomial.terms:
+        raise PolynomialError("zero polynomial has no degree")
+    monomial, coefficient = polynomial.terms[-1]
+    return (monomial[0][1] if monomial else 0), coefficient
+
+
+def _monic(polynomial: Polynomial, *, limits: PolynomialLimits) -> Polynomial:
+    if not polynomial.terms:
+        raise PolynomialError("zero polynomial cannot be normalized")
+    _, leading = _degree_and_leading(polynomial)
+    return polynomial.scale(1 / leading, limits=limits)
+
+
+def _is_one(polynomial: Polynomial) -> bool:
+    return polynomial == Polynomial.one()
+
+
+def square_free_decomposition(
+    polynomial: Polynomial,
+    *,
+    variable: str | None = None,
+    limits: PolynomialLimits = DEFAULT_LIMITS,
+) -> tuple[SquareFreeFactor, ...]:
+    """Return monic square-free factors with their exact multiplicities.
+
+    The factorization identity is polynomial = constant * product(f_i**m_i).
+    The returned factors are pairwise coprime and square-free over Q. The
+    constant scale is omitted because input polynomials may be non-monic.
+    """
+    if not isinstance(polynomial, Polynomial):
+        raise TypeError("polynomial must be a Polynomial")
+    if not isinstance(limits, PolynomialLimits):
+        raise TypeError("limits must be PolynomialLimits")
+    if not polynomial.terms:
+        raise PolynomialError("square-free decomposition of zero is undefined")
+
+    normalized = _monic(polynomial, limits=limits)
+    degree, _ = _degree_and_leading(normalized)
+    if degree == 0:
+        return ()
+
+    derivative = normalized.derivative_univariate(
+        variable=variable, limits=limits
+    )
+    common = normalized.gcd_univariate(
+        derivative, variable=variable, limits=limits
+    )
+    remaining = normalized.exact_divide_univariate(
+        common, variable=variable, limits=limits
+    )
+
+    result: list[SquareFreeFactor] = []
+    multiplicity = 1
+    # Each iteration removes the factors whose exact multiplicity is current.
+    while not _is_one(remaining):
+        shared = remaining.gcd_univariate(
+            common, variable=variable, limits=limits
+        )
+        factor = remaining.exact_divide_univariate(
+            shared, variable=variable, limits=limits
+        )
+        if not _is_one(factor):
+            result.append(SquareFreeFactor(
+                _monic(factor, limits=limits), multiplicity
+            ))
+        remaining = shared
+        common = common.exact_divide_univariate(
+            shared, variable=variable, limits=limits
+        )
+        multiplicity += 1
+        if multiplicity > degree + 1:
+            raise PolynomialError("square-free decomposition exceeded degree bound")
+
+    # In characteristic zero, the residual common part must be constant.
+    if not _is_one(common):
+        residual_degree, _ = _degree_and_leading(common)
+        if residual_degree > 0:
+            raise PolynomialError(
+                "square-free decomposition left a non-constant repeated residual"
+            )
+    return tuple(result)
+
+
+def factor_for_root(
+    value: RealAlgebraicNumber,
+    *,
+    limits: PolynomialLimits | None = None,
+) -> SelectedRootFactor:
+    """Identify the square-free component containing the selected real root.
+
+    Root selection is exact: a rational root is evaluated directly; otherwise
+    Sturm root counts are applied to the value's certified isolating interval.
+    Exactly one component must contain the selected root.
+    """
+    if not isinstance(value, RealAlgebraicNumber):
+        raise TypeError("value must be a RealAlgebraicNumber")
+    effective = value.limits if limits is None else limits
+    if not isinstance(effective, PolynomialLimits):
+        raise TypeError("limits must be PolynomialLimits")
+    # Respect the algebraic value's policy even if a caller supplies another.
+    effective = PolynomialLimits(
+        max_total_degree=min(effective.max_total_degree, value.limits.max_total_degree),
+        max_terms=min(effective.max_terms, value.limits.max_terms),
+        max_exponent=min(effective.max_exponent, value.limits.max_exponent),
+    )
+    components = square_free_decomposition(
+        value.polynomial, variable=value.variable, limits=effective
+    )
+    selected: list[SquareFreeFactor] = []
+    for component in components:
+        factor = component.polynomial
+        if value.is_rational:
+            contains = factor.evaluate({value.variable: value.lower}) == 0
+        else:
+            contains = factor.real_root_count_univariate(
+                value.lower, value.upper,
+                variable=value.variable, limits=effective,
+            ) == 1
+        if contains:
+            selected.append(component)
+    if len(selected) != 1:
+        raise PolynomialError(
+            "selected root must belong to exactly one square-free component; "
+            f"found {len(selected)}"
+        )
+    component = selected[0]
+    return SelectedRootFactor(component.polynomial, component.multiplicity)
 
 # ============================================================================
 # from ultron_core/indexed_verified_dataset.py
