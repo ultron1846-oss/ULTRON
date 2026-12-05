@@ -43,22 +43,42 @@ BUILDER = ROOT / "tools" / "build_single_file_ai.py"
 
 
 def load_registries() -> dict[str, dict]:
-    """Every topic declared by every grade-band registry, keyed by topic name."""
+    """Every topic declared by every registry, keyed by topic name.
+
+    Both the mathematics libraries (``tools/math_generators``) and the science
+    ones (``tools/science_generators``) are read: a topic's data counts wherever
+    it came from, and until this globbed both, a science generator could exist and
+    still be invisible to the coverage report.
+    """
     available: dict[str, dict] = {}
-    for path in sorted(GENERATORS.glob("*/registry.json")):
+    roots = sorted(ROOT.glob("tools/*_generators"))
+    paths: list[pathlib.Path] = []
+    for root in roots:
+        # A library may keep one registry at its root (science) or one per grade
+        # band in subdirectories (mathematics); both shapes are valid.
+        paths.extend(sorted(root.glob("registry.json")))
+        paths.extend(sorted(root.glob("*/registry.json")))
+    paths.extend(sorted(GENERATORS.glob("*/registry.json")))
+    for path in paths:
         try:
             payload = json.loads(path.read_text())
         except json.JSONDecodeError as error:  # pragma: no cover - corrupt file
             raise SystemExit(f"{path}: not valid JSON ({error})")
         entries = payload.get("topics", [])
         band = path.parent.name
+        # The library is the "*_generators" directory the registry lives under,
+        # so a root-level registry and a per-band one report the same thing.
+        library = next(
+            (part for part in reversed(path.parts) if part.endswith("_generators")),
+            path.parent.name,
+        )
         for entry in entries:
             if not isinstance(entry, dict):
                 continue
             name = entry.get("topic") or entry.get("generator_topic")
             if not name:
                 continue
-            available.setdefault(name, {"band": band, **entry})
+            available.setdefault(name, {"band": band, "library": library, **entry})
     return available
 
 

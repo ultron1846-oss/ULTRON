@@ -293,7 +293,7 @@ TOPICS: tuple[Topic, ...] = (
 
     # -- physics ----------------------------------------------------------- #
     _t("Classical Mechanics", "physics", ("Calculus", "Differential Equations"),
-       "recomputed", (),
+       "recomputed", ("mechanics",),
        "mechanics.py: exact rational kinematics, energy, momentum and collisions, "
        "with dimensions enforced by units.py and floats refused"),
 
@@ -337,7 +337,8 @@ TOPICS: tuple[Topic, ...] = (
     _t("Chemical Bonding", "chemistry", ("Atomic Structure",), "sourced", (),
        "qualitative model; no recomputable answer format"),
 
-    _t("Stoichiometry", "chemistry", ("Arithmetic",), "recomputed", (),
+    _t("Stoichiometry", "chemistry", ("Arithmetic",), "recomputed",
+       ("stoichiometry",),
        "mole arithmetic is exact rational arithmetic - the most tractable chemistry topic"),
 
     _t("Organic Chemistry", "chemistry", ("Chemical Bonding",), "sourced", (),

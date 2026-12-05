@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "batch": "science-1",
+  "scope": "Deterministic science problems whose answers the core can recompute exactly.",
+  "topics": [
+    {
+      "topic": "stoichiometry",
+      "title": "limiting reagents and yields",
+      "field": "Chemistry",
+      "status": "generator_available_not_mastered",
+      "generator_topic": "stoichiometry",
+      "catalog_id": "science:stoichiometry",
+      "grade_band": "Science",
+      "includes_word_problems": true,
+      "has_generator": true,
+      "independent_validation_status": "independently_validated",
+      "verification": "extent checked by inequality against every reactant, not recomputed",
+      "benchmark_status": "not_benchmarked",
+      "mastery_status": "not_mastered"
+    },
+    {
+      "topic": "mechanics",
+      "title": "constant-acceleration kinematics",
+      "field": "Physics",
+      "status": "generator_available_not_mastered",
+      "generator_topic": "mechanics",
+      "catalog_id": "science:mechanics",
+      "grade_band": "Science",
+      "includes_word_problems": true,
+      "has_generator": true,
+      "independent_validation_status": "independently_validated",
+      "verification": "answers re-checked against the average-velocity and work-energy identities",
+      "benchmark_status": "not_benchmarked",
+      "mastery_status": "not_mastered"
+    }
+  ]
+}
