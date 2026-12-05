@@ -320,3 +320,36 @@ class HeldOutLoaderTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SolveManyTest(unittest.TestCase):
+    """The batched path must select exactly like the sample-by-sample path."""
+
+    def test_a_batch_of_samples_is_verified_and_the_first_correct_one_wins(self):
+        def many(question, n, temperature):
+            self.assertEqual((n, temperature), (3, 0.5))
+            return ["3", "4", "5"]
+
+        outcome = best_of_n("What is 2 + 2?", lambda q, t: "0", n=3, temperature=0.5,
+                            solve_many=many)
+        self.assertEqual(outcome.answer, "4")
+        self.assertEqual(outcome.calls, 3)
+        self.assertEqual(len(outcome.candidates), 3)
+
+    def test_a_batch_with_nothing_correct_falls_back_the_same_way(self):
+        outcome = best_of_n("What is 2 + 2?", lambda q, t: "0", n=3, temperature=0.5,
+                            solve_many=lambda q, n, t: ["7", "7", "8"])
+        self.assertEqual(outcome.answer, "7")  # the plurality, as without batches
+
+    def test_a_batch_never_draws_more_than_the_budget(self):
+        drawn = []
+
+        def many(question, n, temperature):
+            drawn.append(n)
+            return ["1"] * n
+
+        budget = CallBudget(limit=2)
+        outcome = best_of_n("What is 2 + 2?", lambda q, t: "0", n=5, temperature=0.5,
+                            budget=budget, solve_many=many)
+        self.assertEqual(drawn, [2])
+        self.assertEqual(outcome.calls, 2)

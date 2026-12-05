@@ -79,29 +79,29 @@ Contents, in dependency order:
   19590  ultron_core/fluids.py
   19862  ultron_core/heat_transfer.py
   20171  ultron_core/lm.py
-  20576  ultron_core/magnetism.py
-  20894  ultron_core/model.py
-  21327  ultron_core/nuclear.py
-  21580  ultron_core/polynomial_verifier.py
-  21753  ultron_core/quantum.py
-  22042  ultron_core/relativity.py
-  22324  ultron_core/statistical_mechanics.py
-  22562  ultron_core/symbolic.py
-  22695  ultron_core/thermodynamics.py
-  23070  ultron_core/training.py
-  23960  ultron_core/waves.py
-  24246  ultron_core/algebraic_arithmetic.py
-  24589  ultron_core/compress/report.py
-  24770  ultron_core/dataset_split_manifest.py
-  25177  ultron_core/inference.py
-  25622  ultron_core/math_solver_tool.py
-  25833  ultron_core/pretrain.py
-  26248  ultron_core/scale.py
-  26611  ultron_core/sft.py
-  26929  ultron_core/squarefree.py
-  27089  ultron_core/indexed_verified_dataset.py
-  27479  ultron_core/test_time.py
-  27877  ultron_core/verified_dataset.py
+  20631  ultron_core/magnetism.py
+  20949  ultron_core/model.py
+  21382  ultron_core/nuclear.py
+  21635  ultron_core/polynomial_verifier.py
+  21808  ultron_core/quantum.py
+  22097  ultron_core/relativity.py
+  22379  ultron_core/statistical_mechanics.py
+  22617  ultron_core/symbolic.py
+  22750  ultron_core/thermodynamics.py
+  23125  ultron_core/training.py
+  24015  ultron_core/waves.py
+  24301  ultron_core/algebraic_arithmetic.py
+  24644  ultron_core/compress/report.py
+  24825  ultron_core/dataset_split_manifest.py
+  25232  ultron_core/inference.py
+  25677  ultron_core/math_solver_tool.py
+  25888  ultron_core/pretrain.py
+  26303  ultron_core/scale.py
+  26666  ultron_core/sft.py
+  26984  ultron_core/squarefree.py
+  27144  ultron_core/indexed_verified_dataset.py
+  27534  ultron_core/test_time.py
+  27951  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -20488,6 +20488,61 @@ class UltronLM(nn.Module):
         return produced
 
     @torch.no_grad()
+    def sample_batch(
+        self,
+        prompt: list[int],
+        n: int,
+        temperature: float = 1.0,
+        top_k: int | None = None,
+        eos_token_id: int | None = None,
+        generator: torch.Generator | None = None,
+    ) -> list[list[int]]:
+        """``n`` independent samples for one prompt, decoded together.
+
+        Best-of-N sampling used to call ``generate`` n times, paying a separate prefill
+        for the same prompt each time. The prompt is identical for every row, so the
+        rows share one KV cache and one batched step per token; the draws stay
+        independent because the multinomial is taken over the whole batch.
+        """
+        if n < 1:
+            raise LMError("n must be at least 1")
+        if temperature <= 0:
+            raise LMError("sampling needs a positive temperature")
+        if not prompt:
+            raise LMError("prompt cannot be empty")
+        if len(prompt) + 1 > self.config.context:
+            raise LMError("the prompt exceeds the model context")
+        ids = torch.as_tensor([list(prompt)] * n, dtype=torch.long)
+        caches = self.stack.new_caches(batch_size=n, max_sequence_length=self.config.context)
+        logits, _ = self.forward(ids, caches=caches, positions=torch.arange(len(prompt)))
+        produced: list[list[int]] = [[] for _ in range(n)]
+        finished = [False] * n
+        while True:
+            if all(finished) or caches[0].length >= self.config.context:
+                break
+            scaled = logits[:, -1, :].float() / temperature
+            if top_k is not None and top_k > 0:
+                values, indices = torch.topk(scaled, min(top_k, scaled.shape[-1]))
+                choices = torch.multinomial(torch.softmax(values, dim=-1), 1,
+                                            generator=generator).squeeze(-1)
+                tokens = indices[torch.arange(n), choices]
+            else:
+                tokens = torch.multinomial(torch.softmax(scaled, dim=-1), 1,
+                                           generator=generator).squeeze(-1)
+            for row in range(n):
+                if finished[row]:
+                    continue
+                token = int(tokens[row])
+                produced[row].append(token)
+                if eos_token_id is not None and token == eos_token_id:
+                    finished[row] = True
+            if all(finished):
+                break
+            logits, _ = self.forward(tokens.reshape(n, 1), caches=caches,
+                                     positions=torch.tensor([caches[0].length]))
+        return produced
+
+    @torch.no_grad()
     def generate_batch(
         self,
         prompts: list[list[int]],
@@ -27772,12 +27827,18 @@ def best_of_n(
     verifier: Callable[[str, str], Verdict] = arithmetic_verifier,
     budget: CallBudget | None = None,
     early_exit: bool = True,
+    solve_many: Callable[[str, int, float], list[str]] | None = None,
 ) -> Outcome:
     """Sample up to ``n`` answers and keep the best verified one.
 
     With ``early_exit`` the search stops at the first verified answer, so the mean number
     of calls is far below ``n`` on easy questions. Without it every sample is generated,
     which is what an oracle-pass measurement needs.
+
+    ``solve_many`` draws several samples at once, which is how a local model is actually
+    fast: one prefill of the question and one batched step per token, instead of n
+    prefills. It trades the early exit away - every sample is drawn before verification -
+    so it is worth it only when a sample is cheap relative to the whole question.
     """
     if n < 1:
         raise TestTimeError("n must be at least 1")
@@ -27787,6 +27848,19 @@ def best_of_n(
         raise TestTimeError("solve must be callable")
     spent = budget if budget is not None else CallBudget(limit=n if early_exit else n)
     outcome = Outcome(answer="", strategy="best_of_n")
+    if solve_many is not None and n > 1:
+        wanted = min(n, spent.remaining)
+        if wanted >= 1:
+            for index, text in enumerate(list(solve_many(question, wanted, temperature))[:wanted]):
+                spent.spend()
+                verdict = verifier(question, text)
+                outcome.candidates.append(Candidate(text=text, verdict=verdict,
+                                                    call_index=index))
+        outcome.calls = spent.used
+        verified = [candidate for candidate in outcome.candidates
+                    if candidate.verdict.correct is True]
+        outcome.answer = verified[0].text if verified else majority(outcome.candidates)
+        return outcome
     for index in range(n):
         if spent.remaining < 1:
             break

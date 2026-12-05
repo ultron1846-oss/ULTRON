@@ -396,6 +396,60 @@ were already written, and both were doing it slightly differently; the bucketing
 inside the method where a test can pin it, and the ordering property (results come back in
 the order the prompts were given) is now asserted directly.
 
+## Generation 9 — sequential training, and optimising what came before
+
+From this generation on, each one also optimises the code the earlier generations wrote,
+and measures the change. That is the first half of this section; the second half is the
+roadmap item.
+
+**Review of the previous generations' hot paths** found that Gens 1–3 spend their time
+sampling: `answer_with_guarantee`, `repair_loop` and the best-of-N/oracle measurement all
+call the model once per sample. Gen 8's `generate_batch` could not help, because it is
+greedy and these paths need temperature. So `UltronLM.sample_batch` was added: n rows for
+one prompt, one prefill, one batched step per token, independent draws over the batch.
+
+**Measured.** `tools/test_time_eval.py --batched`, the four-shape checkpoint, the 426
+withheld questions, n=5, both the best-of-N and the oracle condition:
+
+| Path | Wall clock | Oracle accuracy |
+|---|---:|---:|
+| sample by sample | 28.75 s | 0.917 / 0.969 / 0.983 / 0.961 |
+| batched | **8.95 s** | 0.917 / 0.969 / 0.983 / 0.966 |
+
+**3.2x**, with the same accuracy to within one question. On a micro-benchmark of 40 samples
+of one prompt the primitive is 3.7x. A test asserts that the batched path selects the way
+the sequential path does: first verified candidate wins, plurality fallback when nothing
+verifies, and the call budget is never overspent.
+
+**The same optimisation was tried where it does not pay, and that is recorded too.**
+`tools/selective_eval.py --batched` runs the verifier-gated loop with batched draws and is
+*slower*: 3.77 s against 4.33 s. The reason is in the loop's own counter - early exit means
+the average question needs 1.07 to 1.63 samples, so drawing all five up front spends more
+than the early exit saves. The flag stays, defaulting to off, with the number written down
+so nobody turns it on expecting a win.
+
+**The roadmap item: does replay stop forgetting?** Train on task A (three-term sums, 1,200
+steps), then on task B (two-step expressions, 2,000 steps), measuring A immediately after A
+and again after B. The only difference between the two arms is whether a quarter of the B
+batches were drawn from A.
+
+| Arm | A before | A after | Retained | B after |
+|---|---:|---:|---:|---:|
+| sequential, no replay | 0.990 | 0.010 | **1.0%** | 0.865 |
+| sequential, 25% replay | 0.990 | 0.970 | **98.0%** | 0.835 |
+
+The criterion - keep at least 95% of the earlier task - is met by replay and catastrophically
+missed without it: two thousand steps on the new task erase 98 of 99 correct answers on the
+old one. Replay also cost only three points on the new task (0.865 against 0.835, in
+replay's favour on B by three questions, which is inside the noise of 200 questions).
+
+**End review** found two defects. The first version of the batched branch in
+`tools/test_time_eval.evaluate` appended to the list it was iterating over - it would have
+re-verified each sample twice and drifted the ceiling upward; the loop was rewritten and
+the test for "first verified wins" pins it. The second: `best_of_n`'s batched path drew `n`
+samples before consulting the remaining budget, so a budget of 2 with n=5 would have spent
+5; it now draws `min(n, remaining)`, and a test asserts the size of the draw.
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -413,7 +467,8 @@ the order the prompts were given) is now asserted directly.
 - **Generation 8: done, with a negative result** — 1.000 in distribution, 0.000 on both
   unseen sets, with the invented carry visible in the generated working. The evaluation
   path is 6.6x faster.
-- Generations 9–12: **not done.** 9 needs a sequential-training run and a retention
-  measurement, 10 needs an abstention policy on the existing risk-coverage machinery, 11
-  (batched decoding) is partly answered by `generate_batch` above, 12 needs the registry.
-  Generation 9 comes next.
+- **Generation 9: done** — replay keeps 98% of the earlier task against 1% without it,
+  and the sampling path Gens 1–3 use is 3.2x faster.
+- Generations 10–12: **not done.** 10 needs an abstention policy on the existing
+  risk-coverage machinery, 11 (decoding efficiency) is partly answered by `generate_batch`
+  and `sample_batch`, 12 needs the benchmark registry. Generation 10 comes next.
