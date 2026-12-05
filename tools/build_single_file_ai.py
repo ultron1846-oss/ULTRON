@@ -56,6 +56,7 @@ MODULES = (
     "paged_kv_cache",
     "latent_attention",
     "quantization",
+    "serving_scheduler",
     "model",
     "sampling",
     "decoding",
