@@ -102,7 +102,7 @@ FLOPs accounting that makes the gap concrete is in the scaling section of
 | Two-step expressions `(a+b)*(c+d)` | **Measured** | direct 0.985, scratchpad 1.000 on 200 held out; both 0.000 on unseen two-digit operands |
 | One model across four arithmetic shapes | **Measured** | single 0.783, no-carry 0.938, triple 0.983, double 0.921 on 426 withheld questions, trained together |
 | Preference optimisation (DPO/PPO) | Absent | No preference dataset, no reward model |
-| RL with verifiable rewards | Absent | The verifiers exist (`ultron_core/curriculum.py`, Level-1 maths tools); nothing yet scores a sampled completion against them |
+| RL with verifiable rewards | Implemented, **null** | `ultron_core/rlvr.py` + `tools/rlvr_eval.py`: 2,000 steps take the four-shape checkpoint from 390/426 to 348/426; at 300 steps it holds 390/426; single-digit 47/60 → 52/60 against a matched SFT control's 51/60. 1,231 of 2,000 batches were flat, so the loop mostly had nothing to learn from |
 | Adversarial self-correction protocol (4 phases) | Implemented | `ultron_core/reasoning_protocol.py`, validated; not measured (needs a model that follows prose) |
 | Test-time compute: best-of-N with verifier | **Measured** | `docs/TEST_TIME_COMPUTE.md`: 0.033 → 0.100 on three-term sums, equalling the oracle ceiling |
 | Generator–critic–refiner | Implemented | `ultron_core/test_time.py::critic_refine`, unit-tested with scripted critics |
