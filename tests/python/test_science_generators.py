@@ -17,6 +17,7 @@ if str(ROOT) not in sys.path:
 
 from tools.science_generators import (  # noqa: E402
     circuits_problems,
+    fluids_problems,
     mechanics_problems,
     quantum_problems,
     relativity_problems,
@@ -188,7 +189,7 @@ class RegistryTest(unittest.TestCase):
 
     def test_registry_exists_and_lists_topics(self):
         self.assertIn("topics", self.registry)
-        self.assertEqual(len(self.registry["topics"]), 8)
+        self.assertEqual(len(self.registry["topics"]), 9)
 
     def test_topics_match_the_modules(self):
         from tools.science_generators import (
@@ -206,7 +207,8 @@ class RegistryTest(unittest.TestCase):
                                     circuits_problems.TOPIC,
                                     quantum_problems.TOPIC,
                                     waves_problems.TOPIC,
-                                    relativity_problems.TOPIC})
+                                    relativity_problems.TOPIC,
+                                    fluids_problems.TOPIC})
 
     def test_every_claim_of_validation_is_backed(self):
         for entry in self.registry["topics"]:
@@ -537,3 +539,42 @@ class RelativityGeneratorTest(unittest.TestCase):
     def test_seed_bounds(self):
         with self.assertRaises(ValueError):
             relativity_problems.generate(2, seed=relativity_problems.MAX_SEED)
+
+
+class FluidsGeneratorTest(unittest.TestCase):
+    def test_generates_and_verifies(self):
+        problems = fluids_problems.generate(24)
+        self.assertEqual(len(problems), 24)
+        for problem in problems:
+            if hasattr(problem, "pressure_drop"):
+                self.assertTrue(fluids_problems.verify_pipe_problem(problem))
+            else:
+                self.assertTrue(fluids_problems.verify_flotation_problem(problem))
+
+    def test_deterministic(self):
+        first = [p.to_dict() for p in fluids_problems.generate(6, seed=12)]
+        second = [p.to_dict() for p in fluids_problems.generate(6, seed=12)]
+        self.assertEqual(first, second)
+
+    def test_pipes_always_narrow(self):
+        for problem in fluids_problems.generate(30):
+            if hasattr(problem, "second_area"):
+                self.assertLess(problem.second_area, problem.first_area)
+                self.assertGreater(problem.second_speed, problem.first_speed)
+                self.assertGreater(problem.pressure_drop, 0)
+
+    def test_flow_is_conserved(self):
+        for problem in fluids_problems.generate(20):
+            if hasattr(problem, "first_area"):
+                self.assertEqual(problem.first_area * problem.first_speed,
+                                 problem.second_area * problem.second_speed)
+
+    def test_floating_fractions_are_proper(self):
+        for problem in fluids_problems.generate(20):
+            if hasattr(problem, "submerged_fraction"):
+                self.assertGreater(problem.submerged_fraction, 0)
+                self.assertLess(problem.submerged_fraction, 1)
+
+    def test_seed_bounds(self):
+        with self.assertRaises(ValueError):
+            fluids_problems.generate(2, seed=fluids_problems.MAX_SEED)
