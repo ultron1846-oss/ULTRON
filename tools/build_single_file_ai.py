@@ -48,6 +48,8 @@ MODULES = (
     "routing",
     "memory",
     "attention",
+    "transformer_block",
+    "muon",
     "model",
     "sampling",
     "decoding",

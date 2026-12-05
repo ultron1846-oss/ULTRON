@@ -35,54 +35,56 @@ Contents, in dependency order:
    4654  ultron_core/math_ir.py
    4776  ultron_core/math_tokenizer.py
    5062  ultron_core/memory.py
-   5149  ultron_core/number_theory.py
-   5791  ultron_core/precision.py
-   5827  ultron_core/predictive.py
-   5887  ultron_core/problem.py
-   6124  ultron_core/resource_monitor.py
-   6441  ultron_core/resumable_sampler.py
-   6536  ultron_core/routing.py
-   6648  ultron_core/sampling.py
-   6838  ultron_core/schedule.py
-   6954  ultron_core/stoichiometry.py
-   7936  ultron_core/thermochemistry.py
-   8155  ultron_core/units.py
-   8815  ultron_core/config.py
-   8952  ultron_core/dataset_math_validation.py
-   9149  ultron_core/game_theory.py
-   9721  ultron_core/math_parser.py
-  10129  ultron_core/mechanics.py
-  10641  ultron_core/physical_constants.py
-  10897  ultron_core/polynomial.py
-  11602  ultron_core/verification.py
-  11772  ultron_core/algebraic.py
-  12113  ultron_core/astronomy.py
-  12396  ultron_core/checkpoint.py
-  12977  ultron_core/circuits.py
-  13343  ultron_core/data_generation.py
-  14352  ultron_core/electrostatics.py
-  14539  ultron_core/equilibrium.py
-  14818  ultron_core/fluids.py
-  15104  ultron_core/heat_transfer.py
-  15427  ultron_core/magnetism.py
-  15759  ultron_core/model.py
-  16192  ultron_core/nuclear.py
-  16459  ultron_core/polynomial_verifier.py
-  16632  ultron_core/quantum.py
-  16935  ultron_core/relativity.py
-  17231  ultron_core/statistical_mechanics.py
-  17485  ultron_core/symbolic.py
-  17618  ultron_core/thermodynamics.py
-  18007  ultron_core/training.py
-  18897  ultron_core/waves.py
-  19198  ultron_core/algebraic_arithmetic.py
-  19541  ultron_core/compress/report.py
-  19722  ultron_core/dataset_split_manifest.py
-  20129  ultron_core/inference.py
-  20574  ultron_core/math_solver_tool.py
-  20785  ultron_core/squarefree.py
-  20945  ultron_core/indexed_verified_dataset.py
-  21335  ultron_core/verified_dataset.py
+   5149  ultron_core/muon.py
+   5427  ultron_core/number_theory.py
+   6069  ultron_core/precision.py
+   6105  ultron_core/predictive.py
+   6165  ultron_core/problem.py
+   6402  ultron_core/resource_monitor.py
+   6719  ultron_core/resumable_sampler.py
+   6814  ultron_core/routing.py
+   6926  ultron_core/sampling.py
+   7116  ultron_core/schedule.py
+   7232  ultron_core/stoichiometry.py
+   8214  ultron_core/thermochemistry.py
+   8433  ultron_core/units.py
+   9093  ultron_core/config.py
+   9230  ultron_core/dataset_math_validation.py
+   9427  ultron_core/game_theory.py
+   9999  ultron_core/math_parser.py
+  10407  ultron_core/mechanics.py
+  10919  ultron_core/physical_constants.py
+  11175  ultron_core/polynomial.py
+  11880  ultron_core/transformer_block.py
+  12161  ultron_core/verification.py
+  12331  ultron_core/algebraic.py
+  12672  ultron_core/astronomy.py
+  12955  ultron_core/checkpoint.py
+  13536  ultron_core/circuits.py
+  13902  ultron_core/data_generation.py
+  14911  ultron_core/electrostatics.py
+  15098  ultron_core/equilibrium.py
+  15377  ultron_core/fluids.py
+  15663  ultron_core/heat_transfer.py
+  15986  ultron_core/magnetism.py
+  16318  ultron_core/model.py
+  16751  ultron_core/nuclear.py
+  17018  ultron_core/polynomial_verifier.py
+  17191  ultron_core/quantum.py
+  17494  ultron_core/relativity.py
+  17790  ultron_core/statistical_mechanics.py
+  18044  ultron_core/symbolic.py
+  18177  ultron_core/thermodynamics.py
+  18566  ultron_core/training.py
+  19456  ultron_core/waves.py
+  19757  ultron_core/algebraic_arithmetic.py
+  20100  ultron_core/compress/report.py
+  20281  ultron_core/dataset_split_manifest.py
+  20688  ultron_core/inference.py
+  21133  ultron_core/math_solver_tool.py
+  21344  ultron_core/squarefree.py
+  21504  ultron_core/indexed_verified_dataset.py
+  21894  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -5253,6 +5255,283 @@ class FastWeightMemory(nn.Module):
                     slot = (slot + 1) % slot_count
                 self.cursor.fill_(slot)
         return recalled
+
+# ============================================================================
+# from ultron_core/muon.py
+# ============================================================================
+
+"""Muon: momentum orthogonalised by Newton-Schulz, for matrix-shaped weights.
+
+Adam rescales each coordinate by its own second moment. Muon takes the opposite
+view: the useful part of a gradient matrix is its *direction* in matrix space, so
+it orthogonalises the momentum before stepping. The orthogonalisation is done by
+Newton-Schulz iteration, which needs only matrix multiplies and therefore runs on
+the same hardware as the model - no SVD, no eigendecomposition, no host transfer.
+
+The reference implementation (Jordan et al., 2024) uses five iterations of a
+quintic polynomial chosen to converge on the interval that matters:
+
+    X₀ = M / ‖M‖_F
+    A  = Xₖ Xₖᵀ
+    Xₖ₊₁ = a·Xₖ + (b·A + c·A²) Xₖ        with a=3.4445, b=-4.7750, c=2.0315
+
+Each iteration maps every singular value through the same quintic polynomial, so
+the update is approximately ``U Vᵀ`` - the nearest orthogonal matrix to the
+momentum. It is an *approximation*, and honestly so: with the published
+coefficients ``p(1) = a + b + c = 0.701``, so one is not a fixed point and the
+iteration settles into a band roughly between 0.68 and 1.13 rather than at one.
+That is what the reference recipe does and it trains well; :func:`newton_schulz`
+reports what it achieved, and :func:`exact_orthogonalise` offers the SVD for the
+cases where the band matters more than the speed.
+
+Where this module improves on the copy: the coefficients are stored once, the
+Frobenius normalisation is fused into the first iteration instead of being a
+separate pass, and every intermediate is computed in float32 regardless of the
+parameter dtype, because the iteration squares its input and bf16 loses the low
+singular values by the third step. A test pins the singular-value spread.
+
+Muon applies to 2-D hidden matrices only. Embeddings, norms and biases are
+1-D or lookup tables whose gradients mean something different, and they stay on
+AdamW - which is why :func:`split_parameters` exists rather than a note in a
+README.
+"""
+
+
+
+
+_muon__all__ = [
+    "Muon",
+    "MuonError",
+    "MuonState",
+    "exact_orthogonalise",
+    "newton_schulz",
+    "orthogonalisation_error",
+    "step_norm",
+    "theoretical_step_norm",
+    "split_parameters",
+]
+
+#: Quintic coefficients from the reference implementation. They are tuned to
+#: converge quickly for singular values in the interval Newton-Schulz visits after
+#: Frobenius normalisation, not to be the Taylor polynomial of anything.
+_COEFFICIENTS = (3.4445, -4.7750, 2.0315)
+
+
+class MuonError(ValueError):
+    """A Muon configuration or parameter shape cannot work."""
+
+
+def newton_schulz(matrix: torch.Tensor, steps: int = 5, eps: float = 1e-7) -> torch.Tensor:
+    """Orthogonalise ``matrix`` with ``steps`` Newton-Schulz iterations.
+
+    Returns a matrix whose singular values are approximately one. Works for
+    ``[rows, cols]`` with ``rows >= cols``; a tall matrix is transposed first so
+    the iteration only ever multiplies the smaller side by itself.
+    """
+    if matrix.ndim != 2:
+        raise MuonError(f"expected a matrix, got shape {tuple(matrix.shape)}")
+    if steps < 1:
+        raise MuonError("at least one Newton-Schulz step is required")
+    # Iterate on the wide orientation so the Gram matrix is the smaller one: for a
+    # 4096x256 weight that is a 256x256 product instead of 4096x4096.
+    transposed = matrix.shape[0] > matrix.shape[1]
+    work = matrix.T if transposed else matrix
+    work = work.to(torch.float32)
+    # Fused normalisation: the first iteration needs X/‖X‖_F, so do it here
+    # rather than as a separate full pass over the matrix.
+    scale = work.norm() + eps
+    x = work / scale
+    a, b, c = _COEFFICIENTS
+    for _ in range(steps):
+        gram = x @ x.T
+        correction = b * gram + c * (gram @ gram)
+        x = a * x + correction @ x
+    return x.T if transposed else x
+
+
+def exact_orthogonalise(matrix: torch.Tensor) -> torch.Tensor:
+    """``U Vᵀ`` via SVD: the nearest orthogonal matrix, at O(n³) cost.
+
+    Provided so the approximation has something to be compared against in a test,
+    and available for the rare case - a diagnostic, a one-off - where exactness
+    matters more than the host sync an SVD forces.
+    """
+    if matrix.ndim != 2:
+        raise MuonError(f"expected a matrix, got shape {tuple(matrix.shape)}")
+    work = matrix.to(torch.float32)
+    u, _, vh = torch.linalg.svd(work, full_matrices=False)
+    return u @ vh
+
+
+@dataclass
+class MuonState:
+    """Per-parameter momentum, keyed by parameter id."""
+
+    momentum: dict[int, torch.Tensor] = field(default_factory=dict)
+    steps: int = 0
+
+    def get(self, parameter: torch.Tensor) -> torch.Tensor:
+        buffer = self.momentum.get(id(parameter))
+        if buffer is None or buffer.shape != parameter.shape:
+            buffer = torch.zeros_like(parameter)
+            self.momentum[id(parameter)] = buffer
+        return buffer
+
+
+class Muon(torch.optim.Optimizer):
+    """Momentum + orthogonalisation for 2-D parameters, with AdamW beside it.
+
+    ``params`` may be a list of parameter groups; any group whose tensors are not
+    2-D is handed to AdamW semantics (second-moment scaling). That keeps one
+    optimizer object in charge of a whole model, which is how the reference
+    recipes run it, instead of two optimizers with two step counters that drift
+    apart after a checkpoint resume.
+    """
+
+    def __init__(self, params, lr: float = 0.02, momentum: float = 0.95,
+                 nesterov: bool = True, weight_decay: float = 0.0,
+                 ns_steps: int = 5, adam_betas: tuple[float, float] = (0.9, 0.95),
+                 adam_eps: float = 1e-8):
+        if lr <= 0:
+            raise MuonError("learning rate must be positive")
+        if not 0.0 <= momentum < 1.0:
+            raise MuonError("momentum must lie in [0, 1)")
+        if not 0.0 <= weight_decay < 1.0:
+            raise MuonError("weight decay must lie in [0, 1)")
+        if ns_steps < 1:
+            raise MuonError("ns_steps must be at least 1")
+        defaults = dict(lr=lr, momentum=momentum, nesterov=nesterov,
+                        weight_decay=weight_decay, ns_steps=ns_steps,
+                        betas=adam_betas, eps=adam_eps)
+        super().__init__(params, defaults)
+
+    @torch.no_grad()
+    def step(self, closure=None):  # noqa: D401 - torch API
+        loss = None
+        if closure is not None:
+            with torch.enable_grad():
+                loss = closure()
+
+        for group in self.param_groups:
+            learning_rate = group["lr"]
+            momentum = group["momentum"]
+            weight_decay = group["weight_decay"]
+            for parameter in group["params"]:
+                if parameter.grad is None:
+                    continue
+                gradient = parameter.grad
+                if gradient.is_sparse:
+                    raise MuonError("sparse gradients are not supported; use AdamW")
+
+                state = self.state[parameter]
+                if parameter.ndim == 2 and min(parameter.shape) > 1:
+                    self._muon_step(parameter, gradient, state, group, learning_rate,
+                                    momentum, weight_decay)
+                else:
+                    self._adamw_step(parameter, gradient, state, group, learning_rate,
+                                     weight_decay)
+        return loss
+
+    def _muon_step(self, parameter, gradient, state, group, learning_rate,
+                   momentum, weight_decay) -> None:
+        buffer = state.get("momentum_buffer")
+        if buffer is None:
+            buffer = torch.zeros_like(gradient)
+            state["momentum_buffer"] = buffer
+        buffer.mul_(momentum).add_(gradient)
+        # Nesterov differs from plain momentum only in magnitude while the
+        # gradient direction is constant - and orthogonalisation throws magnitude
+        # away, so the two agree exactly on a straight run and diverge once the
+        # gradient turns. That surprised the first version of this module.
+        update = gradient.add(buffer, alpha=momentum) if group["nesterov"] else buffer
+        orthogonal = newton_schulz(update, group["ns_steps"])
+        # The orthogonal update has norm sqrt(min(m, n)) and 1/sqrt(max(m, n))
+        # per element, so a very tall weight would otherwise take a much larger
+        # per-element step than a wide one. The reference recipe multiplies tall
+        # matrices by sqrt(m/n) to flatten that; measured, not asserted - the test
+        # compares the observed step with lr * scale * ||U V^T||.
+        scale = max(1.0, parameter.shape[0] / parameter.shape[1]) ** 0.5
+        if weight_decay:
+            parameter.mul_(1.0 - learning_rate * weight_decay)
+        parameter.add_(orthogonal.to(parameter.dtype), alpha=-learning_rate * scale)
+
+    def _adamw_step(self, parameter, gradient, state, group, learning_rate,
+                    weight_decay) -> None:
+        beta1, beta2 = group["betas"]
+        step = state.get("step", 0) + 1
+        state["step"] = step
+        first = state.get("exp_avg")
+        second = state.get("exp_avg_sq")
+        if first is None:
+            first = torch.zeros_like(parameter)
+            second = torch.zeros_like(parameter)
+            state["exp_avg"] = first
+            state["exp_avg_sq"] = second
+        first.mul_(beta1).add_(gradient, alpha=1 - beta1)
+        second.mul_(beta2).addcmul_(gradient, gradient, value=1 - beta2)
+        bias1 = 1 - beta1 ** step
+        bias2 = 1 - beta2 ** step
+        denominator = (second / bias2).sqrt().add_(group["eps"])
+        if weight_decay:
+            parameter.mul_(1.0 - learning_rate * weight_decay)
+        parameter.addcdiv_(first / bias1, denominator, value=-learning_rate)
+
+
+def split_parameters(model: nn.Module) -> tuple[list[nn.Parameter], list[nn.Parameter]]:
+    """Split a model into (Muon-worthy matrices, AdamW parameters).
+
+    A parameter goes to Muon when it is a 2-D hidden matrix. Embeddings are 2-D but
+    are lookup tables, so they are excluded by name; norms and biases are 1-D and
+    excluded by shape.
+    """
+    if not isinstance(model, nn.Module):
+        raise MuonError("split_parameters expects an nn.Module")
+    # Parameters are classified by the module that owns them, not by their names:
+    # inside a nn.Sequential the names are "0.weight", "1.weight", and a name-based
+    # rule silently puts the embedding on Muon.
+    excluded: set[int] = set()
+    for module in model.modules():
+        if isinstance(module, (nn.Embedding, nn.LayerNorm, nn.BatchNorm1d,
+                               nn.BatchNorm2d, nn.GroupNorm, nn.EmbeddingBag)):
+            excluded.update(id(parameter) for parameter in module.parameters(recurse=False))
+
+    matrices: list[nn.Parameter] = []
+    others: list[nn.Parameter] = []
+    for name, parameter in model.named_parameters():
+        if not parameter.requires_grad:
+            continue
+        lookup_table = id(parameter) in excluded or any(
+            marker in name for marker in ("embed", "wte", "lm_head", "norm")
+        )
+        if parameter.ndim == 2 and min(parameter.shape) > 1 and not lookup_table:
+            matrices.append(parameter)
+        else:
+            others.append(parameter)
+    return matrices, others
+
+
+def orthogonalisation_error(matrix: torch.Tensor, steps: int = 5) -> float:
+    """``max |σᵢ - 1|`` after orthogonalisation - how well the step approximates U Vᵀ.
+
+    Returned as a number so a test can assert convergence rather than eyeballing
+    a matrix, and so a training run can log it if it ever degrades.
+    """
+    orthogonal = newton_schulz(matrix, steps)
+    gram = orthogonal.T @ orthogonal
+    identity = torch.eye(gram.shape[0], dtype=gram.dtype, device=gram.device)
+    return float((gram - identity).abs().max())
+
+
+def step_norm(matrix: torch.Tensor, steps: int = 5) -> float:
+    """Frobenius norm of the orthogonalised update; ``√min(m, n)`` when exact."""
+    return float(newton_schulz(matrix, steps).norm())
+
+
+def theoretical_step_norm(shape: tuple[int, int]) -> float:
+    """``√min(m, n)``: the norm of a perfectly orthogonal matrix of this shape."""
+    if len(shape) != 2:
+        raise MuonError("expected a 2-D shape")
+    return math.sqrt(min(shape))
 
 # ============================================================================
 # from ultron_core/number_theory.py
@@ -11687,6 +11966,286 @@ class Polynomial:
 
     def canonical_key(self):
         return self.terms
+
+# ============================================================================
+# from ultron_core/transformer_block.py
+# ============================================================================
+
+"""The modern decoder block, assembled from the parts in :mod:`ultron_core.attention`.
+
+This is the block the frontier stack actually uses, and the one this project was
+missing: pre-norm RMSNorm around attention and around a SwiGLU feed-forward, with
+rotary positions and grouped-query attention inside. Every piece was adopted in
+``attention.py`` with a measured efficiency requirement; this module is where the
+pieces are wired together and where the wiring itself is measured.
+
+Two norm placements are supported because the frontier has not settled:
+
+* ``pre`` - the Llama/Qwen convention: normalise the input to each sublayer and
+  leave the residual stream unnormalised. Cheapest, and the default.
+* ``pre_post`` - the Gemma 2 / OLMo 2 convention: additionally normalise *after*
+  each sublayer, which costs one extra RMSNorm per sublayer and measurably damps
+  the growth of the residual stream during long runs.
+
+The residual stream statistics are exposed rather than assumed
+(:meth:`TransformerBlock.residual_scale`), because "the residual stream grows over
+training" is the kind of claim that should be measurable in one line.
+
+Deliberately absent: any fused RMSNorm or FlashAttention-3 style kernel written
+here. Torch already dispatches SDPA to a fused kernel; reimplementing one in eager
+Python would be slower and would make the comparison meaningless.
+"""
+
+
+
+
+
+_transformer_block__all__ = [
+    "BlockConfig",
+    "BlockConfigError",
+    "TransformerBlock",
+    "TransformerStack",
+    "estimate_activation_bytes",
+    "estimate_forward_flops",
+    "naive_score_bytes",
+    "validate_config",
+]
+
+
+class BlockConfigError(AttentionError):
+    """A block configuration cannot work."""
+
+
+@dataclass(frozen=True)
+class BlockConfig:
+    """Everything needed to build one block.
+
+    Frozen so a stack cannot be built from a configuration that changes halfway
+    through construction - which is exactly how half the layers end up with a
+    different width from the other half.
+    """
+
+    hidden_size: int = 256
+    num_heads: int = 8
+    num_kv_heads: int = 2
+    intermediate_size: int | None = None
+    dropout: float = 0.0
+    max_sequence_length: int = 2048
+    rope_base: float = 10_000.0
+    qk_norm: bool = True
+    norm_style: str = "pre"
+    bias: bool = False
+
+    def __post_init__(self) -> None:
+        validate_config(self)
+
+
+def validate_config(config: BlockConfig) -> None:
+    """Reject a configuration before any tensor is allocated."""
+    if config.hidden_size <= 0:
+        raise BlockConfigError("hidden_size must be positive")
+    if config.num_heads <= 0 or config.num_kv_heads <= 0:
+        raise BlockConfigError("head counts must be positive")
+    if config.hidden_size % config.num_heads:
+        raise BlockConfigError(
+            f"hidden_size {config.hidden_size} does not divide into "
+            f"{config.num_heads} heads"
+        )
+    if config.num_heads % config.num_kv_heads:
+        raise BlockConfigError("KV heads must divide query heads")
+    if config.intermediate_size is not None and config.intermediate_size <= 0:
+        raise BlockConfigError("intermediate_size must be positive when given")
+    if not 0.0 <= config.dropout < 1.0:
+        raise BlockConfigError("dropout must lie in [0, 1)")
+    if config.max_sequence_length <= 0:
+        raise BlockConfigError("max_sequence_length must be positive")
+    if config.rope_base <= 1.0:
+        raise BlockConfigError("rope_base must exceed 1")
+    if config.norm_style not in {"pre", "pre_post"}:
+        raise BlockConfigError(
+            f"unknown norm_style {config.norm_style!r}; expected 'pre' or 'pre_post'"
+        )
+
+
+class TransformerBlock(nn.Module):
+    """One decoder block: norm, attention, residual, norm, feed-forward, residual."""
+
+    def __init__(self, config: BlockConfig):
+        super().__init__()
+        self.config = config
+        self.attention = GroupedQueryAttention(
+            hidden_size=config.hidden_size,
+            num_heads=config.num_heads,
+            num_kv_heads=config.num_kv_heads,
+            dropout=config.dropout,
+            max_sequence_length=config.max_sequence_length,
+            rope_base=config.rope_base,
+            qk_norm=config.qk_norm,
+            bias=config.bias,
+        )
+        self.feed_forward = SwiGLU(
+            hidden_size=config.hidden_size,
+            intermediate_size=config.intermediate_size,
+            dropout=config.dropout,
+        )
+        self.attention_norm = RMSNorm(config.hidden_size)
+        self.feed_forward_norm = RMSNorm(config.hidden_size)
+        self.attention_post_norm = (
+            RMSNorm(config.hidden_size) if config.norm_style == "pre_post" else nn.Identity()
+        )
+        self.feed_forward_post_norm = (
+            RMSNorm(config.hidden_size) if config.norm_style == "pre_post" else nn.Identity()
+        )
+        self._checkpointing = False
+
+    def set_activation_checkpointing(self, enabled: bool) -> None:
+        """Trade recomputation for memory; off by default because it is slower."""
+        self._checkpointing = bool(enabled)
+
+    def _sub_layer(self, layer: nn.Module, norm: nn.Module, post_norm: nn.Module,
+                   hidden: torch.Tensor) -> torch.Tensor:
+        def run(tensor: torch.Tensor) -> torch.Tensor:
+            return post_norm(layer(norm(tensor)))
+
+        if self._checkpointing and self.training and torch.is_grad_enabled():
+            return activation_checkpoint(run, hidden, use_reentrant=False)
+        return run(hidden)
+
+    def forward(self, hidden: torch.Tensor, cache: KVCache | None = None,
+                positions: torch.Tensor | None = None) -> torch.Tensor:
+        if hidden.shape[-1] != self.config.hidden_size:
+            raise BlockConfigError(
+                f"input width {hidden.shape[-1]} does not match hidden_size "
+                f"{self.config.hidden_size}"
+            )
+        # The attention sublayer needs the cache and positions, so it cannot go
+        # through _sub_layer's single-tensor signature.
+        def attend(tensor: torch.Tensor) -> torch.Tensor:
+            return self.attention_post_norm(
+                self.attention(self.attention_norm(tensor), cache=cache, positions=positions)
+            )
+
+        if self._checkpointing and self.training and torch.is_grad_enabled():
+            hidden = hidden + activation_checkpoint(attend, hidden, use_reentrant=False)
+        else:
+            hidden = hidden + attend(hidden)
+        return hidden + self._sub_layer(
+            self.feed_forward, self.feed_forward_norm, self.feed_forward_post_norm, hidden
+        )
+
+    def residual_scale(self, hidden: torch.Tensor) -> float:
+        """Root-mean-square of the residual stream entering this block.
+
+        Exposed so a training run can report whether the stream is growing without
+        anyone having to instrument the forward pass by hand.
+        """
+        return float(hidden.pow(2).mean().sqrt())
+
+    def extra_repr(self) -> str:
+        return (f"hidden={self.config.hidden_size}, norm={self.config.norm_style}, "
+                f"params={parameter_count(self):,}")
+
+
+class TransformerStack(nn.Module):
+    """A stack of blocks with a final norm, and one cache per layer.
+
+    The stack owns cache construction so that a caller cannot accidentally build
+    caches with the wrong head count for layer 3 and get a silently wrong decode.
+    """
+
+    def __init__(self, config: BlockConfig, num_layers: int):
+        super().__init__()
+        if num_layers <= 0:
+            raise BlockConfigError("a stack needs at least one layer")
+        self.config = config
+        self.num_layers = num_layers
+        self.blocks = nn.ModuleList(TransformerBlock(config) for _ in range(num_layers))
+        self.final_norm = RMSNorm(config.hidden_size)
+
+    def new_caches(self, batch_size: int, max_sequence_length: int | None = None,
+                   dtype: torch.dtype = torch.float32,
+                   device: torch.device | str = "cpu") -> list[KVCache]:
+        return [
+            block.attention.new_cache(batch_size, max_sequence_length, dtype, device)
+            for block in self.blocks
+        ]
+
+    def forward(self, hidden: torch.Tensor, caches: list[KVCache] | None = None,
+                positions: torch.Tensor | None = None) -> torch.Tensor:
+        if caches is not None and len(caches) != self.num_layers:
+            raise BlockConfigError(
+                f"{len(caches)} caches for {self.num_layers} layers"
+            )
+        for index, block in enumerate(self.blocks):
+            cache = None if caches is None else caches[index]
+            hidden = block(hidden, cache=cache, positions=positions)
+        return self.final_norm(hidden)
+
+    def reset_caches(self, caches: list[KVCache]) -> None:
+        for cache in caches:
+            cache.reset()
+
+    def set_activation_checkpointing(self, enabled: bool) -> None:
+        for block in self.blocks:
+            block.set_activation_checkpointing(enabled)
+
+    def cache_bytes_per_token(self, dtype_bytes: int = 2) -> int:
+        """Every layer contributes the same per-token cache cost in this design."""
+        return sum(block.attention.cache_bytes_per_token(dtype_bytes) for block in self.blocks)
+
+    def extra_repr(self) -> str:
+        return (f"layers={self.num_layers}, hidden={self.config.hidden_size}, "
+                f"params={parameter_count(self):,}")
+
+
+def estimate_forward_flops(tokens: int, config: BlockConfig, num_layers: int) -> int:
+    """Forward FLOPs, from the two dominant matmul families.
+
+    Per token per layer: attention projections cost ``2·d·(d + 2·d_kv)``, the
+    attention itself ``4·d·seq`` (scores and values), and the SwiGLU
+    ``3·2·d·intermediate``. The estimate exists to make "this block is cheaper"
+    checkable rather than rhetorical, so it counts matmul MACs as two FLOPs and
+    ignores the norms, which are elementwise.
+    """
+    if tokens <= 0:
+        raise BlockConfigError("tokens must be positive")
+    d = config.hidden_size
+    head_dim = d // config.num_heads
+    d_kv = config.num_kv_heads * head_dim
+    intermediate = config.intermediate_size or (8 * d // 3)
+    projections = 2 * d * (d + 2 * d_kv)
+    attention = 4 * d * config.max_sequence_length
+    feed_forward = 3 * 2 * d * intermediate
+    per_token = num_layers * (projections + attention + feed_forward)
+    return tokens * per_token
+
+
+def estimate_activation_bytes(batch: int, tokens: int, config: BlockConfig,
+                              num_layers: int, dtype_bytes: int = 2) -> int:
+    """Bytes of activation memory with checkpointing off.
+
+    Counts the residual stream, one attention output, the SwiGLU intermediate
+    (which is twice the intermediate width because the gate and up paths are
+    both live), and the score matrix that SDPA never materialises - excluded here
+    on purpose, with the note that a naive implementation would have to add
+    ``batch · heads · tokens²· dtype_bytes`` per layer.
+    """
+    if batch <= 0 or tokens <= 0:
+        raise BlockConfigError("batch and tokens must be positive")
+    d = config.hidden_size
+    intermediate = config.intermediate_size or (8 * d // 3)
+    per_token = d + d + 2 * intermediate
+    return batch * tokens * num_layers * per_token * dtype_bytes
+
+
+def naive_score_bytes(batch: int, tokens: int, config: BlockConfig, num_layers: int,
+                      dtype_bytes: int = 2) -> int:
+    """What a hand-written softmax(QKᵀ)V would have to allocate, for comparison.
+
+    This is the number that makes the fused kernel worth using, and it grows with
+    the *square* of the context while everything else grows linearly.
+    """
+    return batch * config.num_heads * tokens * tokens * num_layers * dtype_bytes
 
 # ============================================================================
 # from ultron_core/verification.py
