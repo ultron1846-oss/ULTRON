@@ -47,6 +47,7 @@ MODULES = (
     "predictive",
     "routing",
     "memory",
+    "attention",
     "model",
     "sampling",
     "decoding",
