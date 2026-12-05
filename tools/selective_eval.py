@@ -1,0 +1,74 @@
+"""Measure precision at a stated coverage for verifier-gated answering.
+
+Sampling a model and checking every answer with the exact engine gives a system that
+either answers correctly or refuses. The interesting number is not accuracy alone but the
+pair: how often it answers, and how often an answer is right.
+
+    python3 tools/selective_eval.py --checkpoint /tmp/ultron-2digit-8k \
+        --pairs-from /tmp/ultron-2digit-8k/metrics.json --n 5
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from ultron_core.selective import answer_with_guarantee, risk_coverage  # noqa: E402
+from ultron_core.test_time import CallBudget  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_time_eval as harness  # noqa: E402
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--checkpoint", required=True)
+    parser.add_argument("--pairs-from", required=True,
+                        help="metrics.json from the run that produced the checkpoint")
+    parser.add_argument("--task", default=None,
+                        help="which held-out set to score; defaults to every recorded task")
+    parser.add_argument("--n", type=int, default=5)
+    parser.add_argument("--temperature", type=float, default=0.8)
+    parser.add_argument("--out", default="/tmp/ultron-selective")
+    args = parser.parse_args(argv)
+
+    directory = Path(args.checkpoint)
+    model, tokenizer = harness.load_model(directory)
+    solve = harness.make_solver(model, tokenizer, seed=0)
+    withheld = harness.held_out_sets(Path(args.pairs_from))
+    tasks = [args.task] if args.task else sorted(withheld)
+    unknown = [task for task in tasks if task not in withheld]
+    if unknown:
+        raise SystemExit(f"{args.pairs_from} records no held-out set for {unknown}")
+
+    report: dict[str, object] = {"checkpoint": str(directory), "n": args.n,
+                                 "temperature": args.temperature, "conditions": {}}
+    for task in tasks:
+        results = []
+        for question, reference in withheld[task]:
+            answer = answer_with_guarantee(
+                question, solve, n=args.n, temperature=args.temperature,
+                budget=CallBudget(limit=args.n))
+            results.append((answer, reference))
+        scores = risk_coverage(results)
+        calls = sum(answer.calls for answer, _ in results) / len(results)
+        report["conditions"][task] = {**scores, "mean_calls": calls}
+        print(f"\n{task}: {len(results)} held-out questions")
+        print(f"  coverage  {scores['coverage']:.3f}  ({scores['answered']}/{scores['total']} answered)")
+        print(f"  precision {scores['precision']:.3f}  ({scores['correct']}/{scores['answered']} of answers correct)")
+        print(f"  accuracy if refusals count as wrong: {scores['accuracy']:.3f}")
+        print(f"  mean calls {calls:.2f}")
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "metrics.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(f"\nwrote {out / 'metrics.json'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
