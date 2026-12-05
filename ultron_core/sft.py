@@ -33,6 +33,7 @@ from .lm import UltronLM
 
 __all__ = [
     "SFTError",
+    "IGNORE_INDEX",
     "ChatFormat",
     "InstructionExample",
     "SupervisedWindows",

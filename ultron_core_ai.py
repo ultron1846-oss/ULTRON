@@ -97,9 +97,9 @@ Contents, in dependency order:
   25446  ultron_core/pretrain.py
   25861  ultron_core/scale.py
   26224  ultron_core/sft.py
-  26522  ultron_core/squarefree.py
-  26682  ultron_core/indexed_verified_dataset.py
-  27072  ultron_core/verified_dataset.py
+  26523  ultron_core/squarefree.py
+  26683  ultron_core/indexed_verified_dataset.py
+  27073  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -26318,6 +26318,7 @@ trainer only ever sees ``(inputs, targets)``, and the masking lives in the targe
 
 _sft__all__ = [
     "SFTError",
+    "IGNORE_INDEX",
     "ChatFormat",
     "InstructionExample",
     "SupervisedWindows",
