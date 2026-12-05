@@ -21,36 +21,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import torch  # noqa: E402
-
 from ultron_core.bpe import train_bpe  # noqa: E402
 from ultron_core.lm import LMConfig, UltronLM  # noqa: E402
 from ultron_core.pretrain import TrainConfig, Trainer, loss_improvement  # noqa: E402
+from ultron_core.arithmetic_tasks import TASKS, examples, split  # noqa: E402
 from ultron_core.sft import (  # noqa: E402
     ChatFormat,
-    InstructionExample,
     build_windows,
     evaluate_answers,
 )
-
-
-def make_pairs() -> list[InstructionExample]:
-    """Every ordered sum of two digits, as a prompt/answer pair."""
-    return [
-        InstructionExample(f"What is {left} + {right}?", str(left + right))
-        for left in range(10) for right in range(10)
-    ]
-
-
-def split(pairs: list[InstructionExample], held_out: int, seed: int):
-    """Split by example, so a held-out question is a question never trained on."""
-    generator = torch.Generator().manual_seed(seed)
-    order = torch.randperm(len(pairs), generator=generator).tolist()
-    chosen = set(order[:held_out])
-    train = [pair for index, pair in enumerate(pairs) if index not in chosen]
-    validation = [pairs[index] for index in sorted(chosen)]
-    return train, validation
-
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Supervised fine-tuning demo")
@@ -64,11 +43,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--held-out", type=int, default=40)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--threads", type=int, default=2)
+    parser.add_argument("--task", default="single",
+                        help="arithmetic task from ultron_core.arithmetic_tasks: "
+                             "single, no-carry, double, triple")
     parser.add_argument("--out", default="/tmp/ultron-sft")
     args = parser.parse_args(argv)
 
     chat = ChatFormat()
-    train, validation = split(make_pairs(), args.held_out, args.seed)
+    if args.task not in TASKS:
+        raise SystemExit(f"unknown task {args.task!r}; choose from {sorted(TASKS)}")
+    task = TASKS[args.task].description
+    train, validation = split(examples(args.task), args.held_out, args.seed)
     corpus = "".join(chat.prompt_text(pair) + chat.answer_text(pair) for pair in train)
     tokenizer = train_bpe(corpus, vocab_size=args.vocab, specials=chat.specials())
 
@@ -79,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
                  context=args.context),
         seed=args.seed,
     )
-    before = evaluate_answers(model, tokenizer, validation, chat, max_new_tokens=4)
+    before = evaluate_answers(model, tokenizer, validation, chat, max_new_tokens=6)
 
     trainer = Trainer(
         model,
@@ -90,14 +75,15 @@ def main(argv: list[str] | None = None) -> int:
         windows,
     )
     history = trainer.run()
-    after = evaluate_answers(model, tokenizer, validation, chat, max_new_tokens=4)
+    after = evaluate_answers(model, tokenizer, validation, chat, max_new_tokens=6)
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     tokenizer.save(out / "tokenizer.json")
     checkpoint = trainer.save(out / "checkpoint.pt")
     metrics = {
-        "task": "single-digit addition, answers held out by pair",
+        "task": f"{task} addition, answers held out by question",
+        "task_key": args.task,
         "train_examples": len(train),
         "held_out_examples": len(validation),
         # Exactly which examples were withheld, so an evaluation can score only those
@@ -125,7 +111,6 @@ def main(argv: list[str] | None = None) -> int:
                        "tokens_per_second", "loss", "accuracy_before", "accuracy_after")},
                      indent=2))
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -78,9 +78,11 @@ selector could reach).
    (0.100 → 0.133) and *degrades* the easy one (0.840 → 0.800), because hotter sampling
    destroys answers the greedy path had right. Any claim that "more sampling is better"
    without a temperature is incomplete.
-5. **A capability the model lacks cannot be conjured.** The two-digit control is 0.000
-   everywhere: no sample is correct, so no selector can rescue it. Test-time compute scales
-   what is there; it does not create what is not.
+5. **A capability the model lacks cannot be conjured.** The two-digit control was 0.000
+   everywhere: no sample is correct, so no selector could rescue it. Test-time compute
+   scales what is there; it does not create what is not. (That control has since been
+   trained: `docs/ARITHMETIC_CAPABILITY.md` takes two-digit addition from 0.000 to 0.880,
+   and test-time compute on it *loses* two questions - see that document.)
 
 ## Reproducing
 

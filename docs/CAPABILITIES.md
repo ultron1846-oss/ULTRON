@@ -89,7 +89,9 @@ FLOPs accounting that makes the gap concrete is in the scaling section of
 
 | Stage | Status | Note |
 |---|---|---|
-| Supervised fine-tuning on instructions | Absent | The `SFT` label appears in the roadmap only; nothing in the run uses instruction data |
+| Supervised fine-tuning on instructions | **Measured** | `ultron_core/sft.py` + `tools/sft_demo.py`: answer-only loss; single-digit addition 0.000 → 0.840 on held-out questions |
+| Two-digit addition | **Measured** | `docs/ARITHMETIC_CAPABILITY.md`: 0.000 → 0.880 on 200 unseen sums; 4,000 steps reached 0.455 |
+| Three-term addition | Measured, absent | 0.010 on held-out questions; never trained, and two-digit training did not transfer |
 | Preference optimisation (DPO/PPO) | Absent | No preference dataset, no reward model |
 | RL with verifiable rewards | Absent | The verifiers exist (`ultron_core/curriculum.py`, Level-1 maths tools); nothing yet scores a sampled completion against them |
 | Adversarial self-correction protocol (4 phases) | Implemented | `ultron_core/reasoning_protocol.py`, validated; not measured (needs a model that follows prose) |
@@ -146,9 +148,11 @@ score a sampled completion exists and the model is not yet the thing being score
 
 Ordered by cost, cheapest first:
 
-1. **Instruction data and an SFT pass** — a few thousand prompt/answer pairs in the same
-   tokenizer, a masked loss over the answer span only, and the same trainer. Days, not
-   months, on CPU at this model size.
+1. **A curriculum beyond two-digit addition** — instruction data and an SFT pass exist
+   (`tools/sft_demo.py`), single-digit addition is at 0.840 and two-digit at 0.880 on held-out
+   questions (`docs/ARITHMETIC_CAPABILITY.md`). The next step is not more single-column sums
+   but a task that needs intermediate steps: three-term sums stay at 0.010 because nothing
+   trains them. Cheap on CPU at this model size - the two-digit run took 8 minutes.
 2. **Verifier-scored RL** — sample completions, score with the existing Level-1
    checkers, use the score as a reward. The pieces exist; the loop does not.
 3. **Longer context** — train at 64, then continue at 512 with the windowed attention
