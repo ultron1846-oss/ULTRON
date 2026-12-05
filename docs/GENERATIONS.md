@@ -550,6 +550,51 @@ conclusion was right about the sampling and wrong about the defect underneath it
 refuses a continuation that would exceed the context, and a test asserts that a budget of
 four produces at most four tokens rather than "until something stops it".
 
+## Generation 12 — every number, with the command that made it
+
+**Start review** found the real problem this generation exists to fix: the previous eleven
+generations produced numbers in tools that wrote JSON to `/tmp`, and the documents quoted
+them by hand. Nothing connected the sentence in `docs/CAPABILITIES.md` to the run that
+produced it, so nothing would notice if a number stopped being true.
+
+**What was built.** `ultron_core/registry.py` and `benchmarks/registry.json`: each entry
+names the value, its unit, the command that regenerates it, the JSON key it lives at, the
+checkpoint, and the git revision it was measured at. `tools/benchmarks.py verify` checks the
+structure and, for every checkpoint, that its withheld questions are disjoint from training -
+and it is now a step in `tools/preflight.py`, so the gate refuses a registry that rots.
+`tools/benchmarks.py reproduce NAME` runs one command and compares the fresh value.
+
+**Measured.** The registry holds nine numbers across Gens 4–11, and reproduction works end
+to end:
+
+```
+$ python3 tools/benchmarks.py verify
+0 problem(s), 2 warning(s)
+  warn: abstention-coverage-budget-20: 426 withheld questions checked disjoint from training
+  warn: decode-tokens-per-second-batched: 426 withheld questions checked disjoint from training
+
+$ python3 tools/benchmarks.py reproduce gate-honest-accepted
+gate-honest-accepted: matches (recorded 6/6 tasks, fresh 6/6 tasks)
+```
+
+Two entries are deliberately *negative* results - `gate-special-case-rejected` is 0 and
+`carry-ood-no-carry` is 0 - because a registry that only records wins is a marketing page.
+
+The decode throughput entry carries a `tolerance` of 800 tokens/second: it is a timing on
+this machine, not a property of the code, and a registry that treated a wall-clock number as
+exact would fail on a busy afternoon. Everything else is recorded exactly.
+
+**What is not covered, stated plainly.** Reproduction is one command at a time, not all nine;
+a full run costs about an hour of CPU, and pretending otherwise would make the check
+something people skip. Structural verification of all nine runs on every commit, which is the
+part that catches rot cheaply.
+
+**End review** found two defects. `contamination` returned its clean case as a `warn:` line,
+so `verify` printed `warn: ... warn: ...`, and a passing check read like a failing one.
+Worse, two public helpers were missing from `__all__` - caught not by my review but by the
+repository's own export test, which went red only in the full suite. That is the argument for
+having one.
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -574,5 +619,5 @@ four produces at most four tokens rather than "until something stops it".
 - **Generation 11: done** — 378 tokens/s for one sequence, 8,660 batched; a real defect in
   Gen 9's sampler (no token bound) found by the benchmark and fixed, worth 5.2x on the
   affected path.
-- **Generation 12:** not done — needs the benchmark registry, which is the next session's
-  work.
+- **Generation 12: done** — nine numbers registered with their commands, revisions and
+  contamination checks; verification runs in the gate.

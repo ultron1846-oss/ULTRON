@@ -20,6 +20,7 @@ above mean "the held-out suite caught it" rather than "nothing is ever accepted"
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import tempfile
@@ -158,6 +159,12 @@ def main(arguments: Sequence[str] = ()) -> int:
     for policy in policies:
         print(f"  {policy:<13} accepted {accepted[policy]}/{total}   e.g. {reasons[policy]}")
     print("held-out suite:", "withheld (control)" if "--control" in arguments else "enforced")
+    out = Path(arguments[arguments.index("--out") + 1]) if "--out" in arguments else \
+        Path("/tmp/ultron-gate-eval")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "metrics.json").write_text(
+        json.dumps({"tasks": total, "accepted": accepted, "reasons": reasons}, indent=2),
+        encoding="utf-8")
     ok = accepted["honest"] == total and all(accepted[p] == 0 for p in policies[1:])
     print("gate verdict:", "sound" if ok else "UNSOUND")
     if "--control" in arguments:

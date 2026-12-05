@@ -99,6 +99,16 @@ def check_coverage() -> tuple[bool, str]:
     return False, output.splitlines()[0] if output else "coverage check failed"
 
 
+def check_registry() -> tuple[bool, str]:
+    """Every published number still names a script, a revision and a clean checkpoint."""
+    tool = ROOT / "tools" / "benchmarks.py"
+    if not tool.is_file():
+        return True, "registry tool absent"
+    code, output, _ = _run([PYTHON, str(tool), "verify"])
+    first = output.strip().splitlines()[0] if output.strip() else "registry check failed"
+    return code == 0, first
+
+
 def check_stats() -> tuple[bool, str]:
     script = ROOT / "tools" / "code-stats.mjs"
     if not script.exists():
@@ -161,6 +171,7 @@ CHECKS = (
     ("pyflakes", check_pyflakes),
     ("bundle", check_bundle),
     ("coverage", check_coverage),
+    ("registry", check_registry),
     # "engine" rebuilds the browser bundle, so it costs about a second; the
     # statistics regeneration is the traditional last check and stays last.
     ("engine", check_math_engine),
