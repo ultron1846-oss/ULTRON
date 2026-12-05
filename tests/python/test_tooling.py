@@ -6,8 +6,11 @@ the whole preflight (it shells out to builds), and instead exercise the decision
 logic and one real check that is cheap.
 """
 
+import contextlib
 import pathlib
+import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
@@ -65,11 +68,67 @@ class ResyncTest(unittest.TestCase):
     def test_plan_is_branch_specific(self):
         self.assertIn("example-branch", resync_pr.plan("example-branch")[-1])
 
+    @contextlib.contextmanager
+    def _scratch_repository(self):
+        """A throwaway repo with origin/main, a feature branch ahead of it, and a commit.
+
+        The dry-run property used to be tested against whatever checkout the test
+        happened to run in, which made it pass on a developer branch and fail in
+        CI, where actions/checkout leaves a detached HEAD and the tool correctly
+        refuses to run. Building the repository here tests the tool rather than
+        the caller's environment.
+        """
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+
+            def git(*args: str) -> None:
+                subprocess.run(["git", *args], cwd=root, check=True,
+                               capture_output=True, text=True)
+
+            git("init", "-q", "-b", "main")
+            git("config", "user.email", "test@example.com")
+            git("config", "user.name", "test")
+            (root / "base.txt").write_text("base\n")
+            git("add", "base.txt")
+            git("commit", "-q", "-m", "base")
+            git("update-ref", "refs/remotes/origin/main", "HEAD")
+            git("checkout", "-q", "-b", "feature")
+            (root / "ahead.txt").write_text("ahead\n")
+            git("add", "ahead.txt")
+            git("commit", "-q", "-m", "ahead of main")
+            yield root
+
     def test_dry_run_does_not_touch_the_repository(self):
-        before = resync_pr.git("rev-parse", "HEAD")
-        code = resync_pr.main(["--dry-run", "--allow-dirty"])
-        self.assertEqual(code, 0)
-        self.assertEqual(resync_pr.git("rev-parse", "HEAD"), before)
+        with self._scratch_repository() as root:
+            before = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root,
+                                    capture_output=True, text=True, check=True).stdout
+            code = resync_pr.main(["--dry-run", "--allow-dirty", "--repo", str(root)])
+            after = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root,
+                                   capture_output=True, text=True, check=True).stdout
+            self.assertEqual(code, 0)
+            self.assertEqual(after, before)
+            self.assertEqual(subprocess.run(["git", "status", "--porcelain"], cwd=root,
+                                            capture_output=True, text=True).stdout, "")
+
+    def test_dry_run_is_not_blocked_by_untracked_files(self):
+        with self._scratch_repository() as root:
+            (root / "scratch.tmp").write_text("untracked\n")
+            self.assertEqual(
+                resync_pr.main(["--dry-run", "--allow-dirty", "--repo", str(root)]), 0
+            )
+
+    def test_dirty_tree_is_refused(self):
+        with self._scratch_repository() as root:
+            (root / "scratch.tmp").write_text("untracked\n")
+            self.assertEqual(resync_pr.main(["--dry-run", "--repo", str(root)]), 1)
+
+    def test_detached_head_is_refused(self):
+        with self._scratch_repository() as root:
+            subprocess.run(["git", "checkout", "-q", "--detach"], cwd=root,
+                           check=True, capture_output=True)
+            self.assertEqual(
+                resync_pr.main(["--dry-run", "--allow-dirty", "--repo", str(root)]), 1
+            )
 
     def test_commits_ahead_is_zero_for_a_missing_ref(self):
         self.assertEqual(resync_pr.commits_ahead("no-such-branch-xyz"), 0)

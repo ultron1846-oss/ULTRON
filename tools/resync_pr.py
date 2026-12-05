@@ -44,9 +44,16 @@ class ResyncError(RuntimeError):
     """The repository is not in a state where a resync is safe."""
 
 
-def git(*args: str, check: bool = True) -> str:
+def git(*args: str, check: bool = True, repo: pathlib.Path | None = None) -> str:
+    """Run a git command against ``repo`` (default: the repository holding this file).
+
+    ``repo`` exists so the safety rules can be tested against a throwaway
+    repository. Without it, the only repository this function could ever inspect
+    was the caller's own checkout, which made the tests depend on whether CI had
+    left a detached HEAD rather than on whether the tool was correct.
+    """
     completed = subprocess.run(
-        ["git", *args], cwd=ROOT, capture_output=True, text=True
+        ["git", *args], cwd=repo or ROOT, capture_output=True, text=True
     )
     if check and completed.returncode != 0:
         raise ResyncError(
@@ -67,17 +74,17 @@ def python(*args: str, check: bool = True) -> str:
     return (completed.stdout + completed.stderr).strip()
 
 
-def current_branch() -> str:
-    return git("rev-parse", "--abbrev-ref", "HEAD")
+def current_branch(repo: pathlib.Path | None = None) -> str:
+    return git("rev-parse", "--abbrev-ref", "HEAD", repo=repo)
 
 
-def ensure_safe(allow_dirty: bool) -> str:
-    branch = current_branch()
+def ensure_safe(allow_dirty: bool, repo: pathlib.Path | None = None) -> str:
+    branch = current_branch(repo)
     if branch in PROTECTED_BRANCHES:
         raise ResyncError(f"refusing to rewrite {branch!r}")
     if not branch or branch == "HEAD":
         raise ResyncError("detached HEAD; check out the branch first")
-    status = git("status", "--porcelain")
+    status = git("status", "--porcelain", repo=repo)
     if status and not allow_dirty:
         raise ResyncError(
             "working tree is dirty; commit or stash first (or pass --allow-dirty "
@@ -86,8 +93,8 @@ def ensure_safe(allow_dirty: bool) -> str:
     return branch
 
 
-def commits_ahead(base: str) -> int:
-    count = git("rev-list", "--count", f"origin/{base}..HEAD", check=False)
+def commits_ahead(base: str, repo: pathlib.Path | None = None) -> int:
+    count = git("rev-list", "--count", f"origin/{base}..HEAD", check=False, repo=repo)
     return int(count) if count.isdigit() else 0
 
 
@@ -154,11 +161,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--allow-dirty", action="store_true",
                         help="tolerate a dirty tree (untracked files)")
     parser.add_argument("--base", default="main", help="base branch (default main)")
+    parser.add_argument("--repo", default=None,
+                        help="repository to operate on (default: the one holding this tool)")
     args = parser.parse_args(argv)
+    repo = pathlib.Path(args.repo) if args.repo else None
 
     try:
-        branch = ensure_safe(args.allow_dirty)
-        if commits_ahead(args.base) == 0:
+        branch = ensure_safe(args.allow_dirty, repo)
+        if commits_ahead(args.base, repo) == 0:
             print(f"{branch} is not ahead of {args.base}; nothing to resync")
             return 0
         if args.dry_run:
