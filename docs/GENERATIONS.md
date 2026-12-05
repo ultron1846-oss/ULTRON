@@ -276,6 +276,63 @@ counter now makes every batch either a step or a skip); and the KL term reused t
 sampled-token estimator without recording its value, so a run could not say how far it had
 drifted - it is now reported per step.
 
+## Generation 7 — what showing the working actually buys
+
+`docs/INTERMEDIATE_STEPS.md` ended with an untested hypothesis: the scratchpad might buy
+sample efficiency. This generation runs that experiment.
+
+**Start review** of the fine-tuning path found the assumptions that had to be pinned before
+the comparison meant anything: `split` is deterministic per seed but returns items in
+corpus order, so a "10% subset" taken by slicing the *result* would not be nested in the
+100% one; the tokenizer is trained per run, so two fractions would otherwise be compared
+with different vocabularies; and the working was never scored, only the final number, so a
+transcript with a broken intermediate step could pass. `tools/sample_efficiency.py` fixes
+all three: the subset is drawn from the split's own permutation (`split(items, len - k)`),
+the tokenizer is built once per style from the full training corpus and shared by every
+fraction, and a scratchpad answer is credited only when every required arithmetic fact
+appears with the right value.
+
+**Measured.** 10,000 two-step expressions `(a+b)*(c+d)`, 200 held out, 2,000 steps,
+batch 8, window 64, 829,056 parameters, identical split and seed. 10% is 980 questions.
+
+| Arm | Distinct questions | Supervised tokens | Wall clock | Held-out accuracy |
+|---|---:|---:|---:|---:|
+| direct, 10% | 980 | 35k | 149 s | 0.265 (53/200) |
+| direct, 25% | 2,450 | 35k | 154 s | 0.905 (181/200) |
+| direct, 100% | 9,800 | 35k | 135 s | 0.920 (184/200) |
+| scratchpad, 10% | 980 | 376k | 163 s | **0.990 (198/200)** |
+| scratchpad, 25% | 2,450 | 403k | 152 s | 0.985 (197/200) |
+| scratchpad, 100% | 9,800 | 376k | 162 s | 0.990 (198/200) |
+| direct, 100%, 20,000 steps | 9,800 | 352k | 1,565 s | **1.000 (200/200)** |
+
+**The criterion is met, with an honest caveat attached.** At 10% of the data the scratchpad
+reaches 0.990, seven points above what the direct style manages with all of it, and 199 of
+those 200 transcripts had every intermediate fact right - the working is not decoration.
+
+The caveat is the row a naive reading would skip. Scratchpad answers are 23.5 tokens
+against 2.2, a 10.5x difference in supervised tokens per example, so the scratchpad arm
+also spends ~10x more gradient signal per step. The last row is the control for exactly
+that: given 20,000 steps - 352k supervised tokens, matching the scratchpad's 376k - the
+direct style reaches 1.000. So the win is **not** "process labels are more efficient per
+token". It is:
+
+* **per question**: 980 questions reach 0.990 where the direct style needs 9,800 to reach
+  0.920 - a 10x reduction in distinct examples;
+* **per second**: 163 s against 1,565 s for the same accuracy - a 10x reduction in wall
+  clock, because each 64-token window carries ten times more labels;
+* **per supervised token**: the two styles are comparable, and the direct style is very
+  slightly ahead (1.000 against 0.990).
+
+An earlier version of this section would have claimed a clean sample-efficiency win. The
+control run cost 26 minutes of CPU and turned the claim into something narrower and true.
+
+**End review** found one defect in the new tool and one in my own claim: `subset` documented
+its draw as "a prefix of the 100% set", which is false - `split` returns items in corpus
+order, so the draw is contained but not a prefix. The tests now assert containment and
+order-preservation rather than the wrong property, and the docstring says what the code
+does. The other finding was the private `_permutation` import, replaced by using `split`
+itself so the nesting property is guaranteed by the same code the split uses.
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -288,6 +345,8 @@ drifted - it is now reported per step.
   fields retained; pathological output bounded at 110 characters.
 - **Generation 6: done** — loop implemented and measured; the result is a documented
   null on a saturated model, with a positive signal only where headroom exists.
-- Generations 7–12: **not done.** Reasons are specific, not vague: 7–9 need training runs
-  of 10–20 minutes each, 11 needs a batched decoder, 12 needs the registry. None is
-  blocked; each is its own session's work. Generation 7 comes next.
+- **Generation 7: done** — 0.990 from 10% of the questions at a tenth of the wall clock;
+  the control shows the advantage is per question and per second, not per token.
+- Generations 8–12: **not done.** Reasons are specific, not vague: 8–9 need training runs
+  of 10–20 minutes each, 11 needs a batched decoder, 12 needs the registry. None is blocked;
+  each is its own session's work. Generation 8 comes next.

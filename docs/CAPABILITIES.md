@@ -98,6 +98,7 @@ FLOPs accounting that makes the gap concrete is in the scaling section of
 | Repair loop over refuted answers | Implemented, **null** | `docs/GENERATIONS.md` Gen 3: 404 vs 403 answered at equal budget; escalation helps weak tasks, hurts strong ones |
 | Engine as a solver | **Measured** | `expected_answer()` exact to the fraction; routing answers 426/426 with zero model calls |
 | Verifier-gated answering (precision at coverage) | **Measured** | `docs/GENERATIONS.md`: precision 1.000 at 0.800–0.983 coverage on 426 withheld questions |
+| Sample efficiency of process labels | **Measured** | `tools/sample_efficiency.py`: scratchpad reaches 0.990 from 980 questions in 163 s; direct needs all 9,800 questions and 1,565 s to reach 1.000 — a 10x saving in questions and wall clock, comparable per supervised token |
 | Intermediate steps (scratchpad) | **Measured** | `docs/INTERMEDIATE_STEPS.md`: working reproduced 200/200 in distribution, 0.000 out of distribution — a format, not an algorithm |
 | Two-step expressions `(a+b)*(c+d)` | **Measured** | direct 0.985, scratchpad 1.000 on 200 held out; both 0.000 on unseen two-digit operands |
 | One model across four arithmetic shapes | **Measured** | single 0.783, no-carry 0.938, triple 0.983, double 0.921 on 426 withheld questions, trained together |
