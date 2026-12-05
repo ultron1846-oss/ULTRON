@@ -72,6 +72,7 @@ def answer_with_guarantee(
     verifier: Callable[[str, str], Verdict] = arithmetic_verifier,
     budget: CallBudget | None = None,
     greedy_first: bool = True,
+    solve_many: Callable[[str, int, float], list[str]] | None = None,
 ) -> SelectiveAnswer:
     """Sample up to ``n`` candidates and return the first one the verifier accepts.
 
@@ -99,7 +100,7 @@ def answer_with_guarantee(
 
     outcome = best_of_n(
         question, solve, n=n, temperature=temperature, verifier=verifier,
-        budget=budget or CallBudget(limit=n), early_exit=True,
+        budget=budget or CallBudget(limit=n), early_exit=True, solve_many=solve_many,
     )
     calls += outcome.calls
     if outcome.verified and outcome.answer.strip():

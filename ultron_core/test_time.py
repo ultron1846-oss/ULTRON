@@ -233,12 +233,18 @@ def best_of_n(
     verifier: Callable[[str, str], Verdict] = arithmetic_verifier,
     budget: CallBudget | None = None,
     early_exit: bool = True,
+    solve_many: Callable[[str, int, float], list[str]] | None = None,
 ) -> Outcome:
     """Sample up to ``n`` answers and keep the best verified one.
 
     With ``early_exit`` the search stops at the first verified answer, so the mean number
     of calls is far below ``n`` on easy questions. Without it every sample is generated,
     which is what an oracle-pass measurement needs.
+
+    ``solve_many`` draws several samples at once, which is how a local model is actually
+    fast: one prefill of the question and one batched step per token, instead of n
+    prefills. It trades the early exit away - every sample is drawn before verification -
+    so it is worth it only when a sample is cheap relative to the whole question.
     """
     if n < 1:
         raise TestTimeError("n must be at least 1")
@@ -248,6 +254,19 @@ def best_of_n(
         raise TestTimeError("solve must be callable")
     spent = budget if budget is not None else CallBudget(limit=n if early_exit else n)
     outcome = Outcome(answer="", strategy="best_of_n")
+    if solve_many is not None and n > 1:
+        wanted = min(n, spent.remaining)
+        if wanted >= 1:
+            for index, text in enumerate(list(solve_many(question, wanted, temperature))[:wanted]):
+                spent.spend()
+                verdict = verifier(question, text)
+                outcome.candidates.append(Candidate(text=text, verdict=verdict,
+                                                    call_index=index))
+        outcome.calls = spent.used
+        verified = [candidate for candidate in outcome.candidates
+                    if candidate.verdict.correct is True]
+        outcome.answer = verified[0].text if verified else majority(outcome.candidates)
+        return outcome
     for index in range(n):
         if spent.remaining < 1:
             break

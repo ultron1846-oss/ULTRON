@@ -239,6 +239,61 @@ class UltronLM(nn.Module):
         return produced
 
     @torch.no_grad()
+    def sample_batch(
+        self,
+        prompt: list[int],
+        n: int,
+        temperature: float = 1.0,
+        top_k: int | None = None,
+        eos_token_id: int | None = None,
+        generator: torch.Generator | None = None,
+    ) -> list[list[int]]:
+        """``n`` independent samples for one prompt, decoded together.
+
+        Best-of-N sampling used to call ``generate`` n times, paying a separate prefill
+        for the same prompt each time. The prompt is identical for every row, so the
+        rows share one KV cache and one batched step per token; the draws stay
+        independent because the multinomial is taken over the whole batch.
+        """
+        if n < 1:
+            raise LMError("n must be at least 1")
+        if temperature <= 0:
+            raise LMError("sampling needs a positive temperature")
+        if not prompt:
+            raise LMError("prompt cannot be empty")
+        if len(prompt) + 1 > self.config.context:
+            raise LMError("the prompt exceeds the model context")
+        ids = torch.as_tensor([list(prompt)] * n, dtype=torch.long)
+        caches = self.stack.new_caches(batch_size=n, max_sequence_length=self.config.context)
+        logits, _ = self.forward(ids, caches=caches, positions=torch.arange(len(prompt)))
+        produced: list[list[int]] = [[] for _ in range(n)]
+        finished = [False] * n
+        while True:
+            if all(finished) or caches[0].length >= self.config.context:
+                break
+            scaled = logits[:, -1, :].float() / temperature
+            if top_k is not None and top_k > 0:
+                values, indices = torch.topk(scaled, min(top_k, scaled.shape[-1]))
+                choices = torch.multinomial(torch.softmax(values, dim=-1), 1,
+                                            generator=generator).squeeze(-1)
+                tokens = indices[torch.arange(n), choices]
+            else:
+                tokens = torch.multinomial(torch.softmax(scaled, dim=-1), 1,
+                                           generator=generator).squeeze(-1)
+            for row in range(n):
+                if finished[row]:
+                    continue
+                token = int(tokens[row])
+                produced[row].append(token)
+                if eos_token_id is not None and token == eos_token_id:
+                    finished[row] = True
+            if all(finished):
+                break
+            logits, _ = self.forward(tokens.reshape(n, 1), caches=caches,
+                                     positions=torch.tensor([caches[0].length]))
+        return produced
+
+    @torch.no_grad()
     def generate_batch(
         self,
         prompts: list[list[int]],

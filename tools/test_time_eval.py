@@ -88,6 +88,28 @@ def make_solver(model: UltronLM, tokenizer: BPETokenizer, seed: int):
     return solve
 
 
+def make_many_solver(model: UltronLM, tokenizer: BPETokenizer, seed: int):
+    """A (question, n, temperature) -> list of texts callable backed by one batched draw.
+
+    Same distribution as ``make_solver`` at the same temperature, but the n samples share
+    a prefill and are decoded together. The generator is seeded from the question and the
+    base seed only, so a question always receives the same set of samples: a benchmark
+    that redraws differently between arms is not comparing arms.
+    """
+    def many(question: str, n: int, temperature: float) -> list[str]:
+        prompt_ids = tokenizer.encode(CHAT.prompt_text(_Example(question, "")))
+        budget = min(6, model.config.context - len(prompt_ids))
+        if budget < 1 or n < 1:
+            return []
+        generator = torch.Generator().manual_seed(seed * 1_000_003 + len(question) * 7919)
+        rows = model.sample_batch(prompt_ids, n, temperature=temperature, top_k=40,
+                                  eos_token_id=tokenizer.special_id(CHAT.end_tag),
+                                  generator=generator)
+        return [tokenizer.decode(row, skip_special_tokens=True) for row in rows]
+
+    return many
+
+
 class _Example:
     """The two fields the chat format reads; a full InstructionExample would validate."""
 
@@ -124,7 +146,7 @@ def score(predictions: list[str], references: list[str]) -> float:
 
 
 def evaluate(questions: list[tuple[str, str]], solve, *, n: int, early_exit: bool,
-             temperature: float = 0.8):
+             temperature: float = 0.8, solve_many=None):
     """Score best-of-N and the oracle ceiling on one shared set of samples.
 
     Both conditions must read the *same* draws, or they are not comparable: an early exit
@@ -139,18 +161,19 @@ def evaluate(questions: list[tuple[str, str]], solve, *, n: int, early_exit: boo
     calls = 0
     started = time.monotonic()
     for question, reference in questions:
-        samples: list[str] = []
+        # One prefill and one batched decode per token when the caller can draw a batch;
+        # otherwise n separate calls. Both paths hand the *same* number of samples to the
+        # verifier, so best-of-N and the ceiling are computed from comparable draws.
+        if solve_many is not None and n > 1:
+            samples = list(solve_many(question, n, temperature))[:n]
+        else:
+            samples = [solve(question, temperature) for _ in range(max(n, 1))]
         accepted: str | None = None
-        spent = 0
-        for _ in range(max(n, 1)):
-            text = solve(question, temperature)
-            spent += 1
-            samples.append(text)
+        for text in samples:
             verdict = arithmetic_verifier(question, text)
             verdicts.append(verdict)
-            if verdict.checked and verdict.correct and text.strip():
-                if accepted is None:
-                    accepted = text
+            if verdict.checked and verdict.correct and text.strip() and accepted is None:
+                accepted = text
         predictions.append(accepted if accepted is not None else "")
         references.append(reference)
         # Every condition reads the same draws; the early-exit figure is what the
@@ -217,15 +240,19 @@ def main(argv: list[str] | None = None) -> int:
                         help="sampling temperature for the best-of-N conditions")
     parser.add_argument("--held-out", type=int, default=25)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--batched", action="store_true",
+                        help="draw the n samples in one batched pass")
     parser.add_argument("--out", default="/tmp/ultron-test-time")
     args = parser.parse_args(argv)
 
     model, tokenizer = load_model(Path(args.checkpoint))
     solve = make_solver(model, tokenizer, args.seed)
+    solve_many = make_many_solver(model, tokenizer, args.seed) if args.batched else None
     report: dict[str, object] = {
         "checkpoint": str(args.checkpoint),
         "parameters": model.parameter_count(),
         "n": args.n,
+        "batched": bool(args.batched),
         "conditions": {},
     }
     withheld: dict[str, list[tuple[str, str]]] = {}
@@ -242,9 +269,9 @@ def main(argv: list[str] | None = None) -> int:
             questions = questions_for(task, args.held_out, seed=args.seed + len(task))
         baseline = greedy(model, tokenizer, questions, seed=args.seed + len(task))
         sampled = evaluate(questions, solve, n=args.n, early_exit=True,
-                           temperature=args.temperature)
+                           temperature=args.temperature, solve_many=solve_many)
         ceiling = evaluate(questions, solve, n=args.n, early_exit=False,
-                           temperature=args.temperature)
+                           temperature=args.temperature, solve_many=solve_many)
         report["conditions"][task] = {
             "label": label,
             "questions": len(questions),

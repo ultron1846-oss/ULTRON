@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -42,12 +43,18 @@ def main(argv: list[str] | None = None) -> int:
                         default="guarantee",
                         help="guarantee: verified sampling; repair: avoids refuted answers; "
                              "engine: exact engine first")
+    parser.add_argument("--no-greedy", action="store_true",
+                        help="skip the greedy first attempt, so n samples are always drawn")
+    parser.add_argument("--batched", action="store_true",
+                        help="draw the n candidates in one batched pass instead of "
+                             "calling the model sample by sample")
     parser.add_argument("--out", default="/tmp/ultron-selective")
     args = parser.parse_args(argv)
 
     directory = Path(args.checkpoint)
     model, tokenizer = harness.load_model(directory)
     solve = harness.make_solver(model, tokenizer, seed=0)
+    solve_many = harness.make_many_solver(model, tokenizer, seed=0) if args.batched else None
     withheld = harness.held_out_sets(Path(args.pairs_from))
     tasks = [args.task] if args.task else sorted(withheld)
     unknown = [task for task in tasks if task not in withheld]
@@ -59,12 +66,17 @@ def main(argv: list[str] | None = None) -> int:
                                  "temperature": args.temperature, "conditions": {}}
     answerer = {"engine": answer_with_engine, "repair": repair_loop,
                 "guarantee": answer_with_guarantee}[args.strategy]
+    extra = ({"solve_many": solve_many}
+             if solve_many is not None and args.strategy == "guarantee" else {})
+    if args.no_greedy:
+        extra["greedy_first"] = False
+    started = time.monotonic()
     for task in tasks:
         results = []
         for question, reference in withheld[task]:
             answer = answerer(
                 question, solve, n=args.n, temperature=args.temperature,
-                budget=CallBudget(limit=args.n))
+                budget=CallBudget(limit=args.n), **extra)
             results.append((answer, reference))
         scores = risk_coverage(results)
         calls = sum(answer.calls for answer, _ in results) / len(results)
@@ -75,6 +87,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  accuracy if refusals count as wrong: {scores['accuracy']:.3f}")
         print(f"  mean calls {calls:.2f}")
 
+    report["seconds"] = round(time.monotonic() - started, 2)
+    report["batched"] = bool(args.batched)
+    print(f"\ntotal {report['seconds']}s")
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "metrics.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
