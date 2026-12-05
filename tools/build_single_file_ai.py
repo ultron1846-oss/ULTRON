@@ -62,7 +62,6 @@ MODULES = (
     "data_pipeline",
     "lm",
     "pretrain",
-    "config_schema",
     "scale",
     "reasoning_protocol",
     "test_time",

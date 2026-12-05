@@ -100,6 +100,10 @@ def main(argv: list[str] | None = None) -> int:
         "task": "single-digit addition, answers held out by pair",
         "train_examples": len(train),
         "held_out_examples": len(validation),
+        # Exactly which examples were withheld, so an evaluation can score only those
+        # instead of sampling pairs that may have been trained on.
+        "held_out_set": [{"prompt": example.prompt, "answer": example.answer}
+                         for example in validation],
         "windows": len(windows),
         "answer_tokens": int(windows.tokens),
         "model": model.parameter_report(),
@@ -112,16 +116,12 @@ def main(argv: list[str] | None = None) -> int:
         "accuracy_after": after["accuracy"],
         "correct_before": before["correct"],
         "correct_after": after["correct"],
-        # Exactly which examples were withheld, so an evaluation can score only those
-        # instead of sampling pairs that may have been trained on.
-        "held_out_set": [{"prompt": example.prompt, "answer": example.answer}
-                         for example in validation],
         "sample_rows": after["rows"][:10],
         "checkpoint": str(checkpoint),
     }
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     print(json.dumps({key: metrics[key] for key in
-                      ("train_examples", "held_out_examples", "model", "tokens",
+                      ("train_examples", "held_out_examples", "held_out_set", "model", "tokens",
                        "tokens_per_second", "loss", "accuracy_before", "accuracy_after")},
                      indent=2))
     return 0
