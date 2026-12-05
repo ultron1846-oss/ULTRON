@@ -69,6 +69,8 @@ MODULES = (
     # they have to be present or the bundle raises NameError at call time.
     "dataset_resource_limits",
     "problem",
+    "exact_linear_algebra",
+    "number_theory",
     "exact_rational",
     "dataset_math_validation",
     "data_generation",
