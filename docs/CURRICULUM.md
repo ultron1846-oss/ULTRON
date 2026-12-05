@@ -95,10 +95,36 @@ chemistry teaching material becomes subtly wrong:
   so that function takes an explicit tolerance and raises when no small integer
   ratio fits.
 
+## Classical mechanics: exact where mechanics is arithmetic
+
+`ultron_core/mechanics.py` covers the part of mechanics that is rational
+arithmetic, and refuses floats so that it stays that way:
+
+```python
+from ultron_core.mechanics import motion, elastic_collision, projectile, kinetic_energy
+
+motion(0, 2, 3)                       # s = 9 m, v = 6 m/s after 3 s
+elastic_collision(1, 1, 2, 0)         # equal masses exchange velocities
+projectile(3, 4, 10)                  # range 12/5 m, peak 4/5 m, flight 4/5 s
+kinetic_energy(2, (3, "m"))           # MechanicsError: L is not L T^-1
+```
+
+Every quantity is dimension-checked against `units.py`, so a force must be
+`M L T^-2` and a momentum `M L T^-1`; the test suite includes that exact trap.
+Collision results are verified in the tests by recomputing momentum and kinetic
+energy from the raw velocities, independently of the module's own helpers.
+
+Irrational results do not get a float and a shrug. `period_of_spring` returns an
+`InexactValue` carrying the exact ratio it came from:
+
+```python
+period_of_spring(1, 4)               # 2*pi*sqrt(1/4) ~= 3.14159 s
+```
+
 ## What does not exist yet, plainly
 
-- 69 topics have no generator. The science and biology families are the largest
-  gap: physics has 15 topics and 0 generators, biology 13 and 0.
+- 69 topics have no generator. Physics now has one checker (mechanics) but still
+  no generator; biology has 13 topics and neither.
 - No sampled-output scoring at evaluation time; generators produce answers, not
   graded traces.
 - The tokenizer covers mathematical symbols only. Chemistry notation (`Fe2O3`,

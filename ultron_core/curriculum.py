@@ -292,7 +292,8 @@ TOPICS: tuple[Topic, ...] = (
     # -- physics ----------------------------------------------------------- #
     _t("Classical Mechanics", "physics", ("Calculus", "Differential Equations"),
        "recomputed", (),
-       "units.py gives dimensional checking; symbolic solutions are exact for simple systems"),
+       "mechanics.py: exact rational kinematics, energy, momentum and collisions, "
+       "with dimensions enforced by units.py and floats refused"),
 
     _t("Thermodynamics", "physics", ("Calculus",), "reference", (),
        "state equations are exact; real-gas behaviour is empirical"),
@@ -432,7 +433,7 @@ TOPIC_MODULES: dict[str, tuple[str, ...]] = {
     "Statistics": ("exact_rational",),
     "Algorithms": ("math_solver_tool",),
     "Stoichiometry": ("stoichiometry",),
-    "Classical Mechanics": ("units", "physical_constants"),
+    "Classical Mechanics": ("mechanics", "units", "physical_constants"),
     "Thermodynamics": ("units", "physical_constants"),
     "Electromagnetism": ("units", "physical_constants"),
     "Quantum Mechanics": ("units", "physical_constants"),
