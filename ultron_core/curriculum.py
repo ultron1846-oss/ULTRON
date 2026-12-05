@@ -283,7 +283,8 @@ TOPICS: tuple[Topic, ...] = (
        "reference implementations with stated tolerances, never exact claims"),
 
     _t("Information Theory", "mathematics", ("Probability",), "recomputed", (),
-       "entropy over rational distributions is exact"),
+       "information_theory.py: Huffman lengths, Kraft sums and expected code length "
+       "are exact; entropy keeps its exact value when it is rational"),
 
     _t("Cryptography", "mathematics", ("Number Theory", "Information Theory"), "recomputed",
        ("cryptography_math_foundations",),
@@ -428,9 +429,10 @@ TOPIC_MODULES: dict[str, tuple[str, ...]] = {
     "Algebra": ("polynomial", "polynomial_verifier", "math_solver_tool"),
     "Linear Algebra": ("exact_linear_algebra",),
     "Calculus": ("symbolic", "math_ir"),
-    "Cryptography": ("number_theory",),
+    "Cryptography": ("number_theory", "information_theory"),
     "Probability": ("exact_rational",),
     "Statistics": ("exact_rational",),
+    "Information Theory": ("information_theory",),
     "Algorithms": ("math_solver_tool",),
     "Stoichiometry": ("stoichiometry",),
     "Classical Mechanics": ("mechanics", "units", "physical_constants"),

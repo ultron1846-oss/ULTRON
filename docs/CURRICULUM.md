@@ -121,6 +121,29 @@ Irrational results do not get a float and a shrug. `period_of_spring` returns an
 period_of_spring(1, 4)               # 2*pi*sqrt(1/4) ~= 3.14159 s
 ```
 
+## Information theory: exact codes, honest logarithms
+
+`ultron_core/information_theory.py` splits the subject where it actually splits:
+
+```python
+from ultron_core.information_theory import distribution, shannon_entropy, huffman
+from ultron_core.information_theory import expected_code_length, kraft_sum
+
+dist = distribution({"a": "1/2", "b": "1/4", "c": "1/4"})
+shannon_entropy(dist)                     # 1.5 bits (= 3/2), exact
+shannon_entropy(distribution({"a": "1/3", "b": "1/3", "c": "1/3"}))
+                                          # 1.58496 bits = -sum p log2 p, not exact
+expected_code_length(dist, huffman(dist)) # 3/2, exact Fraction
+kraft_sum([1, 2, 2])                      # 1, exactly
+```
+
+Huffman lengths, Kraft sums, prefix-freeness and expected code length are rational
+and are returned as `Fraction`. Entropy is `log2` of a rational and usually is
+not, so it returns `Bits`, which carries the exact value when one exists (a fair
+coin is exactly 1 bit; four equiprobable symbols exactly 2) and otherwise states
+the expression `-sum p log2 p` alongside the float. A caller can therefore always
+tell a true 1.0 from an approximation that looks tidy.
+
 ## What does not exist yet, plainly
 
 - 69 topics have no generator. Physics now has one checker (mechanics) but still
