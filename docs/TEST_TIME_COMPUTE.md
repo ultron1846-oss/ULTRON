@@ -1,5 +1,34 @@
 # Test-time compute: protocol, verifier, and what it actually bought
 
+> ## Correction (2026-12-05): the best-of-N numbers below were invalid
+>
+> The sampler seeded its generator from `seed + len(question)`, so **every "sample" in a
+> best-of-N batch was identical**. "Best-of-5" was really a single sample at temperature
+> 0.8, and the oracle ceiling equalled it by construction — which is exactly the suspicious
+> pattern the tables below show.
+>
+> The sampler now mixes a per-call counter into the seed, and both conditions are scored
+> from **one shared set of draws**. Re-measured on the four-shape checkpoint, 426 withheld
+> questions, N=5:
+>
+> | Task | Held out | Greedy | Best-of-5 | Oracle pass@5 |
+> |---|---:|---:|---:|---:|
+> | two-digit | 178 | 0.921 | **0.961** | 0.961 |
+> | two-digit, no carry | 128 | 0.938 | **0.961** | 0.969 |
+> | three-term | 60 | 0.983 | 0.983 | 0.983 |
+> | single-digit | 60 | 0.783 | **0.850** | 0.917 |
+>
+> The qualitative conclusion survives — sampling cannot create a capability the model lacks
+> — but the earlier claim that "best-of-N equals the oracle ceiling in every cell" was an
+> artifact of the bug, not a finding. Where headroom exists, best-of-N now genuinely gains
+> (two-digit 0.921 → 0.961); where the model is already at its ceiling it gains nothing.
+>
+> Two residual gaps remain **unexplained**: single-digit best-of-5 sits at 0.850 against a
+> 0.917 ceiling, and no-carry at 0.961 against 0.969. Every sampled answer was checked
+> (coverage 1.00) and no accepted answer was wrong, so the gap is in how a correct sample
+> fails to be accepted. That is under investigation, not papered over.
+
+
 This document covers the part of a frontier recipe that does not need a bigger model:
 spending more compute at inference time, and checking the results against ground truth.
 

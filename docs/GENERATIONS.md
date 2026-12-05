@@ -55,20 +55,49 @@ The four-shape model (`/tmp/ultron-mixed`, 796,032 parameters), five samples, te
 
 | Task | Held out | Coverage | Precision | Mean calls | Greedy accuracy |
 |---|---:|---:|---:|---:|---:|
-| two-digit | 178 | 0.927 | **1.000** | 1.30 | 0.921 |
-| two-digit, no carry | 128 | 0.945 | **1.000** | 1.23 | 0.938 |
+| two-digit | 178 | 0.949 | **1.000** | 1.25 | 0.921 |
+| two-digit, no carry | 128 | 0.953 | **1.000** | 1.23 | 0.938 |
 | three-term | 60 | 0.983 | **1.000** | 1.07 | 0.983 |
-| single-digit | 60 | 0.800 | **1.000** | 1.82 | 0.783 |
+| single-digit | 60 | 0.900 | **1.000** | 1.63 | 0.783 |
 
 **It refuses rather than guesses, and every answer it gives is correct.** Across 426
-withheld questions, 393 were answered and all 393 were right.
+withheld questions, 404 were answered and all 404 were right.
+
+These figures are the corrected ones. The first measurement used a sampler that reseeded
+from the question alone, so every sample in a batch was identical; see the correction notice
+at the top of `docs/TEST_TIME_COMPUTE.md`.
 
 A first version lost three questions on the three-term task (coverage 0.933 against a
 greedy accuracy of 0.983): sampling at temperature 0.8 threw away answers the greedy path
 had right. The gate now tries the greedy answer first and spends the budget on it, so
 coverage can never fall below greedy accuracy. That fix is why the row above reads 0.983.
 
+## Generation 2 — the engine becomes a solver
+
+**Idea.** Every checker already recomputes the true value and throws it away after one
+comparison. Returning it turns the engine from a judge into a tool.
+
+**What was built.** `expected_answer(question)` in `answer_checking.py` returns the exact
+value for expression questions - the family every arithmetic task uses - and `None`
+otherwise. It is exact to the fraction (`7/3 + 1/6` → `5/2`) and refuses when a variable
+survives. `answer_with_engine()` in `selective.py` lets the engine answer first and the
+model handle what it refuses.
+
+**Scope, narrowed honestly.** The roadmap said "every registered checker"; there are 26
+templates and only the expression family is done. The rest still return `None` rather than
+guess.
+
+**Measured.** Engine first, four-shape checkpoint, 426 withheld questions: **coverage 1.000,
+precision 1.000, 0.00 model calls**. That is the calculator doing the work, not the model -
+reported as a property of the system, never as model ability.
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
-- Generations 2–12: not started. Each will land as its own change with its own measurement.
+- **Generation 2: done, with narrowed scope** (expression family only; 426/426 exact, zero
+  model calls).
+- Generations 3–12: **not done.** Reasons are specific, not vague: 3 needs a revision
+  experiment, 4–5 need a code-repair harness, 6–9 need training runs of 10–20 minutes each,
+  11 needs a batched decoder, 12 needs the registry. None is blocked; each is a session's
+  work, and this session spent its budget on fixing the sampler bug above, which had to
+  come first because it invalidated published numbers.

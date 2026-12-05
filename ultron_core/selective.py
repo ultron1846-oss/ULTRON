@@ -14,12 +14,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Sequence
 
+from .answer_checking import expected_answer
 from .sft import exact_match
 from .test_time import CallBudget, Verdict, arithmetic_verifier, best_of_n
 
 __all__ = [
     "SelectiveAnswer",
     "SelectiveError",
+    "answer_with_engine",
     "answer_with_guarantee",
     "risk_coverage",
 ]
@@ -123,3 +125,20 @@ def risk_coverage(
         "precision": correct / len(answered) if answered else 0.0,
         "accuracy": correct / total,
     }
+
+
+def answer_with_engine(
+    question: str,
+    solve: Callable[[str, float], str],
+    **kwargs,
+) -> SelectiveAnswer:
+    """Let the exact engine answer when it can, and the model only when it cannot.
+
+    A calculator is not a weaker model; it is a different tool. Asking the language model
+    to add two numbers when the engine can do it exactly is a mistake the scaffold should
+    not make, so the engine goes first and the model handles what the engine refuses.
+    """
+    computed = expected_answer(question)
+    if computed is not None:
+        return SelectiveAnswer(question, computed, True, 0, "computed by the exact engine")
+    return answer_with_guarantee(question, solve, **kwargs)

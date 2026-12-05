@@ -40,10 +40,8 @@ from ultron_core.bpe import BPETokenizer  # noqa: E402
 from ultron_core.lm import LMConfig, UltronLM  # noqa: E402
 from ultron_core.sft import ChatFormat, exact_match  # noqa: E402
 from ultron_core.test_time import (  # noqa: E402
-    CallBudget,
     Verdict,
     arithmetic_verifier,
-    best_of_n,
 )
 
 CHAT = ChatFormat()
@@ -59,14 +57,24 @@ def load_model(directory: Path) -> tuple[UltronLM, BPETokenizer]:
 
 
 def make_solver(model: UltronLM, tokenizer: BPETokenizer, seed: int):
-    """A (question, temperature) -> text callable that samples from the model."""
+    """A (question, temperature) -> text callable that samples from the model.
+
+    Each call draws a different sample. The generator seed mixes the question, the sample
+    index and the base seed: seeding from the question alone made every "sample" in a
+    best-of-N batch identical, which silently turned best-of-N into a single sample and
+    made the oracle ceiling equal to it by construction.
+    """
+    counter = {"call": 0}
 
     def solve(question: str, temperature: float) -> str:
         prompt_ids = tokenizer.encode(CHAT.prompt_text(_Example(question, "")))
         budget = min(6, model.config.context - len(prompt_ids))
         if budget < 1:
             return ""
-        generator = torch.Generator().manual_seed(seed + len(question) if temperature else seed)
+        counter["call"] += 1
+        sample_seed = (seed * 1_000_003 + len(question) * 7919 + counter["call"]
+                       if temperature else seed)
+        generator = torch.Generator().manual_seed(sample_seed)
         produced = model.generate(
             prompt_ids,
             max_new_tokens=budget,
@@ -117,24 +125,41 @@ def score(predictions: list[str], references: list[str]) -> float:
 
 def evaluate(questions: list[tuple[str, str]], solve, *, n: int, early_exit: bool,
              temperature: float = 0.8):
-    """Run one condition and return its accuracy plus the bookkeeping a report needs."""
+    """Score best-of-N and the oracle ceiling on one shared set of samples.
+
+    Both conditions must read the *same* draws, or they are not comparable: an early exit
+    spends fewer samples and shifts every later draw, so a separately measured ceiling can
+    come out above a selection that had the same information. Samples are therefore drawn
+    once per question, and the early-exit call count is recorded rather than acted on.
+    """
     predictions: list[str] = []
     references: list[str] = []
     verdicts: list[Verdict] = []
     oracle = 0
     calls = 0
     started = time.monotonic()
-    for index, (question, reference) in enumerate(questions):
-        outcome = best_of_n(
-            question, solve, n=n, temperature=temperature,
-            verifier=arithmetic_verifier, budget=CallBudget(limit=max(n, 1)),
-            early_exit=early_exit,
-        )
-        predictions.append(outcome.answer)
+    for question, reference in questions:
+        samples: list[str] = []
+        accepted: str | None = None
+        spent = 0
+        for _ in range(max(n, 1)):
+            text = solve(question, temperature)
+            spent += 1
+            samples.append(text)
+            verdict = arithmetic_verifier(question, text)
+            verdicts.append(verdict)
+            if verdict.checked and verdict.correct and text.strip():
+                if accepted is None:
+                    accepted = text
+        predictions.append(accepted if accepted is not None else "")
         references.append(reference)
-        calls += outcome.calls
-        oracle += int(outcome.oracle_pass)
-        verdicts.extend(candidate.verdict for candidate in outcome.candidates)
+        # Every condition reads the same draws; the early-exit figure is what the
+        # search *would* have spent, not a shorter sample set.
+        calls += (next(index + 1 for index, text in enumerate(samples)
+                       if arithmetic_verifier(question, text).checked
+                       and arithmetic_verifier(question, text).correct)
+                  if early_exit and accepted is not None else max(n, 1))
+        oracle += int(any(exact_match(sample, reference) for sample in samples))
     elapsed = time.monotonic() - started
     checked = [verdict for verdict in verdicts if verdict.checked]
     return {

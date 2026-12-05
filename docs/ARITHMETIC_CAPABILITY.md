@@ -132,6 +132,9 @@ single-digit ones.
 The same checkpoint, the same three conditions as `docs/TEST_TIME_COMPUTE.md`, on the 200
 held-out sums:
 
+> These rows were produced with a sampler that reseeded per question, making every
+> "sample" identical. They are superseded by the correction in `docs/TEST_TIME_COMPUTE.md`.
+
 | Condition | Accuracy | Mean calls |
 |---|---:|---:|
 | greedy | **0.880** | 1.0 |

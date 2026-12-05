@@ -17,7 +17,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from ultron_core.selective import answer_with_guarantee, risk_coverage  # noqa: E402
+from ultron_core.selective import (  # noqa: E402
+    answer_with_engine,
+    answer_with_guarantee,
+    risk_coverage,
+)
 from ultron_core.test_time import CallBudget  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -33,6 +37,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="which held-out set to score; defaults to every recorded task")
     parser.add_argument("--n", type=int, default=5)
     parser.add_argument("--temperature", type=float, default=0.8)
+    parser.add_argument("--engine-first", action="store_true",
+                        help="let the exact engine answer when it can, before sampling")
     parser.add_argument("--out", default="/tmp/ultron-selective")
     args = parser.parse_args(argv)
 
@@ -46,11 +52,13 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"{args.pairs_from} records no held-out set for {unknown}")
 
     report: dict[str, object] = {"checkpoint": str(directory), "n": args.n,
+                                 "engine_first": args.engine_first,
                                  "temperature": args.temperature, "conditions": {}}
+    answerer = answer_with_engine if args.engine_first else answer_with_guarantee
     for task in tasks:
         results = []
         for question, reference in withheld[task]:
-            answer = answer_with_guarantee(
+            answer = answerer(
                 question, solve, n=args.n, temperature=args.temperature,
                 budget=CallBudget(limit=args.n))
             results.append((answer, reference))

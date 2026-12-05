@@ -1275,6 +1275,36 @@ CHECKERS: dict[str, object] = {
 }
 
 
+def expected_answer(question: str) -> str | None:
+    """The exact answer to a question the engine can *solve*, not just judge.
+
+    The checkers already recompute this value internally and then discard it after one
+    comparison. Returning it is what turns the engine from a judge into a tool: a caller
+    can produce the answer without a model, and a generator can be scored against ground
+    truth it did not have to trust.
+
+    Covered so far: expression evaluation, which includes every sum, product, difference
+    and quotient written as an expression - the whole family the arithmetic tasks use. The
+    other templates still answer ``None`` rather than guess; extending them is the same
+    shape of work, not a different idea.
+    """
+    expression = _expression_text(question)
+    if not expression or len(expression) > MAX_POLYNOMIAL_CHARS:
+        return None
+    if "=" in expression:
+        return None
+    try:
+        polynomial = axioms.canonical(expression)
+    except (axioms.AxiomError, ValueError, ZeroDivisionError, OverflowError):
+        return None
+    if any(monomial for monomial in polynomial):
+        # A variable survives: this is an expression, not a number to compute.
+        return None
+    value = polynomial.get((), Fraction(0))
+    return (str(value.numerator) if value.denominator == 1
+            else f"{value.numerator}/{value.denominator}")
+
+
 def main(argv: list[str] | None = None) -> int:
     """Check one question/answer pair from the command line."""
     import argparse
