@@ -8,7 +8,7 @@ import unittest
 from fractions import Fraction
 
 from ultron_core.exact_linear_algebra import (
-    DimensionError,
+    ShapeError,
     LinearAlgebraError,
     Matrix,
     SingularMatrixError,
@@ -58,7 +58,7 @@ class ConstructionTests(unittest.TestCase):
             Matrix([[True]])
 
     def test_refuses_ragged_rows(self):
-        with self.assertRaises(DimensionError):
+        with self.assertRaises(ShapeError):
             Matrix([[1, 2], [3]])
 
     def test_refuses_oversized_dimensions(self):
@@ -133,7 +133,7 @@ class DeterminantTests(unittest.TestCase):
         self.assertEqual(swapped.determinant(), -matrix.determinant())
 
     def test_non_square_is_refused(self):
-        with self.assertRaises(DimensionError):
+        with self.assertRaises(ShapeError):
             Matrix([[1, 2, 3], [4, 5, 6]]).determinant()
 
 
@@ -202,7 +202,7 @@ class InverseTests(unittest.TestCase):
         self.assertEqual(matrix.inverse(), Matrix([[-2, 1], [Fraction(3, 2), Fraction(-1, 2)]]))
 
     def test_non_square_is_refused(self):
-        with self.assertRaises(DimensionError):
+        with self.assertRaises(ShapeError):
             Matrix([[1, 2, 3], [4, 5, 6]]).inverse()
 
 
@@ -231,7 +231,7 @@ class SolveTests(unittest.TestCase):
             Matrix([[1, 1, 1]]).solve([3])
 
     def test_right_hand_side_length_is_checked(self):
-        with self.assertRaises(DimensionError):
+        with self.assertRaises(ShapeError):
             Matrix([[1, 0], [0, 1]]).solve([1])
 
     def test_matches_back_substitution_on_random_systems(self):

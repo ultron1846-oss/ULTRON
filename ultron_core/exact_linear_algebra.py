@@ -45,7 +45,7 @@ from typing import Iterable, Sequence
 
 __all__ = [
     "LinearAlgebraError",
-    "DimensionError",
+    "ShapeError",
     "SingularMatrixError",
     "Matrix",
     "RREFResult",
@@ -73,8 +73,13 @@ class LinearAlgebraError(ValueError):
     """Base class for every refusal raised by this module."""
 
 
-class DimensionError(LinearAlgebraError):
-    """Raised when shapes do not line up."""
+class ShapeError(LinearAlgebraError):
+    """Raised when matrix shapes do not line up.
+
+    Named for shape rather than dimension on purpose: a *dimension* error belongs
+    to physical units, and the two must not share a name in the single-file core
+    where both modules live in one namespace.
+    """
 
 
 class SingularMatrixError(LinearAlgebraError):
@@ -209,7 +214,7 @@ class Matrix:
             grid.append([_exact(value) for value in entries])
         width = len(grid[0]) if grid else 0
         if any(len(row) != width for row in grid):
-            raise DimensionError("all rows must have the same length")
+            raise ShapeError("all rows must have the same length")
         _dimension(len(grid), name="rows")
         _dimension(width, name="columns")
         object.__setattr__(self, "_rows", len(grid))
@@ -325,7 +330,7 @@ class Matrix:
         if not isinstance(other, Matrix):
             raise TypeError(f"{operation} needs a Matrix")
         if self.shape != other.shape:
-            raise DimensionError(
+            raise ShapeError(
                 f"{operation} needs equal shapes, got {self.shape} and {other.shape}"
             )
         return other
@@ -363,7 +368,7 @@ class Matrix:
         if not isinstance(other, Matrix):
             raise TypeError("matmul needs a Matrix")
         if self._cols != other._rows:
-            raise DimensionError(
+            raise ShapeError(
                 f"cannot multiply {self.shape} by {other.shape}: {self._cols} != {other._rows}"
             )
         result = []
@@ -386,7 +391,7 @@ class Matrix:
         if exponent < 0:
             raise ValueError("invert first, then raise to a positive power")
         if not self.is_square:
-            raise DimensionError("only square matrices have powers")
+            raise ShapeError("only square matrices have powers")
         result, base = identity(self._rows), self
         while exponent:
             if exponent & 1:
@@ -401,7 +406,7 @@ class Matrix:
 
     def trace(self) -> Fraction:
         if not self.is_square:
-            raise DimensionError("trace is defined for square matrices only")
+            raise ShapeError("trace is defined for square matrices only")
         return sum((self[i, i] for i in range(self._rows)), Fraction(0))
 
     # -- echelon form ------------------------------------------------------ #
@@ -477,7 +482,7 @@ class Matrix:
         out, which is the same algorithm plus one multiplication.
         """
         if not self.is_square:
-            raise DimensionError("determinant is defined for square matrices only")
+            raise ShapeError("determinant is defined for square matrices only")
         size = self._rows
         if size == 0:
             # The empty product convention: det() = 1 keeps det(AB) = det(A)det(B).
@@ -502,10 +507,10 @@ class Matrix:
     def inverse(self) -> "Matrix":
         """The two-sided inverse, or :class:`SingularMatrixError`."""
         if not self.is_square:
-            raise DimensionError("only square matrices have inverses")
+            raise ShapeError("only square matrices have inverses")
         size = self._rows
         if size == 0:
-            raise DimensionError("the empty matrix has no inverse")
+            raise ShapeError("the empty matrix has no inverse")
         augmented = [list(self.row(index))
                      + [Fraction(int(index == c)) for c in range(size)]
                      for index in range(size)]
@@ -547,9 +552,9 @@ class Matrix:
     def _coerce_rhs(self, rhs) -> tuple[Fraction, ...]:
         if isinstance(rhs, Matrix):
             if rhs.cols != 1:
-                raise DimensionError("right-hand side matrix must have one column")
+                raise ShapeError("right-hand side matrix must have one column")
             if rhs.rows != self._rows:
-                raise DimensionError(
+                raise ShapeError(
                     f"right-hand side has {rhs.rows} rows, matrix has {self._rows}"
                 )
             return tuple(rhs.column(0))
@@ -560,7 +565,7 @@ class Matrix:
         except TypeError as error:
             raise TypeError("right-hand side must be a sequence of numbers") from error
         if len(entries) != self._rows:
-            raise DimensionError(
+            raise ShapeError(
                 f"right-hand side has {len(entries)} entries, matrix has {self._rows} rows"
             )
         return tuple(_exact(value, where="right-hand side entry") for value in entries)
@@ -574,7 +579,7 @@ class Matrix:
         A, which needs no symbolic determinant and stays exact at every step.
         """
         if not self.is_square:
-            raise DimensionError("characteristic polynomial needs a square matrix")
+            raise ShapeError("characteristic polynomial needs a square matrix")
         size = self._rows
         coefficients = [Fraction(1)]
         auxiliary = identity(size)
@@ -782,9 +787,9 @@ def check_inverse(matrix, candidate) -> Matrix:
     source = _as_matrix(matrix)
     candidate = _as_matrix(candidate)
     if not source.is_square:
-        raise DimensionError("only square matrices have two-sided inverses")
+        raise ShapeError("only square matrices have two-sided inverses")
     if candidate.shape != source.shape:
-        raise DimensionError(
+        raise ShapeError(
             f"candidate shape {candidate.shape} does not match {source.shape}"
         )
     if not (source.matmul(candidate).is_identity() and candidate.matmul(source).is_identity()):
@@ -798,7 +803,7 @@ def check_solution(matrix, rhs, candidate) -> tuple[Fraction, ...]:
     vector = source._coerce_rhs(rhs)
     values = source._coerce_rhs(candidate)
     if len(values) != source.cols:
-        raise DimensionError(
+        raise ShapeError(
             f"candidate has {len(values)} entries, matrix has {source.cols} columns"
         )
     product = tuple(
