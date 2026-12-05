@@ -399,7 +399,9 @@ TOPICS: tuple[Topic, ...] = (
     _t("Data Structures", "computer_science", ("Algorithms",), "recomputed", (),
        "invariants are checkable by exhaustive small-case testing"),
     _t("Automata Theory", "computer_science", ("Set Theory", "Mathematical Logic"),
-       "recomputed", (), "finite automata are decidable by construction"),
+       "recomputed", (),
+       "automata.py: simulation, subset construction, minimisation by partition "
+       "refinement, and equivalence by product construction - all decidable"),
     _t("Artificial Intelligence", "computer_science", ("Algorithms", "Probability"),
        "reference", (), "search and planning are checkable; learned behaviour is not"),
     _t("Machine Learning", "computer_science",
@@ -435,6 +437,7 @@ TOPIC_MODULES: dict[str, tuple[str, ...]] = {
     "Statistics": ("exact_rational",),
     "Information Theory": ("information_theory",),
     "Game Theory": ("game_theory", "exact_rational"),
+    "Automata Theory": ("automata",),
     "Algorithms": ("math_solver_tool",),
     "Stoichiometry": ("stoichiometry",),
     "Classical Mechanics": ("mechanics", "units", "physical_constants"),

@@ -77,6 +77,7 @@ MODULES = (
     "mechanics",
     "information_theory",
     "game_theory",
+    "automata",
     # The curriculum names these as the checkers for their topics
     # (see ultron_core/curriculum.py TOPIC_MODULES); a checker the bundle cannot
     # reach is not a foundation, so they are bundled rather than merely present.
