@@ -73,6 +73,7 @@ def answer_with_guarantee(
     budget: CallBudget | None = None,
     greedy_first: bool = True,
     solve_many: Callable[[str, int, float], list[str]] | None = None,
+    draft: str | None = None,
 ) -> SelectiveAnswer:
     """Sample up to ``n`` candidates and return the first one the verifier accepts.
 
@@ -84,7 +85,18 @@ def answer_with_guarantee(
         raise SelectiveError("n must be at least 1")
 
     calls = 0
-    if greedy_first:
+    if greedy_first and draft is not None:
+        # A caller that already produced the greedy answer - for a whole test set in one
+        # batched pass - hands it over instead of making the loop re-generate it.
+        calls += 1
+        verdict = verifier(question, draft)
+        if verdict.checked and verdict.correct and draft.strip():
+            return SelectiveAnswer(question, draft, True, calls, "verified by the checker")
+        n -= 1
+        if n < 1:
+            return SelectiveAnswer(question, None, False, calls,
+                                   "the greedy answer failed verification")
+    elif greedy_first:
         # The greedy answer is the one the model is most confident in. Sampling at a
         # temperature can lose it, so it is tried first and the budget spent on it.
         draft = solve(question, 0.0)

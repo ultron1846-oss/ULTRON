@@ -450,6 +450,53 @@ the test for "first verified wins" pins it. The second: `best_of_n`'s batched pa
 samples before consulting the remaining budget, so a budget of 2 with n=5 would have spent
 5; it now draws `min(n, remaining)`, and a test asserts the size of the draw.
 
+## Generation 10 — the abstention frontier, and a batched greedy pass
+
+**Review of the earlier generations** found the greedy stage of Gen 1's
+`answer_with_guarantee` doing one generated answer per question, sequentially, across the
+whole benchmark - 426 prefills for work that is one batched matrix multiply. It also found
+the verifier cheaper than assumed: 92 microseconds per call, so five verifications per
+question cost about 0.2 s across the entire held-out set and were not worth caching.
+
+**What was built.** `answer_with_guarantee` accepts a precomputed `draft`, so a caller can
+produce every greedy answer in one `generate_batch` pass and hand it over; `--batched-greedy`
+in `tools/selective_eval.py` does exactly that. `tools/abstention_eval.py` sweeps the
+per-question budget and reports coverage, precision and the samples actually spent.
+
+**Measured - the optimisation of Gen 1's loop.** 426 withheld questions, n=5:
+
+| Greedy stage | Wall clock | Coverage | Precision |
+|---|---:|---:|---:|
+| one question at a time | 3.54 s | 0.949 | 1.000 |
+| one batched pass | **0.84 s** | 0.955 | 1.000 |
+
+**4.2x** at the same precision. Coverage differs by one question because batched matrix
+multiplies round differently and flip a near-tie in an argmax - the kind of difference that
+should be reported rather than smoothed away.
+
+**Measured - the criterion.** Coverage at 100% precision as the per-question budget grows:
+
+| Budget | Coverage | Answered | Precision | Mean calls |
+|---:|---:|---:|---:|---:|
+| 1 | 0.915 | 390/426 | 1.000 | 1.00 |
+| 3 | 0.934 | 398/426 | 1.000 | 1.15 |
+| 5 | 0.951 | 405/426 | 1.000 | 1.27 |
+| 10 | 0.962 | 410/426 | 1.000 | 1.50 |
+| 20 | 0.967 | 412/426 | 1.000 | 1.83 |
+
+Coverage rises from 0.915 to 0.967 while precision stays at 1.000 for every budget: the
+criterion is met. The cost column is the part worth keeping. Ten samples buy 4.7 points of
+coverage for half a call per question; the next ten buy 0.5 points for a third of a call.
+The frontier's knee is at 10, and a policy that spends 20 is paying 22% more compute for
+0.5% more coverage. Abstention at fixed precision is a budget question with a measurable
+answer, and the answer here is "10, not 20".
+
+**End review:** the `draft` path had to count as a call - a caller handing over a greedy
+answer still spent one generation on it - and the first version forgot to decrement `n`,
+which would have allowed budget + 1 samples. Three tests now pin: a verified draft costs
+exactly one call and generates nothing else, a wrong draft falls through to sampling, and
+an empty draft abstains when nothing verifies.
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -469,6 +516,8 @@ samples before consulting the remaining budget, so a budget of 2 with n=5 would 
   path is 6.6x faster.
 - **Generation 9: done** — replay keeps 98% of the earlier task against 1% without it,
   and the sampling path Gens 1–3 use is 3.2x faster.
-- Generations 10–12: **not done.** 10 needs an abstention policy on the existing
-  risk-coverage machinery, 11 (decoding efficiency) is partly answered by `generate_batch`
-  and `sample_batch`, 12 needs the benchmark registry. Generation 10 comes next.
+- **Generation 10: done** — coverage 0.915 → 0.967 at precision 1.000, with the cost curve
+  and a knee at budget 10; Gen 1's loop is 4.2x faster.
+- Generations 11–12: **not done.** 11 (decoding efficiency) is partly answered by
+  `generate_batch` and `sample_batch` and needs a before/after throughput table on the
+  served stack, 12 needs the benchmark registry. Generation 11 comes next.
