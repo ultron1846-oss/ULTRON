@@ -81,8 +81,9 @@ selector could reach).
 5. **A capability the model lacks cannot be conjured.** The two-digit control was 0.000
    everywhere: no sample is correct, so no selector could rescue it. Test-time compute
    scales what is there; it does not create what is not. (That control has since been
-   trained: `docs/ARITHMETIC_CAPABILITY.md` takes two-digit addition from 0.000 to 0.880,
-   and test-time compute on it *loses* two questions - see that document.)
+   trained: `docs/ARITHMETIC_CAPABILITY.md` takes two-digit addition from 0.000 to 0.880 and
+   three-term sums from 0.010 to 0.990, and test-time compute on the two-digit task *loses*
+   two questions - see that document.)
 
 ## Reproducing
 
