@@ -58,6 +58,7 @@ class TestFailure:
     line: int | None = None
     expected: str | None = None
     actual: str | None = None
+    kind: str = "failure"  # "failure" for a wrong value, "error" for a raised exception
 
     def key(self) -> str:
         """Identity for comparing runs: the test that failed, not the whole traceback."""
@@ -75,6 +76,7 @@ class TestRun:
     failures: tuple[TestFailure, ...] = ()
     passed: int = 0
     failed: int = 0
+    directory: str | None = None  # so a summary can show paths relative to the tree
 
     @property
     def ok(self) -> bool:
@@ -133,6 +135,7 @@ def parse_failures(output: str) -> list[TestFailure]:
     headers = list(_UNITTEST_FAILED.finditer(output))
     for index, match in enumerate(headers):
         test, qualified = match.group(1), match.group(2)
+        kind = "error" if match.group(0).startswith("ERROR") else "failure"
         # Bound the search to this failure's own block, otherwise a failure with no
         # traceback of its own picks up the file:line of the next one.
         end = headers[index + 1].start() if index + 1 < len(headers) else len(output)
@@ -144,11 +147,12 @@ def parse_failures(output: str) -> list[TestFailure]:
             test=f"{qualified}.{test}" if not qualified.endswith(test) else qualified,
             message=message, file=location.group(1) if location else None,
             line=int(location.group(2)) if location else None,
-            expected=expected, actual=actual))
+            expected=expected, actual=actual, kind=kind))
 
     if not failures:
         for match in _PYTEST_FAILED.finditer(output):
             test = match.group(1)
+            kind = "error" if match.group(0).startswith("ERROR") else "failure"
             detail = (match.group(2) or "").strip()
             assertion = _PYTEST_ASSERT.search(detail)
             expected = actual = None
@@ -157,7 +161,7 @@ def parse_failures(output: str) -> list[TestFailure]:
                 left, _operator, right = assertion.groups()
                 actual, expected = left.strip(), right.strip()
             failures.append(TestFailure(test=test, message=detail or "failed",
-                                        expected=expected, actual=actual))
+                                        expected=expected, actual=actual, kind=kind))
     return failures
 
 
@@ -219,26 +223,89 @@ def run_tests(directory: Path, command: Sequence[str], *, timeout: float = 120.0
     passed, failed = _counts(output, completed.returncode)
     return TestRun(tuple(command), completed.returncode, output,
                    time.monotonic() - started,
-                   tuple(parse_failures(output)), passed, failed)
+                   tuple(parse_failures(output)), passed, failed, str(Path(directory)))
 
 
-def summarise(run: TestRun, *, limit: int = 6) -> str:
-    """A compact report: the failing tests and their decisive lines, nothing else."""
+def summarise(run: TestRun, *, limit: int = 6, budget: int = 800,
+              width: int = 120) -> str:
+    """A compact report: failing tests and their decisive fields, size-bounded.
+
+    A traceback is thousands of lines wrapped around one assertion. The decisive fields
+    are the test's identity, where it lives, what it expected, what it got and the one
+    line saying why. Everything else is dropped, each field is clipped, and the whole
+    report stops at ``budget`` characters so one pathological failure (a 10,000-element
+    list in a message) cannot make the summary as large as the output it replaces.
+    """
     if limit < 1:
         raise RepairError("limit must be at least 1")
+    if budget < 80:
+        raise RepairError("budget must be at least 80 characters")
+    if width < 20:
+        raise RepairError("width must be at least 20 characters")
     if run.ok:
         return f"PASS: {run.passed} tests in {run.seconds:.2f}s"
-    lines = [f"FAIL: {run.failed} failing, {run.passed} passing in {run.seconds:.2f}s"]
+
+    header = f"FAIL: {run.failed} failing, {run.passed} passing in {run.seconds:.2f}s"
+    lines = [header]
+    used = len(header)
+    shown = 0
+    # Room for the "and N more" line is reserved up front; the budget is a hard ceiling,
+    # so the note that some failures were dropped cannot itself break it.
+    reserve = 24 if len(run.failures) > limit else 0
     for failure in run.failures[:limit]:
-        where = f" ({failure.file}:{failure.line})" if failure.file and failure.line else ""
-        lines.append(f"- {failure.test}{where}: {failure.message}")
-        if failure.expected is not None and failure.actual is not None:
-            lines.append(f"  expected {failure.expected}, got {failure.actual}")
+        entry = _render_failure(failure, run.directory, width)
+        if used + len(entry) + reserve > budget:
+            break
+        lines.append(entry)
+        used += len(entry) + 1
+        shown += 1
+    if shown == 0 and run.failures:
+        # The budget cannot fit even one entry: say what was lost rather than nothing.
+        lines.append(_clip(_render_failure(run.failures[0], run.directory, width), budget // 2))
+        shown = 1
     if not run.failures and run.output:
-        lines.append(f"- {run.output.strip().splitlines()[0]}")
-    if len(run.failures) > limit:
-        lines.append(f"- ... and {len(run.failures) - limit} more")
+        lines.append(_clip("- " + run.output.strip().splitlines()[0], width))
+    remaining = len(run.failures) - shown
+    if remaining > 0:
+        lines.append(f"- ... and {remaining} more")
     return "\n".join(lines)
+
+
+def _render_failure(failure: TestFailure, directory: str | None, width: int) -> str:
+    """One failure on one line, plus the values only when the message lacks them."""
+    where = ""
+    if failure.file:
+        path = failure.file
+        if directory:
+            try:
+                relative = os.path.relpath(path, directory)
+            except ValueError:  # different drives on Windows
+                relative = path
+            if not relative.startswith(".."):
+                path = relative
+        where = f" ({path}:{failure.line})" if failure.line else f" ({path})"
+    marker = "ERROR" if failure.kind == "error" else "-"
+    message = _clip(failure.message, width)
+    line = f"{marker} {_short_name(failure)}{where}: {message}"
+    if (failure.expected is not None and failure.actual is not None
+            and not (failure.expected in message and failure.actual in message)):
+        line += f" [expected {failure.expected}, got {failure.actual}]"
+    return line
+
+
+def _short_name(failure: TestFailure) -> str:
+    """``test_calc.BrokenTest.test_add`` becomes ``BrokenTest.test_add`` beside its file."""
+    name = failure.test
+    if failure.file and "::" not in name:
+        stem = Path(failure.file).stem
+        if name.startswith(stem + "."):
+            return name[len(stem) + 1:]
+    return name
+
+
+def _clip(text: str, width: int) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= width else text[:width - 3] + "..."
 
 
 def _looks_like_a_test(path: str) -> bool:

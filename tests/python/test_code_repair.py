@@ -188,6 +188,73 @@ class BytecodeTest(unittest.TestCase):
             self.assertTrue(result.accepted, result.reason)
 
 
+class SummaryFieldsTest(unittest.TestCase):
+    def _run_with(self, directory: Path, body: str):
+        return run_tests(directory, [PYTHON, "-c", body])
+
+    def test_the_budget_is_never_exceeded(self):
+        message = "AssertionError: " + "x" * 5000
+        body = f"import sys; print({message!r}); sys.exit(1)"
+        with tempfile.TemporaryDirectory() as directory:
+            summary = summarise(self._run_with(Path(directory), body), budget=200)
+            self.assertLessEqual(len(summary), 200)
+
+    def test_the_budget_holds_when_entries_are_dropped(self):
+        lines = []
+        for index in range(20):
+            lines.append(f"FAIL: test_{index} (m.FailTest.test_{index})")
+            lines.append(f"AssertionError: {index} != {index + 1}")
+        body = "import sys; print(" + repr("\n".join(lines)) + "); sys.exit(1)"
+        with tempfile.TemporaryDirectory() as directory:
+            summary = summarise(self._run_with(Path(directory), body), budget=120)
+            self.assertLessEqual(len(summary), 120)
+            self.assertIn("more", summary)
+
+    def test_a_long_message_is_clipped_but_still_present(self):
+        message = "AssertionError: -1 != 5 " + "detail " * 200
+        body = f"import sys; print({message!r}); sys.exit(1)"
+        with tempfile.TemporaryDirectory() as directory:
+            summary = summarise(self._run_with(Path(directory), body), width=40)
+            self.assertIn("AssertionError", summary)
+            self.assertIn("...", summary)
+
+    def test_a_too_small_budget_is_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            run = self._run_with(Path(directory), "import sys; sys.exit(1)")
+            with self.assertRaises(RepairError):
+                summarise(run, budget=10)
+
+    def test_a_summary_of_a_real_suite_keeps_every_decisive_field(self):
+        with tempfile.TemporaryDirectory() as directory:
+            build(Path(directory), extra=False)
+            run = run_tests(Path(directory),
+                            [PYTHON, "-m", "unittest", "discover", "-s", "."])
+            summary = summarise(run)
+            # The module prefix duplicates the file name and is dropped, not lost.
+            self.assertIn("AddTest.test_adds (test_calc.py:9)", summary)
+            self.assertIn("test_calc.py:9", summary)
+            # The assertion already carries both values, so they are not repeated.
+            self.assertIn("-1 != 5", summary)
+            self.assertNotIn("[expected", summary)
+            self.assertNotIn(str(directory), summary)
+
+    def test_an_error_is_distinguished_from_a_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "test_boom.py").write_text(textwrap.dedent("""\
+                import unittest
+
+
+                class BoomTest(unittest.TestCase):
+                    def test_boom(self):
+                        {}["missing"]
+                """), encoding="utf-8")
+            run = run_tests(Path(directory),
+                            [PYTHON, "-m", "unittest", "discover", "-s", "."])
+            summary = summarise(run)
+            self.assertIn("ERROR", summary)
+            self.assertIn("KeyError", summary)
+
+
 class RestorationTest(unittest.TestCase):
     def test_a_file_the_patch_created_is_deleted_again(self):
         with tempfile.TemporaryDirectory() as directory:
