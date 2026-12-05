@@ -63,6 +63,7 @@ MODULES = (
     "lm",
     "pretrain",
     "scale",
+    "sft",
     "model",
     "sampling",
     "decoding",
