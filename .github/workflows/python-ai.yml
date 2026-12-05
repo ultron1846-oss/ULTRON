@@ -28,6 +28,10 @@ jobs:
         run: python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch>=2.2,<3.0'
       - name: Install pinned Python test dependencies
         run: python -m pip install -r requirements-test.txt
+      # The single-file core is generated. A stale copy is worse than a missing
+      # one: it silently claims to contain modules it no longer matches.
+      - name: Verify the single-file core is up to date
+        run: python tools/build_single_file_ai.py --check
       - name: Run Python regression tests
         run: |
           set -o pipefail
