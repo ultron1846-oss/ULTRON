@@ -57,19 +57,20 @@ with nothing behind it. Size is in the evidence, not in the line count.
 
 ## The plan from 17 to done
 
-Five cohorts remain, replacing the sixteen single-technique generations the earlier table
+Four cohorts remain, replacing the sixteen single-technique generations the earlier table
 listed (17–32). Each is a session's work or two, and each ends with the ledger longer.
 
 | # | Cohort | Contents | Acceptance criterion |
 |---|---|---|---|
 | 17 | **Memory and the cache** (shipped) | int8 KV cache with half-precision scales, compression accounting, agreement measurement | cache at least 3x smaller and at least 99% of answers identical |
 | 18 | **Speculation and sampling** | draft-token speculative decoding wired to a real checkpoint, acceptance rate, temperature/top-k sweep at fixed budget | accepted tokens per verification step measured on the checkpoint, plus accuracy per sample across the sweep |
+| 20 | **Facts in the parameters** (shipped) | self-knowledge as a derived fact table, held-out wordings vs held-out facts, replay-controlled retention | recall on unseen wordings AND unseen facts measured separately; **shipped with 1.000 taught-wording recall, 0.333 paraphrased, 0.000 transferred** |
 | 19 | **The size ladder** (shipped) | 796k, 5.7M, 27.7M and the 63.7M preset priced by one command; cost measured at every rung; accuracy at an equal budget where affordable | cost and accuracy per rung measured; **shipped as a cost ladder with an accuracy null** — curriculum ordering and distillation moved to 20 |
-| 20 | **Serving stack** | continuous batching scheduler, prefix cache inside it, learned reranker, latency report | p50/p95 latency and tokens/s on a real generation workload, against the batch-all baseline |
-| 21 | **Failure analysis and robustness** | full error taxonomy over the 426, adversarial and malformed inputs, rewrite-level prompt robustness, tokenizer efficiency | every failure classified with counts, zero false answers on malformed input, tokens per question at two vocabularies |
-| 22 | **Reproducibility audit** | every registered number re-derived, differences published, the ledger frozen | every registry entry either reproduces or is documented as drifted, with the cause |
+| 21 | **Serving stack** | continuous batching scheduler, prefix cache inside it, learned reranker, latency report | p50/p95 latency and tokens/s on a real generation workload, against the batch-all baseline |
+| 22 | **Failure analysis and robustness** | full error taxonomy over the 426, adversarial and malformed inputs, rewrite-level prompt robustness, tokenizer efficiency | every failure classified with counts, zero false answers on malformed input, tokens per question at two vocabularies |
+| 23 | **Reproducibility audit** | every registered number re-derived, differences published, the ledger frozen | every registry entry either reproduces or is documented as drifted, with the cause |
 
-That is **six generations from 17 to done**, one of them shipped in this file, and the
+That is **seven cohorts from 17 to done**, two of them shipped in this file, and the
 honest end state is the one Gen 15 wrote down: a measured, reproducible stack whose model
 adds when asked the way it was trained. Capability is a data-and-scale problem, and
 `docs/BILLION_PARAMETER_PLAN.md` is where that lives.
@@ -1111,6 +1112,76 @@ this budget. They move to Generation 20, whose subject (serving) has a real work
 measure against and does not depend on a converged larger model.
 
 
+## Generation 20 — the model is told what it is
+
+Every number in this file describes Ultron; none of them were *in* Ultron. This cohort puts
+them there - the parameter counts and context lengths that are computed from `config/`, and
+the ladder's measured step times, throughputs and memory - and then measures what the
+parameters actually absorbed.
+
+Nothing is typed twice. `ultron_core.self_facts.py` derives the preset facts through
+`estimate_parameters`, so editing a preset edits the fact, and the measured facts carry the
+revision, the machine and the date they came from. A fact that disagrees with its source
+fails a test instead of teaching the model something false.
+
+**The splits are the experiment.** Three questions are asked separately:
+
+* taught facts in **taught wordings** - can it memorise;
+* taught facts in **held-out wordings** - is what it stored a number or a string;
+* **held-out facts**, never mentioned in training - does knowing twelve numbers help with a
+  thirteenth.
+
+### Measured
+
+46 facts, 24 of them taught (18 of the 18 kept facts x their 2-3 wordings = 42 training
+examples; one example is dropped for exceeding the 48-token context). 1,500 steps from the
+arithmetic checkpoint at 3e-4, 426 withheld arithmetic questions.
+
+| Arm | Taught wording | Held-out wording | Unseen fact | Arithmetic | Answers a fact the same way in all wordings |
+|---|---:|---:|---:|---:|---:|
+| before training | 0.000 | 0.000 | 0.000 | **0.915** | — |
+| no replay | **1.000** | 0.333 | 0.000 | 0.362 | 5 / 18 |
+| 25% replay | **1.000** | 0.333 | 0.000 | 0.455 | 5 / 18 |
+| 50% replay | 1.000 | 0.333 | 0.000 | 0.479 | 5 / 18 |
+
+**The facts do go into the parameters.** Asked the way it was taught, the model answers
+100% exactly - `parameters of sixty-million?` returns `63718400` from a checkpoint that
+could not produce that string before training, and it still does after the run instead of
+drifting into an arithmetic answer.
+
+**And what is stored is close to the string.** Ask the same fact a different way and recall
+falls to 0.333, and only 5 of 18 facts are answered identically across all their wordings -
+the model has learned to answer a question shape, not to look up a number. Ask about a fact
+it was never told and it scores 0.000: it does not generalise from the twelve numbers it
+knows to the thirteenth. A real limitation, and the honest description of it is "it
+memorised 42 strings", not "Ultron knows its own size".
+
+**It costs arithmetic, and replay only buys some of it back.** Without replay the earlier
+skill falls from 0.915 to 0.362. A quarter of the batches drawn from the arithmetic tasks
+lifts that to 0.455 and half to 0.479, while recall is unchanged at every fraction - so the
+trade here is not facts-against-skill but skill recovered for free up to the point where
+replay dilutes the new task. The 0.46 points still missing say a 796k model has no spare
+capacity for a second subject; Generation 9 could keep 98% of an earlier *arithmetic* task
+because the second subject was arithmetic too.
+
+**One visible confusion.** Asked `step seconds for rung 27.7m?` the saved model answers
+`27700992` - the parameter count of the same rung, not its 0.514 s. It stores a number per
+name, and picks the wrong family's.
+
+    python3 tools/fact_tuning.py --steps 1500 --learning-rate 3e-4 --save
+    python3 tools/fact_tuning.py --ask "parameters of sixty-million?" --model /tmp/ultron-facts/model
+
+**What this generation optimised.** The fact table is derived, not recorded; every example
+is checked against the real tokenizer before training rather than silently truncated by
+`build_windows`; the trained model is saved so the claim can be interrogated rather than
+taken from a table; and the no-replay arm exists so that "it learned the facts" and "it
+forgot how to add" could never be reported as the same number.
+
+**What it did not do.** No curriculum, no distillation, and no attempt to make the model
+*understand* the numbers - the measured result says the capacity for that is not here, and
+pretending otherwise would have been the easier write-up.
+
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -1137,6 +1208,13 @@ measure against and does not depend on a converged larger model.
   affected path.
 - **Generation 12: done** — nine numbers registered with their commands, revisions and
   contamination checks; verification runs in the gate.
+- **Generation 20: done, and it is mostly a null** — the model can be made to answer its
+  own measurements exactly when asked the way it was taught (1.000) but only 0.333 when
+  paraphrased, 0.000 on a fact it was never told, and it pays 0.915 → 0.455 of its
+  arithmetic for the privilege even with a quarter of every batch replayed.
+- **Generation 19: done — cost measured, accuracy a null** — 796k, 5.7M, 27.7M and the 63.7M
+  preset priced at 0.027 / 0.134 / 0.514 / 2.345 s a step with 0.95 GiB of state, so time
+  binds and memory does not; at an equal 4,000 steps 7.2× the parameters bought 1.2 points.
 - **Generation 18: done, speculation null and sampling positive** — 426/426 answers identical
   under every drafter, and both drafters slower (0.32×, 0.66×) because a 2-layer draft costs
   0.47 of the target and break-even needs 2.9 accepted tokens a round against 2.39 measured;
