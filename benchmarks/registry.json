@@ -156,6 +156,42 @@
       "unit": "",
       "key": "held_out.auroc_raw",
       "notes": "does confidence rank right answers above wrong ones, at 0.915 accuracy"
+    },
+    {
+      "command": "tools/prompt_robustness_eval.py --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-robustness",
+      "revision": "3301355",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "name": "prompt-control-accuracy",
+      "value": 0.9154929577464789,
+      "unit": "",
+      "key": "arms.control.accuracy",
+      "notes": "the training template, the number everything else is measured against"
+    },
+    {
+      "command": "tools/prompt_robustness_eval.py --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-robustness",
+      "revision": "3301355",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "name": "prompt-reworded-accuracy",
+      "value": 0.025821596244131457,
+      "unit": "",
+      "key": "arms.reworded.accuracy",
+      "notes": "the same sums in words: the collapse"
+    },
+    {
+      "command": "tools/prompt_robustness_eval.py --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-robustness",
+      "revision": "3301355",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "name": "prompt-decorated-accuracy",
+      "value": 0.0,
+      "unit": "",
+      "key": "arms.decorated.accuracy",
+      "notes": "the untouched prompt behind one polite sentence: zero"
     }
   ]
 }
