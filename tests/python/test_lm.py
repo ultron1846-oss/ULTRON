@@ -276,6 +276,26 @@ class BatchSamplingTest(unittest.TestCase):
         with self.assertRaises(LMError):
             self.model.sample_batch([1] * 20, 2, max_new_tokens=10)
 
+    def test_the_greedy_control_row_is_the_greedy_decode(self):
+        # Generation 13's optimisation: the control rides in row 0 of the same batch. If
+        # it drifted from the greedy path it would be a different baseline, not a control.
+        control_and_samples = self.model.sample_batch(
+            [1, 2, 3], 4, temperature=1.0, max_new_tokens=5,
+            generator=torch.Generator().manual_seed(4), include_greedy=True)
+        self.assertEqual(control_and_samples[0], self.model.generate([1, 2, 3],
+                                                                    max_new_tokens=5))
+
+    def test_adding_the_control_row_does_not_change_the_samples(self):
+        # The whole point is that the samples are bit-identical, so a benchmark can swap
+        # one pass for two without the numbers moving.
+        plain = self.model.sample_batch([1, 2], 4, temperature=1.0, max_new_tokens=5,
+                                        generator=torch.Generator().manual_seed(9))
+        with_control = self.model.sample_batch([1, 2], 4, temperature=1.0,
+                                               max_new_tokens=5,
+                                               generator=torch.Generator().manual_seed(9),
+                                               include_greedy=True)
+        self.assertEqual(with_control[1:], plain)
+
 
 class MetricTest(unittest.TestCase):
     def test_loss_conversions(self):

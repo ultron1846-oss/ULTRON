@@ -33,6 +33,40 @@ Generations 2, 4, 5 and 12 are scaffolding-heavy and cheap on CPU. Generations 6
 training runs of minutes to hours. Generation 11 is the only one where the win is speed
 rather than accuracy.
 
+## The plan for 13–32
+
+Written before the work, so each generation has a criterion to fail. Costs are for this
+machine (2 vCPU, 2.7 GiB); "cheap" means a measurement under a minute, "run" means a
+training run of ten to twenty minutes.
+
+| # | Generation | Idea borrowed from | Acceptance criterion | Cost |
+|---|---|---|---|---|
+| 13 | Self-consistency as an abstention signal | self-consistency / majority voting | precision-coverage at equal budget; where a verifier is absent, consensus alone is quantified | cheap |
+| 14 | Confidence calibration | temperature scaling, expected calibration error | ECE falls on held-out questions after scaling fitted on the training split only | cheap |
+| 15 | Prompt-format robustness | instruction-sensitivity studies | accuracy under three rewordings, and the drop reported rather than hidden | cheap |
+| 16 | Shared-prefix caching | prefix caching in serving stacks | tokens/s and correctness with a cached system prefix vs none | cheap |
+| 17 | Quantized KV cache | KV-cache quantization at serving time | memory per sequence and accuracy at int8 vs float32 cache | cheap |
+| 18 | Speculative decoding, wired | Leviathan et al. | accepted tokens per verification step on a real checkpoint, not a synthetic acceptance rate | run |
+| 19 | Size/throughput curve | scaling-law practice | tokens/s and accuracy at 830k, 22.7M and 63.7M on the same task | run |
+| 20 | Tokenizer efficiency | BPE vocabulary studies | tokens per question at vocab 320 vs 512, and the context that buys | cheap |
+| 21 | Curriculum ordering | curriculum learning | easy-to-hard vs shuffled at equal steps, on held-out questions | run |
+| 22 | Multi-task interference | task-arithmetic literature | the four-shape model's per-task gap against four single-task models | run |
+| 23 | Checkpoint averaging | model soups | averaged weights vs the best single seed, on held-out questions | run |
+| 24 | Ensembling checkpoints | deep ensembles | accuracy per unit of compute against best-of-N at the same cost | run |
+| 25 | Sampling policy sweep | test-time scaling recipes | accuracy per sample at fixed budget across temperature and top-k | cheap |
+| 26 | Learned reranker | reward-model reranking | does a small scorer beat the verifier, or only add cost | run |
+| 27 | Error taxonomy | failure analysis practice | all 426 failures classified, each class counted with an example | cheap |
+| 28 | Adversarial and malformed inputs | red-teaming for abstention | refusal correctness on ambiguous questions; false answers must be zero | cheap |
+| 29 | Long-context stress | needle-in-a-haystack | retrieval accuracy at 512 and 4k with windowed attention vs full | run |
+| 30 | Distillation 830k → 200k | knowledge distillation | accuracy retained per parameter removed | run |
+| 31 | Continuous batching, served | Orca-style scheduling | tokens/s and p50 latency from the scheduler on a real generation workload | run |
+| 32 | Reproducibility audit | protocol discipline | every registry number regenerated, and the differences published | run |
+
+Two rules carry over from generation 9: every generation also optimises the code of the
+earlier ones and measures the change, and a null result is shipped as a null result. The
+ordering above alternates cheap and expensive work so a session that runs out of time still
+leaves the ledger longer than it found it.
+
 ## Generation 1 — verifier-gated answering
 
 **Idea.** A system that can check its answer should never report an unverified one. Frontier
@@ -595,6 +629,84 @@ Worse, two public helpers were missing from `__all__` - caught not by my review 
 repository's own export test, which went red only in the full suite. That is the argument for
 having one.
 
+## Generation 13 — self-consistency as an abstention signal
+
+**Idea.** When there is nothing to check an answer against, the next best evidence is that
+several independent draws agree. Majority voting over samples (self-consistency) is the
+standard substitute for a verifier; this generation measures what it is worth *against* the
+verifier on the same draws, so the price of not having a checker becomes a number.
+
+**What was built.** `tools/consistency_eval.py` feeds every question the same five samples
+and scores eight policies on them: greedy, the exact verifier (Gen 1), consensus at k=2..5,
+and a union that takes the verifier's answer when it has one and falls back to agreement at
+k=3 or 4. Coverage, precision and per-task coverage are written to `metrics.json`.
+
+**Start review found a defect that would have flattered every result.** The first version
+used `samples[0]` as the greedy control. That is a temperature-0.8 draw, not a greedy
+decode: a weaker baseline than the model actually is, which makes every other policy look
+better than it is. The control is now a real greedy decode, and
+`tests/python/test_consistency_eval.py` fails if it ever reads the samples again. The review
+also found that ties in the majority were broken by insertion order, so the same samples
+could produce different answers; ties now break on the numerically smallest value, and the
+per-task table was added because an aggregate can hide one task being carried while another
+is dropped.
+
+### Measured
+
+Four-shape checkpoint, 426 withheld questions, five samples at temperature 0.8, exact
+match:
+
+| Policy | Coverage | Precision | Answered | Correct |
+|---|---:|---:|---:|---:|
+| greedy (control) | 1.000 | 0.915 | 426 | 390 |
+| verifier (Gen 1) | 0.962 | **1.000** | 410 | 410 |
+| consensus k=2 | 1.000 | 0.925 | 426 | 394 |
+| consensus k=3 | 0.981 | 0.931 | 418 | 389 |
+| consensus k=4 | 0.920 | 0.980 | 392 | 384 |
+| consensus k=5 | 0.779 | 0.991 | 332 | 329 |
+| union k=3 | 1.000 | 0.962 | 426 | 410 |
+| union k=4 | 0.981 | 0.981 | 418 | 410 |
+
+**The result is negative, and it is the interesting one.** Agreement buys almost nothing
+over the greedy control: at k=2 it is worth four questions (0.915 → 0.925), and it costs
+sixteen questions of coverage to reach 0.991 at k=5, where it is still wrong three times.
+Waiting for unanimity is an expensive way to be nearly right.
+
+**Union shows why the verifier cannot be replaced.** It reaches full coverage, but of the
+sixteen questions the checker could not verify, consensus answered all sixteen and got
+**none** of them right. The precision falls from 1.000 to 0.962 for exactly that reason:
+agreement among samples from one model is not independent evidence, and where the model is
+systematically wrong it is systematically wrong five times. The verifier's guarantee survives
+only while you refuse to answer without it.
+
+Per task, the picture is the same shape: consensus only pays on `triple` (coverage 0.98 at
+k=5), where the three-term questions are easy enough for all five draws to agree on a right
+answer, and collapses on `single` (0.42), where the model is weakest and its mistakes are
+random.
+
+Sampling five answers for all 426 questions took 4.32 s.
+
+Three of these numbers are now in `benchmarks/registry.json` - the verifier's precision, the
+union's precision and consensus-at-5 coverage - each with its command and checkpoint, and
+each reproducing exactly (`tools/benchmarks.py reproduce consistency-union3-precision` →
+`matches (recorded 0.962441, fresh 0.962441)`). The negative result is registered, not only
+described: a number that reproduction can only confirm in a prose paragraph is the thing
+Gen 12 existed to stop.
+
+**What this generation optimised.** The control used to cost its own prefill and decode for
+a prompt the samples already share. `sample_batch(include_greedy=True)` returns the greedy
+continuation as row 0 of the same batch; the sampled rows see the same logits and consume
+the generator in the same order, so their contents are unchanged - verified by comparing
+every policy's answered/correct pair between the two paths, and by a test that the samples
+are bit-identical with and without the control row. Sampling time for the whole benchmark
+fell from **6.74 s to 4.32 s** (1.56x) with identical answers.
+
+**End review.** The union policy was implemented twice (once per k) before being extracted;
+the duplicated checker loop is what let the first draft's ordering bug hide. The tool now
+builds one callable per policy and one pass computes both the aggregate and the per-task
+numbers, so coverage and precision cannot disagree about which questions were answered.
+
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -621,3 +733,6 @@ having one.
   affected path.
 - **Generation 12: done** — nine numbers registered with their commands, revisions and
   contamination checks; verification runs in the gate.
+- **Generation 13: done, with a negative result** — consensus reaches 0.991 precision only at
+  0.779 coverage and gets none of the sixteen unverifiable questions right; the greedy
+  control and the samples now come from one padded batch (6.74 s → 4.32 s, identical answers).
