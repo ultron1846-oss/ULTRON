@@ -324,6 +324,42 @@
       "unit": "/426",
       "key": "arms.replay.arithmetic.accuracy",
       "notes": "system-level: the 426 withheld arithmetic questions after fact tuning with 25% replay, against 0.915 before and 0.362 with no replay"
+    },
+    {
+      "revision": "1b50db3",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "command": "tools/fact_tuning.py --arms replay --steps 3000 --learning-rate 3e-4 --replay 0.5 --out {out}",
+      "out": "/tmp/ultron-reg-facts-paraphrase",
+      "unit": "",
+      "name": "self-fact-paraphrase-recall",
+      "value": 0.35714285714285715,
+      "key": "arms.replay.recall.entity_held_out_wording.accuracy",
+      "notes": "six wordings a family with two held out: 15/42 on the unseen wordings against 1.000 on the taught ones"
+    },
+    {
+      "revision": "1b50db3",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "command": "tools/fact_tuning.py --arms replay --entities rung --families bigger_which,bigger_yes,faster_which,faster_yes --steps 3000 --learning-rate 3e-4 --replay 0.5 --out {out}",
+      "out": "/tmp/ultron-reg-relations",
+      "unit": "",
+      "name": "self-relation-transfer",
+      "value": 0.5,
+      "key": "arms.replay.recall.pair_held_out.accuracy",
+      "notes": "comparison pairs never trained on, with the attribute families removed: 4/8, exactly the chance rate of a two-way choice"
+    },
+    {
+      "revision": "1b50db3",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "command": "tools/fact_tuning.py --arms replay --entities rung --families bigger_which,bigger_yes,faster_which,faster_yes --steps 3000 --learning-rate 3e-4 --replay 0.5 --out {out}",
+      "out": "/tmp/ultron-reg-relations",
+      "unit": "/426",
+      "name": "self-relation-arithmetic-retention",
+      "value": 0.5704225352112676,
+      "key": "arms.replay.arithmetic.accuracy",
+      "notes": "system-level: the 426 withheld arithmetic questions after relation tuning with 50% replay; teaching attribute facts instead costs more (200/426)"
     }
   ]
 }
