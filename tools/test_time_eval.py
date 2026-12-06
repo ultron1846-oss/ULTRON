@@ -88,6 +88,20 @@ def make_solver(model: UltronLM, tokenizer: BPETokenizer, seed: int):
     return solve
 
 
+def _batched_rows(model: UltronLM, tokenizer: BPETokenizer, seed: int, question: str,
+                  n: int, temperature: float, include_greedy: bool = False) -> list[list[int]]:
+    """One batched draw for a question, optionally with the greedy control as row 0."""
+    prompt_ids = tokenizer.encode(CHAT.prompt_text(_Example(question, "")))
+    budget = min(6, model.config.context - len(prompt_ids))
+    if budget < 1 or n < 1:
+        return []
+    generator = torch.Generator().manual_seed(seed * 1_000_003 + len(question) * 7919)
+    return model.sample_batch(prompt_ids, n, temperature=temperature,
+                              max_new_tokens=budget, top_k=40,
+                              eos_token_id=tokenizer.special_id(CHAT.end_tag),
+                              generator=generator, include_greedy=include_greedy)
+
+
 def make_many_solver(model: UltronLM, tokenizer: BPETokenizer, seed: int):
     """A (question, n, temperature) -> list of texts callable backed by one batched draw.
 
@@ -97,18 +111,29 @@ def make_many_solver(model: UltronLM, tokenizer: BPETokenizer, seed: int):
     that redraws differently between arms is not comparing arms.
     """
     def many(question: str, n: int, temperature: float) -> list[str]:
-        prompt_ids = tokenizer.encode(CHAT.prompt_text(_Example(question, "")))
-        budget = min(6, model.config.context - len(prompt_ids))
-        if budget < 1 or n < 1:
-            return []
-        generator = torch.Generator().manual_seed(seed * 1_000_003 + len(question) * 7919)
-        rows = model.sample_batch(prompt_ids, n, temperature=temperature,
-                                  max_new_tokens=budget, top_k=40,
-                                  eos_token_id=tokenizer.special_id(CHAT.end_tag),
-                                  generator=generator)
+        rows = _batched_rows(model, tokenizer, seed, question, n, temperature)
         return [tokenizer.decode(row, skip_special_tokens=True) for row in rows]
 
     return many
+
+
+def make_control_and_samples(model: UltronLM, tokenizer: BPETokenizer, seed: int):
+    """A (question, n, temperature) -> (greedy text, sample texts) callable, one pass.
+
+    The control used to cost its own prefill and decode even though it shares the prompt
+    with the samples; ``sample_batch(include_greedy=True)`` makes it row 0 of the draw.
+    The samples are bit-identical to ``make_many_solver``'s, which is what lets a
+    benchmark swap one for the other.
+    """
+    def both(question: str, n: int, temperature: float) -> tuple[str, list[str]]:
+        rows = _batched_rows(model, tokenizer, seed, question, n, temperature,
+                             include_greedy=True)
+        if not rows:
+            return "", []
+        texts = [tokenizer.decode(row, skip_special_tokens=True) for row in rows]
+        return texts[0], texts[1:]
+
+    return both
 
 
 class _Example:

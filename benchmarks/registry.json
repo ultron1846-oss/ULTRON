@@ -96,6 +96,42 @@
       "checkpoint": null,
       "notes": "the documented transfer failure: zero on an unseen condition",
       "tolerance": 0.0
+    },
+    {
+      "command": "tools/consistency_eval.py --checkpoint /tmp/ultron-mixed --n 5 --out {out}",
+      "out": "/tmp/ultron-reg-consistency",
+      "revision": "c6cd802",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "name": "consistency-verifier-precision",
+      "value": 1.0,
+      "unit": "",
+      "key": "policies.verifier.precision",
+      "notes": "exact verifier over five samples, 426 withheld questions"
+    },
+    {
+      "command": "tools/consistency_eval.py --checkpoint /tmp/ultron-mixed --n 5 --out {out}",
+      "out": "/tmp/ultron-reg-consistency",
+      "revision": "c6cd802",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "name": "consistency-union3-precision",
+      "value": 0.9624413145539906,
+      "unit": "",
+      "key": "policies.union_3.precision",
+      "notes": "verifier then consensus at k=3: full coverage, precision lost to the 16 unverified questions"
+    },
+    {
+      "command": "tools/consistency_eval.py --checkpoint /tmp/ultron-mixed --n 5 --out {out}",
+      "out": "/tmp/ultron-reg-consistency",
+      "revision": "c6cd802",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "name": "consistency-consensus5-coverage",
+      "value": 0.7793427230046949,
+      "unit": "",
+      "key": "policies.consensus_5.coverage",
+      "notes": "agreement at k=5 answers 332 of 426; waiting for unanimity is expensive"
     }
   ]
 }

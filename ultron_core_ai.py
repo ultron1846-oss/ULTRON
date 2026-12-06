@@ -79,29 +79,29 @@ Contents, in dependency order:
   19590  ultron_core/fluids.py
   19862  ultron_core/heat_transfer.py
   20171  ultron_core/lm.py
-  20639  ultron_core/magnetism.py
-  20957  ultron_core/model.py
-  21390  ultron_core/nuclear.py
-  21643  ultron_core/polynomial_verifier.py
-  21816  ultron_core/quantum.py
-  22105  ultron_core/relativity.py
-  22387  ultron_core/statistical_mechanics.py
-  22625  ultron_core/symbolic.py
-  22758  ultron_core/thermodynamics.py
-  23133  ultron_core/training.py
-  24023  ultron_core/waves.py
-  24309  ultron_core/algebraic_arithmetic.py
-  24652  ultron_core/compress/report.py
-  24833  ultron_core/dataset_split_manifest.py
-  25240  ultron_core/inference.py
-  25685  ultron_core/math_solver_tool.py
-  25896  ultron_core/pretrain.py
-  26311  ultron_core/scale.py
-  26674  ultron_core/sft.py
-  26992  ultron_core/squarefree.py
-  27152  ultron_core/indexed_verified_dataset.py
-  27542  ultron_core/test_time.py
-  27959  ultron_core/verified_dataset.py
+  20655  ultron_core/magnetism.py
+  20973  ultron_core/model.py
+  21406  ultron_core/nuclear.py
+  21659  ultron_core/polynomial_verifier.py
+  21832  ultron_core/quantum.py
+  22121  ultron_core/relativity.py
+  22403  ultron_core/statistical_mechanics.py
+  22641  ultron_core/symbolic.py
+  22774  ultron_core/thermodynamics.py
+  23149  ultron_core/training.py
+  24039  ultron_core/waves.py
+  24325  ultron_core/algebraic_arithmetic.py
+  24668  ultron_core/compress/report.py
+  24849  ultron_core/dataset_split_manifest.py
+  25256  ultron_core/inference.py
+  25701  ultron_core/math_solver_tool.py
+  25912  ultron_core/pretrain.py
+  26327  ultron_core/scale.py
+  26690  ultron_core/sft.py
+  27008  ultron_core/squarefree.py
+  27168  ultron_core/indexed_verified_dataset.py
+  27558  ultron_core/test_time.py
+  27975  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -20497,6 +20497,8 @@ class UltronLM(nn.Module):
         top_k: int | None = None,
         eos_token_id: int | None = None,
         generator: torch.Generator | None = None,
+        *,
+        include_greedy: bool = False,
     ) -> list[list[int]]:
         """``n`` independent samples for one prompt, decoded together.
 
@@ -20509,6 +20511,13 @@ class UltronLM(nn.Module):
         for the same prompt each time. The prompt is identical for every row, so the
         rows share one KV cache and one batched step per token; the draws stay
         independent because the multinomial is taken over the whole batch.
+
+        With ``include_greedy`` the greedy continuation is returned as row 0 and the ``n``
+        samples follow it. Every measurement that compares sampling against a control
+        used to pay two passes per question - one greedy decode and one batched draw -
+        for prompts that are byte-identical; the control is now row 0 of the same batch.
+        The sampled rows still see the same logits and consume the generator in the same
+        order, so their contents do not change.
         """
         if n < 1:
             raise LMError("n must be at least 1")
@@ -20520,15 +20529,19 @@ class UltronLM(nn.Module):
             raise LMError("max_new_tokens cannot be negative")
         if len(prompt) + max_new_tokens > self.config.context:
             raise LMError("the continuation would exceed the model context")
-        ids = torch.as_tensor([list(prompt)] * n, dtype=torch.long)
-        caches = self.stack.new_caches(batch_size=n, max_sequence_length=self.config.context)
+        control = 1 if include_greedy else 0
+        rows_total = n + control
+        ids = torch.as_tensor([list(prompt)] * rows_total, dtype=torch.long)
+        caches = self.stack.new_caches(batch_size=rows_total,
+                                       max_sequence_length=self.config.context)
         logits, _ = self.forward(ids, caches=caches, positions=torch.arange(len(prompt)))
-        produced: list[list[int]] = [[] for _ in range(n)]
-        finished = [False] * n
+        produced: list[list[int]] = [[] for _ in range(rows_total)]
+        finished = [False] * rows_total
         for _ in range(max_new_tokens):
             if all(finished):
                 break
-            scaled = logits[:, -1, :].float() / temperature
+            # Only the sampled rows are drawn from; the control takes the argmax.
+            scaled = logits[control:, -1, :].float() / temperature
             if top_k is not None and top_k > 0:
                 values, indices = torch.topk(scaled, min(top_k, scaled.shape[-1]))
                 choices = torch.multinomial(torch.softmax(values, dim=-1), 1,
@@ -20537,7 +20550,10 @@ class UltronLM(nn.Module):
             else:
                 tokens = torch.multinomial(torch.softmax(scaled, dim=-1), 1,
                                            generator=generator).squeeze(-1)
-            for row in range(n):
+            if control:
+                greedy_token = int(torch.argmax(logits[0, -1, :]))
+                tokens = torch.cat([torch.tensor([greedy_token], dtype=tokens.dtype), tokens])
+            for row in range(rows_total):
                 if finished[row]:
                     continue
                 token = int(tokens[row])
@@ -20546,7 +20562,7 @@ class UltronLM(nn.Module):
                     finished[row] = True
             if all(finished):
                 break
-            logits, _ = self.forward(tokens.reshape(n, 1), caches=caches,
+            logits, _ = self.forward(tokens.reshape(rows_total, 1), caches=caches,
                                      positions=torch.tensor([caches[0].length]))
         return produced
 
