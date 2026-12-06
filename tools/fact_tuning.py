@@ -5,11 +5,15 @@ from the presets in `config/`, and the ladder's measured step times and throughp
 taught by fine-tuning a checkpoint that has already learned arithmetic, so the question is not
 "can it learn" but "what does learning this do to what it already knew".
 
-Three evaluations, deliberately different:
+Five evaluations, deliberately different, because they fail differently:
 
-* seen facts in seen wordings - memorisation, and the ceiling;
-* seen facts in **held-out wordings** - the same stored number asked a way it never saw;
-* **held-out facts** in every wording - a number it was never told.
+* entity facts in **taught wordings** - memorisation, and the ceiling;
+* entity facts in **held-out wordings** - the same number asked a way it never saw;
+* comparisons in **taught pairs** - the relation, on the pairs it was trained on;
+* comparisons in **held-out wordings** - the relation, paraphrased;
+* comparisons on **held-out pairs** - the relation applied to two numbers it does know but
+  never in that combination. This is the only one that cannot be answered by matching a
+  sentence, and it is the one that decides whether anything was learned rather than stored.
 
 Plus arithmetic retention on the 426 withheld questions, with and without replay. Without a
 replay arm, "it learned the facts" and "it forgot how to add" would be reported as one number.
@@ -36,10 +40,11 @@ from test_time_eval import load_model  # noqa: E402
 from ultron_core.arithmetic_tasks import examples as task_examples  # noqa: E402
 from ultron_core.pretrain import TrainConfig, Trainer  # noqa: E402
 from ultron_core.self_facts import (  # noqa: E402
+    comparison_facts,
     fact_table,
     fits,
     question,
-    split_facts,
+    split_comparisons,
     split_wordings,
     training_examples,
     wordings,
@@ -105,7 +110,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--learning-rate", type=float, default=3e-3)
     parser.add_argument("--replay", type=float, default=0.25)
     parser.add_argument("--replay-per-task", type=int, default=40)
-    parser.add_argument("--held-out-facts", type=float, default=0.25)
+    parser.add_argument("--entities", default=None,
+                        help="comma separated name prefixes to keep, e.g. rung - a smaller table")
+    parser.add_argument("--families", default=None,
+                        help="comma separated families to teach, e.g. bigger_which,faster_yes")
+    parser.add_argument("--comparison-pairs", type=int, default=24,
+                        help="ordered entity pairs sampled for the comparison families")
+    parser.add_argument("--held-out-pairs", type=float, default=0.3)
     parser.add_argument("--max-new-tokens", type=int, default=12)
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--seed", type=int, default=0)
@@ -138,26 +149,44 @@ def main(argv: list[str] | None = None) -> int:
     context = model.config.context
 
     facts = fact_table()
-    train_facts, unseen_facts = split_facts(facts, args.held_out_facts, args.seed)
-    seen_wordings, unseen_wordings = split_wordings()
+    if args.entities:
+        prefixes = tuple(name.strip() for name in args.entities.split(",") if name.strip())
+        facts = [fact for fact in facts if fact.name.startswith(prefixes)]
+        if len(facts) < 2:
+            parser.error(f"--entities {args.entities!r} matched {len(facts)} facts")
+    comparisons = comparison_facts(facts, pairs=args.comparison_pairs, seed=args.seed)
+    if args.families:
+        kept = {name.strip() for name in args.families.split(",") if name.strip()}
+        facts = [fact for fact in facts if fact.family in kept]
+        comparisons = [fact for fact in comparisons if fact.family in kept]
+        if not facts and not comparisons:
+            parser.error(f"--families {args.families!r} matched no facts")
+    taught_pairs, unseen_pairs = split_comparisons(comparisons, args.held_out_pairs, args.seed)
+
+    seen_wordings, unseen_wordings = split_wordings(held_out_per_family=2)
+    taught_families = {fact.family for fact in facts} | {fact.family for fact in comparisons}
+    seen_wordings = [(f, t) for f, t in seen_wordings if f in taught_families]
+    unseen_wordings = [(f, t) for f, t in unseen_wordings if f in taught_families]
+    seen_map, unseen_map = wordings_for(seen_wordings), wordings_for(unseen_wordings)
 
     # Two disjoint sets of examples: what is trained, and what is only ever asked.
-    taught = [example for example in
-              training_examples(train_facts, wordings_for(seen_wordings))
-              if fits(example, tokenizer, context, chat)]
-    dropped = len(training_examples(train_facts, wordings_for(seen_wordings))) - len(taught)
+    def keep(examples):
+        return [example for example in examples if fits(example, tokenizer, context, chat)]
+
+    trainable = keep(training_examples(facts, seen_map)) + keep(training_examples(taught_pairs, seen_map))
+    dropped = (len(training_examples(facts, seen_map)) + len(training_examples(taught_pairs, seen_map))
+               - len(trainable))
 
     held_out: dict[str, list[InstructionExample]] = {
-        "seen_fact_seen_wording": [e for e in
-                                   training_examples(train_facts, wordings_for(seen_wordings))
-                                   if fits(e, tokenizer, context, chat)][:400],
-        "seen_fact_unseen_wording": [e for e in
-                                     training_examples(train_facts, wordings_for(unseen_wordings))
-                                     if fits(e, tokenizer, context, chat)],
-        "unseen_fact_unseen_wording": [e for e in
-                                       training_examples(unseen_facts)
-                                       if fits(e, tokenizer, context, chat)],
+        "entity_taught_wording": keep(training_examples(facts, seen_map)),
+        "entity_held_out_wording": keep(training_examples(facts, unseen_map)),
+        "pair_taught": keep(training_examples(taught_pairs, seen_map)),
+        "pair_held_out_wording": keep(training_examples(taught_pairs, unseen_map)),
+        "pair_held_out": keep(training_examples(unseen_pairs, seen_map)),
     }
+    # A run that teaches only comparisons has no entity questions to ask; that is a
+    # narrower experiment, not a broken one.
+    held_out = {name: items for name, items in held_out.items() if items}
 
     replay_pool: list[InstructionExample] = []
     for task in REPLAY_TASKS:
@@ -185,22 +214,23 @@ def main(argv: list[str] | None = None) -> int:
 
     arms = {}
     for name, replay_fraction in schedule:
-        print(f"{name}: training {args.steps} steps on {len(taught)} fact examples"
+        print(f"{name}: training {args.steps} steps on {len(trainable)} examples"
               f"{f' with {replay_fraction:.0%} replay' if replay_fraction else ''}", flush=True)
         arm_model = copy.deepcopy(model)
         arm_model.train()
-        mixed = interleave(taught, replay_pool, replay_fraction)
+        mixed = interleave(trainable, replay_pool, replay_fraction)
         history = train(arm_model, tokenizer, chat, mixed, steps=args.steps, args=args)
         arm_model.eval()
         arms[name] = {
             "training": history,
-            "facts_taught": len(train_facts),
+            "entities_taught": len(facts),
+            "pairs_taught": len(taught_pairs),
             "replay_fraction": replay_fraction,
             "recall": {key: score(arm_model, tokenizer, chat, items, args.max_new_tokens)
                        for key, items in held_out.items()},
             "arithmetic": (score(arm_model, tokenizer, chat, arithmetic, args.max_new_tokens)
                            if arithmetic else None),
-            "consistency": consistency(arm_model, tokenizer, chat, train_facts,
+            "consistency": consistency(arm_model, tokenizer, chat, facts,
                                        args.max_new_tokens),
         }
         if args.save and name == "replay":
@@ -211,21 +241,19 @@ def main(argv: list[str] | None = None) -> int:
             tokenizer.save(saved / "tokenizer.json")
             arms[name]["saved"] = str(saved)
             print(f"  saved {saved}", flush=True)
-        print(f"  seen fact, seen wording: "
-              f"{arms[name]['recall']['seen_fact_seen_wording']['accuracy']:.3f}  "
-              f"unseen wording: "
-              f"{arms[name]['recall']['seen_fact_unseen_wording']['accuracy']:.3f}  "
-              f"unseen fact: {arms[name]['recall']['unseen_fact_unseen_wording']['accuracy']:.3f}"
-              f"  arithmetic: "
-              f"{arms[name]['arithmetic']['accuracy'] if arms[name]['arithmetic'] else float('nan'):.3f}"
-              f"  consistent: {arms[name]['consistency']['rate']:.3f}", flush=True)
+        line = "  ".join(f"{key} {arms[name]['recall'][key]['accuracy']:.3f}"
+                          for key in held_out)
+        arithmetic = arms[name]["arithmetic"]
+        print(f"  {line}  arithmetic "
+              f"{arithmetic['accuracy'] if arithmetic else float('nan'):.3f}"
+              f"  consistent {arms[name]['consistency']['rate']:.3f}", flush=True)
 
     metrics = {
         "checkpoint": args.checkpoint,
         "steps": args.steps,
-        "facts": len(facts), "facts_taught": len(train_facts),
-        "unseen_facts": len(unseen_facts),
-        "taught_examples": len(taught), "dropped_for_context": dropped,
+        "entity_facts": len(facts), "comparison_facts": len(comparisons),
+        "pairs_taught": len(taught_pairs), "pairs_held_out": len(unseen_pairs),
+        "taught_examples": len(trainable), "dropped_for_context": dropped,
         "replay_pool": len(replay_pool),
         "before": {"recall": before, "arithmetic": arithmetic_before},
         "arms": arms,

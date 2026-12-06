@@ -19,12 +19,16 @@ sys.path.insert(0, str(ROOT))
 from ultron_core.bpe import train_bpe  # noqa: E402
 from ultron_core.lm import LMConfig, estimate_parameters  # noqa: E402
 from ultron_core.self_facts import (  # noqa: E402
+    FAMILIES,
     FactError,
+    comparison_facts,
+    entities,
     fact_table,
     fits,
     measured_facts,
     preset_facts,
     question,
+    split_comparisons,
     split_facts,
     split_wordings,
     training_examples,
@@ -82,8 +86,9 @@ class AnswerFormatTests(unittest.TestCase):
         for fact in fact_table():
             self.assertTrue(fact.answer.isascii(), fact.key)
             self.assertNotIn(",", fact.answer)
-            self.assertNotIn(" ", fact.answer)
-            self.assertLessEqual(len(fact.answer), 12, fact.key)
+            if not fact.family.startswith(("bigger", "faster")):
+                self.assertNotIn(" ", fact.answer)
+            self.assertLessEqual(len(fact.answer), 16, fact.key)
 
     def test_every_family_has_more_than_one_wording(self):
         families = {fact.family for fact in fact_table()}
@@ -115,14 +120,71 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(len(examples), sum(len(wordings(fact.family)) for fact in facts))
 
 
+class ComparisonTests(unittest.TestCase):
+    """Comparisons are computed from the numbers, which is what makes them answerable at all."""
+
+    def setUp(self) -> None:
+        self.entities = entities(fact_table(), "parameters")
+        self.comparisons = comparison_facts(fact_table(), pairs=16, seed=3)
+
+    def test_every_answer_is_an_entity_or_a_yes_no(self):
+        names = set(self.entities)
+        for fact in self.comparisons:
+            self.assertIn(fact.answer, names | {"yes", "no"}, fact.key)
+
+    def test_the_bigger_which_answer_is_actually_the_bigger_entity(self):
+        for fact in self.comparisons:
+            if fact.family != "bigger_which":
+                continue
+            first = self.entities[fact.name].value
+            second = self.entities[fact.other].value
+            self.assertEqual(fact.answer, fact.name if first > second else fact.other, fact.key)
+
+    def test_yes_and_no_are_both_present_and_true(self):
+        verdicts = {fact.answer: fact for fact in self.comparisons
+                    if fact.family == "bigger_yes"}
+        self.assertEqual(set(verdicts), {"yes", "no"})
+        for answer, fact in verdicts.items():
+            first = self.entities[fact.name].value
+            second = self.entities[fact.other].value
+            self.assertEqual(answer == "yes", first > second, fact.key)
+
+    def test_every_question_renders_with_both_entities(self):
+        for fact in self.comparisons:
+            text = question(fact, wordings(fact.family)[0])
+            self.assertIn(fact.name, text)
+            self.assertIn(fact.other, text)
+
+    def test_a_second_entity_template_on_a_single_entity_fact_is_refused(self):
+        single = fact_table()[0]
+        with self.assertRaises(FactError):
+            question(single, "which is bigger, {name} or {other}?")
+
+    def test_a_held_out_pair_joins_two_entities_that_were_taught(self):
+        train, held_out = split_comparisons(self.comparisons, 0.25, seed=1)
+        self.assertTrue(train and held_out)
+        taught = {fact.key for fact in train}
+        self.assertFalse({fact.key for fact in held_out} & taught)
+        everything = comparison_facts(fact_table(), pairs=None, seed=3)
+        keys = {fact.key for fact in everything}
+        self.assertLessEqual({fact.key for fact in held_out}, keys)
+
+    def test_a_split_that_leaves_nothing_to_train_on_is_refused(self):
+        with self.assertRaises(FactError):
+            split_comparisons(self.comparisons, 1.0, seed=0)
+
+    def test_six_entities_are_not_enough_for_one_of_them(self):
+        with self.assertRaises(FactError):
+            entities([fact for fact in fact_table() if fact.name == "pilot"], "parameters")
+
+
 class SplitTests(unittest.TestCase):
     def test_the_wording_split_is_disjoint_and_covers_everything(self):
         train, held_out = split_wordings()
         self.assertTrue(train and held_out)
         self.assertFalse(set(train) & set(held_out))
-        families = {fact.family for fact in fact_table()}
         self.assertEqual(set(train) | set(held_out),
-                         {(family, template) for family in families
+                         {(family, template) for family in FAMILIES
                           for template in wordings(family)})
 
     def test_the_fact_split_is_disjoint_and_seeded(self):

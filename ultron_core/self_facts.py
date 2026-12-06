@@ -8,6 +8,13 @@ from its source fails a test rather than teaching the model something false.
 
 Answers are deliberately dull - bare digits, no thousands separators, no units - because the
 context is 48 tokens and a question has to leave room for its answer.
+
+Two kinds of fact live here. **Entity** facts say what one thing measures. **Comparison** facts
+ask about a *pair* of entities - which is bigger, is this faster than that - and their answers
+are computed from the numbers rather than recorded, so a pair the model was never trained on is
+still answerable in principle. That distinction is the whole experiment: a model that answers a
+comparison it never saw has stored the numbers and a relation, where one that cannot has
+stored sentences.
 """
 
 from __future__ import annotations
@@ -32,6 +39,10 @@ __all__ = [
     "measured_facts",
     "preset_facts",
     "question",
+    "COMPARISON_FAMILIES",
+    "comparison_facts",
+    "entities",
+    "split_comparisons",
     "split_facts",
     "split_wordings",
     "training_examples",
@@ -48,16 +59,36 @@ class FactError(ValueError):
 #: a way the model has not seen, which is the difference between knowing and matching.
 FAMILIES: dict[str, tuple[str, ...]] = {
     "parameters": ("parameters of {name}?", "how many parameters for {name}?",
-                   "how big is {name}?", "parameter count for {name}?"),
+                   "how big is {name}?", "parameter count for {name}?",
+                   "how many parameters does {name} have?", "parameter number of {name}?"),
     "context": ("context of {name}?", "how much context fits in {name}?",
-                "context length for {name}?"),
+                "context length for {name}?", "how many context tokens for {name}?",
+                "context window of {name}?", "context size for {name}?"),
     "step": ("step seconds for {name}?", "how long is a step for {name}?",
-             "seconds a step for {name}?"),
+             "seconds a step for {name}?", "how many seconds per step for {name}?",
+             "step time for {name}?", "time a step for {name}?"),
     "throughput": ("training tokens a second for {name}?",
-                   "how fast does {name} train?", "train speed for {name}?"),
+                   "how fast does {name} train?", "train speed for {name}?",
+                   "how many tokens a second for {name}?", "training speed of {name}?",
+                   "tokens per second for {name}?"),
     "memory": ("state gib for {name}?", "how much memory for {name}?",
-               "training memory for {name}?"),
+               "training memory for {name}?", "memory in gib for {name}?",
+               "how much ram for {name}?", "state size for {name}?"),
+    # Comparisons take two entities; their answers follow from the numbers, not a lookup.
+    "bigger_which": ("which is bigger, {name} or {other}?", "bigger: {name} or {other}?",
+                     "of {name} and {other}, which is bigger?"),
+    "bigger_yes": ("is {name} bigger than {other}?",
+                   "does {name} have more parameters than {other}?",
+                   "{name} bigger than {other}?"),
+    "faster_which": ("which is faster, {name} or {other}?", "faster: {name} or {other}?",
+                     "of {name} and {other}, which steps faster?"),
+    "faster_yes": ("is {name} faster than {other}?",
+                   "does {name} step faster than {other}?",
+                   "{name} faster than {other}?"),
 }
+
+#: Families about a pair of entities rather than one.
+COMPARISON_FAMILIES: tuple[str, ...] = ("bigger_which", "bigger_yes", "faster_which", "faster_yes")
 
 
 @dataclass(frozen=True)
@@ -70,6 +101,8 @@ class Fact:
     answer: str
     source: str
     provenance: str
+    value: float | None = None
+    other: str | None = None
 
     def __post_init__(self) -> None:
         if not self.key.strip() or "." not in self.key:
@@ -83,9 +116,13 @@ class Fact:
 
 
 def question(fact: Fact, template: str) -> str:
-    """Fill a wording template with the fact's name."""
+    """Fill a wording template with the fact's name, and its other entity when it has one."""
     if "{name}" not in template:
         raise FactError(f"template {template!r} has no {{name}} placeholder")
+    if "{other}" in template:
+        if fact.other is None:
+            raise FactError(f"{fact.key}: template {template!r} needs a second entity")
+        return template.replace("{name}", fact.name).replace("{other}", fact.other)
     return template.replace("{name}", fact.name)
 
 
@@ -123,9 +160,9 @@ def preset_facts(directory: str | Path) -> list[Fact]:
         name = path.stem
         parameters = int(estimate_parameters(config)["unique"])
         facts.append(Fact(f"{name}.parameters", name, "parameters", str(parameters), "derived",
-                          f"config/{path.name} via estimate_parameters"))
+                          f"config/{path.name} via estimate_parameters", value=float(parameters)))
         facts.append(Fact(f"{name}.context", name, "context", str(config.context), "derived",
-                          f"config/{path.name}"))
+                          f"config/{path.name}", value=float(config.context)))
     return facts
 
 
@@ -150,11 +187,13 @@ def measured_facts() -> list[Fact]:
     provenance = f"measured at {LADDER_REVISION} on {LADDER_MACHINE}"
     for name, parameters, seconds, throughput, memory in LADDER:
         facts.append(Fact(f"{name}.parameters", name, "parameters", str(parameters),
-                          "measured", provenance))
-        facts.append(Fact(f"{name}.step", name, "step", f"{seconds:g}", "measured", provenance))
+                          "measured", provenance, value=float(parameters)))
+        facts.append(Fact(f"{name}.step", name, "step", f"{seconds:g}", "measured", provenance,
+                          value=seconds))
         facts.append(Fact(f"{name}.throughput", name, "throughput", str(throughput),
-                          "measured", provenance))
-        facts.append(Fact(f"{name}.memory", name, "memory", f"{memory:g}", "measured", provenance))
+                          "measured", provenance, value=float(throughput)))
+        facts.append(Fact(f"{name}.memory", name, "memory", f"{memory:g}", "measured", provenance,
+                          value=memory))
     return facts
 
 
@@ -230,3 +269,77 @@ def wordings_for(template_pairs: list[tuple[str, str]]) -> dict[str, tuple[str, 
     for family, template in template_pairs:
         grouped.setdefault(family, []).append(template)
     return {family: tuple(templates) for family, templates in grouped.items()}
+
+
+def entities(facts: list[Fact], family: str = "parameters") -> dict[str, Fact]:
+    """The things Ultron can compare, keyed by name, taken from one numeric family."""
+    table: dict[str, Fact] = {}
+    for fact in facts:
+        if fact.family == family and fact.value is not None:
+            table[fact.name] = fact
+    if len(table) < 2:
+        raise FactError(f"need at least two entities in {family!r} to compare them")
+    return table
+
+
+def comparison_facts(facts: list[Fact], *, pairs: int | None = None, seed: int = 0) -> list[Fact]:
+    """Which is bigger, and which steps faster, for pairs of entities.
+
+    Every answer is computed here from the entities' own numbers, so the fact table never
+    holds a comparison that the measurements do not support. Pairs are sampled rather than
+    enumerated: eight entities is 56 ordered pairs and the point is coverage, not arithmetic.
+    """
+    by_parameters = entities(facts, "parameters")
+    by_speed = entities(facts, "step")
+    rng = random.Random(seed)
+    out: list[Fact] = []
+
+    def add(family: str, a: Fact, b: Fact, a_wins: bool) -> None:
+        name, other = (a.name, b.name) if a_wins else (b.name, a.name)
+        answer = name if family.endswith("_which") else "yes"
+        out.append(Fact(f"{family}.{a.name}|{b.name}", a.name, family, answer, "derived",
+                        f"computed from {a.key} and {b.key}", other=b.name))
+
+    for label, table, better in (("bigger", by_parameters, lambda x, y: x.value > y.value),
+                                 ("faster", by_speed, lambda x, y: x.value < y.value)):
+        names = sorted(table)
+        ordered = [(a, b) for a in names for b in names if a != b]
+        if pairs is not None and pairs < len(ordered):
+            ordered = rng.sample(ordered, pairs)
+        for first, second in ordered:
+            a, b = table[first], table[second]
+            wins = better(a, b)
+            for family in (f"{label}_which", f"{label}_yes"):
+                if family.endswith("_yes") and not wins:
+                    # "is A bigger than B" where B is bigger: a true negative, not skipped.
+                    out.append(Fact(f"{family}.{a.name}|{b.name}", a.name, family, "no",
+                                    "derived", f"computed from {a.key} and {b.key}",
+                                    other=b.name))
+                    continue
+                add(family, a, b, wins)
+    return out
+
+
+def split_comparisons(facts: list[Fact], held_out_fraction: float = 0.3,
+                      seed: int = 0) -> tuple[list[Fact], list[Fact]]:
+    """Split pairs so that every held-out pair joins two entities the model has been told about.
+
+    A comparison whose entities are both in the training data is a *composition* test: the
+    numbers are known, the relation is known, the pair is not. Holding out an entity instead
+    would test something else - whether a model can know a number it was never told - and
+    the answer to that is no, by construction.
+    """
+    if not facts:
+        raise FactError("no comparisons to split")
+    if not 0.0 < held_out_fraction < 1.0:
+        raise FactError("held out fraction must be between zero and one")
+    ordered = sorted(facts, key=lambda fact: fact.key)
+    rng = random.Random(seed)
+    shuffled = ordered[:]
+    rng.shuffle(shuffled)
+    count = max(1, round(len(shuffled) * held_out_fraction))
+    if count >= len(shuffled):
+        raise FactError("holding out that much leaves nothing to train on")
+    held_out = shuffled[:count]
+    remaining = {fact.key: fact for fact in shuffled[count:]}
+    return list(remaining.values()), sorted(held_out, key=lambda fact: fact.key)
