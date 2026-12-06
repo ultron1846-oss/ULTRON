@@ -57,19 +57,20 @@ with nothing behind it. Size is in the evidence, not in the line count.
 
 ## The plan from 17 to done
 
-Three cohorts remain, replacing the sixteen single-technique generations the earlier table
+Two cohorts remain, replacing the sixteen single-technique generations the earlier table
 listed (17–32). Each is a session's work or two, and each ends with the ledger longer.
 
 | # | Cohort | Contents | Acceptance criterion |
 |---|---|---|---|
 | 17 | **Memory and the cache** (shipped) | int8 KV cache with half-precision scales, compression accounting, agreement measurement | cache at least 3x smaller and at least 99% of answers identical |
 | 18 | **Speculation and sampling** | draft-token speculative decoding wired to a real checkpoint, acceptance rate, temperature/top-k sweep at fixed budget | accepted tokens per verification step measured on the checkpoint, plus accuracy per sample across the sweep |
+| 22 | **Trained with the information** (shipped) | answer form as the variable: entity names, numbers in one step, numbers written down first; digit-level calibration of the comparison skill | **shipped as the correction**: unseen pairs 0.267 → **0.786** when the answer writes both values before choosing, with 0.855 on held-out digit pairs proving the skill is learnable |
 | 21 | **Does it know, or does it match?** (shipped) | six wordings a family, comparison facts computed from the numbers, pairs held out so only the combination is new, table size and task scope varied | **shipped as a measured boundary**: 1.000 taught, 0.286–0.357 paraphrased, 0.500 on unseen pairs at chance even with the relation isolated |
 | 20 | **Facts in the parameters** (shipped) | self-knowledge as a derived fact table, held-out wordings vs held-out facts, replay-controlled retention | recall on unseen wordings AND unseen facts measured separately; **shipped with 1.000 taught-wording recall, 0.333 paraphrased, 0.000 transferred** |
 | 19 | **The size ladder** (shipped) | 796k, 5.7M, 27.7M and the 63.7M preset priced by one command; cost measured at every rung; accuracy at an equal budget where affordable | cost and accuracy per rung measured; **shipped as a cost ladder with an accuracy null** — curriculum ordering and distillation moved to 20 |
-| 22 | **Serving stack** | continuous batching scheduler, prefix cache inside it, learned reranker, latency report | p50/p95 latency and tokens/s on a real generation workload, against the batch-all baseline |
-| 23 | **Failure analysis and robustness** | full error taxonomy over the 426, adversarial and malformed inputs, rewrite-level prompt robustness, tokenizer efficiency | every failure classified with counts, zero false answers on malformed input, tokens per question at two vocabularies |
-| 24 | **Reproducibility audit** | every registered number re-derived, differences published, the ledger frozen | every registry entry either reproduces or is documented as drifted, with the cause |
+| 23 | **Serving stack** | continuous batching scheduler, prefix cache inside it, learned reranker, latency report | p50/p95 latency and tokens/s on a real generation workload, against the batch-all baseline |
+| 24 | **Failure analysis and robustness** | full error taxonomy over the 426, adversarial and malformed inputs, rewrite-level prompt robustness, tokenizer efficiency | every failure classified with counts, zero false answers on malformed input, tokens per question at two vocabularies |
+| 25 | **Reproducibility audit** | every registered number re-derived, differences published, the ledger frozen | every registry entry either reproduces or is documented as drifted, with the cause |
 
 That is **eight cohorts from 17 to done**, three of them shipped in this file, and the
 honest end state is the one Gen 15 wrote down: a measured, reproducible stack whose model
@@ -1250,6 +1251,60 @@ more wordings, a smaller table, a cleaner task - were each tried and each measur
 of them worked at this size.
 
 
+## Generation 22 — trained with the information, and it knows it
+
+Generation 21 concluded that a 796k model could not compose facts and blamed capacity. That
+conclusion was wrong, and this cohort is the correction. Two scratch runs found the fault in
+minutes:
+
+* taught *which is bigger, 3 or 5* on held-out digit pairs, the model reaches **0.855**;
+* taught the same comparisons over its own eight parameter counts - 7 to 10 digits, the
+  numbers in the prompt - it reaches **0.727** on held-out pairs.
+
+So comparison is learnable at this size, and what failed in Generation 21 was the shape of the
+answer, not the model. Then the question becomes the interesting one: can it recall two facts
+by name *and* compare them?
+
+### Measured
+
+3,000 steps, 3e-4, 50% replay, 24 entities and 72 comparisons, same checkpoint.
+
+| Answer form | Taught wording | Held-out wording | Taught pair | **Unseen pair** | Arithmetic |
+|---|---:|---:|---:|---:|---:|
+| entity name (Gen 21) | 1.000 (90/90) | 0.357 (15/42) | 1.000 | 0.286 (4/14) | 0.469 |
+| the number, one step | 1.000 (90/90) | 0.357 (15/42) | 1.000 (27/27) | 0.267 (4/15) | 0.444 |
+| **both numbers, then the verdict** | 1.000 (90/90) | 0.357 (15/42) | 1.000 (22/22) | **0.786 (11/14)** | 0.446 |
+
+**It knows the numbers, and it can compose them.** Asked `which is bigger, rung 27.7m or rung
+5.7m?` on a pair it was never trained on, it writes `27700992 5723392` and then answers
+`27700992`. There is no retrieval layer and no lookup table: the values come out of the
+weights, and the relation is applied to them.
+
+**Why one step fails and two succeed is the finding.** A single-step answer asks for two
+retrievals and a comparison inside one forward pass, and the model does what a model with 48
+tokens of context and four layers can do with that: it averages them into a plausible number,
+or picks the majority verdict. Writing the values down first turns one hard step into three
+easy ones - recall, recall, choose - and the accuracy goes from 0.267 to 0.786 on the same
+held-out pairs. That is a statement about *where the work happens*, not about capacity.
+
+**What is still broken.** Paraphrase invariance did not move: 15/42 on held-out wordings
+against 90/90 on taught ones, at every answer form. And 3 of the 14 unseen pairs are still
+wrong - `which is bigger, flagship or sixty-million?` returns `n`. So the honest claim is
+"it composes comparisons of the numbers it holds, when it is allowed to write them down", not
+"it knows everything it was told".
+
+**The correction this cohort owes.** Generation 21's registry rows said relations were at
+chance (0.500) and attributed it to capacity. Those rows are still reproducible *for that
+configuration* - they now pin `--answer-style names`, the thing that was measured - and two
+new rows record the scratch and single-step forms side by side, so the difference lives in the
+ledger rather than in a paragraph of retraction.
+
+    python3 tools/fact_tuning.py --steps 3000 --learning-rate 3e-4 --replay 0.5 \
+        --answer-style scratch --save
+    python3 tools/fact_tuning.py --ask "which is bigger, rung 27.7m or rung 5.7m?" \
+        --model /tmp/ultron-knows-scratch/model
+
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -1276,7 +1331,12 @@ of them worked at this size.
   affected path.
 - **Generation 12: done** — nine numbers registered with their commands, revisions and
   contamination checks; verification runs in the gate.
-- **Generation 21: done, and it is the boundary** — doubling the wordings moved paraphrase
+- **Generation 22: done, and it overturns 21's conclusion** — the model can compare (0.855 on
+  held-out digit pairs), and it composes its own facts on unseen pairs at **0.786** when the
+  answer writes the two values down before choosing, against 0.267 in one step. Generation 21
+  blamed capacity for what was an answer-shape defect; paraphrase invariance (0.357) is the
+  part that survived the correction.
+- **Generation 21: done, and its conclusion was wrong** — doubling the wordings moved paraphrase
   recall to 0.286–0.357, and unseen comparison pairs land at 0.500 with the attribute facts
   removed entirely. Three attempts at the same wall: a 796k model with a 48-token context
   stores prompt-to-answer strings and no relations.

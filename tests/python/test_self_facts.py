@@ -125,7 +125,17 @@ class ComparisonTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self.entities = entities(fact_table(), "parameters")
-        self.comparisons = comparison_facts(fact_table(), pairs=16, seed=3)
+        self.by_step = entities(fact_table(), "step")
+        # Name answers are the form the relation tests assert on; the default is numbers.
+        self.comparisons = comparison_facts(fact_table(), pairs=16, seed=3,
+                                            answer_style="names")
+
+    def table(self, fact) -> dict:
+        """Faster families compare step seconds; bigger families compare parameter counts."""
+        return self.by_step if fact.family.startswith("faster") else self.entities
+        # Name answers are the form the relation tests assert on; the default is numbers.
+        self.comparisons = comparison_facts(fact_table(), pairs=16, seed=3,
+                                            answer_style="names")
 
     def test_every_answer_is_an_entity_or_a_yes_no(self):
         names = set(self.entities)
@@ -168,6 +178,33 @@ class ComparisonTests(unittest.TestCase):
         everything = comparison_facts(fact_table(), pairs=None, seed=3)
         keys = {fact.key for fact in everything}
         self.assertLessEqual({fact.key for fact in held_out}, keys)
+
+    def test_a_scratch_answer_writes_both_values_then_the_winner(self):
+        scratch = comparison_facts(fact_table(), pairs=8, seed=3, answer_style="scratch")
+        which = [fact for fact in scratch if fact.family.endswith("_which")]
+        self.assertTrue(which)
+        for fact in which:
+            table = self.table(fact)
+            first = table[fact.name].answer
+            second = table[fact.other].answer
+            self.assertTrue(fact.answer.startswith(f"{first} {second} "), fact.key)
+            self.assertTrue(fact.answer.endswith(" " + fact.answer.split()[-1]))
+
+    def test_the_default_answer_is_the_winning_number(self):
+        for fact in comparison_facts(fact_table(), pairs=8, seed=3):
+            if not fact.family.endswith("_which"):
+                continue
+            table = self.table(fact)
+            first, second = table[fact.name], table[fact.other]
+            if fact.family.startswith("faster"):
+                winner = first if first.value < second.value else second
+            else:
+                winner = first if first.value > second.value else second
+            self.assertEqual(fact.answer, winner.answer, fact.key)
+
+    def test_an_unknown_answer_style_is_refused(self):
+        with self.assertRaises(FactError):
+            comparison_facts(fact_table(), pairs=4, seed=0, answer_style="poetry")
 
     def test_a_split_that_leaves_nothing_to_train_on_is_refused(self):
         with self.assertRaises(FactError):

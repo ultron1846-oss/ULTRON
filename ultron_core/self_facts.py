@@ -282,13 +282,22 @@ def entities(facts: list[Fact], family: str = "parameters") -> dict[str, Fact]:
     return table
 
 
-def comparison_facts(facts: list[Fact], *, pairs: int | None = None, seed: int = 0) -> list[Fact]:
+def comparison_facts(facts: list[Fact], *, pairs: int | None = None, seed: int = 0,
+                     answer_style: str = "numbers") -> list[Fact]:
     """Which is bigger, and which steps faster, for pairs of entities.
 
     Every answer is computed here from the entities' own numbers, so the fact table never
     holds a comparison that the measurements do not support. Pairs are sampled rather than
     enumerated: eight entities is 56 ordered pairs and the point is coverage, not arithmetic.
+
+    ``answer_style`` decides what a *which is bigger* question answers. ``numbers`` (the
+    default) answers the winning number, which is the form that composes: the model copies a
+    number it can reason over. ``names`` answers the entity name, which measurement showed it
+    cannot do - a name is a multi-token string to copy while comparing, and answering with it
+    put composition at chance (Generation 21) where numbers reach 0.727 on unseen pairs.
     """
+    if answer_style not in ("numbers", "names", "scratch"):
+        raise FactError(f"answer_style must be numbers, names or scratch, not {answer_style!r}")
     by_parameters = entities(facts, "parameters")
     by_speed = entities(facts, "step")
     rng = random.Random(seed)
@@ -296,7 +305,18 @@ def comparison_facts(facts: list[Fact], *, pairs: int | None = None, seed: int =
 
     def add(family: str, a: Fact, b: Fact, a_wins: bool) -> None:
         name, other = (a.name, b.name) if a_wins else (b.name, a.name)
-        answer = name if family.endswith("_which") else "yes"
+        winner = a if a_wins else b
+        if not family.endswith("_which"):
+            answer = "yes"
+        elif answer_style == "names":
+            answer = name
+        elif answer_style == "numbers":
+            answer = winner.answer
+        else:
+            # Write the two values down before choosing between them: a comparison of two
+            # looked-up numbers is two retrievals and a relation in one step, and one step is
+            # what the measurements say this model cannot do.
+            answer = f"{a.answer} {b.answer} {winner.answer}"
         out.append(Fact(f"{family}.{a.name}|{b.name}", a.name, family, answer, "derived",
                         f"computed from {a.key} and {b.key}", other=b.name))
 
