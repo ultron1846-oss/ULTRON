@@ -47,17 +47,22 @@ it is checked by a test that never allocates it.
 
 Two points, both real runs on two CPU cores, both single-file PyTorch:
 
-| Model | Parameters | Tokens/s | Source |
-|---|---:|---:|---|
-| arithmetic SFT | 796,032 | 6,060 | `docs/ARITHMETIC_CAPABILITY.md` runs |
-| pilot geometry | 22,699,520 | **267** | this work: 15 steps, loss 5.73 → 1.83, 7,680 tokens |
+| Model | Parameters | Training tokens/s | Decode tokens/s | Source |
+|---|---:|---:|---:|---|
+| arithmetic SFT, 48-token context | 796,032 | 7,111 | 492 | `tools/size_ladder.py` |
+| 5.7M rung, same corpus shape | 5,723,392 | 1,433 | 171 | `tools/size_ladder.py` |
+| 27.7M rung, same corpus shape | 27,700,992 | 374 | 62 | `tools/size_ladder.py` |
+| **`config/sixty-million.json`** | 63,718,400 | **218** | 37 | `tools/size_ladder.py --preset` |
+| pilot geometry | 22,699,520 | 267 | — | 15 steps, loss 5.73 → 1.83, 7,680 tokens |
 
-Throughput falls roughly in proportion to parameters. Extrapolating that line — labelled as
-extrapolation, not measurement — a 63.7M model lands near 95 tokens/s and the flagship near
-2.3 tokens/s.
+The 63.7M row used to be an extrapolation of about 95 tokens/s. It is now a measurement, and
+the extrapolation was wrong by 2.3×: throughput falls *faster* than in proportion to
+parameters once the matrices stop fitting in cache, so the earlier estimate was optimistic
+about the largest model in the same proportion that it was pessimistic about the smallest.
 
-For scale: the arithmetic corpus is about 3.8 million tokens per epoch. At 95 tokens/s one
-epoch takes roughly eleven hours; at 2.3 tokens/s it takes about nineteen days.
+For scale: the arithmetic corpus is about 3.8 million tokens per epoch. At 218 tokens/s one
+epoch takes roughly 4.8 hours; at the preset's own 512-token context a training step costs
+2.345 s, so 10,000 steps take 6.5 hours.
 
 ## Where the wall is
 
@@ -67,8 +72,11 @@ epoch takes roughly eleven hours; at 2.3 tokens/s it takes about nineteen days.
 - **2.67B does not fit.** Weights alone are ~10 GiB and the training state about 30 GiB. That
   configuration is declarable and countable, and it is not trainable on this machine. No
   claim in this repository says otherwise.
-- **Time, not memory, bites first.** Even 63.7M is ~11 hours per epoch here, so any real
-  training at that size needs a GPU and a corpus worth the wait.
+- **Time, not memory, bites first, and it is now measured.** The 63.7M preset's training
+  state — weights, gradients, both AdamW accumulators — is 0.95 GiB, comfortably inside
+  2.7 GiB, while a single step costs 2.345 s. `size_ladder.ceiling` reports the two limits
+  separately for that reason: at 2 GiB and one second a step, 63,718,400 parameters fit in
+  memory and 27,700,992 fit in time, and the preset is the one that is infeasible.
 
 ## What was and was not done
 
@@ -76,10 +84,15 @@ epoch takes roughly eleven hours; at 2.3 tokens/s it takes about nineteen days.
 exactly against real builds; three shipped presets; schema version 2 validated by tests; a
 22.7M-parameter model trained end to end with throughput measured.
 
-**Not done:** the 63.7M preset has never been trained beyond a parameter count; the flagship
-has never been instantiated; no scaling law for *quality* has been measured — only
-parameter counts and speed. Whether a 63.7M model is better at this arithmetic than the
-796K one is an open question that demands an eleven-hour run, and it has not been asked yet.
+**Measured since:** the 63.7M preset's step cost, throughput and memory, all on this machine
+(Generation 19); and accuracy at an equal 4,000-step budget for the 796k and 5.7M rungs,
+where 7.2× the parameters bought 1.2 points (0.116 → 0.128) for 4.7× the time per step.
+
+**Not done:** the 63.7M preset has still never been trained; the flagship has never been
+instantiated; no scaling law for *quality* has been measured — the equal-budget comparison
+above is a snapshot of models that have not converged, so it bounds nothing. Whether a 63.7M
+model is better at this arithmetic than the 796K one remains open, and now costs 6.5 hours to
+ask rather than an unquantified "eleven hours per epoch".
 
 ## Reproducing
 
