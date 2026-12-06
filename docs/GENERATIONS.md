@@ -854,6 +854,61 @@ recorded number was published at. That is the failure mode the control exists to
 gate that fires on its own rounding would teach everyone to ignore it.
 
 
+## Generation 16 — shared-prefix caching
+
+**Idea.** A served system prompt is identical for every question, and a loop that recomputes
+it per question pays for the same tokens again and again. Cache the prefix once, copy it per
+question, decode from it: the standard serving optimisation.
+
+**What was built.** `UltronLM.prefill(tokens)` runs a prefix once and returns its KV caches;
+`generate(..., prefix_caches=...)` continues from a **copy** of them, so one prefill serves
+many questions. The copy is not politeness: a cache that the first caller consumes makes the
+second answer silently different, and that bug would look like a benchmark artefact.
+
+Correctness first, and it holds: 426 of 426 cached answers are **byte-identical** to the
+uncached path, which is the only thing that makes a timing worth reporting.
+
+### Measured, and it is a null
+
+| Workload (426 questions, 18-token prefix) | Uncached | Cached |
+|---|---:|---:|
+| decode loop, tokens/s | 5,294–5,402 | 5,292–5,652 |
+| end-to-end speedup, three runs | — | 1.06×, 0.98×, 1.06× |
+| prefill alone, seconds | 1.49–1.56 | 1.58–1.62 (**slower**) |
+
+**The cache does not pay on this stack, and the reason is measurable.** Per forward call the
+cached path costs **0.29 ms per token against 0.13 ms** for a fresh prefill:
+
+```
+forward 16 tokens, fresh        4.23 ms
+forward 34 tokens, fresh        4.55 ms
+forward 16 tokens, 18-key cache 4.66 ms   <- the path that should be faster
+```
+
+Skipping 18 tokens saves about 0.3 ms; the chunked-prefill path costs about 0.4 ms more than
+a fresh call, because it must build an explicit offset mask and SDPA cannot take the fused
+causal kernel when queries and keys differ in length. At 830k parameters and a 48-token
+context, per-call overhead is most of the work, so the trade is a small loss rather than a
+small win.
+
+**When it would pay, stated as a prediction rather than a result.** The saving scales with
+the prefix's share of the prompt and the cost of a prefill grows with the square of the
+sequence; both point the same way, and neither direction is testable on a 48-token context
+with this model. The honest claim is that the mechanism is implemented and correct, and that
+this stack is too small for it to matter.
+
+**What this generation optimised.** `KVCache` gained nothing new, but the copy path is now
+`copy_caches`, which copies only the valid prefix into a fresh buffer instead of replaying the
+prefix through the model - the version that matters the moment the prefix is longer than the
+fixed per-call overhead, which is exactly what the measurement above says it is not yet.
+
+**End review.** The first prefix was the plausible sentence "You are a careful arithmetic
+assistant...", which tokenises to 38 tokens - more than the 48-token context leaves once a
+question and its answer are added. The tool now refuses a prefix above 20 tokens rather than
+crashing inside the model, and the refusal is the reason the benchmark reports an honest
+number instead of an exception.
+
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -880,6 +935,9 @@ gate that fires on its own rounding would teach everyone to ignore it.
   affected path.
 - **Generation 12: done** — nine numbers registered with their commands, revisions and
   contamination checks; verification runs in the gate.
+- **Generation 16: done, implemented and correct, null on speed** — 426/426 cached answers
+  identical, and no measurable gain: the chunked-prefill path is 2.2× slower per token than a
+  fresh prefill at this size, which cancels the 18 tokens it saves.
 - **Generation 15: done, and it reframes the rest** — the same arithmetic in different words
   falls from 0.915 to 0.000–0.033; one polite prefix before the untouched prompt takes it to
   zero. Every other accuracy in this file is a property of that prompt.

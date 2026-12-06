@@ -190,6 +190,43 @@ class UltronLM(nn.Module):
         _, value = self.forward(tokens, targets)
         return float(value)
 
+    # -- prefix caching --------------------------------------------------------
+
+    @torch.no_grad()
+    def prefill(self, tokens: list[int] | torch.Tensor) -> list:
+        """Run a prefix once and keep its caches, so shared context is paid for once.
+
+        A system prompt or a few-shot preamble is identical for every question in a batch,
+        and recomputing it per question is the largest avoidable cost in a serving loop.
+        The caches returned are reusable: ``generate(..., prefix_caches=...)`` copies them
+        rather than consuming them, because a prefix that only works for the first caller
+        is a bug that shows up as "the second answer is different" and nothing else.
+        """
+        ids = torch.as_tensor(tokens, dtype=torch.long).reshape(1, -1)
+        if ids.numel() == 0:
+            raise LMError("prefix cannot be empty")
+        if ids.shape[1] > self.config.context:
+            raise LMError("prefix exceeds the model context")
+        caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context)
+        self.forward(ids, caches=caches, positions=torch.arange(ids.shape[1]))
+        return caches
+
+    @staticmethod
+    def copy_caches(caches: list) -> list:
+        """An independent copy of a prefix cache, holding only the valid positions."""
+        copies = []
+        for cache in caches:
+            twin = type(cache)(batch_size=cache.batch_size, num_kv_heads=cache.num_kv_heads,
+                               max_sequence_length=cache.max_sequence_length,
+                               head_dim=cache.head_dim, dtype=cache.dtype,
+                               device=cache.keys.device)
+            if cache.length:
+                twin.keys[:, :, :cache.length] = cache.keys[:, :, :cache.length]
+                twin.values[:, :, :cache.length] = cache.values[:, :, :cache.length]
+            twin.length = cache.length
+            copies.append(twin)
+        return copies
+
     # -- generation ------------------------------------------------------------
 
     @torch.no_grad()
@@ -201,17 +238,39 @@ class UltronLM(nn.Module):
         top_k: int | None = None,
         eos_token_id: int | None = None,
         generator: torch.Generator | None = None,
+        *,
+        prefix_caches: list | None = None,
     ) -> list[int]:
-        """Greedy (``temperature=0``) or sampled continuation, using the KV cache."""
+        """Greedy (``temperature=0``) or sampled continuation, using the KV cache.
+
+        ``prefix_caches`` is a cache from :meth:`prefill`: the prompt is then only the new
+        tokens, and its positions start after the shared prefix.
+        """
         if max_new_tokens < 0:
             raise LMError("max_new_tokens cannot be negative")
-        if max_new_tokens + (len(prompt) if not isinstance(prompt, torch.Tensor) else prompt.shape[-1]) > self.config.context:
+        length = len(prompt) if not isinstance(prompt, torch.Tensor) else prompt.shape[-1]
+        prefix_length = 0
+        if prefix_caches is not None:
+            if not prefix_caches:
+                raise LMError("prefix_caches cannot be empty")
+            prefix_length = prefix_caches[0].length
+            head_dim = self.config.hidden_size // self.config.num_heads
+            expected = (self.config.num_kv_heads, self.config.context, head_dim)
+            for cache in prefix_caches:
+                if (cache.num_kv_heads, cache.max_sequence_length, cache.head_dim) != expected:
+                    raise LMError("prefix caches were built for a different model shape")
+        if max_new_tokens + length + prefix_length > self.config.context:
             raise LMError("the continuation would exceed the model context")
         ids = torch.as_tensor(prompt, dtype=torch.long).reshape(1, -1)
         if ids.numel() == 0:
             raise LMError("prompt cannot be empty")
-        caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context)
-        logits, _ = self.forward(ids, caches=caches, positions=torch.arange(ids.shape[1]))
+        if prefix_caches is None:
+            caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context)
+        else:
+            caches = self.copy_caches(prefix_caches)
+        logits, _ = self.forward(ids, caches=caches,
+                                 positions=torch.arange(prefix_length,
+                                                        prefix_length + ids.shape[1]))
         produced: list[int] = []
         for _ in range(max_new_tokens):
             next_logits = logits[:, -1, :].float()

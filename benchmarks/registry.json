@@ -192,6 +192,18 @@
       "unit": "",
       "key": "arms.decorated.accuracy",
       "notes": "the untouched prompt behind one polite sentence: zero"
+    },
+    {
+      "name": "prefix-cache-identical-answers",
+      "value": 426.0,
+      "unit": "/426 questions",
+      "command": "tools/prefix_cache_bench.py --checkpoint /tmp/ultron-mixed --questions 426 --out {out}",
+      "key": "identical_answers",
+      "out": "/tmp/ultron-reg-prefix",
+      "revision": "c298171",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "notes": "cached and uncached greedy answers agree byte for byte: the condition any prefix-cache timing depends on"
     }
   ]
 }
