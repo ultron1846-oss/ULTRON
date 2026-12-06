@@ -67,7 +67,7 @@ def make_solver(model: UltronLM, tokenizer: BPETokenizer, seed: int):
     counter = {"call": 0}
 
     def solve(question: str, temperature: float) -> str:
-        prompt_ids = tokenizer.encode(CHAT.prompt_text(_Example(question, "")))
+        prompt_ids = encode_prompt(tokenizer, question)
         budget = min(6, model.config.context - len(prompt_ids))
         if budget < 1:
             return ""
@@ -134,6 +134,32 @@ def make_control_and_samples(model: UltronLM, tokenizer: BPETokenizer, seed: int
         return texts[0], texts[1:]
 
     return both
+
+
+def encode_prompt(tokenizer: BPETokenizer, question: str) -> list[int]:
+    """The token ids of the chat-formatted question, in one place.
+
+    Every harness in this directory rendered the same template inline, which is how a
+    measurement ends up comparing two slightly different prompts.
+    """
+    return tokenizer.encode(CHAT.prompt_text(_Example(question, "")))
+
+
+def greedy_with_ids(model: UltronLM, tokenizer: BPETokenizer,
+                    question: str) -> tuple[str, list[int]]:
+    """The greedy answer and the ids it was made of.
+
+    Calibration needs the ids: the text alone cannot be scored without re-tokenising it,
+    and re-tokenising a decoded continuation is not guaranteed to give back the tokens the
+    model actually chose.
+    """
+    prompt_ids = encode_prompt(tokenizer, question)
+    budget = min(6, model.config.context - len(prompt_ids))
+    if budget < 1:
+        return "", []
+    produced = model.generate(prompt_ids, max_new_tokens=budget,
+                              eos_token_id=tokenizer.special_id(CHAT.end_tag))
+    return tokenizer.decode(produced, skip_special_tokens=True), produced
 
 
 class _Example:

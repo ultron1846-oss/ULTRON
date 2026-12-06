@@ -707,6 +707,88 @@ builds one callable per policy and one pass computes both the aggregate and the 
 numbers, so coverage and precision cannot disagree about which questions were answered.
 
 
+## Generation 14 — is the model's confidence worth anything?
+
+**Idea.** Every guard here is external: an exact checker, a test suite, a held-out set. A
+model that knows when it is probably wrong would not need them, and the measurable form of
+that is calibration - when it says 80%, is it right 80% of the time?
+
+**What was built.** `ultron_core/calibration.py` holds the arithmetic (a reliability table,
+expected calibration error, Brier score, AUROC, and a one-parameter temperature fit by
+minimising NLL on correctness) and `tools/calibration_eval.py` applies it: the greedy answer
+to every question, the mean log-probability the model assigned to that answer, and whether
+it was right.
+
+**Two decisions made before measuring.** The scale is fitted on *training* questions and
+judged on held-out ones, so the improvement cannot be a fit to the test. And the temperature
+is defined as `p ** (1 / T)` - a monotone power on the stated probability - not as the logit
+temperature of a multi-class softmax, because a single probability cannot be renormalised
+against the classes it already beat. Above 1 sharpens, below 1 softens, which is the
+opposite direction to the usual logit temperature and is stated because it is confusing.
+
+### Measured
+
+| Split | Questions | Accuracy | Mean confidence | ECE | Populated bins | AUROC |
+|---|---:|---:|---:|---:|---:|---:|
+| training | 400 | 1.000 | 0.998 | 0.002 | 2 | n/a |
+| held out | 426 | 0.915 | 0.967 | **0.058** | 5 | **0.959** |
+
+**The acceptance criterion could not be met, and the reason is the finding.** The fit needs
+both right and wrong answers; the training split has none - the model is right 400 times out
+of 400, so there is nothing on it to calibrate against. The saturated model cannot teach you
+its own error rate, because on the data it was trained on it does not make mistakes. Reported
+as the null it is: **no temperature can be fitted on the training split**.
+
+*The fallback, labelled as weaker.* Fitting on one half of the withheld questions and judging
+on the other is not the criterion, because both halves are held-out-like. It works, and it
+says the scale transfers: temperature **0.30** fitted on 213 questions, ECE on the other 213
+falls **0.064 → 0.048**, with AUROC unchanged at 0.960. A single number fitted on one set of
+unseen questions improves calibration on another.
+
+**What the confidence *is* worth.** AUROC 0.959 on questions the model never saw: it ranks a
+right answer above a wrong one about 96% of the time, at 0.915 accuracy and 0.967 mean
+confidence. Discrimination survives saturation even though the level does not: everything is
+stated near 1, but the ordering is informative.
+
+The reliability table is where the error lives, and it is not monotone:
+
+| Confidence bin | Questions | Accuracy |
+|---|---:|---:|
+| 0.5–0.6 | 2 | 0.000 |
+| 0.6–0.7 | 14 | 0.000 |
+| 0.7–0.8 | 6 | 1.000 |
+| 0.8–0.9 | 16 | 0.250 |
+| 0.9–1.0 | 388 | 0.979 |
+
+Sixteen questions sit below 0.7 confidence and **none of them is right**; the 0.058 ECE is
+almost entirely the top bin, where 388 questions are stated at an average of 0.97 and are
+right 97.9% of the time - that bin is *under*confident, not over. The 0.8–0.9 bin at 25%
+accuracy on sixteen questions is the one that breaks monotonicity, and it is small enough
+that the honest statement is "a band of questions the model is unsure about, not a smooth
+curve".
+
+**A hypothesis this generation tested and killed.** The sixteen lowest-confidence questions
+looked like they might be the sixteen the exact verifier cannot confirm - the model knowing
+where the checker will fail, which would be a genuinely useful signal. They are disjoint: the
+sixteen unverifiable questions all carry confidence between 0.815 and 0.997. Confidence says
+something about correctness and nothing about checkability, and the appealing version of this
+result is false.
+
+**What this generation optimised.** `tools/test_time_eval.py` had the chat template rendered
+inline in three places (the sequential solver, the batched solver, and the calibration path
+that needs the token ids as well as the text). They are now one `encode_prompt()` and one
+`greedy_with_ids()`, which is also what makes the calibration measurement score the tokens
+the model actually chose instead of re-tokenising a decoded string. `completion_logprobs` is
+reused from Gen 6's RLVR loop rather than reimplemented.
+
+**End review.** The first version of the fit reported "temperature 0.25" from a grid whose
+floor was 0.25 - a fit pinned to a boundary reading like a fitted value. The grid is now
+0.05–8 and the tool says when the optimum sits at the floor, so an unidentified scale is
+visible instead of plausible. The reliability table also had to keep confidence exactly 1.0
+inside the last bin; `int(confidence * bins)` sends it one past the end and drops the most
+confident answers, which are the ones that decide whether the model is overconfident.
+
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -733,6 +815,9 @@ numbers, so coverage and precision cannot disagree about which questions were an
   affected path.
 - **Generation 12: done** — nine numbers registered with their commands, revisions and
   contamination checks; verification runs in the gate.
+- **Generation 14: done, with a positive and a null** — confidence ranks correctness well
+  (AUROC 0.959) but the scale cannot be fitted where it should be (the training split is
+  100% correct); fitted on a disjoint half it transfers, ECE 0.064 → 0.048.
 - **Generation 13: done, with a negative result** — consensus reaches 0.991 precision only at
   0.779 coverage and gets none of the sixteen unverifiable questions right; the greedy
   control and the samples now come from one padded batch (6.74 s → 4.32 s, identical answers).

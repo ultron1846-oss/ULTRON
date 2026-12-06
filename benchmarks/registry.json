@@ -132,6 +132,30 @@
       "unit": "",
       "key": "policies.consensus_5.coverage",
       "notes": "agreement at k=5 answers 332 of 426; waiting for unanimity is expensive"
+    },
+    {
+      "command": "tools/calibration_eval.py --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-calibration",
+      "revision": "e7a93ab",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "name": "calibration-heldout-ece",
+      "value": 0.05842129957897144,
+      "unit": "",
+      "key": "held_out.ece_raw",
+      "notes": "expected calibration error of the greedy answer's mean log-probability, 426 withheld questions"
+    },
+    {
+      "command": "tools/calibration_eval.py --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-calibration",
+      "revision": "e7a93ab",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "name": "calibration-heldout-auroc",
+      "value": 0.9587606837606838,
+      "unit": "",
+      "key": "held_out.auroc_raw",
+      "notes": "does confidence rank right answers above wrong ones, at 0.915 accuracy"
     }
   ]
 }
