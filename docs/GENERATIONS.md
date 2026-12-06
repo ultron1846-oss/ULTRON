@@ -789,6 +789,71 @@ inside the last bin; `int(confidence * bins)` sends it one past the end and drop
 confident answers, which are the ones that decide whether the model is overconfident.
 
 
+## Generation 15 — does it answer the question, or the wrapper?
+
+**Idea.** Every accuracy figure in this repository came from one rendering of the user turn -
+`<|user|>\nWhat is 47 + 58?\n<|assistant|>\n`. A small model trained on a single rendering
+may have learned the string as much as the sum. Rewording the same question is the cheapest
+test of which one it learned.
+
+**What was built.** `ultron_core/prompt_variants.py` renders one question four ways - the
+training template, the same sum in words ("Add 47 and 58."), the template behind a polite
+prefix, and the bare expression ("47 + 58 =") - and `tools/prompt_robustness_eval.py` runs
+all four arms through the same greedy decoder over the same 426 withheld questions.
+
+**The control is a gate, not a formality.** The first arm must reproduce the recorded 0.915
+before any other arm's number is worth reporting. The tool exits non-zero when it does not,
+so a harness bug cannot be published as a finding.
+
+### Measured
+
+| Arm | Correct / 426 | Accuracy | Against control |
+|---|---:|---:|---:|
+| control (training template) | 390 | **0.915** | — |
+| reworded ("Add 47 and 58.") | 11 | 0.026 | **−0.890** |
+| decorated (template + "Please answer with just the number.") | 0 | 0.000 | **−0.915** |
+| compressed ("47 + 58 =") | 14 | 0.033 | **−0.883** |
+
+**The model is answering the wrapper.** The control reproduces to the question, and every
+other construction of the same arithmetic collapses to noise. A single polite sentence in
+front of the untouched training prompt takes 0.915 to **zero** - the model emits the end tag
+immediately, because the prefix is out of distribution and it has no answer to give.
+
+The mistakes are of the shape that settles the question:
+
+```
+"Add 0 and 0."                                         -> "010"
+"Please answer with just the number.\nWhat is 0 + 1?"   -> ""      (end tag at once)
+"0 + 2 ="                                              -> "2"     (right, by luck)
+"0 + 4 ="                                              -> "6"
+```
+
+`010` is the model concatenating the two operands it was given, which is what a template
+matcher does when the template changes. The compressed arm even gets the easy ones wrong in
+both directions, which is what a model doing next-token completion on a distribution it never
+saw looks like.
+
+Per task the collapse is uniform - control ranges 0.78 to 0.98 and every other arm ranges
+0.00 to 0.08 - so this is not one weak task dragging an average down.
+
+**What this means for every other number in this repository, stated plainly.** The 0.915, the
+verifier's 1.000 precision, the abstention frontier and the calibration AUROC are all
+properties of the *system* under this prompt. They are true and they are reproducible, and
+they do not transfer to a user who asks the question in their own words. The capability is a
+learned string format with arithmetic attached, not a general arithmetic ability; the next
+generation that claims otherwise has to show it under rewording.
+
+**What this generation optimised.** `tools/test_time_eval.py` now exposes `encode_prompt()`
+and `greedy_with_ids()`, and the arms are generated from the operands parsed out of the
+control question rather than re-asking each task's generator - one question, four strings, no
+chance of the arms drifting onto different question sets.
+
+**End review.** The harness check compared floats: 390/426 and 0.915 differ by 0.0005, so a
+correct run printed "DOES NOT REPRODUCE" and exited 1. It now compares at the precision the
+recorded number was published at. That is the failure mode the control exists to catch - a
+gate that fires on its own rounding would teach everyone to ignore it.
+
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -815,6 +880,9 @@ confident answers, which are the ones that decide whether the model is overconfi
   affected path.
 - **Generation 12: done** — nine numbers registered with their commands, revisions and
   contamination checks; verification runs in the gate.
+- **Generation 15: done, and it reframes the rest** — the same arithmetic in different words
+  falls from 0.915 to 0.000–0.033; one polite prefix before the untouched prompt takes it to
+  zero. Every other accuracy in this file is a property of that prompt.
 - **Generation 14: done, with a positive and a null** — confidence ranks correctness well
   (AUROC 0.959) but the scale cannot be fitted where it should be (the training split is
   100% correct); fitted on a disjoint half it transfers, ECE 0.064 → 0.048.
