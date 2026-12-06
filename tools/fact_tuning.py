@@ -37,7 +37,7 @@ import torch  # noqa: E402
 
 from test_time_eval import load_model  # noqa: E402
 
-from ultron_core.arithmetic_tasks import examples as task_examples  # noqa: E402
+from ultron_core.arithmetic_tasks import examples as task_examples, final_integer  # noqa: E402
 from ultron_core.pretrain import TrainConfig, Trainer  # noqa: E402
 from ultron_core.self_facts import (  # noqa: E402
     comparison_facts,
@@ -68,8 +68,10 @@ def interleave(primary: list, replay: list, fraction: float) -> list:
     return mixed
 
 
-def score(model, tokenizer, chat, examples, max_new_tokens: int) -> dict[str, object]:
-    result = evaluate_answers(model, tokenizer, examples, chat, max_new_tokens=max_new_tokens)
+def score(model, tokenizer, chat, examples, max_new_tokens: int,
+          extractor=None) -> dict[str, object]:
+    result = evaluate_answers(model, tokenizer, examples, chat, max_new_tokens=max_new_tokens,
+                              answer_extractor=extractor)
     return {"examples": result["examples"], "correct": result["correct"],
             "accuracy": result["accuracy"]}
 
@@ -117,6 +119,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--comparison-pairs", type=int, default=24,
                         help="ordered entity pairs sampled for the comparison families")
     parser.add_argument("--held-out-pairs", type=float, default=0.3)
+    parser.add_argument("--answer-style", choices=("numbers", "names", "scratch"),
+                        default="numbers")
     parser.add_argument("--max-new-tokens", type=int, default=12)
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--seed", type=int, default=0)
@@ -131,6 +135,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     chat = ChatFormat()
+    # A scratchpad answer ends with the verdict, so the verdict is what is scored.
+    extractor = final_integer if args.answer_style == "scratch" else None
 
     if args.ask:
         if not args.model:
@@ -139,8 +145,11 @@ def main(argv: list[str] | None = None) -> int:
         # The answer is never rendered - `prompt_text` reads only the prompt - but an
         # empty one is refused, which is the format protecting itself.
         example = InstructionExample(prompt=args.ask, answer="-")
-        tokens = model.generate(tokenizer.encode(chat.prompt_text(example)),
-                                max_new_tokens=args.max_new_tokens,
+        prompt_ids = tokenizer.encode(chat.prompt_text(example))
+        budget = min(args.max_new_tokens, model.config.context - len(prompt_ids))
+        if budget < 1:
+            parser.error(f"that question fills the {model.config.context}-token context")
+        tokens = model.generate(prompt_ids, max_new_tokens=budget,
                                 eos_token_id=tokenizer.special_id(chat.end_tag))
         print(f"{args.ask}\n  -> {tokenizer.decode(tokens, skip_special_tokens=True).strip()}")
         return 0
@@ -154,7 +163,8 @@ def main(argv: list[str] | None = None) -> int:
         facts = [fact for fact in facts if fact.name.startswith(prefixes)]
         if len(facts) < 2:
             parser.error(f"--entities {args.entities!r} matched {len(facts)} facts")
-    comparisons = comparison_facts(facts, pairs=args.comparison_pairs, seed=args.seed)
+    comparisons = comparison_facts(facts, pairs=args.comparison_pairs, seed=args.seed,
+                                   answer_style=args.answer_style)
     if args.families:
         kept = {name.strip() for name in args.families.split(",") if name.strip()}
         facts = [fact for fact in facts if fact.family in kept]
@@ -201,10 +211,10 @@ def main(argv: list[str] | None = None) -> int:
                               for item in items)
 
     started = time.monotonic()
-    before = {name: score(model, tokenizer, chat, items, args.max_new_tokens)
+    before = {name: score(model, tokenizer, chat, items, args.max_new_tokens, extractor)
               for name, items in held_out.items()}
-    arithmetic_before = (score(model, tokenizer, chat, arithmetic, args.max_new_tokens)
-                         if arithmetic else None)
+    arithmetic_before = (score(model, tokenizer, chat, arithmetic, args.max_new_tokens,
+                               final_integer) if arithmetic else None)
 
     wanted = [name.strip() for name in args.arms.split(",") if name.strip()]
     schedule = [(name, fraction) for name, fraction in
@@ -226,9 +236,10 @@ def main(argv: list[str] | None = None) -> int:
             "entities_taught": len(facts),
             "pairs_taught": len(taught_pairs),
             "replay_fraction": replay_fraction,
-            "recall": {key: score(arm_model, tokenizer, chat, items, args.max_new_tokens)
+            "recall": {key: score(arm_model, tokenizer, chat, items, args.max_new_tokens, extractor)
                        for key, items in held_out.items()},
-            "arithmetic": (score(arm_model, tokenizer, chat, arithmetic, args.max_new_tokens)
+            "arithmetic": (score(arm_model, tokenizer, chat, arithmetic, args.max_new_tokens,
+                                final_integer)
                            if arithmetic else None),
             "consistency": consistency(arm_model, tokenizer, chat, facts,
                                        args.max_new_tokens),
