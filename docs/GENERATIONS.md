@@ -69,11 +69,12 @@ listed (17–32). Each is a session's work or two, and each ends with the ledger
 | 21 | **Does it know, or does it match?** (shipped) | six wordings a family, comparison facts computed from the numbers, pairs held out so only the combination is new, table size and task scope varied | **shipped as a measured boundary**: 1.000 taught, 0.286–0.357 paraphrased, 0.500 on unseen pairs at chance even with the relation isolated |
 | 20 | **Facts in the parameters** (shipped) | self-knowledge as a derived fact table, held-out wordings vs held-out facts, replay-controlled retention | recall on unseen wordings AND unseen facts measured separately; **shipped with 1.000 taught-wording recall, 0.333 paraphrased, 0.000 transferred** |
 | 19 | **The size ladder** (shipped) | 796k, 5.7M, 27.7M and the 63.7M preset priced by one command; cost measured at every rung; accuracy at an equal budget where affordable | cost and accuracy per rung measured; **shipped as a cost ladder with an accuracy null** — curriculum ordering and distillation moved to 20 |
-| 24 | **Serving stack** | continuous batching scheduler, prefix cache inside it, learned reranker, latency report | p50/p95 latency and tokens/s on a real generation workload, against the batch-all baseline |
-| 25 | **Failure analysis and robustness** | full error taxonomy over the 426, adversarial and malformed inputs, rewrite-level prompt robustness, tokenizer efficiency | every failure classified with counts, zero false answers on malformed input, tokens per question at two vocabularies |
-| 26 | **Reproducibility audit** | every registered number re-derived, differences published, the ledger frozen | every registry entry either reproduces or is documented as drifted, with the cause |
+| 24 | **Grade 12 from the arithmetic checkpoint** (shipped) | fine-tuning `/tmp/ultron-mixed` on grade 12 at narrow (120/4k) and full (400/12k) scopes plus `3e-4` LR control; context-fit report, copyable vs computed split, arithmetic retention | **shipped as a measured null**: 0.120 narrow (`3e-3`), 0.095 narrow (`3e-4`), 0.140 full against Gen 23's 0.145 from scratch; `3e-3` wipes 97% of addition, `3e-4` keeps 45.9% (179/426) and still fails to transfer |
+| 25 | **Serving stack** (shipped) | real-model continuous batching scheduler with batched admission prefill, LRU float32/int8 prefix cache inside it, deterministic learned logistic reranker, latency & byte report | **shipped with mixed numbers**: 426/426 byte-identical float32, **3.76×** int8 live cache compression (90.5× below `batch_all`) at **423/426** agreement, **3.90×** slot utilisation and **1.30×** p50 latency vs `wave` on skewed decode (`batch_all` still wins raw throughput at 90× memory); reranker lifts AUROC **0.959 → 0.965** but ties greedy at 390/426 |
+| 26 | **Failure analysis and robustness** | full error taxonomy over the 426, adversarial and malformed inputs, rewrite-level prompt robustness, tokenizer efficiency | every failure classified with counts, zero false answers on malformed input, tokens per question at two vocabularies |
+| 27 | **Reproducibility audit** | every registered number re-derived, differences published, the ledger frozen | every registry entry either reproduces or is documented as drifted, with the cause |
 
-That is **eight cohorts from 17 to done**, three of them shipped in this file, and the
+That is **eleven cohorts from 17 to done**, nine of them shipped in this file, and the
 honest end state is the one Gen 15 wrote down: a measured, reproducible stack whose model
 adds when asked the way it was trained. Capability is a data-and-scale problem, and
 `docs/BILLION_PARAMETER_PLAN.md` is where that lives.
@@ -1369,6 +1370,169 @@ training, and a per-topic report - because a mean over ten topics where one is c
 least informative number in it.
 
 
+## Generation 24 — grade 12 from the arithmetic checkpoint
+
+**Cohort scope.** Three new capabilities (`COPYABLE_TOPICS` / `transfer_summary`,
+`context_report` with pre-training overflow guard and prompt-length accounting, and
+system-level arithmetic retention grading on the checkpoint's 426 withheld questions), one
+single-command path (`tools/grade12_bench.py --checkpoint`), five registered numbers across
+both corpus scopes and both learning rates, and an explicit measurement against Gen 23's
+`0.145` from-scratch baseline and the `0.915` arithmetic checkpoint.
+
+**Hypothesis tested.** Generation 23 ended with one untested experiment: fine-tuning the
+four-shape arithmetic checkpoint (`/tmp/ultron-mixed`, 796,032 parameters, `0.915` on 426
+withheld sums) on the grade-12 corpus so training teaches notation rather than arithmetic from
+nothing.
+
+### Measured — a decisive null across both scopes and both learning rates
+
+| Topic | Gen 23 scratch (400/12k, 3e-3) | Ckpt full (400/12k, 3e-3) | Ckpt narrow (120/4k, 3e-3) | Ckpt narrow (120/4k, 3e-4) | Held out |
+|---|---:|---:|---:|---:|---:|
+| `quadratic-sum` (copyable) | 0.950 | **1.000** | 0.950 | 0.650 | 20 |
+| `slope` | 0.200 | **0.300** | 0.050 | 0.200 | 20 |
+| `derivative` | 0.150 | 0.000 | 0.100 | 0.000 | 20 |
+| `modulus` | 0.100 | 0.050 | 0.050 | 0.000 | 20 |
+| `det` | 0.000 | 0.050 | 0.050 | 0.100 | 20 |
+| `dot` | 0.050 | 0.000 | 0.000 | 0.000 | 20 |
+| `log` | 0.000 | 0.000 | 0.000 | 0.000 | 12 |
+| `aseries` | 0.000 | 0.000 | 0.000 | 0.000 | 20 |
+| `gseries` | 0.000 | 0.000 | 0.000 | 0.000 | 20 |
+| `comb2` | 0.000 | 0.000 | 0.000 | 0.000 | 15 |
+| **mean (10 topics)** | **0.145** | **0.140** (−0.005) | **0.120** (−0.025) | **0.095** (−0.050) | 187 |
+| **computed mean (9)** | **0.056** | **0.044** (−0.011) | **0.028** (−0.028) | **0.033** (−0.022) | 167 |
+| Final loss | 0.004 | 0.003 | 0.003 | 0.140 | — |
+| Mean before | 0.000 | 0.005 | 0.015 | 0.015 | 187 |
+| Arithmetic retention (/426) | — | **0.026** (11/426, 2.8%) | **0.033** (14/426, 3.6%) | **0.420** (179/426, 45.9%) | 426 |
+| Wall clock | — | 628 s | 203 s | 203 s | — |
+
+**Gen 23's `0.145` did not move.** At the matched 400-per-topic / 12,000-step scope
+(2,595 training items, 187 held out), starting from `/tmp/ultron-mixed` scores **0.140**
+(−0.005 against from-scratch `0.145`), and on the nine non-copyable topics it scores **0.044**
+against `0.056`. At the narrow 120-per-topic / 4,000-step scope (903 training items), it
+scores **0.120** at `lr=3e-3` and **0.095** at `lr=3e-4`.
+
+**Why it fails, backed by three measurements:**
+
+1. **The checkpoint is prompt-locked addition, not general arithmetic.** Generation 15 already
+   showed `/tmp/ultron-mixed` drops from `0.915` to `0.000–0.033` when addition is reworded.
+   Nine of ten grade-12 topics need multiplication, division, powers, logs, square roots, or
+   negative numbers under unseen syntax.
+2. **Neither overwriting nor preserving the weights helps.** At the default `lr=3e-3`, grade-12
+   training erases 97.2% of addition (`0.915 → 0.026`, 11/426 full; `0.915 → 0.033`, 14/426
+   narrow) and settles at the same floor as training from scratch. Dropping the rate 10× to
+   `3e-4` (Gen 20–22's fine-tuning rate) preserves **45.9%** of addition (`0.915 → 0.420`,
+   179/426) — proving forgetting alone is not the culprit — and grade-12 falls to **0.095**
+   (computed mean `0.033`).
+3. **Tokenizer mismatch costs 28.5% prompt length.** All 2,782 items still fit inside the
+   48-token context (`max_total_tokens = 37`, zero overflow), verified before training by
+   `context_report`. However, reusing the arithmetic checkpoint's 320-token BPE inflates mean
+   prompt length from **19.8 tokens** (fresh grade-12 BPE, max 31) to **25.5 tokens** because
+   grade-12 keywords (`roots`, `slope`, `ratio`, `step`, `det`, `dot`, `log`) split into raw
+   bytes.
+
+Because the `--checkpoint` transfer did not beat `0.145` (and `tools/fact_tuning.py` already
+fine-tunes from `/tmp/ultron-mixed` by default in Gens 20–22), the fact corpus was not
+re-measured.
+
+    python3 tools/grade12_bench.py --per-topic 120 --steps 4000 --checkpoint /tmp/ultron-mixed
+    python3 tools/grade12_bench.py --per-topic 400 --steps 12000 --checkpoint /tmp/ultron-mixed
+
+
+## Generation 25 — serving stack
+
+**Cohort scope.** Four new capabilities wired to a real `UltronLM` (`PrefixCacheStore` LRU
+supporting both float32 and int8 KV caches, `ContinuousBatchServer` with iteration-level slot
+release and batched admission prefill + same-length batched decode, `batch_all_serve` /
+`wave_serve` baselines with `percentile` / `latency_summary`, and deterministic L2-regularised
+`CandidateReranker` + `candidate_features`), one end-to-end command
+(`tools/serving_bench.py`), six registered numbers (including system-level bytes, throughput,
+utilisation, agreement, AUROC, and the top-1 reranker null), and measured changes to Gens 14,
+16, and 17.
+
+**Start review found and closed a real defect in `ultron_core/lm.py`.** Generation 17 left
+prefix caching (Gen 16) and int8 KV caching unintegrated. Inspecting `UltronLM.copy_caches`
+showed why: it passed `dtype=cache.dtype` to `type(cache)(...)` (which `QuantizedKVCache`
+rejects with `TypeError`) and never copied `key_scales` / `value_scales`. `UltronLM.prefill`
+now accepts `quantized_cache=True`, `copy_caches` preserves int8 buffers and float16 scales
+structurally (keeping `lm.py` decoupled in `ultron_core_ai.py`), and `generate` rejects
+`quantized_cache=True` paired with float32 `prefix_caches`.
+
+### Measured — shared-prefix workload (426 withheld questions, 18-token prefix, B=8)
+
+| Arm | Generated tok/s | p50 ms | p95 ms | TTFT p50 ms | Peak KV bytes | Slot util | Identical to `batch_all` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `batch_all` (unbounded) | **3,201.1** | **301.0** | **301.0** | 301.0 | 7,852,032 | 0.756 | 426/426 |
+| `wave` (B=8) | 995.6 | 495.0 | 939.6 | 495.0 | 352,256 | 0.853 | 426/426 |
+| `continuous_uncached` (B=8) | 929.6 | 515.4 | 1,004.6 | 498.3 | 308,224 | **1.000** | **426/426** |
+| `continuous_prefix_fp32` (B=8) | 986.1 | 460.5 | 945.6 | 443.9 | 326,656 | **1.000** | **426/426** |
+| `continuous_prefix_int8` (B=8) | 742.9 | 624.9 | 1,254.5 | 602.1 | **86,768** | **1.000** | **423/426** (0.993) |
+
+* **Correctness:** 426/426 float32 outputs match `batch_all` byte-for-byte (425 prefix hits,
+  1 miss, 99.8% hit rate). The int8 prefix + continuous server matches **423/426 (0.993)** —
+  reproducing Gen 17's exact agreement figure even with the cached 18-token prefix wired in.
+* **Memory:** `continuous_prefix_int8` holds **86,768 bytes** peak (4,896 bytes cached prefix
+  against 18,432 float32) — **3.76× smaller** than float32 continuous and **90.5× smaller**
+  than `batch_all` (7.85 MB).
+* **Throughput trade-off, stated plainly:** `batch_all` beats `B=8` schedulers on raw
+  throughput (3,201 vs 986 tok/s) because running all 426 prompts in giant rectangular BLAS
+  batches amortises per-call Python overhead — at the cost of **90.5×** more live KV memory.
+  The shared prefix cache recovers **1.06×** inside `ContinuousBatchServer` (929.6 → 986.1
+  tok/s, matching Gen 16's 0.98–1.06× band), while int8 dequantisation adds ~25% latency
+  overhead (986.1 → 742.9 tok/s).
+
+### Measured — skewed decode workload (64 questions, 7/8 at 3 tok, 1/8 at 20 tok, B=8)
+
+| Arm | Generated tok/s | p50 ms | p95 ms | TTFT p50 ms | Peak KV bytes | Steps | Slot util | Identical |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `batch_all` (unbounded) | 4,789.1 | 68.4 | 68.4 | 68.4 | 1,032,192 | — | 1.000 | 64/64 |
+| `wave` (B=8) | 985.6 | 189.8 | 332.8 | 189.8 | 286,720 | 160 | 0.256 | 64/64 |
+| `continuous` (B=8) | 982.7 | **145.9** | **296.3** | **93.8** | **189,440** | **52** | **1.000** | **64/64** |
+
+Against fixed-wave batching at the same concurrency (`B=8`), real-model continuous batching
+delivers **3.90× slot utilisation** (1.000 vs 0.256), **3.08× fewer scheduler steps**
+(52 vs 160), **1.30× faster p50 latency** (145.9 vs 189.8 ms), **2.02× faster TTFT p50**
+(93.8 vs 189.8 ms), and **34% less peak KV cache** (189,440 vs 286,720 bytes, **5.45×** below
+`batch_all`). That turns `ultron_core/serving_scheduler.py`'s dummy-tensor simulation
+(`3.57×` on synthetic zeros) into a real transformer measurement.
+
+### Measured — learned candidate reranker (426 questions, n=5 + greedy, T=0.8)
+
+Unlike Gen 14's greedy training split (400/400 correct, zero negatives, unfittable), sampling
+at `T=0.8` across 200 disjoint training questions (1,200 candidates) yields **13 mistakes**,
+so the L2-regularised logistic reranker fits strictly out-of-sample with zero test leakage:
+
+| Policy | Correct / 426 | Accuracy | Candidate AUROC (2,556 rows) |
+|---|---:|---:|---:|
+| `greedy` (Gen 13/15 control) | 390 | 0.9155 | — |
+| `max_mean_logprob` | 390 | 0.9155 | 0.963 |
+| `reranker_train_fit` (200 disjoint train q) | 390 | **0.9155** (null) | **0.965** |
+| `reranker_cv2` (2-fold held-out CV) | 390 | 0.9155 (null) | 0.958 |
+| `majority_vote` (5 samples, Gen 13 `k=2`) | **394** | **0.9249** | — |
+| `oracle_verifier` (exact checker ceiling) | 410 | 0.9624 | — |
+
+**Positive discrimination, null top-1 selection.** Combining log-probabilities with sibling
+vote fraction lifts candidate AUROC from **0.959** (Gen 14 greedy) and **0.963** (raw
+mean-logprob) to **0.965**. However, top-1 selection accuracy **did not move** past greedy
+(`390/426 = 0.9155`), trailing `majority_vote` by four questions (`394/426 = 0.9249`): the
+combined confidence weights (`mean_logprob` 0.166, `sum_logprob` 0.150, `min_logprob` 0.144,
+`is_greedy` 0.101) outweigh `vote_fraction` (0.254) whenever greedy is confident in a wrong
+digit. Reported rather than tuned against the 426 held-out questions.
+
+**What this generation optimised (measured before and after).** The first draft of
+`ContinuousBatchServer` prefilled every newly admitted request one-by-one (426 batch-1
+prefills). Batching same-shape admissions on each step lifted every continuous arm with
+identical outputs:
+
+| Continuous arm | Single-slot prefill | Batched admission prefill | Gain |
+|---|---:|---:|---:|
+| Shared `continuous_uncached` | 567.3 tok/s (p50 841.4 ms) | **929.6 tok/s (p50 515.4 ms)** | **1.64×** |
+| Shared `continuous_prefix_fp32` | 606.9 tok/s (p50 788.4 ms) | **986.1 tok/s (p50 460.5 ms)** | **1.62×** |
+| Shared `continuous_prefix_int8` | 470.4 tok/s (p50 995.7 ms) | **742.9 tok/s (p50 624.9 ms)** | **1.58×** |
+| Skewed `continuous` | 677.6 tok/s (p50 232.4 ms, 0.96× wave) | **982.7 tok/s (p50 145.9 ms, 1.30× wave)** | **1.45×** |
+
+    python3 tools/serving_bench.py --checkpoint /tmp/ultron-mixed --out /tmp/ultron-serving
+
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -1395,6 +1559,8 @@ least informative number in it.
   affected path.
 - **Generation 12: done** — nine numbers registered with their commands, revisions and
   contamination checks; verification runs in the gate.
+- **Generation 25: done — real serving stack, mixed numbers** — `ultron_core/serving_engine.py` + `tools/serving_bench.py` wire continuous batching, float32/int8 LRU prefix caching (fixing `UltronLM.copy_caches` for `QuantizedKVCache`), and a deterministic learned logistic reranker to `/tmp/ultron-mixed`. Shared-prefix (426 q, B=8): **426/426** byte-identical float32, **3.76×** int8 live cache compression (86,768 vs 326,656 B; **90.5×** below `batch_all`'s 7.85 MB) at **423/426 (0.993)** agreement; batched admission prefill delivered **1.45–1.64×**. Skewed decode (64 q, 3 vs 20 tok, B=8): **3.90×** slot utilisation, **1.30×** p50 latency, **2.02×** TTFT p50 vs `wave` (64/64 identical), while unbounded `batch_all` keeps the raw throughput lead. Learned reranker fits on 200 disjoint training questions (13 sampled negatives) and raises candidate AUROC **0.959 → 0.965**, but top-1 accuracy ties greedy (**390/426**, behind `majority_vote` 394/426).
+- **Generation 24: done — grade-12 transfer is a null** — fine-tuning `/tmp/ultron-mixed` on grade 12 scores **0.120** narrow (120/4k, `lr=3e-3`), **0.095** narrow (`lr=3e-4`), and **0.140** full (400/12k, `lr=3e-3`) against Gen 23's **0.145** from scratch (computed 9-topic mean 0.028–0.044 vs 0.056). At `3e-3` arithmetic drops 0.915 → 0.026 (11/426, 2.8% retained); at `3e-4` 45.9% (179/426) survives yet transfer still fails, and the arithmetic BPE inflates grade-12 prompts **19.8 → 25.5 tokens** (+28.5%).
 - **Generation 23: done, and it is a boundary** — ten grade-12 topics, 2,900 items, 12,000
   steps: training loss 0.004, held-out mean **0.145**, and the only topic it generalises
   (0.950) is the one whose answer is a coefficient copied from the question. Quadrupling the
