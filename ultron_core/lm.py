@@ -240,6 +240,7 @@ class UltronLM(nn.Module):
         generator: torch.Generator | None = None,
         *,
         prefix_caches: list | None = None,
+        quantized_cache: bool = False,
     ) -> list[int]:
         """Greedy (``temperature=0``) or sampled continuation, using the KV cache.
 
@@ -265,7 +266,8 @@ class UltronLM(nn.Module):
         if ids.numel() == 0:
             raise LMError("prompt cannot be empty")
         if prefix_caches is None:
-            caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context)
+            caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context,
+                                           quantized=quantized_cache)
         else:
             caches = self.copy_caches(prefix_caches)
         logits, _ = self.forward(ids, caches=caches,

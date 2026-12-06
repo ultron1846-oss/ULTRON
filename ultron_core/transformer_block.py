@@ -204,7 +204,19 @@ class TransformerStack(nn.Module):
 
     def new_caches(self, batch_size: int, max_sequence_length: int | None = None,
                    dtype: torch.dtype = torch.float32,
-                   device: torch.device | str = "cpu") -> list[KVCache]:
+                   device: torch.device | str = "cpu",
+                   quantized: bool = False) -> list[KVCache]:
+        """Caches for every layer; ``quantized`` swaps in the int8 store from Gen 17."""
+        if quantized:
+            from .kv_quant import QuantizedKVCache
+
+            return [
+                QuantizedKVCache(batch_size=batch_size, num_kv_heads=block.attention.num_kv_heads,
+                                 max_sequence_length=max_sequence_length
+                                 or block.attention.rotary.max_sequence_length,
+                                 head_dim=block.attention.head_dim, device=device)
+                for block in self.blocks
+            ]
         return [
             block.attention.new_cache(batch_size, max_sequence_length, dtype, device)
             for block in self.blocks

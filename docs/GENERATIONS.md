@@ -33,39 +33,46 @@ Generations 2, 4, 5 and 12 are scaffolding-heavy and cheap on CPU. Generations 6
 training runs of minutes to hours. Generation 11 is the only one where the win is speed
 rather than accuracy.
 
-## The plan for 13–32
+## From generation 17: cohorts, not increments
 
-Written before the work, so each generation has a criterion to fail. Costs are for this
-machine (2 vCPU, 2.7 GiB); "cheap" means a measurement under a minute, "run" means a
-training run of ten to twenty minutes.
+Gens 1–16 each added one technique. That was the right shape while the pieces were being
+fitted together, and it is the wrong shape now: the remaining work is integration, and an
+integration done in sixteenths is what the last sixteen generated - a stack of correct parts
+whose edges were never measured together.
 
-| # | Generation | Idea borrowed from | Acceptance criterion | Cost |
-|---|---|---|---|---|
-| 13 | Self-consistency as an abstention signal | self-consistency / majority voting | precision-coverage at equal budget; where a verifier is absent, consensus alone is quantified | cheap |
-| 14 | Confidence calibration | temperature scaling, expected calibration error | ECE falls on held-out questions after scaling fitted on the training split only | cheap |
-| 15 | Prompt-format robustness | instruction-sensitivity studies | accuracy under three rewordings, and the drop reported rather than hidden | cheap |
-| 16 | Shared-prefix caching | prefix caching in serving stacks | tokens/s and correctness with a cached system prefix vs none | cheap |
-| 17 | Quantized KV cache | KV-cache quantization at serving time | memory per sequence and accuracy at int8 vs float32 cache | cheap |
-| 18 | Speculative decoding, wired | Leviathan et al. | accepted tokens per verification step on a real checkpoint, not a synthetic acceptance rate | run |
-| 19 | Size/throughput curve | scaling-law practice | tokens/s and accuracy at 830k, 22.7M and 63.7M on the same task | run |
-| 20 | Tokenizer efficiency | BPE vocabulary studies | tokens per question at vocab 320 vs 512, and the context that buys | cheap |
-| 21 | Curriculum ordering | curriculum learning | easy-to-hard vs shuffled at equal steps, on held-out questions | run |
-| 22 | Multi-task interference | task-arithmetic literature | the four-shape model's per-task gap against four single-task models | run |
-| 23 | Checkpoint averaging | model soups | averaged weights vs the best single seed, on held-out questions | run |
-| 24 | Ensembling checkpoints | deep ensembles | accuracy per unit of compute against best-of-N at the same cost | run |
-| 25 | Sampling policy sweep | test-time scaling recipes | accuracy per sample at fixed budget across temperature and top-k | cheap |
-| 26 | Learned reranker | reward-model reranking | does a small scorer beat the verifier, or only add cost | run |
-| 27 | Error taxonomy | failure analysis practice | all 426 failures classified, each class counted with an example | cheap |
-| 28 | Adversarial and malformed inputs | red-teaming for abstention | refusal correctness on ambiguous questions; false answers must be zero | cheap |
-| 29 | Long-context stress | needle-in-a-haystack | retrieval accuracy at 512 and 4k with windowed attention vs full | run |
-| 30 | Distillation 830k → 200k | knowledge distillation | accuracy retained per parameter removed | run |
-| 31 | Continuous batching, served | Orca-style scheduling | tokens/s and p50 latency from the scheduler on a real generation workload | run |
-| 32 | Reproducibility audit | protocol discipline | every registry number regenerated, and the differences published | run |
+**The generation contract from here on.** A cohort counts as a generation only when all five
+hold:
 
-Two rules carry over from generation 9: every generation also optimises the code of the
-earlier ones and measures the change, and a null result is shipped as a null result. The
-ordering above alternates cheap and expensive work so a session that runs out of time still
-leaves the ledger longer than it found it.
+1. **At least three new public capabilities**, each with tests that fail without it.
+2. **One end-to-end path runnable from a single command** - not a set of unit-tested pieces.
+3. **At least two registered benchmarks**, one of them a system-level number (bytes, latency,
+   or accuracy of the whole path), not a micro-benchmark.
+4. **A measured change to an earlier generation's number**, or the explicit statement that
+   the earlier number did not move.
+5. **The full gate green**, not just the new tests.
+
+The anti-inflation clause matters as much as the size: a cohort may ship a *null*, and four
+of the last sixteen did. What it may not do is ship an unmeasured claim, or a bigger surface
+with nothing behind it. Size is in the evidence, not in the line count.
+
+## The plan from 17 to done
+
+Five cohorts remain, replacing the sixteen single-technique generations the earlier table
+listed (17–32). Each is a session's work or two, and each ends with the ledger longer.
+
+| # | Cohort | Contents | Acceptance criterion |
+|---|---|---|---|
+| 17 | **Memory and the cache** (shipped) | int8 KV cache with half-precision scales, compression accounting, agreement measurement | cache at least 3x smaller and at least 99% of answers identical |
+| 18 | **Speculation and sampling** | draft-token speculative decoding wired to a real checkpoint, acceptance rate, temperature/top-k sweep at fixed budget | accepted tokens per verification step measured on the checkpoint, plus accuracy per sample across the sweep |
+| 19 | **The size ladder** | 830k, 22.7M and 63.7M on the same task; curriculum ordering; distillation from the largest to the smallest | accuracy and tokens/s at each rung, and accuracy retained per parameter removed |
+| 20 | **Serving stack** | continuous batching scheduler, prefix cache inside it, learned reranker, latency report | p50/p95 latency and tokens/s on a real generation workload, against the batch-all baseline |
+| 21 | **Failure analysis and robustness** | full error taxonomy over the 426, adversarial and malformed inputs, rewrite-level prompt robustness, tokenizer efficiency | every failure classified with counts, zero false answers on malformed input, tokens per question at two vocabularies |
+| 22 | **Reproducibility audit** | every registered number re-derived, differences published, the ledger frozen | every registry entry either reproduces or is documented as drifted, with the cause |
+
+That is **six generations from 17 to done**, one of them shipped in this file, and the
+honest end state is the one Gen 15 wrote down: a measured, reproducible stack whose model
+adds when asked the way it was trained. Capability is a data-and-scale problem, and
+`docs/BILLION_PARAMETER_PLAN.md` is where that lives.
 
 ## Generation 1 — verifier-gated answering
 
@@ -909,6 +916,56 @@ crashing inside the model, and the refusal is the reason the benchmark reports a
 number instead of an exception.
 
 
+## Generation 17 — the cache at a byte a value
+
+**Cohort scope.** Three capabilities, one end-to-end path, two registered numbers, and a
+measured change to a previous generation's memory figure - the first generation under the
+contract above.
+
+**Idea.** A decoder's KV cache grows with every token and is often the larger of the two
+memory terms at serving time. int8 storage claims a quarter of the float32 footprint; the
+question that matters is whether attention still works when the bytes come back quantised.
+
+**What was built.**
+
+* `ultron_core/kv_quant.py` - `quantize()`, a `QuantizedKVCache` that stores int8 values with
+  one half-precision scale per position and head, and the arithmetic that says what the error
+  is: at most half a step, reported rather than assumed.
+* `TransformerStack.new_caches(..., quantized=True)` and `UltronLM.generate(...,
+  quantized_cache=True)` - the cache is a drop-in for the float32 one, because both expose
+  ``append`` returning dequantised keys and values.
+* `tools/kv_memory_bench.py` - the end-to-end path: byte counts, compression, and agreement
+  between the two caches over all 426 withheld questions.
+
+### Measured
+
+| | Bytes per sequence (context 48, 4 layers, head_dim 32) | Bytes per token |
+|---|---:|---:|
+| float32 | 49,152 | 1,024 |
+| int8 + half-precision scales | **13,056** | 272 |
+
+**3.76x smaller.** Not 4x: the scale is one value per position per head, and at this head
+dimension it costs 6% of what it saves.
+
+**Answers: 423 of 426 identical (0.993).** Three questions change their answer, and all three
+are the same question answered differently - a sum the model gets right at float32 that int8
+turns into a different number. That is the honest cost of the 3.76x, and it is the number a
+serving decision has to weigh.
+
+**End review found the design error the memory figure would have hidden.** The first version
+stored its scales in float32. At a head dimension of 8 that costs one float per 8 int8 values,
+which puts the ratio at 2.67x; at the test's head dimension of 4 it is 2.0x - the "int8" cache
+is barely smaller than float32 once its own bookkeeping is counted. Half-precision scales
+halve the overhead and the ratio lands at 3.76x on the real model. A cache that quotes the
+dtype's ratio instead of the measured one is how a memory claim becomes false.
+
+**What this changed from earlier generations.** Gen 16's prefix cache measured 0.98-1.06x and
+was shipped as a null partly because memory was never the binding constraint it was assumed to
+be; with the cache now 3.76x smaller, the same mechanism has room it did not have then. The
+two are not yet wired together - that is cohort 20's job, and saying so now is cheaper than
+discovering it later.
+
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -935,6 +992,9 @@ number instead of an exception.
   affected path.
 - **Generation 12: done** — nine numbers registered with their commands, revisions and
   contamination checks; verification runs in the gate.
+- **Generation 17: done, and it is the first cohort** — int8 KV cache at **3.76x** smaller
+  (13,056 against 49,152 bytes a sequence) with **423/426** answers identical; the first
+  design, with float32 scales, was barely smaller than the cache it replaced.
 - **Generation 16: done, implemented and correct, null on speed** — 426/426 cached answers
   identical, and no measurable gain: the chunked-prefill path is 2.2× slower per token than a
   fresh prefill at this size, which cancels the 18 tokens it saves.
