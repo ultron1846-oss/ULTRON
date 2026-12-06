@@ -288,6 +288,42 @@
       "unit": "",
       "key": "rows.0.training.accuracy_after",
       "notes": "the 796k rung after 4000 steps on single,no-carry,double (28/242); the 5.7M rung reaches 0.128 on the same budget for 4.7x the time per step"
+    },
+    {
+      "revision": "REPLACE",
+      "checkpoint": "/tmp/ultron-mixed",
+      "command": "tools/fact_tuning.py --arms replay --steps 1500 --learning-rate 3e-4 --out {out}",
+      "out": "/tmp/ultron-reg-facts",
+      "tolerance": 0.0,
+      "name": "self-fact-recall-taught-wording",
+      "value": 1.0,
+      "unit": "",
+      "key": "arms.replay.recall.seen_fact_seen_wording.accuracy",
+      "notes": "42 taught examples, 18 facts, reply exact match; 0.000 before training, so the checkpoint did not already know these"
+    },
+    {
+      "revision": "REPLACE",
+      "checkpoint": "/tmp/ultron-mixed",
+      "command": "tools/fact_tuning.py --arms replay --steps 1500 --learning-rate 3e-4 --out {out}",
+      "out": "/tmp/ultron-reg-facts",
+      "tolerance": 0.0,
+      "name": "self-fact-recall-held-out-wording",
+      "value": 0.3333333333333333,
+      "unit": "",
+      "key": "arms.replay.recall.seen_fact_unseen_wording.accuracy",
+      "notes": "the same facts asked in a wording never trained on (6/18); memorised strings rather than numbers"
+    },
+    {
+      "revision": "REPLACE",
+      "checkpoint": "/tmp/ultron-mixed",
+      "command": "tools/fact_tuning.py --arms replay --steps 1500 --learning-rate 3e-4 --out {out}",
+      "out": "/tmp/ultron-reg-facts",
+      "tolerance": 0.0,
+      "name": "self-fact-arithmetic-retention",
+      "value": 0.45539906103286387,
+      "unit": "/426",
+      "key": "arms.replay.arithmetic.accuracy",
+      "notes": "system-level: the 426 withheld arithmetic questions after fact tuning with 25% replay, against 0.915 before and 0.362 with no replay"
     }
   ]
 }
