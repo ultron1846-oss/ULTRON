@@ -64,7 +64,7 @@ listed (17–32). Each is a session's work or two, and each ends with the ledger
 |---|---|---|---|
 | 17 | **Memory and the cache** (shipped) | int8 KV cache with half-precision scales, compression accounting, agreement measurement | cache at least 3x smaller and at least 99% of answers identical |
 | 18 | **Speculation and sampling** | draft-token speculative decoding wired to a real checkpoint, acceptance rate, temperature/top-k sweep at fixed budget | accepted tokens per verification step measured on the checkpoint, plus accuracy per sample across the sweep |
-| 19 | **The size ladder** | 830k, 22.7M and 63.7M on the same task; curriculum ordering; distillation from the largest to the smallest | accuracy and tokens/s at each rung, and accuracy retained per parameter removed |
+| 19 | **The size ladder** (shipped) | 796k, 5.7M, 27.7M and the 63.7M preset priced by one command; cost measured at every rung; accuracy at an equal budget where affordable | cost and accuracy per rung measured; **shipped as a cost ladder with an accuracy null** — curriculum ordering and distillation moved to 20 |
 | 20 | **Serving stack** | continuous batching scheduler, prefix cache inside it, learned reranker, latency report | p50/p95 latency and tokens/s on a real generation workload, against the batch-all baseline |
 | 21 | **Failure analysis and robustness** | full error taxonomy over the 426, adversarial and malformed inputs, rewrite-level prompt robustness, tokenizer efficiency | every failure classified with counts, zero false answers on malformed input, tokens per question at two vocabularies |
 | 22 | **Reproducibility audit** | every registered number re-derived, differences published, the ledger frozen | every registry entry either reproduces or is documented as drifted, with the cause |
@@ -1040,6 +1040,75 @@ questions out of 426. The second: the acceptance indices were off by one - the p
 verify draft 0 and position ``i-1`` verifies draft ``i`` - which made a useless drafter look
 like a working one on the unit tests and produced wrong answers on the checkpoint. Neither
 was reachable from the tiny fixture alone.
+
+
+## Generation 19 — the size ladder, priced before it is climbed
+
+Generation 9 measured what sequential training buys. This one asks the question that comes
+before any of that: **what does another order of magnitude of parameters cost on this
+machine, and what does it return?**
+
+The ladder is built from the task's own vocabulary and context, so a rung differs from
+another rung only in width and depth. Three rungs are defined — 796k (the checkpoint every
+generation since 9 has measured), 5.7M and 27.7M — and a fourth is read out of
+`config/sixty-million.json`, the preset the repository has carried since Generation 0 and
+never trained.
+
+    python3 tools/size_ladder.py --train 796k,5.7M --steps 4000 --batch-size 4
+
+### Measured — cost, and this part is exact
+
+Batch 4, 48 tokens a sequence, two cores. Decode is one token at a time after a half-context
+prefill.
+
+| Rung | Parameters | s/step | Training tokens/s | Decode tokens/s | Training state |
+|---|---:|---:|---:|---:|---:|
+| 796k | 796,032 | 0.027 | 7,111 | 492 | 0.01 GiB |
+| 5.7M | 5,723,392 | 0.134 | 1,433 | 171 | 0.09 GiB |
+| 27.7M | 27,700,992 | 0.514 | 374 | 62 | 0.41 GiB |
+| 63.7M preset (1k vocab, 512 context, batch 1) | 63,718,400 | 2.345 | 218 | 37 | 0.95 GiB |
+
+State is weights, gradients and the two AdamW accumulators — the thing that has to fit in
+RAM. Every rung including the preset fits inside this machine's 2.7 GiB. **The binding limit
+is time, not memory**: at a one-second-a-step budget the ceiling is 27.7M parameters, and the
+preset is 2.3× past it.
+
+That turns the roadmap's open question — *is the 63.7M rung trainable here?* — into a costed
+answer. Ten thousand steps at the rung size the earlier generations use cost 6.5 hours. The
+preset is trainable in memory and not trainable in a session.
+
+### Measured — accuracy, and this part is a null
+
+At an equal 4,000-step budget on `single`, `no-carry` and `double`, 242 withheld questions:
+
+| Rung | Parameters | Accuracy | Final loss | Time per step |
+|---|---:|---:|---:|---:|
+| 796k | 796,032 | 0.116 | 0.883 | 0.027 s |
+| 5.7M | 5,723,392 | **0.128** | 0.912 | 0.127 s |
+| 27.7M | 27,700,992 | not run | — | 0.508 s |
+
+**7.2× the parameters bought 1.2 points of accuracy and cost 4.7× the time per step**, and
+the larger rung finished with the *worse* loss. The honest reading is not that scaling does
+not work — it is that at this budget nothing has converged, so what the ladder measures is
+how fast the models are still moving, not how far they can go. A shorter run makes the point
+sharply: at 500 steps all three rungs sit at chance (0.008, 0.000, 0.008), and the ladder is
+unreadable below roughly two thousand steps.
+
+So the generation ships the cost axis exactly and the accuracy axis as a null with the reason
+attached, which is what the contract allows and what the numbers support.
+
+**What this generation optimised.** One command now builds, prices and optionally trains any
+rung, and refuses to build a shape whose hidden size does not divide by its head count.
+Presets are read through `rung_from_preset`, because handing the nested file to `LMConfig`
+fails on the `model` key. `ceiling` reports both limits separately, because they fail
+differently: a rung can fit in RAM and still be too slow to train, and the answer to "can we
+train this here" is whichever limit binds first.
+
+**Two things this cohort did not do.** Curriculum ordering and distillation were on the
+roadmap row for Generation 19 and are not here — a curriculum needs a convergence run to
+measure, and the ladder has just established that the affordable rungs do not converge at
+this budget. They move to Generation 20, whose subject (serving) has a real workload to
+measure against and does not depend on a converged larger model.
 
 
 ## Status

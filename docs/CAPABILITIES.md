@@ -78,6 +78,9 @@ FLOPs accounting that makes the gap concrete is in the scaling section of
 | Long context via windowed attention | Implemented | `ultron_core/long_context.py` | 128k context cache 32× smaller at 4k window |
 | Paged KV cache | Implemented | `ultron_core/paged_kv_cache.py` | fragmentation waste 0.229 vs 0.928 |
 | Latent / compressed attention | Implemented | `ultron_core/latent_attention.py` | — |
+| Size ladder, priced | **Measured** | `ultron_core/size_ladder.py` + `tools/size_ladder.py`: one command builds and prices four rungs — 796k, 5.7M, 27.7M and the 63.7M preset — at 0.027 / 0.134 / 0.514 / 2.345 s a training step, and the preset fits in 0.95 GiB of state, so **time binds, not memory** |
+| The scaling question, answered as a null | **Measured, null** | At an equal 4,000-step budget 5.7M reaches 0.128 against 796k's 0.116 for 4.7x the time per step (and a worse final loss); at 500 steps every rung is at chance, so the ladder is unreadable below ~2k steps — `tools/size_ladder.py --train 796k,5.7M --steps 4000` |
+| Machine ceiling, reported as a limit rather than a claim | **Measured** | `ceiling(rows, seconds, bytes)` names the binding limit separately from the affordable one: 63,718,400 parameters fit in 2 GiB, 27,700,992 fit in a second a step, and any rung past either is listed as unaffordable instead of dropped |
 | Speculative decoding | Implemented | `ultron_core/speculative.py` | 3.36 tokens/step at acceptance 2.40 |
 | Quantization for serving | Implemented | `ultron_core/quantization.py` | int4 per-group-128 at 4.25 bits, error 0.12 |
 | Continued pretraining at longer context | Absent | — | the run uses a single 64-token context |
