@@ -22,12 +22,49 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import torch  # noqa: E402
 
 from ultron_core.bpe import BPETokenizer, train_bpe  # noqa: E402
-from ultron_core.grade12_math import TOPICS, capacity, split  # noqa: E402
+from ultron_core.grade12_math import (  # noqa: E402
+    TOPICS,
+    capacity,
+    context_report,
+    split,
+    transfer_summary,
+)
 from ultron_core.lm import LMConfig, UltronLM  # noqa: E402
 from ultron_core.pretrain import TrainConfig, Trainer  # noqa: E402
-from ultron_core.sft import ChatFormat, build_windows, evaluate_answers  # noqa: E402
+from ultron_core.sft import (  # noqa: E402
+    ChatFormat,
+    InstructionExample,
+    build_windows,
+    evaluate_answers,
+)
 
 CHAT = ChatFormat()
+
+
+def load_held_out_arithmetic(directory: Path) -> list[InstructionExample]:
+    """Load withheld arithmetic questions saved alongside a checkpoint, if present."""
+    metrics_path = directory / "metrics.json"
+    if not metrics_path.is_file():
+        return []
+    payload = json.loads(metrics_path.read_text(encoding="utf-8"))
+    held = payload.get("held_out_by_task")
+    if not isinstance(held, dict):
+        return []
+    items: list[InstructionExample] = []
+    for rows in held.values():
+        for row in rows:
+            items.append(InstructionExample(prompt=row["prompt"], answer=row["answer"]))
+    return items
+
+
+def score_arithmetic(model, tokenizer, items: list[InstructionExample]) -> dict[str, object]:
+    """Greedy exact match on withheld arithmetic, using the 6-token budget from sft_demo."""
+    result = evaluate_answers(model, tokenizer, items, CHAT, max_new_tokens=6)
+    return {
+        "examples": result["examples"],
+        "correct": result["correct"],
+        "accuracy": result["accuracy"],
+    }
 
 
 def corpus(args) -> tuple[dict[str, list], dict[str, list]]:
@@ -58,6 +95,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--context", type=int, default=48)
     parser.add_argument("--checkpoint", default=None,
                         help="fine-tune this checkpoint instead of training from scratch")
+    parser.add_argument("--baseline-json", default=None,
+                        help="optional metrics.json to compare per-topic after scores against")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--out", default="/tmp/ultron-grade12")
@@ -66,6 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     train, held = corpus(args)
+    arithmetic_items: list[InstructionExample] = []
 
     if args.checkpoint:
         directory = Path(args.checkpoint)
@@ -74,6 +114,7 @@ def main(argv: list[str] | None = None) -> int:
                              weights_only=False)
         model = UltronLM(LMConfig(**payload["lm_config"]))
         model.load_state_dict(payload["model"])
+        arithmetic_items = load_held_out_arithmetic(directory)
     else:
         text = " ".join(example.prompt + " " + example.answer
                         for items in train.values() for example in items)
@@ -83,7 +124,20 @@ def main(argv: list[str] | None = None) -> int:
                                   hidden_size=args.hidden, num_layers=args.layers,
                                   num_heads=args.heads, num_kv_heads=1), seed=args.seed)
 
+    all_items = [e for items in train.values() for e in items] + [
+        e for items in held.values() for e in items
+    ]
+    ctx = context_report(all_items, tokenizer, model.config.context, CHAT)
+    if not ctx["fits_all"]:
+        raise SystemExit(
+            f"{ctx['over_context']} grade-12 items exceed context {model.config.context} "
+            f"(max {ctx['max_total_tokens']} tokens)"
+        )
+
     before = {name: score(model, tokenizer, items) for name, items in held.items()}
+    arithmetic_before = (
+        score_arithmetic(model, tokenizer, arithmetic_items) if arithmetic_items else None
+    )
 
     examples = [example for items in train.values() for example in items]
     random.Random(args.seed).shuffle(examples)
@@ -98,22 +152,67 @@ def main(argv: list[str] | None = None) -> int:
     model.eval()
 
     after = {name: score(model, tokenizer, items) for name, items in held.items()}
-    overall = sum(after.values()) / len(after)
-    print(f"{'topic':15} {'before':>7} {'after':>7}  held out")
-    print("-" * 42)
+    baseline_after = None
+    if args.baseline_json:
+        baseline_after = json.loads(Path(args.baseline_json).read_text(encoding="utf-8"))["after"]
+    summary = transfer_summary(before, after, baseline=baseline_after)
+    overall = summary["mean_after"]
+    arithmetic_report = None
+    if arithmetic_before is not None:
+        arithmetic_after = score_arithmetic(model, tokenizer, arithmetic_items)
+        base_acc = arithmetic_before["accuracy"]
+        arithmetic_report = {
+            "before": arithmetic_before,
+            "after": arithmetic_after,
+            "retention": arithmetic_after["accuracy"] / base_acc if base_acc > 0 else 0.0,
+        }
+
+    header = f"{'topic':15} {'before':>7} {'after':>7}  held out"
+    if baseline_after is not None:
+        header += f"  {'vs base':>7}"
+    print(header)
+    print("-" * len(header))
     for name in TOPICS:
-        print(f"{name:15} {before[name]:>7.3f} {after[name]:>7.3f}  {len(held[name]):>3}")
-    print("-" * 42)
-    print(f"{'mean':15} {sum(before.values()) / len(before):>7.3f} {overall:>7.3f}")
+        line = f"{name:15} {before[name]:>7.3f} {after[name]:>7.3f}  {len(held[name]):>3}"
+        if baseline_after is not None:
+            line += f"  {summary['vs_baseline'][name]:>+7.3f}"
+        print(line)
+    print("-" * len(header))
+    print(f"{'mean':15} {summary['mean_before']:>7.3f} {overall:>7.3f}")
+    print(f"{'computed (9)':15} {'':>7} {summary['computed_mean_after']:>7.3f}")
+    print(f"context max {ctx['max_total_tokens']}/{ctx['context']} tokens "
+          f"(mean prompt {ctx['mean_prompt_tokens']:.1f})")
+    if arithmetic_report is not None:
+        ab = arithmetic_report["before"]["accuracy"]
+        aa = arithmetic_report["after"]["accuracy"]
+        print(f"arithmetic retention: {ab:.3f} -> {aa:.3f} "
+              f"({arithmetic_report['retention']:.1%}, "
+              f"{arithmetic_report['after']['correct']}/{arithmetic_report['after']['examples']})")
     print(f"{args.steps} steps in {seconds:.0f}s, loss {history.last_loss:.3f}")
 
-    (out / "metrics.json").write_text(json.dumps({
-        "per_topic": args.per_topic, "steps": args.steps, "seconds": round(seconds, 1),
-        "loss": history.last_loss, "model": model.config.__dict__,
-        "before": before, "after": after, "mean_before": sum(before.values()) / len(before),
+    payload_out = {
+        "checkpoint": args.checkpoint,
+        "learning_rate": args.learning_rate,
+        "per_topic": args.per_topic,
+        "train_examples": len(examples),
+        "steps": args.steps,
+        "seconds": round(seconds, 1),
+        "loss": history.last_loss,
+        "model": model.config.__dict__,
+        "context_report": ctx,
+        "before": before,
+        "after": after,
+        "deltas": summary["deltas"],
+        "mean_before": summary["mean_before"],
         "mean_after": overall,
+        "copyable_mean_after": summary["copyable_mean_after"],
+        "computed_mean_after": summary["computed_mean_after"],
         "held_out": {name: len(items) for name, items in held.items()},
-    }, indent=2), encoding="utf-8")
+        "arithmetic": arithmetic_report,
+    }
+    if baseline_after is not None:
+        payload_out["vs_baseline"] = summary["vs_baseline"]
+    (out / "metrics.json").write_text(json.dumps(payload_out, indent=2), encoding="utf-8")
     print(f"wrote {out / 'metrics.json'}")
     return 0
 

@@ -68,6 +68,35 @@ class PrefixCacheTest(unittest.TestCase):
         with self.assertRaises(LMError):
             self.model.generate([11], max_new_tokens=2, prefix_caches=caches)
 
+    def test_quantized_prefill_copy_preserves_scales_and_survives_reuse(self):
+        caches = self.model.prefill(self.prefix, quantized_cache=True)
+        self.assertTrue(hasattr(caches[0], "key_scales"))
+        self.assertEqual(caches[0].length, len(self.prefix))
+        float_caches = self.model.prefill(self.prefix, quantized_cache=False)
+        self.assertLess(
+            sum(c.nbytes() for c in caches),
+            sum(c.nbytes() for c in float_caches),
+        )
+        # Reusing a quantized prefix must leave both its length and scales untouched
+        # and agree with a single quantized pass over prefix + question.
+        scales_before = [c.key_scales[:, :, :c.length].clone() for c in caches]
+        first = self.model.generate([11, 12], max_new_tokens=4, prefix_caches=caches)
+        second = self.model.generate([11, 12], max_new_tokens=4, prefix_caches=caches)
+        self.assertEqual(first, second)
+        self.assertEqual(caches[0].length, len(self.prefix))
+        for cache, saved in zip(caches, scales_before):
+            self.assertTrue(cache.key_scales[:, :, :cache.length].equal(saved))
+
+        plain_q = self.model.generate(self.prefix + [11, 12], max_new_tokens=4,
+                                      quantized_cache=True)
+        self.assertEqual(first, plain_q)
+
+    def test_quantized_flag_rejects_float_prefix_caches(self):
+        float_caches = self.model.prefill(self.prefix)
+        with self.assertRaises(LMError):
+            self.model.generate([11], max_new_tokens=2, prefix_caches=float_caches,
+                                quantized_cache=True)
+
 
 if __name__ == "__main__":
     unittest.main()

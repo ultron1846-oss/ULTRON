@@ -408,6 +408,138 @@
       "value": 0.95,
       "key": "after.quadratic-sum",
       "notes": "the one topic it generalises: the sum of the roots is the coefficient, so it can be answered by finding a number in the prompt"
+    },
+    {
+      "revision": "83cc33e",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "command": "tools/grade12_bench.py --per-topic 120 --steps 4000 --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-grade12-ft",
+      "unit": "",
+      "name": "grade12-ft-narrow-mean",
+      "value": 0.12,
+      "key": "mean_after",
+      "notes": "narrow scope (903 train items, 4,000 steps, lr 3e-3) fine-tuned from the arithmetic checkpoint; null against Gen 23's 0.145 from scratch (computed 9-topic mean 0.028)"
+    },
+    {
+      "revision": "83cc33e",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "command": "tools/grade12_bench.py --per-topic 120 --steps 4000 --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-grade12-ft",
+      "unit": "/426",
+      "name": "grade12-ft-narrow-arithmetic-retention",
+      "value": 0.03286384976525822,
+      "key": "arithmetic.after.accuracy",
+      "notes": "system-level: 426 withheld arithmetic questions after narrow grade-12 fine-tuning at lr 3e-3 (14/426, 3.6% retained from 390/426)"
+    },
+    {
+      "revision": "83cc33e",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "command": "tools/grade12_bench.py --per-topic 120 --steps 4000 --learning-rate 3e-4 --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-grade12-ft-3e4",
+      "unit": "",
+      "name": "grade12-ft-narrow-lr3e4-mean",
+      "value": 0.095,
+      "key": "mean_after",
+      "notes": "fine-tuning LR control (3e-4, matching Gens 20-22): keeps 179/426 (45.9%) of arithmetic yet grade-12 stays at 0.095 (computed 9-topic mean 0.033)"
+    },
+    {
+      "revision": "83cc33e",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "command": "tools/grade12_bench.py --per-topic 400 --steps 12000 --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-grade12-ft-full",
+      "unit": "",
+      "name": "grade12-ft-full-mean",
+      "value": 0.14,
+      "key": "mean_after",
+      "notes": "full Gen 23 scope (2,595 train items, 12,000 steps, lr 3e-3) fine-tuned from the arithmetic checkpoint; null against 0.145 from scratch (quadratic-sum 1.000, computed 9-topic mean 0.044)"
+    },
+    {
+      "revision": "83cc33e",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "command": "tools/grade12_bench.py --per-topic 400 --steps 12000 --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-grade12-ft-full",
+      "unit": "/426",
+      "name": "grade12-ft-full-arithmetic-retention",
+      "value": 0.025821596244131457,
+      "key": "arithmetic.after.accuracy",
+      "notes": "system-level: 426 withheld arithmetic questions after full grade-12 fine-tuning (11/426, 2.8% retained from 390/426)"
+    },
+    {
+      "revision": "83cc33e",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "command": "tools/serving_bench.py --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-serving",
+      "unit": "x",
+      "name": "serving-prefix-int8-compression",
+      "value": 3.76,
+      "key": "shared_prefix.peak_cache_compression_ratio",
+      "notes": "live peak KV cache compression inside ContinuousBatchServer with int8 prefix cache (86,768 vs 326,656 bytes; 90.5x below batch_all's 7,852,032 bytes)"
+    },
+    {
+      "revision": "83cc33e",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "command": "tools/serving_bench.py --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-serving",
+      "unit": "",
+      "name": "serving-prefix-int8-agreement",
+      "value": 0.9929577464788732,
+      "key": "shared_prefix.arms.continuous_prefix_int8.agreement_to_batch_all",
+      "notes": "system-level: 423/426 withheld questions identical through continuous batching with int8 prefix cache (float32 cached and uncached are 426/426)"
+    },
+    {
+      "revision": "83cc33e",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "command": "tools/serving_bench.py --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-serving",
+      "unit": "x",
+      "name": "serving-skewed-utilisation-gain",
+      "value": 3.9024,
+      "key": "skewed.utilisation_gain_vs_wave",
+      "notes": "system-level: real-model slot utilisation on 64 skewed requests (3 vs 20 tokens, B=8): continuous 1.000 vs wave 0.25625 (64/64 identical outputs)"
+    },
+    {
+      "revision": "83cc33e",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 250.0,
+      "command": "tools/serving_bench.py --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-serving",
+      "unit": "tok/s",
+      "name": "serving-continuous-prefix-tok-s",
+      "value": 986.1,
+      "key": "shared_prefix.arms.continuous_prefix_fp32.tokens_per_second",
+      "notes": "system-level timing (machine-dependent tolerance): generated tok/s for ContinuousBatchServer + float32 prefix cache (B=8, 426 questions, batched admission prefill)"
+    },
+    {
+      "revision": "83cc33e",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "command": "tools/serving_bench.py --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-serving",
+      "unit": "",
+      "name": "serving-reranker-candidate-auroc",
+      "value": 0.9648403532608696,
+      "key": "reranker.policies.reranker_train_fit.candidate_auroc",
+      "notes": "learned logistic reranker fitted on 200 disjoint training questions (1,200 sampled candidates, 13 negatives); AUROC over 2,556 held-out candidates vs Gen 14's 0.959 greedy AUROC"
+    },
+    {
+      "revision": "83cc33e",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "command": "tools/serving_bench.py --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-serving",
+      "unit": "",
+      "name": "serving-reranker-accuracy",
+      "value": 0.9154929577464789,
+      "key": "reranker.policies.reranker_train_fit.accuracy",
+      "notes": "documented top-1 selection null: 390/426 identical to greedy, behind majority_vote (394/426 = 0.925) and oracle verifier (410/426 = 0.962)"
     }
   ]
 }

@@ -193,7 +193,12 @@ class UltronLM(nn.Module):
     # -- prefix caching --------------------------------------------------------
 
     @torch.no_grad()
-    def prefill(self, tokens: list[int] | torch.Tensor) -> list:
+    def prefill(
+        self,
+        tokens: list[int] | torch.Tensor,
+        *,
+        quantized_cache: bool = False,
+    ) -> list:
         """Run a prefix once and keep its caches, so shared context is paid for once.
 
         A system prompt or a few-shot preamble is identical for every question in a batch,
@@ -201,28 +206,46 @@ class UltronLM(nn.Module):
         The caches returned are reusable: ``generate(..., prefix_caches=...)`` copies them
         rather than consuming them, because a prefix that only works for the first caller
         is a bug that shows up as "the second answer is different" and nothing else.
+
+        Pass ``quantized_cache=True`` to store the prefix in the int8 cache from Gen 17.
         """
         ids = torch.as_tensor(tokens, dtype=torch.long).reshape(1, -1)
         if ids.numel() == 0:
             raise LMError("prefix cannot be empty")
         if ids.shape[1] > self.config.context:
             raise LMError("prefix exceeds the model context")
-        caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context)
+        caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context,
+                                       quantized=quantized_cache)
         self.forward(ids, caches=caches, positions=torch.arange(ids.shape[1]))
         return caches
 
     @staticmethod
     def copy_caches(caches: list) -> list:
-        """An independent copy of a prefix cache, holding only the valid positions."""
+        """An independent copy of a prefix cache, holding only the valid positions.
+
+        Supports both float32 :class:`KVCache` and int8 :class:`QuantizedKVCache`
+        (detected structurally so ``lm.py`` stays decoupled in the single-file bundle).
+        """
         copies = []
         for cache in caches:
-            twin = type(cache)(batch_size=cache.batch_size, num_kv_heads=cache.num_kv_heads,
-                               max_sequence_length=cache.max_sequence_length,
-                               head_dim=cache.head_dim, dtype=cache.dtype,
-                               device=cache.keys.device)
-            if cache.length:
-                twin.keys[:, :, :cache.length] = cache.keys[:, :, :cache.length]
-                twin.values[:, :, :cache.length] = cache.values[:, :, :cache.length]
+            if hasattr(cache, "key_scales"):
+                twin = type(cache)(batch_size=cache.batch_size, num_kv_heads=cache.num_kv_heads,
+                                   max_sequence_length=cache.max_sequence_length,
+                                   head_dim=cache.head_dim, levels=cache.levels,
+                                   device=cache.keys.device)
+                if cache.length:
+                    twin.keys[:, :, :cache.length] = cache.keys[:, :, :cache.length]
+                    twin.values[:, :, :cache.length] = cache.values[:, :, :cache.length]
+                    twin.key_scales[:, :, :cache.length] = cache.key_scales[:, :, :cache.length]
+                    twin.value_scales[:, :, :cache.length] = cache.value_scales[:, :, :cache.length]
+            else:
+                twin = type(cache)(batch_size=cache.batch_size, num_kv_heads=cache.num_kv_heads,
+                                   max_sequence_length=cache.max_sequence_length,
+                                   head_dim=cache.head_dim, dtype=cache.dtype,
+                                   device=cache.keys.device)
+                if cache.length:
+                    twin.keys[:, :, :cache.length] = cache.keys[:, :, :cache.length]
+                    twin.values[:, :, :cache.length] = cache.values[:, :, :cache.length]
             twin.length = cache.length
             copies.append(twin)
         return copies
@@ -254,6 +277,8 @@ class UltronLM(nn.Module):
         if prefix_caches is not None:
             if not prefix_caches:
                 raise LMError("prefix_caches cannot be empty")
+            if quantized_cache and not hasattr(prefix_caches[0], "key_scales"):
+                raise LMError("quantized_cache=True requires quantized prefix_caches")
             prefix_length = prefix_caches[0].length
             head_dim = self.config.hidden_size // self.config.num_heads
             expected = (self.config.num_kv_heads, self.config.context, head_dim)
