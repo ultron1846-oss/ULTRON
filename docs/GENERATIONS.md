@@ -64,13 +64,14 @@ listed (17–32). Each is a session's work or two, and each ends with the ledger
 |---|---|---|---|
 | 17 | **Memory and the cache** (shipped) | int8 KV cache with half-precision scales, compression accounting, agreement measurement | cache at least 3x smaller and at least 99% of answers identical |
 | 18 | **Speculation and sampling** | draft-token speculative decoding wired to a real checkpoint, acceptance rate, temperature/top-k sweep at fixed budget | accepted tokens per verification step measured on the checkpoint, plus accuracy per sample across the sweep |
+| 23 | **Grade 12, generated and graded** (shipped) | ten procedural grade-12 topics with exactly-checkable answers, two-route answer verification, held-out grading per topic | **shipped as a measured boundary**: mean 0.145 held out, 0.950 on the one topic answerable by copying a coefficient, 0.000 on five computed ones, and 4x the corpus moved it by 0.02 |
 | 22 | **Trained with the information** (shipped) | answer form as the variable: entity names, numbers in one step, numbers written down first; digit-level calibration of the comparison skill | **shipped as the correction**: unseen pairs 0.267 → **0.786** when the answer writes both values before choosing, with 0.855 on held-out digit pairs proving the skill is learnable |
 | 21 | **Does it know, or does it match?** (shipped) | six wordings a family, comparison facts computed from the numbers, pairs held out so only the combination is new, table size and task scope varied | **shipped as a measured boundary**: 1.000 taught, 0.286–0.357 paraphrased, 0.500 on unseen pairs at chance even with the relation isolated |
 | 20 | **Facts in the parameters** (shipped) | self-knowledge as a derived fact table, held-out wordings vs held-out facts, replay-controlled retention | recall on unseen wordings AND unseen facts measured separately; **shipped with 1.000 taught-wording recall, 0.333 paraphrased, 0.000 transferred** |
 | 19 | **The size ladder** (shipped) | 796k, 5.7M, 27.7M and the 63.7M preset priced by one command; cost measured at every rung; accuracy at an equal budget where affordable | cost and accuracy per rung measured; **shipped as a cost ladder with an accuracy null** — curriculum ordering and distillation moved to 20 |
-| 23 | **Serving stack** | continuous batching scheduler, prefix cache inside it, learned reranker, latency report | p50/p95 latency and tokens/s on a real generation workload, against the batch-all baseline |
-| 24 | **Failure analysis and robustness** | full error taxonomy over the 426, adversarial and malformed inputs, rewrite-level prompt robustness, tokenizer efficiency | every failure classified with counts, zero false answers on malformed input, tokens per question at two vocabularies |
-| 25 | **Reproducibility audit** | every registered number re-derived, differences published, the ledger frozen | every registry entry either reproduces or is documented as drifted, with the cause |
+| 24 | **Serving stack** | continuous batching scheduler, prefix cache inside it, learned reranker, latency report | p50/p95 latency and tokens/s on a real generation workload, against the batch-all baseline |
+| 25 | **Failure analysis and robustness** | full error taxonomy over the 426, adversarial and malformed inputs, rewrite-level prompt robustness, tokenizer efficiency | every failure classified with counts, zero false answers on malformed input, tokens per question at two vocabularies |
+| 26 | **Reproducibility audit** | every registered number re-derived, differences published, the ledger frozen | every registry entry either reproduces or is documented as drifted, with the cause |
 
 That is **eight cohorts from 17 to done**, three of them shipped in this file, and the
 honest end state is the one Gen 15 wrote down: a measured, reproducible stack whose model
@@ -1305,6 +1306,69 @@ ledger rather than in a paragraph of retraction.
         --model /tmp/ultron-knows-scratch/model
 
 
+## Generation 23 — grade 12, generated and graded
+
+"Teach it grade 12 maths" is not a testable request. This turns it into one: ten procedural
+topics from the grade-12 syllabus, every item generated with an exact integer answer, every
+answer recomputed by a *second* route in the tests, and every held-out item a prompt the model
+never saw.
+
+| Topic | What it asks |
+|---|---|
+| `quadratic-sum` | sum of the roots of `x^2 - bx + c` by Vieta |
+| `log` | `log_b(b^k)` for bases 2–10 |
+| `derivative` | `f'(d)` for a quadratic |
+| `aseries` / `gseries` | arithmetic and geometric series sums |
+| `comb2` | `C(n,2)` |
+| `det` / `dot` | 2x2 determinant, 2-vector dot product |
+| `modulus` | complex modulus over Pythagorean triples |
+| `slope` | integer gradient between two points |
+
+Ten topics, ~2,900 training items, 12,000 steps, one 796k model trained from scratch.
+
+### Measured
+
+| Topic | Before | After (held out) |
+|---|---:|---:|
+| quadratic-sum | 0.000 | **0.950** |
+| slope | 0.000 | 0.200 |
+| derivative | 0.000 | 0.150 |
+| modulus | 0.000 | 0.100 |
+| dot | 0.000 | 0.050 |
+| log, aseries, gseries, comb2, det | 0.000 | **0.000** |
+| **mean** | 0.000 | **0.145** |
+
+Training loss 0.004: the model fits its corpus perfectly and transfers almost none of it.
+
+**The one topic it generalises is the one whose answer is in the prompt.** `roots of x^2 - 17x
++ 65: sum?` answers `17` - the sum of the roots is the coefficient, so the item can be answered
+by finding a number in the question. Every topic that requires *computing* - series, determinants,
+combinations, derivatives - sits at or near zero.
+
+**Quadrupling the corpus did not help.** The same run with 1,000 items and 6,000 steps scored
+0.125; with 2,900 items and 12,000 steps it scores 0.145. More of the same kind of information
+is not what is missing: the model has the capacity to store the items and not the capacity to
+turn them into procedures, which is what a corpus of 2,900 examples of ten different procedures
+asks for in a single set of weights without prior structure.
+
+**What the earlier generations suggest the fix is.** Generation 9's model learned *addition*
+to 0.915 because it was trained on one family for 10,000 steps; Generation 22's model composes
+its own facts once it is allowed to write intermediates down. The untested combination here is
+the obvious one: start from the arithmetic checkpoint - a model that already computes - and
+fine-tune it on the grade-12 corpus, so the corpus teaches *notation and structure* rather than
+arithmetic from nothing. That is one command away (`--checkpoint`), costs about 16 minutes of
+this machine's time, and is the first thing the next cohort should run.
+
+    python3 tools/grade12_bench.py --per-topic 400 --steps 12000
+    python3 tools/grade12_bench.py --per-topic 120 --steps 4000 --checkpoint /tmp/ultron-mixed
+
+**What this generation optimised.** A corpus whose every answer is checked two ways, a
+`capacity()` that discovers how many distinct items a topic can produce instead of crashing on
+a finite table, a held-out split drawn from one generator pass so it cannot collide with
+training, and a per-topic report - because a mean over ten topics where one is copyable is the
+least informative number in it.
+
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -1331,6 +1395,10 @@ ledger rather than in a paragraph of retraction.
   affected path.
 - **Generation 12: done** — nine numbers registered with their commands, revisions and
   contamination checks; verification runs in the gate.
+- **Generation 23: done, and it is a boundary** — ten grade-12 topics, 2,900 items, 12,000
+  steps: training loss 0.004, held-out mean **0.145**, and the only topic it generalises
+  (0.950) is the one whose answer is a coefficient copied from the question. Quadrupling the
+  corpus moved the mean by 0.02.
 - **Generation 22: done, and it overturns 21's conclusion** — the model can compare (0.855 on
   held-out digit pairs), and it composes its own facts on unseen pairs at **0.786** when the
   answer writes the two values down before choosing, against 0.267 in one step. Generation 21
