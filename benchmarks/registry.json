@@ -384,6 +384,30 @@
       "value": 0.26666666666666666,
       "key": "arms.replay.recall.pair_held_out.accuracy",
       "notes": "the same comparisons answered in one step: 4/15. The gap to 11/14 is the cost of asking for two retrievals and a relation in one forward pass"
+    },
+    {
+      "revision": "03b93cd",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/grade12_bench.py --per-topic 400 --steps 12000 --out {out}",
+      "out": "/tmp/ultron-reg-grade12",
+      "unit": "",
+      "name": "grade12-held-out-mean",
+      "value": 0.145,
+      "key": "mean_after",
+      "notes": "ten procedural topics, 2,900 items, 12,000 steps from scratch, held out per topic; training loss 0.004"
+    },
+    {
+      "revision": "03b93cd",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/grade12_bench.py --per-topic 400 --steps 12000 --out {out}",
+      "out": "/tmp/ultron-reg-grade12",
+      "unit": "",
+      "name": "grade12-copyable-topic",
+      "value": 0.95,
+      "key": "after.quadratic-sum",
+      "notes": "the one topic it generalises: the sum of the roots is the coefficient, so it can be answered by finding a number in the prompt"
     }
   ]
 }
