@@ -204,6 +204,30 @@
       "checkpoint": "/tmp/ultron-mixed",
       "tolerance": 0.0,
       "notes": "cached and uncached greedy answers agree byte for byte: the condition any prefix-cache timing depends on"
+    },
+    {
+      "command": "tools/kv_memory_bench.py --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-kvmem",
+      "revision": "0273767",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "name": "kv-int8-compression",
+      "value": 3.76,
+      "unit": "x",
+      "key": "compression_ratio",
+      "notes": "int8 cache with half-precision scales against float32, context 48 at head_dim 32"
+    },
+    {
+      "command": "tools/kv_memory_bench.py --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-kvmem",
+      "revision": "0273767",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "name": "kv-int8-answer-agreement",
+      "value": 0.9929577464788732,
+      "unit": "",
+      "key": "agreement",
+      "notes": "426 withheld questions answered identically through the int8 cache: 423/426"
     }
   ]
 }

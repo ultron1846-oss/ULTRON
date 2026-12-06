@@ -68,40 +68,40 @@ Contents, in dependency order:
   15518  ultron_core/serving_scheduler.py
   15944  ultron_core/thermochemistry.py
   16149  ultron_core/transformer_block.py
-  16430  ultron_core/verification.py
-  16600  ultron_core/algebraic.py
-  16941  ultron_core/astronomy.py
-  17210  ultron_core/checkpoint.py
-  17791  ultron_core/circuits.py
-  18143  ultron_core/data_generation.py
-  19152  ultron_core/electrostatics.py
-  19325  ultron_core/equilibrium.py
-  19590  ultron_core/fluids.py
-  19862  ultron_core/heat_transfer.py
-  20171  ultron_core/lm.py
-  20714  ultron_core/magnetism.py
-  21032  ultron_core/model.py
-  21465  ultron_core/nuclear.py
-  21718  ultron_core/polynomial_verifier.py
-  21891  ultron_core/quantum.py
-  22180  ultron_core/relativity.py
-  22462  ultron_core/statistical_mechanics.py
-  22700  ultron_core/symbolic.py
-  22833  ultron_core/thermodynamics.py
-  23208  ultron_core/training.py
-  24098  ultron_core/waves.py
-  24384  ultron_core/algebraic_arithmetic.py
-  24727  ultron_core/compress/report.py
-  24908  ultron_core/dataset_split_manifest.py
-  25315  ultron_core/inference.py
-  25760  ultron_core/math_solver_tool.py
-  25971  ultron_core/pretrain.py
-  26386  ultron_core/scale.py
-  26749  ultron_core/sft.py
-  27067  ultron_core/squarefree.py
-  27227  ultron_core/indexed_verified_dataset.py
-  27617  ultron_core/test_time.py
-  28034  ultron_core/verified_dataset.py
+  16442  ultron_core/verification.py
+  16612  ultron_core/algebraic.py
+  16953  ultron_core/astronomy.py
+  17222  ultron_core/checkpoint.py
+  17803  ultron_core/circuits.py
+  18155  ultron_core/data_generation.py
+  19164  ultron_core/electrostatics.py
+  19337  ultron_core/equilibrium.py
+  19602  ultron_core/fluids.py
+  19874  ultron_core/heat_transfer.py
+  20183  ultron_core/lm.py
+  20728  ultron_core/magnetism.py
+  21046  ultron_core/model.py
+  21479  ultron_core/nuclear.py
+  21732  ultron_core/polynomial_verifier.py
+  21905  ultron_core/quantum.py
+  22194  ultron_core/relativity.py
+  22476  ultron_core/statistical_mechanics.py
+  22714  ultron_core/symbolic.py
+  22847  ultron_core/thermodynamics.py
+  23222  ultron_core/training.py
+  24112  ultron_core/waves.py
+  24398  ultron_core/algebraic_arithmetic.py
+  24741  ultron_core/compress/report.py
+  24922  ultron_core/dataset_split_manifest.py
+  25329  ultron_core/inference.py
+  25774  ultron_core/math_solver_tool.py
+  25985  ultron_core/pretrain.py
+  26400  ultron_core/scale.py
+  26763  ultron_core/sft.py
+  27081  ultron_core/squarefree.py
+  27241  ultron_core/indexed_verified_dataset.py
+  27631  ultron_core/test_time.py
+  28048  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -16438,7 +16438,19 @@ class TransformerStack(nn.Module):
 
     def new_caches(self, batch_size: int, max_sequence_length: int | None = None,
                    dtype: torch.dtype = torch.float32,
-                   device: torch.device | str = "cpu") -> list[KVCache]:
+                   device: torch.device | str = "cpu",
+                   quantized: bool = False) -> list[KVCache]:
+        """Caches for every layer; ``quantized`` swaps in the int8 store from Gen 17."""
+        if quantized:
+            pass
+
+            return [
+                QuantizedKVCache(batch_size=batch_size, num_kv_heads=block.attention.num_kv_heads,
+                                 max_sequence_length=max_sequence_length
+                                 or block.attention.rotary.max_sequence_length,
+                                 head_dim=block.attention.head_dim, device=device)
+                for block in self.blocks
+            ]
         return [
             block.attention.new_cache(batch_size, max_sequence_length, dtype, device)
             for block in self.blocks
@@ -20489,6 +20501,7 @@ class UltronLM(nn.Module):
         generator: torch.Generator | None = None,
         *,
         prefix_caches: list | None = None,
+        quantized_cache: bool = False,
     ) -> list[int]:
         """Greedy (``temperature=0``) or sampled continuation, using the KV cache.
 
@@ -20514,7 +20527,8 @@ class UltronLM(nn.Module):
         if ids.numel() == 0:
             raise LMError("prompt cannot be empty")
         if prefix_caches is None:
-            caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context)
+            caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context,
+                                           quantized=quantized_cache)
         else:
             caches = self.copy_caches(prefix_caches)
         logits, _ = self.forward(ids, caches=caches,
