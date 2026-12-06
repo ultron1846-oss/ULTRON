@@ -15,93 +15,93 @@ sampled tokens, same decode results.
 
 Contents, in dependency order:
       0  ultron_core/attention.py
-    395  ultron_core/automata.py
-   1043  ultron_core/bpe.py
-   1350  ultron_core/column_arithmetic.py
-   1739  ultron_core/compress/artifact.py
-   1906  ultron_core/compress/expert_usage.py
-   2011  ultron_core/compress/experts.py
-   2222  ultron_core/compress/low_rank.py
-   2383  ultron_core/compress/quantization.py
-   2508  ultron_core/data_state.py
-   2723  ultron_core/dataset_resource_limits.py
-   2777  ultron_core/decoding.py
-   2888  ultron_core/exact_linear_algebra.py
-   3708  ultron_core/exact_rational.py
-   3855  ultron_core/formal_proof.py
-   3937  ultron_core/math_ir.py
-   4059  ultron_core/math_tokenizer.py
-   4345  ultron_core/memory.py
-   4432  ultron_core/muon.py
-   4710  ultron_core/number_theory.py
-   5352  ultron_core/paged_kv_cache.py
-   5682  ultron_core/precision.py
-   5718  ultron_core/predictive.py
-   5778  ultron_core/problem.py
-   6015  ultron_core/quantities.py
-   6096  ultron_core/quantization.py
-   6395  ultron_core/reasoning_protocol.py
-   6670  ultron_core/resource_monitor.py
-   6987  ultron_core/resumable_sampler.py
-   7082  ultron_core/routing.py
-   7194  ultron_core/sampling.py
-   7384  ultron_core/schedule.py
-   7500  ultron_core/speculative.py
-   7986  ultron_core/stoichiometry.py
-   8968  ultron_core/training_stability.py
-   9671  ultron_core/units.py
-  10331  ultron_core/compress/__init__.py
-  10345  ultron_core/compress/pipeline.py
-  10581  ultron_core/config.py
-  10718  ultron_core/data_pipeline.py
-  10933  ultron_core/dataset_math_validation.py
-  11130  ultron_core/game_theory.py
-  11687  ultron_core/genetics.py
-  12023  ultron_core/information_theory.py
-  12452  ultron_core/latent_attention.py
-  12873  ultron_core/long_context.py
-  13169  ultron_core/math_parser.py
-  13577  ultron_core/mechanics.py
-  14073  ultron_core/mlp_moe.py
-  14557  ultron_core/physical_constants.py
-  14813  ultron_core/polynomial.py
-  15518  ultron_core/serving_scheduler.py
-  15944  ultron_core/thermochemistry.py
-  16149  ultron_core/transformer_block.py
-  16442  ultron_core/verification.py
-  16612  ultron_core/algebraic.py
-  16953  ultron_core/astronomy.py
-  17222  ultron_core/checkpoint.py
-  17803  ultron_core/circuits.py
-  18155  ultron_core/data_generation.py
-  19164  ultron_core/electrostatics.py
-  19337  ultron_core/equilibrium.py
-  19602  ultron_core/fluids.py
-  19874  ultron_core/heat_transfer.py
-  20183  ultron_core/lm.py
-  20728  ultron_core/magnetism.py
-  21046  ultron_core/model.py
-  21479  ultron_core/nuclear.py
-  21732  ultron_core/polynomial_verifier.py
-  21905  ultron_core/quantum.py
-  22194  ultron_core/relativity.py
-  22476  ultron_core/statistical_mechanics.py
-  22714  ultron_core/symbolic.py
-  22847  ultron_core/thermodynamics.py
-  23222  ultron_core/training.py
-  24112  ultron_core/waves.py
-  24398  ultron_core/algebraic_arithmetic.py
-  24741  ultron_core/compress/report.py
-  24922  ultron_core/dataset_split_manifest.py
-  25329  ultron_core/inference.py
-  25774  ultron_core/math_solver_tool.py
-  25985  ultron_core/pretrain.py
-  26400  ultron_core/scale.py
-  26763  ultron_core/sft.py
-  27081  ultron_core/squarefree.py
-  27241  ultron_core/indexed_verified_dataset.py
-  27631  ultron_core/test_time.py
-  28048  ultron_core/verified_dataset.py
+    406  ultron_core/automata.py
+   1054  ultron_core/bpe.py
+   1361  ultron_core/column_arithmetic.py
+   1750  ultron_core/compress/artifact.py
+   1917  ultron_core/compress/expert_usage.py
+   2022  ultron_core/compress/experts.py
+   2233  ultron_core/compress/low_rank.py
+   2394  ultron_core/compress/quantization.py
+   2519  ultron_core/data_state.py
+   2734  ultron_core/dataset_resource_limits.py
+   2788  ultron_core/decoding.py
+   2899  ultron_core/exact_linear_algebra.py
+   3719  ultron_core/exact_rational.py
+   3866  ultron_core/formal_proof.py
+   3948  ultron_core/math_ir.py
+   4070  ultron_core/math_tokenizer.py
+   4356  ultron_core/memory.py
+   4443  ultron_core/muon.py
+   4721  ultron_core/number_theory.py
+   5363  ultron_core/paged_kv_cache.py
+   5693  ultron_core/precision.py
+   5729  ultron_core/predictive.py
+   5789  ultron_core/problem.py
+   6026  ultron_core/quantities.py
+   6107  ultron_core/quantization.py
+   6406  ultron_core/reasoning_protocol.py
+   6681  ultron_core/resource_monitor.py
+   6998  ultron_core/resumable_sampler.py
+   7093  ultron_core/routing.py
+   7205  ultron_core/sampling.py
+   7395  ultron_core/schedule.py
+   7511  ultron_core/speculative.py
+   7997  ultron_core/stoichiometry.py
+   8979  ultron_core/training_stability.py
+   9682  ultron_core/units.py
+  10342  ultron_core/compress/__init__.py
+  10356  ultron_core/compress/pipeline.py
+  10592  ultron_core/config.py
+  10729  ultron_core/data_pipeline.py
+  10944  ultron_core/dataset_math_validation.py
+  11141  ultron_core/game_theory.py
+  11698  ultron_core/genetics.py
+  12034  ultron_core/information_theory.py
+  12463  ultron_core/latent_attention.py
+  12884  ultron_core/long_context.py
+  13180  ultron_core/math_parser.py
+  13588  ultron_core/mechanics.py
+  14084  ultron_core/mlp_moe.py
+  14568  ultron_core/physical_constants.py
+  14824  ultron_core/polynomial.py
+  15529  ultron_core/serving_scheduler.py
+  15955  ultron_core/thermochemistry.py
+  16160  ultron_core/transformer_block.py
+  16453  ultron_core/verification.py
+  16623  ultron_core/algebraic.py
+  16964  ultron_core/astronomy.py
+  17233  ultron_core/checkpoint.py
+  17814  ultron_core/circuits.py
+  18166  ultron_core/data_generation.py
+  19175  ultron_core/electrostatics.py
+  19348  ultron_core/equilibrium.py
+  19613  ultron_core/fluids.py
+  19885  ultron_core/heat_transfer.py
+  20194  ultron_core/lm.py
+  20842  ultron_core/magnetism.py
+  21160  ultron_core/model.py
+  21593  ultron_core/nuclear.py
+  21846  ultron_core/polynomial_verifier.py
+  22019  ultron_core/quantum.py
+  22308  ultron_core/relativity.py
+  22590  ultron_core/statistical_mechanics.py
+  22828  ultron_core/symbolic.py
+  22961  ultron_core/thermodynamics.py
+  23336  ultron_core/training.py
+  24226  ultron_core/waves.py
+  24512  ultron_core/algebraic_arithmetic.py
+  24855  ultron_core/compress/report.py
+  25036  ultron_core/dataset_split_manifest.py
+  25443  ultron_core/inference.py
+  25888  ultron_core/math_solver_tool.py
+  26099  ultron_core/pretrain.py
+  26514  ultron_core/scale.py
+  26877  ultron_core/sft.py
+  27195  ultron_core/squarefree.py
+  27355  ultron_core/indexed_verified_dataset.py
+  27745  ultron_core/test_time.py
+  28162  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -348,6 +348,17 @@ class KVCache:
         self.values[:, :, self.length:end] = values
         self.length = end
         return (self.keys[:, :, :end], self.values[:, :, :end])
+
+    def truncate(self, length: int) -> None:
+        """Give back positions, for a decoder that drafted past an accepted prefix.
+
+        Speculative decoding verifies several draft tokens in one pass and then keeps only
+        the ones the target agreed with; without a way to rewind, the rejected positions
+        would stay in the cache and poison every future step.
+        """
+        if not 0 <= length <= self.length:
+            raise AttentionError(f"cannot truncate {self.length} positions to {length}")
+        self.length = length
 
     def reset(self) -> None:
         self.length = 0
@@ -20638,6 +20649,109 @@ class UltronLM(nn.Module):
             logits, _ = self.forward(tokens.reshape(rows_total, 1), caches=caches,
                                      positions=torch.tensor([caches[0].length]))
         return produced
+
+    @torch.no_grad()
+    def generate_speculative(
+        self,
+        prompt: list[int],
+        drafter,
+        k: int = 4,
+        max_new_tokens: int = 32,
+        eos_token_id: int | None = None,
+        stats: dict[str, int] | None = None,
+    ) -> list[int]:
+        """Greedy decoding where a drafter proposes tokens the target then verifies.
+
+        Greedy verification is exact: the target's argmax is the token greedy decoding would
+        have produced, so accepting the drafts it agrees with and correcting the first one it
+        does not is the same trajectory, only cheaper. The test that matters is therefore
+        equality with :meth:`generate`, token for token, for every drafter including a
+        useless one.
+
+        Indexing is the part that is easy to get wrong. One forward pass over ``k`` drafts
+        yields, at position ``i``, the distribution over the token *after* drafts ``0..i``,
+        so the pre-pass logits verify draft 0 and position ``i-1`` verifies draft ``i``. When
+        every draft is accepted, the last position also hands over the next round's logits
+        for free; when one is rejected, its argmax is already the corrected token.
+
+        ``stats`` is filled in when given - rounds, proposed, accepted, forwards - because a
+        speculative decoder that reports only its speedup reports a number nobody can check.
+        """
+        if k < 1:
+            raise LMError("k must be at least 1")
+        if max_new_tokens < 0:
+            raise LMError("max_new_tokens cannot be negative")
+        if not prompt:
+            raise LMError("prompt cannot be empty")
+        if len(prompt) + max_new_tokens > self.config.context:
+            raise LMError("the continuation would exceed the model context")
+        counters = stats if stats is not None else {}
+        for key in ("rounds", "proposed", "accepted", "forwards"):
+            counters.setdefault(key, 0)
+
+        caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context)
+        ids = torch.as_tensor([list(prompt)], dtype=torch.long)
+        logits, _ = self.forward(ids, caches=caches, positions=torch.arange(ids.shape[1]))
+        counters["forwards"] += 1
+        produced: list[int] = []
+
+        def stop(tokens: list[int]) -> bool:
+            """Greedy stops at the first end token; accepted drafts can hide one inside."""
+            if eos_token_id is None:
+                return False
+            if eos_token_id in tokens:
+                del tokens[tokens.index(eos_token_id) + 1:]
+                return True
+            return False
+
+        while len(produced) < max_new_tokens:
+            budget = max_new_tokens - len(produced)
+            drafts = list(drafter.propose(list(prompt) + produced, min(k, budget)))[:budget]
+            counters["rounds"] += 1
+            if not drafts:
+                token = int(logits[0, -1, :].float().argmax())
+                produced.append(token)
+                if stop(produced) or len(produced) >= max_new_tokens:
+                    break
+                logits, _ = self.forward(torch.tensor([[token]]), caches=caches,
+                                         positions=torch.tensor([caches[0].length]))
+                counters["forwards"] += 1
+                continue
+
+            base = caches[0].length
+            verified, _ = self.forward(torch.as_tensor([drafts]), caches=caches,
+                                       positions=torch.arange(base, base + len(drafts)))
+            counters["forwards"] += 1
+            counters["proposed"] += len(drafts)
+            targets = [int(logits[0, -1, :].float().argmax())]
+            targets += [int(verified[0, index, :].float().argmax())
+                        for index in range(len(drafts) - 1)]
+
+            agreed = 0
+            while agreed < len(drafts) and drafts[agreed] == targets[agreed]:
+                agreed += 1
+            counters["accepted"] += agreed
+
+            if agreed == len(drafts):
+                produced.extend(drafts)
+                if stop(produced) or len(produced) >= max_new_tokens:
+                    break
+                logits = verified[:, -1:, :]
+                continue
+
+            for cache in caches:
+                cache.truncate(base + agreed)
+            produced.extend(drafts[:agreed])
+            if len(produced) >= max_new_tokens:
+                break
+            produced.append(targets[agreed])
+            if stop(produced):
+                break
+            logits, _ = self.forward(torch.tensor([[targets[agreed]]]), caches=caches,
+                                     positions=torch.tensor([caches[0].length]))
+            counters["forwards"] += 1
+
+        return produced[:max_new_tokens]
 
     @torch.no_grad()
     def generate_batch(

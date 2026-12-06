@@ -204,6 +204,17 @@ class KVCache:
         self.length = end
         return (self.keys[:, :, :end], self.values[:, :, :end])
 
+    def truncate(self, length: int) -> None:
+        """Give back positions, for a decoder that drafted past an accepted prefix.
+
+        Speculative decoding verifies several draft tokens in one pass and then keeps only
+        the ones the target agreed with; without a way to rewind, the rejected positions
+        would stay in the cache and poison every future step.
+        """
+        if not 0 <= length <= self.length:
+            raise AttentionError(f"cannot truncate {self.length} positions to {length}")
+        self.length = length
+
     def reset(self) -> None:
         self.length = 0
 

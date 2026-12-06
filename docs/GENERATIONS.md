@@ -966,6 +966,82 @@ two are not yet wired together - that is cohort 20's job, and saying so now is c
 discovering it later.
 
 
+## Generation 18 — speculation and sampling
+
+**Cohort scope.** Under the contract: four capabilities, two end-to-end commands, three
+registered numbers, and a measured change to how three earlier generations chose their
+control.
+
+**Idea.** A decoder that spends its forwards on guesses it can verify should decode faster,
+and a sampler that spends its samples well should decode better at the same budget. Both are
+claims about spending, which makes both measurable in the currency that matters here -
+forwards, and answers.
+
+**What was built.**
+
+* `ultron_core/drafters.py` - `PromptLookupDrafter` (no model: copy what followed the last
+  occurrence of the current suffix) and `ModelDrafter` (a real draft model with its own KV
+  cache, rewound to the accepted prefix each round).
+* `LM.generate_speculative(...)` - greedy verification over ``k`` drafts in one forward pass,
+  with counters, and `KVCache.truncate` / `QuantizedKVCache.truncate` to give back the
+  positions a rejected draft occupied.
+* `tools/speculative_bench.py` and `tools/sampling_sweep.py` - the two end-to-end paths.
+
+### Measured — speculation is a null, and the reason is arithmetic
+
+Two capabilities that must both hold before any speed number means anything: **426 of 426
+answers identical to greedy**, for every drafter including a deliberately useless one.
+
+| Arm (k=4, 426 questions) | tokens/s | speedup | accepted / round | acceptance | identical |
+|---|---:|---:|---:|---:|---:|
+| greedy | 372 | 1.00 | — | — | 426 |
+| draft model (2 layers) | 118 | **0.32×** | 2.39 | 0.598 | 426 |
+| prompt lookup | 244 | **0.66×** | 0.002 | 0.002 | 426 |
+
+**Why the draft loses, in numbers rather than in adjectives.** The draft costs **0.47 of a
+target forward** (1.186 ms against 2.531 ms): two layers instead of four does not make it
+cheap at this size. Four draft tokens a round therefore cost 1.9 target-equivalents, the
+verification pass costs 1.0, and break-even needs **2.9 accepted tokens a round**. The draft
+delivers 2.39. Speculation on a 4-layer target needs a draft an order of magnitude cheaper
+than this one, and the measurement says so before anyone builds a serving system around it.
+
+**Why prompt lookup loses.** It costs nothing and accepts **0.2%** - the arithmetic answers
+are not repeated anywhere in their own prompts, so every round pays a ``k``-token verification
+pass to confirm one token.
+
+### Measured — sampling is not a null, and it corrects three earlier generations
+
+| Temperature | top_k | first sample | any of 5 | distinct answers |
+|---:|---:|---:|---:|---:|
+| 0.3 | 10 | 0.932 | 0.953 | 1.08 |
+| 0.3 | 40 | **0.934** | 0.962 | 1.11 |
+| 0.8 | 40 | 0.927 | 0.962 | 1.28 |
+| 1.2 | 40 | 0.897 | 0.965 | 1.45 |
+
+**Temperature 0.3 beats greedy: 0.934 against 0.915**, on the same questions and the same
+decoder, with one sample. Greedy is not the best single-sample policy on this model - a small
+amount of sampling noise escapes choices the argmax is stuck with.
+
+That is a measured change to Gens 13, 14 and 15, all of which used greedy as their control
+and reported differences against it. Their deltas stand; their *baselines* were one to two
+points weaker than they needed to be, which means the gains they measured against greedy are
+partly gains any sampler gets for free.
+
+**What this generation optimised.** `tools/test_time_eval.py`'s batched draw now takes a
+``top_k``, so the sweep and the harness sample from the same code path; the draft model keeps
+one KV cache and rewinds it instead of re-prefilling, which is the difference between a
+drafter and a second decoder - it made the arm no faster here, and that is itself part of the
+finding.
+
+**End review found two defects, both by running the thing on real data rather than a fixture.**
+The first: an accepted draft could hide an end token in its middle, so the speculative answer
+was four tokens long where greedy stopped at three, and the equality check went red for 426
+questions out of 426. The second: the acceptance indices were off by one - the prefill logits
+verify draft 0 and position ``i-1`` verifies draft ``i`` - which made a useless drafter look
+like a working one on the unit tests and produced wrong answers on the checkpoint. Neither
+was reachable from the tiny fixture alone.
+
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -992,6 +1068,10 @@ discovering it later.
   affected path.
 - **Generation 12: done** — nine numbers registered with their commands, revisions and
   contamination checks; verification runs in the gate.
+- **Generation 18: done, speculation null and sampling positive** — 426/426 answers identical
+  under every drafter, and both drafters slower (0.32×, 0.66×) because a 2-layer draft costs
+  0.47 of the target and break-even needs 2.9 accepted tokens a round against 2.39 measured;
+  meanwhile temperature 0.3 beats greedy 0.934 to 0.915, which restates Gens 13–15's baseline.
 - **Generation 17: done, and it is the first cohort** — int8 KV cache at **3.76x** smaller
   (13,056 against 49,152 bytes a sequence) with **423/426** answers identical; the first
   design, with float32 scales, was barely smaller than the cache it replaced.

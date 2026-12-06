@@ -379,6 +379,109 @@ class UltronLM(nn.Module):
         return produced
 
     @torch.no_grad()
+    def generate_speculative(
+        self,
+        prompt: list[int],
+        drafter,
+        k: int = 4,
+        max_new_tokens: int = 32,
+        eos_token_id: int | None = None,
+        stats: dict[str, int] | None = None,
+    ) -> list[int]:
+        """Greedy decoding where a drafter proposes tokens the target then verifies.
+
+        Greedy verification is exact: the target's argmax is the token greedy decoding would
+        have produced, so accepting the drafts it agrees with and correcting the first one it
+        does not is the same trajectory, only cheaper. The test that matters is therefore
+        equality with :meth:`generate`, token for token, for every drafter including a
+        useless one.
+
+        Indexing is the part that is easy to get wrong. One forward pass over ``k`` drafts
+        yields, at position ``i``, the distribution over the token *after* drafts ``0..i``,
+        so the pre-pass logits verify draft 0 and position ``i-1`` verifies draft ``i``. When
+        every draft is accepted, the last position also hands over the next round's logits
+        for free; when one is rejected, its argmax is already the corrected token.
+
+        ``stats`` is filled in when given - rounds, proposed, accepted, forwards - because a
+        speculative decoder that reports only its speedup reports a number nobody can check.
+        """
+        if k < 1:
+            raise LMError("k must be at least 1")
+        if max_new_tokens < 0:
+            raise LMError("max_new_tokens cannot be negative")
+        if not prompt:
+            raise LMError("prompt cannot be empty")
+        if len(prompt) + max_new_tokens > self.config.context:
+            raise LMError("the continuation would exceed the model context")
+        counters = stats if stats is not None else {}
+        for key in ("rounds", "proposed", "accepted", "forwards"):
+            counters.setdefault(key, 0)
+
+        caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context)
+        ids = torch.as_tensor([list(prompt)], dtype=torch.long)
+        logits, _ = self.forward(ids, caches=caches, positions=torch.arange(ids.shape[1]))
+        counters["forwards"] += 1
+        produced: list[int] = []
+
+        def stop(tokens: list[int]) -> bool:
+            """Greedy stops at the first end token; accepted drafts can hide one inside."""
+            if eos_token_id is None:
+                return False
+            if eos_token_id in tokens:
+                del tokens[tokens.index(eos_token_id) + 1:]
+                return True
+            return False
+
+        while len(produced) < max_new_tokens:
+            budget = max_new_tokens - len(produced)
+            drafts = list(drafter.propose(list(prompt) + produced, min(k, budget)))[:budget]
+            counters["rounds"] += 1
+            if not drafts:
+                token = int(logits[0, -1, :].float().argmax())
+                produced.append(token)
+                if stop(produced) or len(produced) >= max_new_tokens:
+                    break
+                logits, _ = self.forward(torch.tensor([[token]]), caches=caches,
+                                         positions=torch.tensor([caches[0].length]))
+                counters["forwards"] += 1
+                continue
+
+            base = caches[0].length
+            verified, _ = self.forward(torch.as_tensor([drafts]), caches=caches,
+                                       positions=torch.arange(base, base + len(drafts)))
+            counters["forwards"] += 1
+            counters["proposed"] += len(drafts)
+            targets = [int(logits[0, -1, :].float().argmax())]
+            targets += [int(verified[0, index, :].float().argmax())
+                        for index in range(len(drafts) - 1)]
+
+            agreed = 0
+            while agreed < len(drafts) and drafts[agreed] == targets[agreed]:
+                agreed += 1
+            counters["accepted"] += agreed
+
+            if agreed == len(drafts):
+                produced.extend(drafts)
+                if stop(produced) or len(produced) >= max_new_tokens:
+                    break
+                logits = verified[:, -1:, :]
+                continue
+
+            for cache in caches:
+                cache.truncate(base + agreed)
+            produced.extend(drafts[:agreed])
+            if len(produced) >= max_new_tokens:
+                break
+            produced.append(targets[agreed])
+            if stop(produced):
+                break
+            logits, _ = self.forward(torch.tensor([[targets[agreed]]]), caches=caches,
+                                     positions=torch.tensor([caches[0].length]))
+            counters["forwards"] += 1
+
+        return produced[:max_new_tokens]
+
+    @torch.no_grad()
     def generate_batch(
         self,
         prompts: list[list[int]],

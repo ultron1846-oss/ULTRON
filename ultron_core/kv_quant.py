@@ -110,6 +110,13 @@ class QuantizedKVCache:
         values = self.values[:, :, :end].to(torch.float32) * self.value_scales[:, :, :end].float()
         return keys, values
 
+    def truncate(self, length: int) -> None:
+        """Give back positions after a rejected draft, as the float32 cache does."""
+        if not 0 <= length <= self.length:
+            raise QuantizedKVCacheError(
+                f"cannot truncate {self.length} positions to {length}")
+        self.length = length
+
     def reset(self) -> None:
         self.length = 0
 
