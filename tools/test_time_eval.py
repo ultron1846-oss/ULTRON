@@ -89,7 +89,8 @@ def make_solver(model: UltronLM, tokenizer: BPETokenizer, seed: int):
 
 
 def _batched_rows(model: UltronLM, tokenizer: BPETokenizer, seed: int, question: str,
-                  n: int, temperature: float, include_greedy: bool = False) -> list[list[int]]:
+                  n: int, temperature: float, include_greedy: bool = False,
+                  top_k: int | None = 40) -> list[list[int]]:
     """One batched draw for a question, optionally with the greedy control as row 0."""
     prompt_ids = tokenizer.encode(CHAT.prompt_text(_Example(question, "")))
     budget = min(6, model.config.context - len(prompt_ids))
@@ -97,7 +98,7 @@ def _batched_rows(model: UltronLM, tokenizer: BPETokenizer, seed: int, question:
         return []
     generator = torch.Generator().manual_seed(seed * 1_000_003 + len(question) * 7919)
     return model.sample_batch(prompt_ids, n, temperature=temperature,
-                              max_new_tokens=budget, top_k=40,
+                              max_new_tokens=budget, top_k=top_k,
                               eos_token_id=tokenizer.special_id(CHAT.end_tag),
                               generator=generator, include_greedy=include_greedy)
 

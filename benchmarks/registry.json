@@ -228,6 +228,42 @@
       "unit": "",
       "key": "agreement",
       "notes": "426 withheld questions answered identically through the int8 cache: 423/426"
+    },
+    {
+      "revision": "3c3cc32",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "command": "tools/speculative_bench.py --target /tmp/ultron-mixed --draft /tmp/ultron-draft --k 4 --out {out}",
+      "out": "/tmp/ultron-reg-spec",
+      "name": "spec-accepted-per-round",
+      "value": 2.39,
+      "unit": "tokens",
+      "key": "arms.draft-model.accepted_per_round",
+      "notes": "2-layer draft against the 4-layer target, k=4, 426 questions; break-even with this drafter's 0.47x cost is 2.9"
+    },
+    {
+      "revision": "3c3cc32",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "command": "tools/speculative_bench.py --target /tmp/ultron-mixed --draft /tmp/ultron-draft --k 4 --out {out}",
+      "out": "/tmp/ultron-reg-spec",
+      "name": "spec-answer-identity",
+      "value": 426.0,
+      "unit": "/426 questions",
+      "key": "arms.draft-model.identical_answers",
+      "notes": "speculative output equals greedy output token for token, for every drafter tested"
+    },
+    {
+      "revision": "3c3cc32",
+      "checkpoint": "/tmp/ultron-mixed",
+      "tolerance": 0.0,
+      "command": "tools/sampling_sweep.py --checkpoint /tmp/ultron-mixed --out {out}",
+      "out": "/tmp/ultron-reg-sampling",
+      "name": "sampling-best-first-sample",
+      "value": 0.9342723004694836,
+      "unit": "",
+      "key": "cells.0.first_sample_accuracy",
+      "notes": "temperature 0.3 with top_k 40 beats greedy 0.915 on the first sample; the cells are ordered as the sweep emits them"
     }
   ]
 }
