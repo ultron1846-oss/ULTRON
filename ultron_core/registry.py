@@ -204,15 +204,22 @@ class Registry:
         # The recorded command names the script and its arguments; the interpreter is
         # this one, so a record reproduces on the machine running the check rather than
         # on whichever python3 happened to be first in the original PATH.
-        completed = subprocess.run([sys.executable, *shlex.split(command)], cwd=repository,
-                                   capture_output=True, text=True, timeout=timeout)
+        try:
+            completed = subprocess.run([sys.executable, *shlex.split(command)], cwd=repository,
+                                       capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return f"{name}: FAILED, timed out after {timeout:g}s"
         if completed.returncode != 0:
             tail = " ".join((completed.stderr or completed.stdout).splitlines()[-3:])
             return f"{name}: FAILED to run ({completed.returncode}): {tail}"
         result = Path(benchmark.out) / "metrics.json"
         if not result.is_file():
             return f"{name}: FAILED, no {result} after the run"
-        fresh = extract(json.loads(result.read_text(encoding="utf-8")), benchmark.key)
+        try:
+            payload = json.loads(result.read_text(encoding="utf-8"))
+            fresh = extract(payload, benchmark.key)
+        except (OSError, json.JSONDecodeError, RegistryError) as error:
+            return f"{name}: FAILED, could not read {benchmark.key!r}: {error}"
         verdict = "matches" if benchmark.matches(fresh) else "DIFFERS"
         return (f"{name}: {verdict} (recorded {benchmark.value:g}{benchmark.unit}, "
                 f"fresh {fresh:g}{benchmark.unit})")

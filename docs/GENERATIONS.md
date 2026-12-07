@@ -72,11 +72,12 @@ listed (17–32). Each is a session's work or two, and each ends with the ledger
 | 24 | **Grade 12 from the arithmetic checkpoint** (shipped) | fine-tuning `/tmp/ultron-mixed` on grade 12 at narrow (120/4k) and full (400/12k) scopes plus `3e-4` LR control; context-fit report, copyable vs computed split, arithmetic retention | **shipped as a measured null**: 0.120 narrow (`3e-3`), 0.095 narrow (`3e-4`), 0.140 full against Gen 23's 0.145 from scratch; `3e-3` wipes 97% of addition, `3e-4` keeps 45.9% (179/426) and still fails to transfer |
 | 25 | **Serving stack** (shipped) | real-model continuous batching scheduler with batched admission prefill, LRU float32/int8 prefix cache inside it, deterministic learned logistic reranker, latency & byte report | **shipped with mixed numbers**: 426/426 byte-identical float32, **3.76×** int8 live cache compression (90.5× below `batch_all`) at **423/426** agreement, **3.90×** slot utilisation and **1.30×** p50 latency vs `wave` on skewed decode (`batch_all` still wins raw throughput at 90× memory); reranker lifts AUROC **0.959 → 0.965** but ties greedy at 390/426 |
 | 26 | **Failure analysis and robustness** (shipped) | exhaustive 12-class error taxonomy over the 426 rows (238 unique prompts), 48 malformed/adversarial inputs + 11 hostile candidate spoofs, 15-arm rewrite robustness + refusal-first canonicaliser, two-vocabulary BPE efficiency & saturation audit | **shipped with three corrections to earlier gens**: 36/36 failures classified (only 15 unique, 13 single-digit; 1/118 true 2-digit); **0/48** false answers & **0/11** spoof accepts (`check_expression` echo + `expected_answer` bare-literal bugs fixed); Gen 15 `decorated` was 426/426 context overflow (`short_prefix` scores `0.068`); Gen 17 int8 flips are wrong→wrong on `0 + 2` (`0.0` accuracy loss); BPE saturates at 455 (arith) / 911 (mixed) |
-| 27 | **Reproducibility audit** | every registered number re-derived, differences published, the ledger frozen | every registry entry either reproduces or is documented as drifted, with the cause |
+| 27 | **Reproducibility audit** (shipped) | deduplicated re-execution of all 57 registered entries (26 unique commands, 3,189.3 s CPU), prerequisite scanner, drift classifier, tamper-evident SHA-256 frozen ledger (`benchmarks/ledger.frozen.json`) enforced in `benchmarks.py verify` | **shipped — roadmap complete**: **45/57** reproduced cold at `0fbbe13` (**43/57** exact within `1e-12`, 2 within tolerance); **12/12** failures/drifts diagnosed with **0 algorithmic non-determinism** (3 missing `sys.path.insert` fixed, 2 rounded floats at `tol=0`, 1 off-by-one `cells.0` key, 1 CPU timing `+25.8%`, 3 Gen 20 `fact_tuning` corpus/schema drift, 2 undocumented `/tmp/ultron-draft`) |
 
-That is **eleven cohorts from 17 to done**, ten of them shipped in this file, and the
+That is **eleven cohorts from 17 to done — all eleven shipped in this file**, and the
 honest end state is the one Gen 15 wrote down: a measured, reproducible stack whose model
-adds when asked the way it was trained. Capability is a data-and-scale problem, and
+adds when asked the way it was trained, now backed by a SHA-256-frozen audit ledger of every
+registered number. Capability is a data-and-scale problem, and
 `docs/BILLION_PARAMETER_PLAN.md` is where that lives.
 
 ## Generation 1 — verifier-gated answering
@@ -1665,6 +1666,88 @@ overflow.
     python3 tools/robustness_bench.py --checkpoint /tmp/ultron-mixed --out /tmp/ultron-robustness26
 
 
+## Generation 27 — reproducibility audit and frozen ledger
+
+**Cohort scope.** The final cohort on the 17→27 roadmap audits every single one of the **57**
+registered numbers in `benchmarks/registry.json` (Gens 4–26) by re-running all **26** unique
+commands from scratch at commit `0fbbe13` — no sampling, no skipping slow training runs
+(`3,189.302 s` = `53.2 min` total wall-clock CPU on Python `3.11.2`, PyTorch `2.15.0+cu132`,
+Linux `x86_64`, 2 CPU cores). Built `ultron_core/audit.py` (5 capabilities: `group_by_command`
+deduplication at **2.19×**, `detect_missing_paths` prerequisite scanning across both
+`checkpoint` and CLI path flags, `classify_audit_entry` / `run_audit` with resumable
+checkpointing and 6 explicit verdicts, `attach_causes` validated root-cause annotations, and
+`freeze_ledger` / `verify_frozen_ledger` SHA-256 tamper-evident sealing), single-command CLI
+`tools/audit_ledger.py`, hardened `ultron_core/registry.py` + `tools/benchmarks.py` (non-zero
+exit on `DIFFERS`/`FAILED`, graceful `FAILED` on missing keys or timeouts, automatic frozen-ledger
+verification inside `benchmarks.py verify`), and fixed the cold-invocation `sys.path` bug in
+`tools/repair_gate_eval.py` and `tools/summary_eval.py`.
+
+**Zero retroactive editing.** All 57 historical rows in `benchmarks/registry.json` were left
+untouched so the frozen ledger (`benchmarks/ledger.frozen.json`) preserves the unvarnished
+audit of `0fbbe13`. Any future edit to a frozen row's `value`, `command`, `key`, `out`,
+`revision`, `checkpoint`, `unit`, or `tolerance` immediately fails `tools/benchmarks.py verify`
+in CI.
+
+### Cold-audit summary at `0fbbe13` (57 entries, 26 unique commands, 3,189.3 s)
+
+| Status | Count | Share | Notes |
+|---|---:|---:|---|
+| `exact` (`\|Δ\| ≤ 1e-12`) | **43** | 75.4% | **42** with `Δ = 0.0` bit-for-bit; `grade12-ft-narrow-mean` at `Δ = +2.78e-17` (1 ULP) |
+| `within_tolerance` | **2** | 3.5% | `size-ladder-step-seconds-63m` (−0.062 s/step), `serving-continuous-prefix-tok-s` (−19.93 tok/s) |
+| `drifted` | **5** | 8.8% | 2 rounding (`tol=0`), 1 off-by-one key index, 1 wall-clock speed gain, 1 Gen 21/22 corpus change |
+| `missing_prerequisite` | **2** | 3.5% | Gen 18 `--draft /tmp/ultron-draft` undocumented and absent |
+| `missing_key` | **2** | 3.5% | Gen 20 `seen_fact_*` keys renamed in Gens 21–22 |
+| `command_failed` | **3** | 5.3% | Gen 4/5 missing `sys.path.insert` on cold run without `PYTHONPATH` (exact once fixed) |
+| **Total reproduced (`exact + within_tolerance`)** | **45 / 57** | **78.9%** | **0 / 57** algorithmic non-determinism — **14 / 14** non-exact entries diagnosed |
+
+### Every non-exact entry and its proven root cause (14 / 14)
+
+| Benchmark | Gen | Status at `0fbbe13` | Recorded | Fresh | Delta | Cause category & exact root cause |
+|---|---:|---|---:|---:|---:|---|
+| `gate-honest-accepted` | 4 | `command_failed` | `6` | `—` | `—` | `upstream_code_change`: `tools/repair_gate_eval.py` omitted `sys.path.insert` (`ModuleNotFoundError` without `PYTHONPATH`). **Bit-exact `6/6`** with `PYTHONPATH=.` and after Gen 27 fix. |
+| `gate-special-case-rejected` | 4 | `command_failed` | `0` | `—` | `—` | `upstream_code_change`: same missing `sys.path.insert` in `tools/repair_gate_eval.py`. **Bit-exact `0/6`** after Gen 27 fix. |
+| `summary-worst-ratio` | 5 | `command_failed` | `11.183` | `—` | `—` | `upstream_code_change`: `tools/summary_eval.py` omitted `sys.path.insert`. **Bit-exact `11.183x`** after Gen 27 fix. |
+| `replay-retention` | 9 | `drifted` | `0.98` | `0.979798` | `-0.000202` | `rounding_precision`: `97/99` (`a_after=0.97 / a_before=0.99`) rounded to 2 d.p. with `tol=0.0`; underlying accuracies are bit-exact (`361.9 s`). |
+| `abstention-coverage-budget-20` | 10 | `drifted` | `0.967` | `0.967136` | `+0.000136` | `rounding_precision`: `412/426` rounded to 3 d.p. with `tol=0.0`; underlying count `412/426` is bit-exact (`4.8 s`). |
+| `decode-tokens-per-second-batched` | 11 | `drifted` | `8659.9` | `10890.0` | `+2230.1` | `timing_jitter`: 256-prompt batched decode (`1536` tok in `0.141 s`) ran **+25.8% faster** on this CPU / PyTorch `2.15.0+cu132`, exceeding `±800.0` tok/s. |
+| `spec-accepted-per-round` | 18 | `missing_prerequisite` | `2.39` | `—` | `—` | `undocumented_prerequisite`: `--draft /tmp/ultron-draft` is omitted from `checkpoint` and has no build script or training recipe anywhere in the repo or PR #354; `speculative_bench.py` silently skips `arms.draft-model` when missing. |
+| `spec-answer-identity` | 18 | `missing_prerequisite` | `426` | `—` | `—` | `undocumented_prerequisite`: same undocumented `--draft /tmp/ultron-draft`. |
+| `sampling-best-first-sample` | 18 | `drifted` | `0.934272` | `0.931925` | `-0.002347` | `registry_key_error`: **off-by-one key index**. `notes` explicitly name `T=0.3, top_k=40`, which is **`cells.1.first_sample_accuracy` = `398/426 = 0.9342723004694836` bit-exact**; registered `cells.0` reads `T=0.3, top_k=10` (`397/426`). |
+| `size-ladder-step-seconds-63m` | 19 | `within_tolerance` | `2.345` | `2.283` | `-0.062` | `timing_jitter`: −2.6%, well inside `±0.8` s/step (`18.2 s`). |
+| `self-fact-recall-taught-wording` | 20 | `missing_key` | `1.0` | `—` | `—` | `upstream_corpus_change`: Gens 21–22 expanded `tools/fact_tuning.py` (18 facts / 42 examples → 24 entity + 72 comparison facts / 117 examples) and renamed `seen_fact_seen_wording` → `entity_taught_wording` (fresh `90/90 = 1.0`). |
+| `self-fact-recall-held-out-wording` | 20 | `missing_key` | `0.333333` | `—` | `—` | `upstream_corpus_change`: same Gens 21–22 rename to `entity_held_out_wording` (fresh `15/42 = 0.357143`). |
+| `self-fact-arithmetic-retention` | 20 | `drifted` | `0.455399` | `0.5` | `+0.044601` | `upstream_corpus_change`: same Gens 21–22 corpus shift (117 taught examples, 29 dropped for context) moved 1500-step retention from `194/426` to `213/426` (`+19/426`). |
+| `serving-continuous-prefix-tok-s` | 25 | `within_tolerance` | `986.1` | `966.17` | `-19.93` | `timing_jitter`: −2.0%, well inside `±250.0` tok/s (`14.1 s`). |
+
+**Headline result on determinism.** Across the **49** deterministic, runnable, non-superseded
+benchmarks (excluding 3 wall-clock timing rows, 3 superseded Gen 20 `fact_tuning.py` rows, and
+2 blocked `/tmp/ultron-draft` rows), **49 / 49 (100.0%)** reproduce the exact underlying
+integer counts — including 2,500-step carry (`288.2 s`), 4,000-step size-ladder (`166.5 s`,
+`28/242`), all five 3,000-step Gen 21–22 fact-tuning runs (`755.1 s`), the 12,000-step Gen 23
+grade-12 scratch run (`603.7 s`, `0.145` / `0.950`), and all three Gen 24 grade-12 transfer
+runs (`983.3 s`, including 12,000-step `0.140` / `0.0258`). Every single failure came from
+engineering hygiene (missing `sys.path.insert`, rounded transcription at `tol=0`, an off-by-one
+JSON index, unversioned script evolution, and one undocumented scratch checkpoint) — never from
+stochastic drift.
+
+**Start/end review defects fixed.**
+- `tools/benchmarks.py reproduce` previously exited `0` even on `DIFFERS` or `FAILED`; it now
+  returns `1` unless the entry matches.
+- `Registry.reproduce` previously threw an unhandled traceback on missing JSON keys or command
+  timeouts; it now returns a structured `FAILED` line.
+- `tools/repair_gate_eval.py` and `tools/summary_eval.py` now insert the repository root into
+  `sys.path` like all other tools; cold invocation without `PYTHONPATH` matches (`6/6`, `0/6`,
+  `11.183x`).
+
+**Frozen ledger seals (`benchmarks/ledger.frozen.json`, scope `generations_1_through_26`, frozen at `0fbbe13`):**
+- `registry_sha256`: `71c21bedd40b42f0047de13cb759432bd2e3c16d11299e80c15d0147585ef66c`
+- `ledger_sha256`: `1d560d7b68aefeb383b4681f1df6379b0eefc9094b70739641a4c56f91e963fe`
+
+    python3 tools/audit_ledger.py --plan
+    python3 tools/audit_ledger.py --run --out /tmp/ultron-audit
+    python3 tools/audit_ledger.py --verify-freeze benchmarks/ledger.frozen.json --out /tmp/ultron-reg-audit
+
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -1691,6 +1774,7 @@ overflow.
   affected path.
 - **Generation 12: done** — nine numbers registered with their commands, revisions and
   contamination checks; verification runs in the gate.
+- **Generation 27: done — full reproducibility audit & SHA-256 frozen ledger (roadmap complete)** — `ultron_core/audit.py` + `tools/audit_ledger.py` deduplicated all **57** pre-freeze entries into **26** unique commands (**2.19×**) and re-executed every runnable one from scratch at `0fbbe13` (**3,189.3 s** CPU). Cold audit: **45/57 (78.9%)** reproduced (**43/57 = 75.4%** exact within `1e-12`, **2** within tolerance), **5** drifted, **2** `missing_prerequisite`, **2** `missing_key`, **3** `command_failed`. **0/57** algorithmic non-determinism: **49/49** deterministic non-superseded runnable entries match exact integer counts once accounting for missing `sys.path.insert` in `repair_gate_eval.py`/`summary_eval.py` (fixed), rounded floats at `tol=0` (`0.967` vs `412/426`, `0.98` vs `97/99`), and an off-by-one key index (`sampling-best-first-sample` registered `cells.0` instead of `cells.1` = `398/426` bit-exact). Remaining gaps: `+25.8%` CPU timing on `decode-tokens-per-second-batched`, Gen 21/22 `fact_tuning.py` corpus/schema drift (`3` Gen 20 entries), and undocumented `--draft /tmp/ultron-draft` (`2` Gen 18 entries). Sealed in `benchmarks/ledger.frozen.json` (`ledger_sha256=1d560d7b68ae...`), now verified automatically by `tools/benchmarks.py verify`; fixed `benchmarks.py reproduce` non-zero exit code on `DIFFERS`/`FAILED`.
 - **Generation 26: done — failure analysis, robustness & three corrections** — `ultron_core/robustness.py` + `tools/robustness_bench.py` classify **36/36** held-out failure rows (`0` unclassified: `23` `off_by_one`, `10` `digit_length_error`, `3` `extra_carry`), revealing only **15 unique failed prompts across 238 unique questions** (`223/238 = 0.9370`; `13` single-digit, `1/118` true 2-digit, `1/60` 3-term). Fixed `answer_checking.py` unevaluated numeric echoes (`"2 + 3"`) and bare literals (`"42"`); `safe_answer` achieves **0/48** false answers and **0/11** candidate spoof accepts (vs **40/48 = 0.833** raw LM numeric hallucinations). Corrected Gen 15 (`decorated` 0/426 was **426/426 context overflow** at 51–55 tok; in-context `short_prefix` scores **29/426 = 0.068**; single-char edits drop to `0.101–0.300`; `commuted` splits **315/315** seen-in-train vs **77/111 = 0.694** unseen; refusal-first canonicaliser recovers **0.915** at the system level) and Gen 17 (all 3 int8 flips are wrong→wrong on `What is 0 + 2?`, **`0.0` accuracy loss**). Measured two-vocab BPE saturation (`455` on arithmetic: `16.03 → 15.56 tok/q`; `911` on mixed math: grade-12 `22.65 → 18.03`, self-facts `33.58 → 16.89`).
 - **Generation 25: done — real serving stack, mixed numbers** — `ultron_core/serving_engine.py` + `tools/serving_bench.py` wire continuous batching, float32/int8 LRU prefix caching (fixing `UltronLM.copy_caches` for `QuantizedKVCache`), and a deterministic learned logistic reranker to `/tmp/ultron-mixed`. Shared-prefix (426 q, B=8): **426/426** byte-identical float32, **3.76×** int8 live cache compression (86,768 vs 326,656 B; **90.5×** below `batch_all`'s 7.85 MB) at **423/426 (0.993)** agreement; batched admission prefill delivered **1.45–1.64×**. Skewed decode (64 q, 3 vs 20 tok, B=8): **3.90×** slot utilisation, **1.30×** p50 latency, **2.02×** TTFT p50 vs `wave` (64/64 identical), while unbounded `batch_all` keeps the raw throughput lead. Learned reranker fits on 200 disjoint training questions (13 sampled negatives) and raises candidate AUROC **0.959 → 0.965**, but top-1 accuracy ties greedy (**390/426**, behind `majority_vote` 394/426).
 - **Generation 24: done — grade-12 transfer is a null** — fine-tuning `/tmp/ultron-mixed` on grade 12 scores **0.120** narrow (120/4k, `lr=3e-3`), **0.095** narrow (`lr=3e-4`), and **0.140** full (400/12k, `lr=3e-3`) against Gen 23's **0.145** from scratch (computed 9-topic mean 0.028–0.044 vs 0.056). At `3e-3` arithmetic drops 0.915 → 0.026 (11/426, 2.8% retained); at `3e-4` 45.9% (179/426) survives yet transfer still fails, and the arithmetic BPE inflates grade-12 prompts **19.8 → 25.5 tokens** (+28.5%).
