@@ -46,6 +46,7 @@ from .lm import LMConfig, UltronLM
 DEFAULT_GITHUB_REPO = "ultron1846-oss/ULTRON"
 DEFAULT_PRESET = "qwen2.5-math-1.5b"
 DEFAULT_STEM_PRESET = "qwen3-1.7b"
+DEFAULT_NATIVE_PRESET = "ultron-math16-native"
 DEFAULT_SPLIT_BYTES = 1_900_000_000  # strictly under GitHub Releases' 2 GiB cap
 DEFAULT_MIRROR_ORDER: tuple[str, ...] = (
     "github_release",
@@ -266,6 +267,39 @@ MODEL_CATALOG: dict[str, ModelPreset] = {
             kaggle_slug="qwen-lm/qwen-2.5/transformers/0.5b-instruct",
             ollama_tag="qwen2.5:0.5b",
             recommended_for="Fastest single-file smoke test on low-RAM CPU hardware.",
+        ),
+        ModelPreset(
+            name="ultron-math16-native",
+            display_name="ULTRON-Math16-Native-1.9M (from scratch)",
+            repo_id=f"{DEFAULT_GITHUB_REPO}/ultron-math16-native",
+            architecture="llama",
+            params_billions=0.00192,
+            domains="mathematics",
+            approx_bf16_gb=0.00384,
+            approx_q4_gb=0.00384,
+            context_length=192,
+            license="MIT",
+            math_benchmark_note=(
+                "Trained from scratch by ULTRON (1.92M params, 3.84 MB bf16 safetensors, "
+                "48 families across 16 Math topics): held-out numbers topic 100.0% (192/192), "
+                "TIR 96.9% (186/192, 13/16 topics 100%); unseen phrasings topic 73.4% (141/192), "
+                "TIR 32.3% (62/192)."
+            ),
+            release_tag="pretrained-ultron-math16-native",
+            ollama_tag="(native PyTorch/safetensors — no Ollama needed)",
+            mirrors=(
+                MirrorEndpoint(
+                    kind="github_release",
+                    label="GitHub Releases (ULTRON native weights)",
+                    url=f"https://github.com/{DEFAULT_GITHUB_REPO}/releases/tag/pretrained-ultron-math16-native",
+                    identifier=f"{DEFAULT_GITHUB_REPO}@pretrained-ultron-math16-native",
+                    notes="ULTRON's own from-scratch safetensors release; works behind strict GitHub-only firewalls.",
+                ),
+            ),
+            recommended_for=(
+                "Instant offline/CPU download (3.84 MB) with zero Hugging Face dependency; "
+                "for open-ended prose/Science/Tech use qwen2.5-math-1.5b or qwen3-1.7b."
+            ),
         ),
     )
 }
@@ -732,11 +766,21 @@ def ensure_weights(
             shutil.rmtree(staging, ignore_errors=True)
 
     joined = "\n  - ".join(errors) if errors else "no mirrors enabled"
+    if preset.name == DEFAULT_NATIVE_PRESET or preset.ollama_tag.startswith("("):
+        tip = (
+            f"Tip: train locally in ~3 min with "
+            f"`python3 tools/train_math16_weights.py --config base --install-cache`, "
+            f"or run the GitHub Actions workflow 'Train and publish ULTRON native Math-16 weights' "
+            f"to publish {preset.release_tag} onto https://github.com/{github_repo}/releases."
+        )
+    else:
+        tip = (
+            f"Tip: run the GitHub Actions workflow 'Mirror pretrained weights' once to publish "
+            f"{preset.release_tag} onto https://github.com/{github_repo}/releases, or run "
+            f"`ollama run {preset.ollama_tag}` locally."
+        )
     raise PretrainedError(
-        f"could not download preset {preset.name!r} from any mirror:\n  - {joined}\n"
-        f"Tip: run the GitHub Actions workflow 'Mirror pretrained weights' once to publish "
-        f"{preset.release_tag} onto https://github.com/{github_repo}/releases, or run "
-        f"`ollama run {preset.ollama_tag}` locally."
+        f"could not download preset {preset.name!r} from any mirror:\n  - {joined}\n{tip}"
     )
 
 
@@ -1182,6 +1226,7 @@ class HFTokenizerAdapter:
         vocab: Mapping[str, int] | None = None,
         merges: Sequence[tuple[str, str]] = (),
         special_tokens: Mapping[str, int] | None = None,
+        pre_tokenizer_pattern: str | None = None,
     ):
         self._fast = fast_tokenizer
         self._vocab = dict(vocab or {})
@@ -1192,6 +1237,7 @@ class HFTokenizerAdapter:
             self._inv_vocab[idx] = tok
         self._b2u = _bytes_to_unicode()
         self._u2b = {v: k for k, v in self._b2u.items()}
+        self._pre_re = re.compile(pre_tokenizer_pattern) if pre_tokenizer_pattern else None
         self._special_re = (
             re.compile("|".join(re.escape(k) for k in sorted(self._special, key=len, reverse=True)))
             if self._special
@@ -1247,14 +1293,16 @@ class HFTokenizerAdapter:
             if is_special:
                 ids.append(self._special[seg])
                 continue
-            encoded = "".join(self._b2u[b] for b in seg.encode("utf-8"))
-            for piece in self._bpe(encoded):
-                if piece in self._vocab:
-                    ids.append(self._vocab[piece])
-                else:
-                    for ch in piece:
-                        if ch in self._vocab:
-                            ids.append(self._vocab[ch])
+            chunks = self._pre_re.findall(seg) if self._pre_re is not None else [seg]
+            for chunk in chunks:
+                encoded = "".join(self._b2u[b] for b in chunk.encode("utf-8"))
+                for piece in self._bpe(encoded):
+                    if piece in self._vocab:
+                        ids.append(self._vocab[piece])
+                    else:
+                        for ch in piece:
+                            if ch in self._vocab:
+                                ids.append(self._vocab[ch])
         return ids
 
     def decode(self, ids: Sequence[int], *, skip_special_tokens: bool = True) -> str:
@@ -1310,7 +1358,40 @@ def load_hf_tokenizer(model_dir: Path) -> HFTokenizerAdapter:
         for entry in raw.get("added_tokens", ())
         if entry.get("special")
     }
-    return HFTokenizerAdapter(vocab=vocab, merges=merges, special_tokens=special)
+    pre_pattern: str | None = None
+    pre_block = raw.get("pre_tokenizer")
+    if isinstance(pre_block, dict):
+        pat = pre_block.get("pattern")
+        if isinstance(pat, dict) and isinstance(pat.get("Regex"), str):
+            pre_pattern = pat["Regex"]
+        elif isinstance(pre_block.get("pretokenizers"), list):
+            for sub in pre_block["pretokenizers"]:
+                if isinstance(sub, dict) and isinstance(sub.get("pattern"), dict):
+                    rx = sub["pattern"].get("Regex")
+                    if isinstance(rx, str):
+                        pre_pattern = rx
+                        break
+    return HFTokenizerAdapter(
+        vocab=vocab,
+        merges=merges,
+        special_tokens=special,
+        pre_tokenizer_pattern=pre_pattern,
+    )
+
+
+def read_prompt_style(model_dir: Path) -> str:
+    """Return ``ultron_metadata.prompt_style`` from ``config.json`` (default ``chatml``)."""
+    cfg_path = Path(model_dir) / "config.json"
+    if not cfg_path.is_file():
+        return "chatml"
+    try:
+        raw = json.loads(cfg_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return "chatml"
+    meta = raw.get("ultron_metadata")
+    if isinstance(meta, dict) and isinstance(meta.get("prompt_style"), str):
+        return meta["prompt_style"]
+    return "chatml"
 
 
 def format_chat_prompt(
@@ -1346,13 +1427,40 @@ def format_chat_prompt(
 class NativePretrainedBackend:
     """Text-generation adapter wrapping :class:`NativePretrainedLM` + :class:`HFTokenizerAdapter`."""
 
-    def __init__(self, name: str, model: NativePretrainedLM, tokenizer: HFTokenizerAdapter):
+    def __init__(
+        self,
+        name: str,
+        model: NativePretrainedLM,
+        tokenizer: HFTokenizerAdapter,
+        *,
+        prompt_style: str = "chatml",
+    ):
         self.name = name
         self.model = model
         self.tokenizer = tokenizer
+        self.prompt_style = prompt_style
+
+    def _adapt_prompt(self, prompt: str) -> str:
+        if self.prompt_style in ("compact_chatml", "slot_chatml"):
+            marker = "<|im_start|>user\n"
+            idx = prompt.find(marker)
+            if idx != -1:
+                prompt = prompt[idx:]
+        if self.prompt_style == "slot_chatml":
+            end_marker = "<|im_end|>"
+            start = prompt.find("<|im_start|>user\n")
+            end = prompt.find(end_marker)
+            if start != -1 and end != -1:
+                q_start = start + len("<|im_start|>user\n")
+                question = prompt[q_start:end]
+                from .math16_weights import bind_number_slots
+                templated, _ = bind_number_slots(question)
+                prompt = prompt[:q_start] + templated + prompt[end:]
+        return prompt
 
     def generate_text(self, prompt: str, *, max_new_tokens: int = 512) -> str:
-        ids = self.tokenizer.encode(prompt)
+        adapted = self._adapt_prompt(prompt)
+        ids = self.tokenizer.encode(adapted)
         if not ids:
             raise PretrainedError("prompt encoded to zero tokens")
         device = self.model.embed_tokens.weight.device
@@ -1404,6 +1512,7 @@ class OllamaClient:
 __all__ = [
     "DEFAULT_GITHUB_REPO",
     "DEFAULT_MIRROR_ORDER",
+    "DEFAULT_NATIVE_PRESET",
     "DEFAULT_PRESET",
     "DEFAULT_SPLIT_BYTES",
     "DEFAULT_STEM_PRESET",
@@ -1429,6 +1538,7 @@ __all__ = [
     "load_native_pretrained",
     "load_safetensors_dir",
     "pack_for_mirror",
+    "read_prompt_style",
     "reassemble_split_files",
     "sha256_file",
     "split_large_file",

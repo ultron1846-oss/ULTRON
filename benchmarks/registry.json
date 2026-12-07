@@ -804,6 +804,42 @@
       "value": 3.0,
       "key": "loader_roundtrip.architectures_verified",
       "notes": "synthetic HF safetensors round-trip (split under size cap, CHECKSUMS.sha256 verify, reassemble, KV-cache parity <1e-5) verified for qwen2 (QKV bias), qwen3 (sharded/untied/QK-norm/explicit head_dim), and llama (including direct load_into_ultron_lm parity)"
+    },
+    {
+      "revision": "afbdcd3",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/train_math16_weights.py --config smoke --mode slot --steps 8 --batch-size 8 --train-per-family 2 --eval-per-family 1 --eval-limit 4 --max-new-tokens 12 --seed 42 --dtype fp32 --out {out}",
+      "out": "/tmp/ultron-reg-math16-native-smoke",
+      "unit": "families",
+      "name": "math16-native-corpus-families",
+      "value": 48.0,
+      "key": "families_count",
+      "notes": "48 distinct parametric word-problem families (3 per topic across all 16 Mathematics topics, 144 train + 48 strictly held-out templates) verified end-to-end through from-scratch UltronLM training, HF safetensors export, CHECKSUMS.sha256, and NativePretrainedLM/UltronLM reload"
+    },
+    {
+      "revision": "afbdcd3",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/train_math16_weights.py --config smoke --mode slot --steps 8 --batch-size 8 --train-per-family 2 --eval-per-family 1 --eval-limit 4 --max-new-tokens 12 --seed 42 --dtype fp32 --out {out}",
+      "out": "/tmp/ultron-reg-math16-native-smoke",
+      "unit": "",
+      "name": "math16-native-tir-self-check",
+      "value": 1.0,
+      "key": "tir_self_check_rate",
+      "notes": "100% of generated train/held_out_numbers/held_out_phrasings examples pass AST-allowlisted evaluate_tir_expr(resolve_tir_slots(slot_expr, slots)) == answer with zero overlap across splits; full 1.92M base run (1000 steps, seed=42) achieves 186/192 (0.96875) held_out_numbers TIR and 192/192 topic accuracy"
+    },
+    {
+      "revision": "afbdcd3",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/train_math16_weights.py --config smoke --mode slot --steps 8 --batch-size 8 --train-per-family 2 --eval-per-family 1 --eval-limit 4 --max-new-tokens 12 --seed 42 --dtype fp32 --out {out}",
+      "out": "/tmp/ultron-reg-math16-native-smoke",
+      "unit": "problems",
+      "name": "math16-native-checksum-problems",
+      "value": 0.0,
+      "key": "checksum_problems",
+      "notes": "zero CHECKSUMS.sha256 mismatches after standard Hugging Face llama safetensors export of UltronLM"
     }
   ]
 }

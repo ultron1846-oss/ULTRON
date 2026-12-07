@@ -47,6 +47,7 @@ from ultron_core.pretrained import (  # noqa: E402
     load_into_ultron_lm,
     load_native_pretrained,
     pack_for_mirror,
+    read_prompt_style,
     reassemble_split_files,
     verify_checksums,
 )
@@ -185,10 +186,13 @@ def _print_models() -> None:
     for p in list_presets():
         cached = (cache / p.name / "config.json").is_file()
         tag = " [CACHED]" if cached else ""
-        print(f"  {p.name:<20} {p.display_name} ({p.params_billions:.2f}B, {p.license}){tag}")
-        print(f"    domains : {p.domains} | bf16 ~{p.approx_bf16_gb} GB | Q4 ~{p.approx_q4_gb} GB | ctx {p.context_length}")
+        size_label = f"{p.params_billions * 1000:.1f}M" if p.params_billions < 0.05 else f"{p.params_billions:.2f}B"
+        bf16_label = f"~{p.approx_bf16_gb * 1000:.1f} MB" if p.approx_bf16_gb < 0.05 else f"~{p.approx_bf16_gb} GB"
+        q4_label = f"~{p.approx_q4_gb * 1000:.1f} MB" if p.approx_q4_gb < 0.05 else f"~{p.approx_q4_gb} GB"
+        print(f"  {p.name:<20} {p.display_name} ({size_label}, {p.license}){tag}")
+        print(f"    domains : {p.domains} | bf16 {bf16_label} | Q4 {q4_label} | ctx {p.context_length}")
         print(f"    scores  : {p.math_benchmark_note}")
-        print(f"    ollama  : ollama run {p.ollama_tag}")
+        print(f"    ollama  : {p.ollama_tag if p.ollama_tag.startswith('(') else 'ollama run ' + p.ollama_tag}")
         for m in p.mirrors:
             print(f"    mirror  : [{m.kind:<14}] {m.url}")
         print()
@@ -215,7 +219,13 @@ def _load_backend(args: argparse.Namespace) -> Any:
         dtype = _DTYPE_MAP[args.dtype]
         model = load_native_pretrained(resolved.path, dtype=dtype, max_context=args.max_context)
         tokenizer = load_hf_tokenizer(resolved.path)
-        return NativePretrainedBackend(f"{resolved.preset} ({resolved.source_mirror})", model, tokenizer)
+        prompt_style = read_prompt_style(resolved.path)
+        return NativePretrainedBackend(
+            f"{resolved.preset} ({resolved.source_mirror})",
+            model,
+            tokenizer,
+            prompt_style=prompt_style,
+        )
     return None
 
 
@@ -243,6 +253,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--ask", default=None, help="solve one Math/Science/Tech word problem")
     parser.add_argument("--interactive", action="store_true", help="interactive REPL")
     parser.add_argument("--model", default=None, help="cached preset name or local safetensors dir")
+    parser.add_argument("--model-only", action="store_true", help="bypass deterministic solver and query neural weights directly")
     parser.add_argument("--auto-download", action="store_true", help="download --model via mirrors if not cached")
     parser.add_argument("--ollama", default=None, help="local Ollama model tag (e.g. qwen3:1.7b)")
     parser.add_argument("--ollama-url", default="http://127.0.0.1:11434")
@@ -314,7 +325,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {error}", file=sys.stderr)
         return 1
 
-    engine = MathWordProblemEngine(backend=backend)
+    engine = MathWordProblemEngine(backend=backend, use_deterministic=not args.model_only)
     if args.ask is not None:
         sol = engine.answer(args.ask, max_new_tokens=args.max_tokens)
         _print_solution(sol, as_json=args.json)
