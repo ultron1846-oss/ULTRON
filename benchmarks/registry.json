@@ -912,6 +912,42 @@
       "value": 0.0,
       "key": "checksum_problems",
       "notes": "zero CHECKSUMS.sha256 mismatches across baseline and interrupted/synced/resumed safetensors exports"
+    },
+    {
+      "revision": "97b7cca",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/hybrid_distill.py --stage bench --out {out}",
+      "out": "/tmp/ultron-reg-hybrid-distill",
+      "unit": "fraction",
+      "name": "hybrid-distill-verified-trace-rate",
+      "value": 1.0,
+      "key": "verified_trace_rate",
+      "notes": "100% AST-verified TIR trace harvest (97/97 kept: 96 Math-16 + 1 teacher best-of-N GSM8K exact match; 1 wrong/unsafe teacher trace rejected fail-closed)"
+    },
+    {
+      "revision": "97b7cca",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/hybrid_distill.py --stage bench --out {out}",
+      "out": "/tmp/ultron-reg-hybrid-distill",
+      "unit": "max_abs",
+      "name": "hybrid-distill-student-resume-diff",
+      "value": 0.0,
+      "key": "resume_max_weight_diff",
+      "notes": "exact bit-for-bit safetensors weight match between uninterrupted and interrupted/synced/resumed student-smoke (grad_accum + Muon + int8) distillation from verified JSONL traces"
+    },
+    {
+      "revision": "97b7cca",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/hybrid_distill.py --stage bench --out {out}",
+      "out": "/tmp/ultron-reg-hybrid-distill",
+      "unit": "fraction",
+      "name": "hybrid-distill-cascade-routing-accuracy",
+      "value": 1.0,
+      "key": "cascade_routing_accuracy",
+      "notes": "system-level 3-tier HybridMathCascade routing accuracy (3/3: Tier 1 exact SymPy verified=True -> Tier 2 fast native student TIR verified=False -> Tier 3 teacher best-of-N consensus on unsafe/failed student output)"
     }
   ]
 }
