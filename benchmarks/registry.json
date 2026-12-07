@@ -840,6 +840,42 @@
       "value": 0.0,
       "key": "checksum_problems",
       "notes": "zero CHECKSUMS.sha256 mismatches after standard Hugging Face llama safetensors export of UltronLM"
+    },
+    {
+      "revision": "becd019",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/train_math16_weights.py --config loop --mode slot --optimizer muon --prompt-version 2 --steps 4 --batch-size 4 --train-per-family 2 --eval-per-family 1 --eval-limit 4 --max-new-tokens 12 --aux-family-weight 0.22 --aux-arity-weight 0.08 --consistency-weight 0.12 --z-loss 1e-4 --sign-slot-weight 2.0 --seed 42 --dtype int8 --out {out}",
+      "out": "/tmp/ultron-reg-math16-native-loop-int8",
+      "unit": "params",
+      "name": "math16-native-loop-unique-params",
+      "value": 509952.0,
+      "key": "param_count",
+      "notes": "6-layer 3x2 looped Qwen3/GQA (qk_norm=True, unique per-layer RMSNorms, vocab=512) unique parameter count: 3.76x fewer than v3 base (1,918,656) while achieving 952,320 effective parameters; full 1200-step Muon run (seed=42) achieves 189/192 (0.984375) held_out_numbers TIR and 132/192 (0.6875) held_out_phrasings TIR (2.13x v3 62/192)"
+    },
+    {
+      "revision": "becd019",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/train_math16_weights.py --config loop --mode slot --optimizer muon --prompt-version 2 --steps 4 --batch-size 4 --train-per-family 2 --eval-per-family 1 --eval-limit 4 --max-new-tokens 12 --aux-family-weight 0.22 --aux-arity-weight 0.08 --consistency-weight 0.12 --z-loss 1e-4 --sign-slot-weight 2.0 --seed 42 --dtype int8 --out {out}",
+      "out": "/tmp/ultron-reg-math16-native-loop-int8",
+      "unit": "bytes",
+      "name": "math16-native-loop-int8-bytes",
+      "value": 537520.0,
+      "key": "weight_bytes",
+      "notes": "deduplicated cross-layer + symmetric per-row int8 model.safetensors file size on disk: 7.15x smaller than v3 base bf16 (3,841,424 bytes), 0.66% relative Frobenius error, 0/384 post-hoc task flips, 0.00e+00 float32 reload parity"
+    },
+    {
+      "revision": "becd019",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/train_math16_weights.py --config loop --mode slot --optimizer muon --prompt-version 2 --steps 4 --batch-size 4 --train-per-family 2 --eval-per-family 1 --eval-limit 4 --max-new-tokens 12 --aux-family-weight 0.22 --aux-arity-weight 0.08 --consistency-weight 0.12 --z-loss 1e-4 --sign-slot-weight 2.0 --seed 42 --dtype int8 --out {out}",
+      "out": "/tmp/ultron-reg-math16-native-loop-int8",
+      "unit": "bits/param",
+      "name": "math16-native-loop-bits-per-eff-param",
+      "value": 4.515,
+      "key": "efficiency.bits_per_effective_param",
+      "notes": "effective bits stored per active parameter combining 3x2 cross-layer projection sharing (1.87x) with per-row int8 weight quantization (3.85x) = 7.09x compression vs unshared fp32 (vs v3 16.017 bits/param)"
     }
   ]
 }

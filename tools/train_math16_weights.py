@@ -34,10 +34,24 @@ def _print_summary(report: dict, out_dir: Path) -> None:
     hn = report["held_out_numbers"]
     hp = report["held_out_phrasings"]
     if "param_count" in report:
+        eff_p = report.get("effective_param_count", report["param_count"])
+        p_note = (
+            f"{report['param_count']:,} unique ({eff_p:,} eff)"
+            if eff_p != report["param_count"]
+            else f"{report['param_count']:,}"
+        )
+        opt_note = report.get("optimizer", "adamw")
         print(
-            f"TRAINED {report['preset']} ({report['config_name']}: "
-            f"{report['param_count']:,} params, {report['weight_bytes'] / 1e6:.2f} MB {report['export_dtype']}, "
+            f"TRAINED {report['preset']} ({report['config_name']}/{opt_note}: "
+            f"{p_note} params, {report['weight_bytes'] / 1e6:.2f} MB {report['export_dtype']}, "
             f"loss {report['initial_loss']:.4f} -> {report['final_loss']:.4f} in {report['train_seconds']:.1f}s)"
+        )
+    if "efficiency" in report:
+        eff = report["efficiency"]
+        print(
+            f"  efficiency: {eff['bits_per_effective_param']:.2f} bits/eff-param "
+            f"({eff['compression_vs_unshared_fp32']:.2f}x vs fp32) | "
+            f"rank_ratio={eff['mean_effective_rank_ratio']:.3f} r90_ratio={eff['mean_r90_ratio']:.3f}"
         )
     print(
         f"  held_out_numbers  ({hn['total']:>3}): "
@@ -63,7 +77,23 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--config", choices=tuple(WEIGHT_CONFIGS), default="base")
     parser.add_argument("--mode", choices=("slot", "raw"), default="slot")
+    parser.add_argument("--optimizer", choices=("adamw", "muon"), default=None)
+    parser.add_argument("--prompt-version", type=int, choices=(1, 2), default=1)
     parser.add_argument("--prompt-dropout", type=float, default=0.18)
+    parser.add_argument("--delete-prob", type=float, default=0.0)
+    parser.add_argument("--bpe-split-prob", type=float, default=0.0)
+    parser.add_argument("--swap-prob", type=float, default=0.0)
+    parser.add_argument("--insert-max", type=int, default=0)
+    parser.add_argument("--clean-view-prob", type=float, default=0.25)
+    parser.add_argument("--aux-family-weight", type=float, default=0.0)
+    parser.add_argument("--aux-arity-weight", type=float, default=0.0)
+    parser.add_argument("--consistency-weight", type=float, default=0.0)
+    parser.add_argument("--label-smoothing", type=float, default=0.0)
+    parser.add_argument("--z-loss", type=float, default=0.0)
+    parser.add_argument("--sign-slot-weight", type=float, default=1.0)
+    parser.add_argument("--ema-decay", type=float, default=0.0)
+    parser.add_argument("--distill-from", type=Path, default=None)
+    parser.add_argument("--distill-weight", type=float, default=0.0)
     parser.add_argument("--steps", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--lr", type=float, default=None)
@@ -72,7 +102,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--eval-limit", type=int, default=None)
     parser.add_argument("--max-new-tokens", type=int, default=80)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--dtype", choices=("fp32", "bf16", "fp16"), default="bf16")
+    parser.add_argument("--dtype", choices=("fp32", "bf16", "fp16", "int8"), default="bf16")
     parser.add_argument("--threads", type=int, default=None)
     parser.add_argument("--log-every", type=int, default=0)
     parser.add_argument("--out", type=Path, default=Path("/tmp/ultron-math16-native"))
@@ -106,7 +136,23 @@ def main(argv: list[str] | None = None) -> int:
         config_name=args.config,
         out_dir=args.out,
         mode=args.mode,
+        optimizer_name=args.optimizer,
+        prompt_style_version=args.prompt_version,
         prompt_token_dropout=args.prompt_dropout,
+        delete_prob=args.delete_prob,
+        bpe_split_prob=args.bpe_split_prob,
+        swap_prob=args.swap_prob,
+        insert_max=args.insert_max,
+        clean_view_prob=args.clean_view_prob,
+        aux_family_weight=args.aux_family_weight,
+        aux_arity_weight=args.aux_arity_weight,
+        consistency_weight=args.consistency_weight,
+        label_smoothing=args.label_smoothing,
+        z_loss_coef=args.z_loss,
+        sign_slot_weight=args.sign_slot_weight,
+        ema_decay=args.ema_decay,
+        distill_from=args.distill_from,
+        distill_weight=args.distill_weight,
         steps=args.steps,
         batch_size=args.batch_size,
         lr=args.lr,

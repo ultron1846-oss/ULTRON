@@ -270,20 +270,21 @@ MODEL_CATALOG: dict[str, ModelPreset] = {
         ),
         ModelPreset(
             name="ultron-math16-native",
-            display_name="ULTRON-Math16-Native-1.9M (from scratch)",
+            display_name="ULTRON-Math16-Native-0.51M (looped Qwen3, from scratch)",
             repo_id=f"{DEFAULT_GITHUB_REPO}/ultron-math16-native",
-            architecture="llama",
-            params_billions=0.00192,
+            architecture="qwen3",
+            params_billions=0.00051,
             domains="mathematics",
-            approx_bf16_gb=0.00384,
-            approx_q4_gb=0.00384,
+            approx_bf16_gb=0.00102,
+            approx_q4_gb=0.00054,
             context_length=192,
             license="MIT",
             math_benchmark_note=(
-                "Trained from scratch by ULTRON (1.92M params, 3.84 MB bf16 safetensors, "
-                "48 families across 16 Math topics): held-out numbers topic 100.0% (192/192), "
-                "TIR 96.9% (186/192, 13/16 topics 100%); unseen phrasings topic 73.4% (141/192), "
-                "TIR 32.3% (62/192)."
+                "Trained from scratch by ULTRON (509,952 unique / 952,320 effective params, "
+                "6-layer 3x2 looped Qwen3/GQA with Muon, 0.54 MB int8 safetensors = 4.51 bits/eff-param, "
+                "3.76x fewer params & 7.15x smaller than v3 1.92M): held-out numbers topic 100.0% (192/192), "
+                "TIR 98.4% (189/192, 14/16 topics 100%); unseen phrasings topic 87.0% (167/192), "
+                "TIR 68.8% (132/192, 2.13x v3)."
             ),
             release_tag="pretrained-ultron-math16-native",
             ollama_tag="(native PyTorch/safetensors — no Ollama needed)",
@@ -297,7 +298,7 @@ MODEL_CATALOG: dict[str, ModelPreset] = {
                 ),
             ),
             recommended_for=(
-                "Instant offline/CPU download (3.84 MB) with zero Hugging Face dependency; "
+                "Instant offline/CPU download (0.54 MB int8) with zero Hugging Face dependency; "
                 "for open-ended prose/Science/Tech use qwen2.5-math-1.5b or qwen3-1.7b."
             ),
         ),
@@ -768,8 +769,8 @@ def ensure_weights(
     joined = "\n  - ".join(errors) if errors else "no mirrors enabled"
     if preset.name == DEFAULT_NATIVE_PRESET or preset.ollama_tag.startswith("("):
         tip = (
-            f"Tip: train locally in ~3 min with "
-            f"`python3 tools/train_math16_weights.py --config base --install-cache`, "
+            f"Tip: train locally in ~4 min with "
+            f"`python3 tools/train_math16_weights.py --config loop --optimizer muon --prompt-version 2 --dtype int8 --install-cache`, "
             f"or run the GitHub Actions workflow 'Train and publish ULTRON native Math-16 weights' "
             f"to publish {preset.release_tag} onto https://github.com/{github_repo}/releases."
         )
@@ -886,6 +887,142 @@ def inspect_hf_config(config: Mapping[str, Any]) -> HFArchitectureSpec:
     )
 
 
+_SHARED_PROJ_SUFFIXES: tuple[str, ...] = (
+    "self_attn.q_proj.weight",
+    "self_attn.k_proj.weight",
+    "self_attn.v_proj.weight",
+    "self_attn.o_proj.weight",
+    "mlp.gate_proj.weight",
+    "mlp.up_proj.weight",
+    "mlp.down_proj.weight",
+)
+
+
+def quantize_state_dict_int8(
+    state: Mapping[str, torch.Tensor],
+    *,
+    min_numel: int = 256,
+) -> tuple[dict[str, torch.Tensor], dict[str, Any]]:
+    """Quantize eligible 2-D weight tensors with symmetric per-row ``int8`` scales.
+
+    1-D tensors (such as RMSNorm vectors) and tiny matrices stay in ``float32``
+    so normalization precision is preserved at negligible byte cost.
+    """
+    out: dict[str, torch.Tensor] = {}
+    sq_err = 0.0
+    sq_ref = 0.0
+    max_abs_err = 0.0
+    fp32_bytes = 0
+    quant_bytes = 0
+    quantized_count = 0
+
+    for key, tensor in state.items():
+        w = tensor.detach().to(device="cpu", dtype=torch.float32).contiguous()
+        fp32_bytes += w.numel() * 4
+        if w.ndim == 2 and w.numel() >= min_numel:
+            row_max = w.abs().amax(dim=-1, keepdim=True)
+            scale = (row_max / 127.0).clamp_min(1e-8)
+            q = torch.round(w / scale).clamp(-127, 127).to(torch.int8).contiguous()
+            scale_1d = scale.squeeze(-1).to(torch.float32).contiguous()
+            # Keep exact zeros for zero rows so dequantization is lossless there.
+            zero_rows = row_max.squeeze(-1) == 0
+            if zero_rows.any():
+                q[zero_rows] = 0
+                scale_1d[zero_rows] = 0.0
+            recon = q.to(torch.float32) * scale_1d.unsqueeze(-1)
+            diff = recon - w
+            sq_err += float((diff * diff).sum().item())
+            sq_ref += float((w * w).sum().item())
+            max_abs_err = max(max_abs_err, float(diff.abs().max().item()))
+            out[key] = q
+            out[f"{key}.scale"] = scale_1d
+            quant_bytes += q.numel() + scale_1d.numel() * 4
+            quantized_count += 1
+        else:
+            out[key] = w
+            quant_bytes += w.numel() * 4
+
+    rel_err = math.sqrt(sq_err / sq_ref) if sq_ref > 0.0 else 0.0
+    stats = {
+        "scheme": "int8_per_channel",
+        "quantized_tensors": quantized_count,
+        "fp32_bytes": fp32_bytes,
+        "quantized_bytes": quant_bytes,
+        "compression_vs_fp32": round(fp32_bytes / max(quant_bytes, 1), 4),
+        "relative_frobenius_error": round(rel_err, 6),
+        "max_abs_error": round(max_abs_err, 6),
+    }
+    return out, stats
+
+
+def dequantize_state_dict_int8(state: Mapping[str, torch.Tensor]) -> dict[str, torch.Tensor]:
+    """Dequantize any symmetric per-row ``int8`` + ``.scale`` pairs in ``state``."""
+    scale_keys = [k for k in state if k.endswith(".scale")]
+    if not scale_keys:
+        return dict(state)
+    out: dict[str, torch.Tensor] = {}
+    consumed_scales: set[str] = set()
+    for skey in scale_keys:
+        base = skey[:-6]
+        if base not in state:
+            raise PretrainedError(f"orphan quantization scale tensor without weight: {skey!r}")
+        q = state[base]
+        sc = state[skey]
+        if q.dtype != torch.int8 or q.ndim != 2:
+            raise PretrainedError(
+                f"invalid quantized tensor {base!r}: expected 2-D int8, got shape={tuple(q.shape)} dtype={q.dtype}"
+            )
+        if sc.ndim != 1 or sc.shape[0] != q.shape[0]:
+            raise PretrainedError(
+                f"scale shape mismatch for {base!r}: weight={tuple(q.shape)}, scale={tuple(sc.shape)}"
+            )
+        out[base] = q.to(torch.float32) * sc.to(torch.float32).unsqueeze(-1)
+        consumed_scales.add(skey)
+    for key, tensor in state.items():
+        if key in consumed_scales or key in out:
+            continue
+        out[key] = tensor
+    return out
+
+
+def _expand_shared_layer_tensors(
+    state: dict[str, torch.Tensor],
+    layer_sharing: Any,
+    num_layers: int | None,
+) -> dict[str, torch.Tensor]:
+    """Expand cross-layer tied 2-D projections declared by ``ultron_metadata.layer_sharing``."""
+    if not isinstance(layer_sharing, list) or not layer_sharing:
+        raise PretrainedError(f"invalid layer_sharing metadata: expected non-empty list, got {layer_sharing!r}")
+    if num_layers is not None and len(layer_sharing) != num_layers:
+        raise PretrainedError(
+            f"layer_sharing length {len(layer_sharing)} != num_hidden_layers {num_layers}"
+        )
+    mapping: list[int] = []
+    for dst, raw_src in enumerate(layer_sharing):
+        if isinstance(raw_src, bool) or not isinstance(raw_src, int):
+            raise PretrainedError(f"layer_sharing[{dst}] must be int, got {raw_src!r}")
+        if raw_src < 0 or raw_src > dst or raw_src >= len(layer_sharing):
+            raise PretrainedError(f"layer_sharing[{dst}]={raw_src} out of valid range [0, {dst}]")
+        if layer_sharing[raw_src] != raw_src:
+            raise PretrainedError(f"layer_sharing[{dst}]={raw_src} must point to a canonical root layer")
+        mapping.append(raw_src)
+
+    expanded = dict(state)
+    for dst, src in enumerate(mapping):
+        if dst == src:
+            continue
+        for suffix in _SHARED_PROJ_SUFFIXES:
+            src_key = f"model.layers.{src}.{suffix}"
+            dst_key = f"model.layers.{dst}.{suffix}"
+            if dst_key not in expanded:
+                if src_key not in expanded:
+                    raise PretrainedError(
+                        f"layer_sharing maps layer {dst} -> {src}, but {src_key!r} is missing"
+                    )
+                expanded[dst_key] = expanded[src_key]
+    return expanded
+
+
 def load_safetensors_dir(
     model_dir: Path,
     *,
@@ -910,15 +1047,30 @@ def load_safetensors_dir(
             raise PretrainedError(f"no .safetensors weight files found in {root}")
         shard_names = found
 
-    state: dict[str, torch.Tensor] = {}
+    raw_state: dict[str, torch.Tensor] = {}
     for shard in shard_names:
         shard_path = root / shard
         if not shard_path.is_file():
             raise PretrainedError(f"missing safetensors shard {shard_path}")
         loaded = load_file(str(shard_path), device=device)
-        for key, tensor in loaded.items():
-            state[key] = tensor.to(dtype=dtype) if dtype is not None else tensor
-    return state
+        raw_state.update(loaded)
+
+    raw_state = dequantize_state_dict_int8(raw_state)
+
+    cfg_path = root / "config.json"
+    if cfg_path.is_file():
+        try:
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            cfg = {}
+        meta = cfg.get("ultron_metadata") if isinstance(cfg, dict) else None
+        if isinstance(meta, dict) and meta.get("layer_sharing") is not None:
+            nl = int(cfg["num_hidden_layers"]) if "num_hidden_layers" in cfg else None
+            raw_state = _expand_shared_layer_tensors(raw_state, meta["layer_sharing"], nl)
+
+    if dtype is None:
+        return raw_state
+    return {key: tensor.to(dtype=dtype) for key, tensor in raw_state.items()}
 
 
 class _HFGroupedQueryAttention(nn.Module):
@@ -1441,12 +1593,12 @@ class NativePretrainedBackend:
         self.prompt_style = prompt_style
 
     def _adapt_prompt(self, prompt: str) -> str:
-        if self.prompt_style in ("compact_chatml", "slot_chatml"):
+        if self.prompt_style in ("compact_chatml", "slot_chatml", "slot_chatml_v2"):
             marker = "<|im_start|>user\n"
             idx = prompt.find(marker)
             if idx != -1:
                 prompt = prompt[idx:]
-        if self.prompt_style == "slot_chatml":
+        if self.prompt_style in ("slot_chatml", "slot_chatml_v2"):
             end_marker = "<|im_end|>"
             start = prompt.find("<|im_start|>user\n")
             end = prompt.find(end_marker)
@@ -1454,7 +1606,9 @@ class NativePretrainedBackend:
                 q_start = start + len("<|im_start|>user\n")
                 question = prompt[q_start:end]
                 from .math16_weights import bind_number_slots
-                templated, _ = bind_number_slots(question)
+                templated, slots = bind_number_slots(question)
+                if self.prompt_style == "slot_chatml_v2":
+                    templated = f"[slots={len(slots)}] {templated}"
                 prompt = prompt[:q_start] + templated + prompt[end:]
         return prompt
 
@@ -1528,6 +1682,7 @@ __all__ = [
     "ResolvedWeights",
     "SUPPORTED_MODEL_TYPES",
     "default_cache_dir",
+    "dequantize_state_dict_int8",
     "ensure_weights",
     "format_chat_prompt",
     "get_preset",
@@ -1538,6 +1693,7 @@ __all__ = [
     "load_native_pretrained",
     "load_safetensors_dir",
     "pack_for_mirror",
+    "quantize_state_dict_int8",
     "read_prompt_style",
     "reassemble_split_files",
     "sha256_file",
