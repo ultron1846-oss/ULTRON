@@ -176,6 +176,53 @@ python3 tools/resumable_train.py --sync-only pull \
 python3 tools/resumable_train.py --verify-equivalence --out /tmp/ultron-resume-eq
 ```
 
+## Hybrid verified distillation, scaled dual-GPU student training & 3-tier cascade
+
+To combine pretrained open-weight math/STEM reasoning (`Qwen2.5-Math-1.5B-Instruct`, `Qwen3-1.7B`/`4B`)
+with compact 100% from-scratch ULTRON looped-Muon weights, open
+`notebooks/ULTRON_HYBRID_GPU_STUDIO.ipynb` or run `tools/hybrid_distill.py`:
+
+| Preset | Arch (`loop`) | Unique params | Effective params | ~`int8` size | ~bits/eff | Use case |
+|---|---|---:|---:|---:|---:|---|
+| `student-smoke` | 2L (`h=64, v=320`) | 94,656 | 94,656 | 0.09 MB | 8.00 | Fast CPU CI & resume-equivalence fixture |
+| `student-3m` | 6L `3×2` (`h=256, v=1024`) | 2,920,448 | 5,574,656 | 2.92 MB | 4.19 | Fast single-session free T4 run |
+| `student-15m` | 10L `5×2` (`h=512, v=4096`) | 15,216,384 | 28,323,584 | 15.22 MB | 4.30 | Recommended Kaggle `GPU T4 x2` sweet spot |
+| `student-33m` | 12L `6×2` (`h=640, v=8192`) | 33,277,056 | 61,293,696 | 33.28 MB | 4.34 | >60M effective virtual depth at half storage |
+| `student-62m` | 16L `8×2` (`h=768, v=8192`) | 61,369,088 | 116,419,328 | 61.37 MB | 4.22 | Clears 60M unique floor with 116M virtual capacity |
+
+```bash
+# List presets with exact meta-device parameter counts
+python3 tools/hybrid_distill.py --list-configs
+
+# Stage 1: Harvest AST-verified TIR traces (Math-16 + optional GSM8K + teacher best-of-N)
+python3 tools/hybrid_distill.py --stage harvest \
+  --math16-per-family 400 --hf-dataset openai/gsm8k --hf-dataset-config main \
+  --max-external 400 --teacher-model Qwen/Qwen2.5-Math-1.5B-Instruct \
+  --best-of-n 4 --traces /tmp/ultron-verified-traces.jsonl
+
+# Stage 1b (optional GPU): 4-bit QLoRA fine-tune the teacher on verified TIR traces
+python3 tools/hybrid_distill.py --stage finetune-teacher \
+  --teacher-model Qwen/Qwen2.5-Math-1.5B-Instruct \
+  --traces /tmp/ultron-verified-traces.jsonl --max-steps 200 --out /tmp/ultron-teacher-lora
+
+# Stage 2: Train ULTRON's scaled looped-Muon student across 2 GPUs (dual-T4 DDP + AMP + auto-resume)
+torchrun --standalone --nproc_per_node=2 tools/hybrid_distill.py --stage train-student \
+  --config student-15m --traces /tmp/ultron-verified-traces.jsonl --steps 3000 \
+  --dtype int8 --checkpoint-dir /tmp/ckpt --hf-repo <owner>/<repo> \
+  --save-every-steps 100 --save-every-seconds 900 --out /tmp/ultron-student-15m
+
+# Stage 3: 3-tier HybridMathCascade (exact SymPy -> student TIR -> teacher best-of-N consensus)
+python3 tools/hybrid_distill.py --stage ask \
+  --student-dir /tmp/ultron-student-15m \
+  --question "A train travels 270 km in 3 hours. What is its average speed?"
+
+# Fast deterministic benchmark proof (CPU, zero extra packages)
+python3 tools/hybrid_distill.py --stage bench --out /tmp/ultron-reg-hybrid-distill
+```
+
+Use **one** authorized account per platform. Read `HF_TOKEN` only from environment variables or
+Kaggle/Colab Secrets — never paste credentials into code or notebooks.
+
 ## Architecture parity (native PyTorch on ULTRON's own attention primitives)
 
 ULTRON's `ultron_core/attention.py` already uses pre-norm `RMSNorm` (float32-upcast), exact
