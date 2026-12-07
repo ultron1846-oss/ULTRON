@@ -768,6 +768,42 @@
       "value": 1.0,
       "key": "seal_valid",
       "notes": "tamper-evident SHA-256 verification of benchmarks/ledger.frozen.json (ledger_sha256=1d560d7b68ae..., registry_sha256=71c21bedd40b...) against all 57 frozen entries in benchmarks/registry.json; also enforced by tools/benchmarks.py verify"
+    },
+    {
+      "revision": "05dbf6e",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/ask_ultron.py --eval --out {out}",
+      "out": "/tmp/ultron-reg-math16",
+      "unit": "",
+      "name": "math16-word-problem-accuracy",
+      "value": 1.0,
+      "key": "math16.accuracy",
+      "notes": "exact offline deterministic SymPy/Python accuracy across 48 curated word problems spanning all 16 requested Mathematics topics (3 per topic); all 48 verified=True"
+    },
+    {
+      "revision": "05dbf6e",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/ask_ultron.py --eval --out {out}",
+      "out": "/tmp/ultron-reg-math16",
+      "unit": "topics",
+      "name": "math16-topics-covered",
+      "value": 16.0,
+      "key": "math16.topics_covered",
+      "notes": "all 16/16 Mathematics topics pass 3/3 curated word problems offline (56 total STEM topics registered including 20 Science and 20 Technology)"
+    },
+    {
+      "revision": "05dbf6e",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/ask_ultron.py --eval --out {out}",
+      "out": "/tmp/ultron-reg-math16",
+      "unit": "archs",
+      "name": "pretrained-loader-architectures-verified",
+      "value": 3.0,
+      "key": "loader_roundtrip.architectures_verified",
+      "notes": "synthetic HF safetensors round-trip (split under size cap, CHECKSUMS.sha256 verify, reassemble, KV-cache parity <1e-5) verified for qwen2 (QKV bias), qwen3 (sharded/untied/QK-norm/explicit head_dim), and llama (including direct load_into_ultron_lm parity)"
     }
   ]
 }
