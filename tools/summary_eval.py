@@ -19,7 +19,9 @@ import tempfile
 import textwrap
 from pathlib import Path
 
-from ultron_core.code_repair import TestRun, run_tests, summarise
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from ultron_core.code_repair import TestRun, run_tests, summarise  # noqa: E402
 
 PYTHON = sys.executable
 

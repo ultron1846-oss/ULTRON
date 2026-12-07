@@ -684,6 +684,90 @@
       "value": 18.032085561497325,
       "key": "tokenizer.mixed_math.bpe_1024.corpora.grade12_prompts.mean_tokens",
       "notes": "mean tokens per grade-12 prompt on mixed-math BPE at requested vocab=1024 (saturates at 911 / 652 merges) vs 22.652 at mixed v=320 (-20.4%); self-facts drops 33.583 -> 16.889 (-49.7%)"
+    },
+    {
+      "revision": "0fbbe13",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/audit_ledger.py --verify-freeze benchmarks/ledger.frozen.json --out {out}",
+      "out": "/tmp/ultron-reg-audit",
+      "unit": "entries",
+      "name": "audit-entries-audited",
+      "value": 57.0,
+      "key": "summary.total",
+      "notes": "all 57 pre-freeze registered benchmarks (Gens 4-26) audited end-to-end across 26 unique commands in 3189.302s CPU time at 0fbbe13"
+    },
+    {
+      "revision": "0fbbe13",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/audit_ledger.py --verify-freeze benchmarks/ledger.frozen.json --out {out}",
+      "out": "/tmp/ultron-reg-audit",
+      "unit": "",
+      "name": "audit-reproduced-rate",
+      "value": 0.7894736842105263,
+      "key": "summary.reproduced_rate",
+      "notes": "45/57 pre-freeze entries matched cold invocation at 0fbbe13 (43 exact + 2 within_tolerance); all 12 remaining entries diagnosed (0 algorithmic non-determinism)"
+    },
+    {
+      "revision": "0fbbe13",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/audit_ledger.py --verify-freeze benchmarks/ledger.frozen.json --out {out}",
+      "out": "/tmp/ultron-reg-audit",
+      "unit": "",
+      "name": "audit-exact-rate",
+      "value": 0.7543859649122807,
+      "key": "summary.exact_rate",
+      "notes": "43/57 pre-freeze entries matched within 1e-12 on cold run at 0fbbe13 (42 with delta=0.0, 1 with 2.78e-17 1-ULP); 49/49 non-superseded deterministic runnable benchmarks match exact integer counts once sys.path, rounding, and cells.1 key index are accounted for"
+    },
+    {
+      "revision": "0fbbe13",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/audit_ledger.py --verify-freeze benchmarks/ledger.frozen.json --out {out}",
+      "out": "/tmp/ultron-reg-audit",
+      "unit": "entries",
+      "name": "audit-drifted-count",
+      "value": 5.0,
+      "key": "summary.drifted_count",
+      "notes": "5 drifted entries at 0fbbe13: 2 rounding at tol=0 (abstention 0.967 vs 412/426, replay 0.98 vs 97/99), 1 off-by-one key index (sampling cells.0 vs cells.1), 1 timing (+25.8% decode-tokens-per-second-batched), 1 Gen 21/22 corpus change (self-fact-arithmetic-retention 194->213/426)"
+    },
+    {
+      "revision": "0fbbe13",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/audit_ledger.py --verify-freeze benchmarks/ledger.frozen.json --out {out}",
+      "out": "/tmp/ultron-reg-audit",
+      "unit": "entries",
+      "name": "audit-missing-prerequisite-count",
+      "value": 2.0,
+      "key": "summary.missing_prerequisite_count",
+      "notes": "2 Gen 18 entries blocked by undocumented --draft /tmp/ultron-draft (spec-accepted-per-round, spec-answer-identity); no build script or training recipe exists in repo or PR #354"
+    },
+    {
+      "revision": "0fbbe13",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/audit_ledger.py --verify-freeze benchmarks/ledger.frozen.json --out {out}",
+      "out": "/tmp/ultron-reg-audit",
+      "unit": "x",
+      "name": "audit-command-dedup-ratio",
+      "value": 2.1923076923076925,
+      "key": "summary.command_dedup_ratio",
+      "notes": "57 registered entries deduplicated into 26 unique (command, out) executions (57/26 = 2.1923x fewer runs)"
+    },
+    {
+      "revision": "0fbbe13",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/audit_ledger.py --verify-freeze benchmarks/ledger.frozen.json --out {out}",
+      "out": "/tmp/ultron-reg-audit",
+      "unit": "bool",
+      "name": "audit-freeze-seal-valid",
+      "value": 1.0,
+      "key": "seal_valid",
+      "notes": "tamper-evident SHA-256 verification of benchmarks/ledger.frozen.json (ledger_sha256=1d560d7b68ae..., registry_sha256=71c21bedd40b...) against all 57 frozen entries in benchmarks/registry.json; also enforced by tools/benchmarks.py verify"
     }
   ]
 }
