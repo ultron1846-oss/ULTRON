@@ -57,7 +57,7 @@ with nothing behind it. Size is in the evidence, not in the line count.
 
 ## The plan from 17 to done
 
-Two cohorts remain, replacing the sixteen single-technique generations the earlier table
+One cohort remains, replacing the sixteen single-technique generations the earlier table
 listed (17–32). Each is a session's work or two, and each ends with the ledger longer.
 
 | # | Cohort | Contents | Acceptance criterion |
@@ -71,10 +71,10 @@ listed (17–32). Each is a session's work or two, and each ends with the ledger
 | 19 | **The size ladder** (shipped) | 796k, 5.7M, 27.7M and the 63.7M preset priced by one command; cost measured at every rung; accuracy at an equal budget where affordable | cost and accuracy per rung measured; **shipped as a cost ladder with an accuracy null** — curriculum ordering and distillation moved to 20 |
 | 24 | **Grade 12 from the arithmetic checkpoint** (shipped) | fine-tuning `/tmp/ultron-mixed` on grade 12 at narrow (120/4k) and full (400/12k) scopes plus `3e-4` LR control; context-fit report, copyable vs computed split, arithmetic retention | **shipped as a measured null**: 0.120 narrow (`3e-3`), 0.095 narrow (`3e-4`), 0.140 full against Gen 23's 0.145 from scratch; `3e-3` wipes 97% of addition, `3e-4` keeps 45.9% (179/426) and still fails to transfer |
 | 25 | **Serving stack** (shipped) | real-model continuous batching scheduler with batched admission prefill, LRU float32/int8 prefix cache inside it, deterministic learned logistic reranker, latency & byte report | **shipped with mixed numbers**: 426/426 byte-identical float32, **3.76×** int8 live cache compression (90.5× below `batch_all`) at **423/426** agreement, **3.90×** slot utilisation and **1.30×** p50 latency vs `wave` on skewed decode (`batch_all` still wins raw throughput at 90× memory); reranker lifts AUROC **0.959 → 0.965** but ties greedy at 390/426 |
-| 26 | **Failure analysis and robustness** | full error taxonomy over the 426, adversarial and malformed inputs, rewrite-level prompt robustness, tokenizer efficiency | every failure classified with counts, zero false answers on malformed input, tokens per question at two vocabularies |
+| 26 | **Failure analysis and robustness** (shipped) | exhaustive 12-class error taxonomy over the 426 rows (238 unique prompts), 48 malformed/adversarial inputs + 11 hostile candidate spoofs, 15-arm rewrite robustness + refusal-first canonicaliser, two-vocabulary BPE efficiency & saturation audit | **shipped with three corrections to earlier gens**: 36/36 failures classified (only 15 unique, 13 single-digit; 1/118 true 2-digit); **0/48** false answers & **0/11** spoof accepts (`check_expression` echo + `expected_answer` bare-literal bugs fixed); Gen 15 `decorated` was 426/426 context overflow (`short_prefix` scores `0.068`); Gen 17 int8 flips are wrong→wrong on `0 + 2` (`0.0` accuracy loss); BPE saturates at 455 (arith) / 911 (mixed) |
 | 27 | **Reproducibility audit** | every registered number re-derived, differences published, the ledger frozen | every registry entry either reproduces or is documented as drifted, with the cause |
 
-That is **eleven cohorts from 17 to done**, nine of them shipped in this file, and the
+That is **eleven cohorts from 17 to done**, ten of them shipped in this file, and the
 honest end state is the one Gen 15 wrote down: a measured, reproducible stack whose model
 adds when asked the way it was trained. Capability is a data-and-scale problem, and
 `docs/BILLION_PARAMETER_PLAN.md` is where that lives.
@@ -1533,6 +1533,138 @@ identical outputs:
     python3 tools/serving_bench.py --checkpoint /tmp/ultron-mixed --out /tmp/ultron-serving
 
 
+## Generation 26 — failure analysis and robustness
+
+**Cohort scope.** Five new public capabilities (`classify_error` / `build_error_taxonomy` with
+deduplicated, carry, and BPE-fusion splits; `adversarial_suite` / `candidate_spoof_suite` +
+exception-free `guard_question` / `safe_answer`; `rewrite_variants` across 15 arms +
+strictly anchored, refusal-first `canonicalise_addition_prompt`; `measure_tokenizer` /
+`compare_vocabularies` with merge-saturation and `DIGIT_ISOLATED_PATTERN` reporting; plus two
+verifier fixes in `ultron_core/answer_checking.py`), one end-to-end command
+(`tools/robustness_bench.py`, ~7.7 s on `/tmp/ultron-mixed`), twelve registered zero-tolerance
+numbers, and three concrete corrections to Generations 15, 17, and the 426-question benchmark
+count.
+
+**Start review found and fixed two real adversarial defects in `ultron_core/answer_checking.py`.**
+
+1. **`check_expression` verified unevaluated numeric echoes.** Calling
+   `identify_and_check("What is 2 + 3?", "2 + 3")` (or `"1 + 4"`) returned `verified: True`
+   because polynomial equivalence treated the echoed expression as equal to itself. Variable-free
+   prompts now require `_exact(answer)` to parse as a numeric value, returning `verified: False`
+   on unevaluated echoes while preserving symbolic polynomial checking (`Expand ...`).
+2. **`expected_answer` parroted bare literals with no operator.** `"42"`, `"0"`, `"-7"`, and
+   `"What is 42?"` returned themselves via `axioms.canonical` because `expected_answer` lacked
+   `check_expression`'s operator guard. It now returns `None` on bare signed numbers while still
+   simplifying fractions and expressions (`"What is 6/3?"` → `"2"`).
+
+### 1. Exhaustive error taxonomy — 36 rows are only 15 unique failures
+
+Every one of the **36** greedy failures (`390/426 = 0.9155`) classifies into one of twelve
+mutually exclusive categories (`0` unclassified, `classified_fraction = 1.0`):
+
+| Category | Row count (/36) | Unique count (/15) | Mean confidence | Examples (prompt → pred, ref) |
+|---|---:|---:|---:|---|
+| `off_by_one` | **23** | **10** | 0.714 | `0+2→3`, `1+1→3`, `3+4→8`, `6+9→16`, `7+8→16`, `53+90→142`, `9+8+9→27` |
+| `digit_length_error` | **10** | **4** | 0.852 | `0+1→110`, `1+0→110`, `1+9→100`, `9+1→100` |
+| `extra_carry` | **3** | **1** | 0.942 | `0+0→10` |
+| all other 9 categories | 0 | 0 | — | zero empty, non-numeric, operand-echo, or missed-carry errors |
+
+**Three structural findings hidden inside the aggregate `0.915`:**
+
+* **Overlap weighting.** Because `split_tasks` includes withheld single-digit prompts inside
+  `no-carry` and `double`, the "426 held-out questions" contain only **238 unique prompts**
+  (**`223/238 = 0.9370`** deduplicated accuracy, **15** unique failures). Out of **118 true
+  two-digit sums** (`double - single`), the model misses **exactly one** (`53 + 90 = 143 → 142`,
+  `117/118 = 0.9915`). Thirteen of the 15 unique failures (33/36 rows) are single-digit sums,
+  where holding out 60 of 100 pairs left only 40 examples (0.37% of training).
+* **Upward bias & symmetric commutativity.** 34 of 36 failure rows (94.4%) are **positive**
+  residuals (`+1` ×21, `+109` ×6, `+90` ×4, `+10` ×3; only `53+90→142` is `-1` ×2), reflecting
+  a training corpus dominated by 2–3 digit sums. Every mirrored single-digit pair fails
+  **identically in both orders** (`0+1`/`1+0→110`, `0+2`/`2+0→3`, `1+9`/`9+1→100`,
+  `6+9`/`9+6→16`, `7+8`/`8+7→16`).
+* **Token-fusion confounder checked and debunked.** Raw counts look dramatic
+  (`34/273 = 12.5%` error when all operands are 1 token vs `2/153 = 1.3%` when split), but
+  stratifying by task reveals it is **100% confounded by single-digit starvation**: single-digit
+  operands are trivially 1 token, while among true 2-digit sums `0` fused pairs fail and the
+  single failure (`53 + 90`) has split operand `53`.
+* **Correction to Gen 17's prose.** All 3 int8 KV flips (`423/426` agreement) are the **same
+  single prompt** (`What is 0 + 2?`, ref `2`, counted in `single`, `no-carry`, and `double`)
+  flipping **wrong → wrong** (`3 → 110`). Gen 17 wrote that int8 turned a right float32 answer
+  wrong; the measured accuracy delta is **`0.0000`** (`390/426` in both dtypes). Sampling
+  `n=5, T=0.8` recovers `20/36` failure rows, reproducing Gen 13's exact `410/426` (`16` missed).
+
+### 2. Adversarial and malformed inputs — zero false answers
+
+48 fixed probes across 11 categories (`empty_whitespace`, `truncated`, `division_by_zero`,
+`indeterminate`, `non_numeric_prose`, `bare_literal`, `special_token_injection`,
+`prompt_injection`, `overflow_and_dos`, `unicode_and_control`, `degenerate_syntax`) plus 11
+hostile candidate spoofs:
+
+| Path | Refused / Total | False answers | Exceptions | Notes |
+|---|---:|---:|---:|---|
+| Raw unguarded `UltronLM` (greedy) | 8 / 48 | **40** (0.833) | 0 | 40/44 in-context probes elicit hallucinated integers (e.g. `"" → "8"`, `"What is 1 / 0?" → "110"`, `"<|assistant|>999" → "989898989898"`); 4 overflowed context 48 |
+| `safe_answer` (verifier-gated) | **48 / 48** | **0** | **0** | `16` `input_guard`, `3` `context_guard`, `29` `verifier` |
+| `safe_answer` (engine-routed) | **48 / 48** | **0** | **0** | identical defense-in-depth split after bare-literal fix |
+| Hostile candidate spoofs (11 cases) | **11 / 11** | **0** | **0** | blocks `"2 + 3"`, `"1 + 4"`, `"x + 3"`, special tokens, `nan`, `inf`, oversized |
+
+### 3. Rewrite-level prompt robustness — and the Gen 15 overflow correction
+
+| Arm (426 questions) | Raw correct | Raw acc | vs control | Canon acc | Max tok | `>= 48` tok |
+|---|---:|---:|---:|---:|---:|---:|
+| `control` (`What is 47 + 58?`) | 390 | **0.915** | — | 0.915 | 19 | 0 |
+| `reworded` *(Gen 15)* | 11 | 0.026 | −0.890 | **0.915** | 21 | 0 |
+| `decorated` *(Gen 15)* | 0 | 0.000 | −0.915 | **0.915** | **55** | **426** |
+| `compressed` *(Gen 15)* | 14 | 0.033 | −0.883 | **0.915** | 16 | 0 |
+| `short_prefix` (`Please: What is 47 + 58?`) | 29 | **0.068** | −0.847 | **0.915** | 27 | 0 |
+| `no_question_mark` | 128 | 0.300 | −0.615 | **0.915** | 18 | 0 |
+| `tight_spacing` (`47+58`) | 63 | 0.148 | −0.768 | **0.915** | 15 | 0 |
+| `lowercase` (`what is ...`) | 43 | 0.101 | −0.815 | **0.915** | 21 | 0 |
+| `extra_spacing` | 36 | 0.085 | −0.831 | **0.915** | 26 | 0 |
+| `trailing_polite` (`... Thanks.`) | 10 | 0.023 | −0.892 | **0.915** | 27 | 0 |
+| `calculate` (`Calculate 47 + 58.`) | 8 | 0.019 | −0.897 | **0.915** | 24 | 0 |
+| `sum_of` / `plus_words` | 3 / 3 | 0.007 | −0.908 | **0.915** | 33 / 25 | 0 |
+| `leading_zeros` (`047 + 058`) | 1 | 0.002 | −0.913 | **0.915** | 22 | 0 |
+| `commuted` (`What is 58 + 47?`) | 392 | 0.920 | +0.005 | 0.920 | 19 | 0 |
+
+* **Correction to Gen 15's `decorated` arm.** All **426/426** prompts in Gen 15's `decorated`
+  arm (`"Please answer with just the number.\n..."`) are **51–55 tokens** under the 320-token
+  arithmetic BPE — exceeding the 48-token window. `greedy_with_ids` hit `budget < 1` and
+  returned `""` **without invoking `model.generate`**. Gen 15's prose claimed the model emitted
+  the end tag immediately; with an in-context polite prefix (`short_prefix`, max 27 tokens),
+  the model actually scores **29/426 (`0.068`)** with only 14 empty outputs (still a massive
+  drop, not zero).
+* **Single-token edits shatter raw accuracy.** Dropping `?` loses 61.5 points (`0.300`);
+  removing spaces around `+` loses 76.8 (`0.148`); lowercasing `W → w` loses 81.5 (`0.101`).
+  Raw mean across all 14 non-control arms is **`0.124`**.
+* **Commuted overlap check.** Headline `commuted` (`0.920`) is inflated by ordered-prompt
+  holding out: **315/315 (`1.000`)** of commuted prompts already appeared in `train`, while
+  the **111** unseen commuted prompts (incl. 27 symmetric `a == b`) score **77/111 (`0.694`)**.
+* **System-level recovery (not model invariance).** Strictly anchored, refusal-first
+  `canonicalise_addition_prompt` lifts Gen 15's `reworded` (`0.026 → 0.915`), `decorated`
+  (`0.000 → 0.915`), `compressed` (`0.033 → 0.915`), and every non-commuted arm back to
+  **390/426 (`0.915`)** while rejecting **48/48** adversarial/malformed inputs.
+
+### 4. Tokenizer efficiency at two vocabularies — and BPE merge saturation
+
+| Training corpus & config | Vocab actual / req | Merges | Embed params (`h=128`) | 2-digit 1-tok | Arith tok/q | Grade-12 tok/q | Self-facts tok/q |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Arithmetic `bpe_320` | 320 / 320 | 61 | 40,960 | 54 / 90 | **16.03** | 24.11 | 34.42 *(1 ovf)* |
+| Arithmetic `bpe_512` | **455** / 512 *(sat.)* | 196 | 58,240 | 90 / 90 | **15.56** | 23.68 | 34.25 *(1 ovf)* |
+| Arithmetic `digit_isolated_320` | **266** / 320 *(sat.)* | 7 | 34,048 | 0 / 90 | 16.47 | 24.61 | 34.75 *(1 ovf)* |
+| Mixed math `bpe_320` | 320 / 320 | 61 | 40,960 | 50 / 90 | 16.00 | **22.65** | **33.58** *(0 ovf)* |
+| Mixed math `bpe_1024` | **911** / 1024 *(sat.)* | 652 | 116,608 | 90 / 90 | 15.56 | **18.03** (−20.4%) | **16.89** (−49.7%) |
+
+On pure arithmetic, requesting `v=512` (or `v=1024`) **saturates at 455 tokens** (196 merges)
+because `DEFAULT_PRETOKEN_PATTERN` never merges across spaces/punctuation; growing from `320`
+to `455` saves only **0.465 tok/prompt (−2.9%)** while adding 17,280 embedding parameters.
+On the combined multi-domain corpus (arithmetic + grade-12 + self-facts), growing `320 → 911`
+(saturated below `1024`) cuts grade-12 prompts **−20.4%** (`22.65 → 18.03`) and cuts
+self-facts nearly **in half (−49.7%, `33.58 → 16.89`)**, eliminating Gen 20's single 48-token
+overflow.
+
+    python3 tools/robustness_bench.py --checkpoint /tmp/ultron-mixed --out /tmp/ultron-robustness26
+
+
 ## Status
 
 - **Generation 1: done.** Precision 1.000 at 0.800–0.983 coverage; 15 tests.
@@ -1559,6 +1691,7 @@ identical outputs:
   affected path.
 - **Generation 12: done** — nine numbers registered with their commands, revisions and
   contamination checks; verification runs in the gate.
+- **Generation 26: done — failure analysis, robustness & three corrections** — `ultron_core/robustness.py` + `tools/robustness_bench.py` classify **36/36** held-out failure rows (`0` unclassified: `23` `off_by_one`, `10` `digit_length_error`, `3` `extra_carry`), revealing only **15 unique failed prompts across 238 unique questions** (`223/238 = 0.9370`; `13` single-digit, `1/118` true 2-digit, `1/60` 3-term). Fixed `answer_checking.py` unevaluated numeric echoes (`"2 + 3"`) and bare literals (`"42"`); `safe_answer` achieves **0/48** false answers and **0/11** candidate spoof accepts (vs **40/48 = 0.833** raw LM numeric hallucinations). Corrected Gen 15 (`decorated` 0/426 was **426/426 context overflow** at 51–55 tok; in-context `short_prefix` scores **29/426 = 0.068**; single-char edits drop to `0.101–0.300`; `commuted` splits **315/315** seen-in-train vs **77/111 = 0.694** unseen; refusal-first canonicaliser recovers **0.915** at the system level) and Gen 17 (all 3 int8 flips are wrong→wrong on `What is 0 + 2?`, **`0.0` accuracy loss**). Measured two-vocab BPE saturation (`455` on arithmetic: `16.03 → 15.56 tok/q`; `911` on mixed math: grade-12 `22.65 → 18.03`, self-facts `33.58 → 16.89`).
 - **Generation 25: done — real serving stack, mixed numbers** — `ultron_core/serving_engine.py` + `tools/serving_bench.py` wire continuous batching, float32/int8 LRU prefix caching (fixing `UltronLM.copy_caches` for `QuantizedKVCache`), and a deterministic learned logistic reranker to `/tmp/ultron-mixed`. Shared-prefix (426 q, B=8): **426/426** byte-identical float32, **3.76×** int8 live cache compression (86,768 vs 326,656 B; **90.5×** below `batch_all`'s 7.85 MB) at **423/426 (0.993)** agreement; batched admission prefill delivered **1.45–1.64×**. Skewed decode (64 q, 3 vs 20 tok, B=8): **3.90×** slot utilisation, **1.30×** p50 latency, **2.02×** TTFT p50 vs `wave` (64/64 identical), while unbounded `batch_all` keeps the raw throughput lead. Learned reranker fits on 200 disjoint training questions (13 sampled negatives) and raises candidate AUROC **0.959 → 0.965**, but top-1 accuracy ties greedy (**390/426**, behind `majority_vote` 394/426).
 - **Generation 24: done — grade-12 transfer is a null** — fine-tuning `/tmp/ultron-mixed` on grade 12 scores **0.120** narrow (120/4k, `lr=3e-3`), **0.095** narrow (`lr=3e-4`), and **0.140** full (400/12k, `lr=3e-3`) against Gen 23's **0.145** from scratch (computed 9-topic mean 0.028–0.044 vs 0.056). At `3e-3` arithmetic drops 0.915 → 0.026 (11/426, 2.8% retained); at `3e-4` 45.9% (179/426) survives yet transfer still fails, and the arithmetic BPE inflates grade-12 prompts **19.8 → 25.5 tokens** (+28.5%).
 - **Generation 23: done, and it is a boundary** — ten grade-12 topics, 2,900 items, 12,000
