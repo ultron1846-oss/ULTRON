@@ -42,7 +42,7 @@ from typing import Any, Callable, Mapping, Sequence
 import sympy as sp
 import torch
 import torch.nn.functional as F
-from safetensors.torch import save_file
+from safetensors.torch import load_file as _load_safetensors_file, save_file
 
 from .lm import LMConfig, UltronLM
 from .math_word_problems import (
@@ -50,15 +50,18 @@ from .math_word_problems import (
     extract_boxed_answer,
     solve_math_deterministic,
 )
+from .muon import Muon as _Muon, split_parameters as _split_parameters
 from .pretrained import (
     DEFAULT_NATIVE_PRESET as _DEFAULT_NATIVE_PRESET,
     _bytes_to_unicode,
     load_hf_tokenizer,
     load_into_ultron_lm,
     load_native_pretrained,
+    quantize_state_dict_int8 as _quantize_state_dict_int8,
     verify_checksums,
     write_checksums,
 )
+from .training_stability import lm_z_loss as _lm_z_loss
 
 MAX_TIR_EXPR_CHARS = 200
 MAX_TIR_EXPONENT = 200
@@ -121,6 +124,9 @@ class WeightConfig:
     default_steps: int = 800
     default_batch_size: int = 16
     default_lr: float = 2.5e-3
+    qk_norm: bool = False
+    layer_sharing: tuple[int, ...] | None = None
+    default_optimizer: str = "adamw"
     notes: str = ""
 
 
@@ -138,6 +144,76 @@ WEIGHT_CONFIGS: dict[str, WeightConfig] = {
         default_batch_size=8,
         default_lr=4e-3,
         notes="Tiny ~120K-param preset for fast unit tests and CI sanity checks.",
+    ),
+    "nano": WeightConfig(
+        name="nano",
+        vocab_size=480,
+        hidden_size=96,
+        num_layers=6,
+        num_heads=4,
+        num_kv_heads=2,
+        intermediate_size=224,
+        context=192,
+        rope_base=1_000.0,
+        default_steps=1400,
+        default_batch_size=24,
+        default_lr=0.022,
+        qk_norm=True,
+        layer_sharing=(0, 1, 2, 0, 1, 2),
+        default_optimizer="muon",
+        notes="Ultra-compact ~0.32M-unique-param 6-layer looped Qwen3/GQA (~0.65 MB bf16 / ~0.34 MB int8).",
+    ),
+    "loop": WeightConfig(
+        name="loop",
+        vocab_size=512,
+        hidden_size=128,
+        num_layers=6,
+        num_heads=4,
+        num_kv_heads=2,
+        intermediate_size=256,
+        context=192,
+        rope_base=1_000.0,
+        default_steps=1400,
+        default_batch_size=24,
+        default_lr=0.020,
+        qk_norm=True,
+        layer_sharing=(0, 1, 2, 0, 1, 2),
+        default_optimizer="muon",
+        notes="Efficiency-optimized ~0.51M-unique-param 6-layer looped Qwen3/GQA (~1.02 MB bf16 / ~0.53 MB int8).",
+    ),
+    "compact": WeightConfig(
+        name="compact",
+        vocab_size=512,
+        hidden_size=128,
+        num_layers=4,
+        num_heads=4,
+        num_kv_heads=2,
+        intermediate_size=256,
+        context=192,
+        rope_base=1_000.0,
+        default_steps=1400,
+        default_batch_size=24,
+        default_lr=0.020,
+        qk_norm=True,
+        default_optimizer="muon",
+        notes="Standard unshared ~0.66M-param 4-layer Qwen3/GQA (~1.31 MB bf16 / ~0.68 MB int8).",
+    ),
+    "lean": WeightConfig(
+        name="lean",
+        vocab_size=512,
+        hidden_size=128,
+        num_layers=6,
+        num_heads=4,
+        num_kv_heads=2,
+        intermediate_size=256,
+        context=192,
+        rope_base=1_000.0,
+        default_steps=1400,
+        default_batch_size=24,
+        default_lr=0.018,
+        qk_norm=True,
+        default_optimizer="muon",
+        notes="Deep-narrow unshared ~0.95M-param 6-layer Qwen3/GQA (~1.90 MB bf16 / ~0.98 MB int8).",
     ),
     "mini": WeightConfig(
         name="mini",
@@ -167,7 +243,7 @@ WEIGHT_CONFIGS: dict[str, WeightConfig] = {
         default_steps=2000,
         default_batch_size=24,
         default_lr=3.5e-3,
-        notes="Default ~1.9M-param full-MHA CPU-trainable preset (~3.8 MB bf16 / ~7.6 MB fp32).",
+        notes="Legacy ~1.92M-param full-MHA CPU-trainable preset (~3.84 MB bf16 / ~7.68 MB fp32).",
     ),
     "medium": WeightConfig(
         name="medium",
@@ -242,6 +318,280 @@ class Math16Family:
 def format_compact_prompt(question: str) -> str:
     """Format a compact ChatML user-only prompt for ULTRON's native weights."""
     return f"<|im_start|>user\n{question.strip()}<|im_end|>\n<|im_start|>assistant\n"
+
+
+def format_slot_prompt_v2(question: str) -> str:
+    """Format a slot-delexicalized prompt with domain-agnostic ``[slots=N]`` arity prefix."""
+    slot_q, slots = bind_number_slots(question)
+    return format_compact_prompt(f"[slots={len(slots)}] {slot_q}")
+
+
+def _validate_layer_sharing(layer_sharing: Sequence[int], num_layers: int) -> tuple[int, ...]:
+    mapping = tuple(int(x) for x in layer_sharing)
+    if len(mapping) != num_layers:
+        raise ValueError(f"layer_sharing length {len(mapping)} != num_layers {num_layers}")
+    for dst, src in enumerate(mapping):
+        if src < 0 or src > dst:
+            raise ValueError(f"layer_sharing[{dst}]={src} must satisfy 0 <= src <= dst")
+        if mapping[src] != src:
+            raise ValueError(f"layer_sharing[{dst}]={src} must point to a canonical root layer")
+    return mapping
+
+
+def apply_layer_sharing(model: UltronLM, layer_sharing: Sequence[int]) -> dict[str, Any]:
+    """Tie 2-D attention and SwiGLU projections across virtual layers, keeping norms unique.
+
+    Gives looped/recurrent multi-layer depth (MobileLLM / ALBERT style) at a
+    fraction of the unique parameters while preserving tiny per-layer RMSNorm
+    scales so each loop pass operates on its own normalized residual subspace.
+    """
+    num_layers = model.config.num_layers
+    mapping = _validate_layer_sharing(layer_sharing, num_layers)
+    for dst, src in enumerate(mapping):
+        if dst == src:
+            continue
+        src_blk = model.stack.blocks[src]
+        dst_blk = model.stack.blocks[dst]
+        for proj in ("q_proj", "k_proj", "v_proj", "o_proj"):
+            getattr(dst_blk.attention, proj).weight = getattr(src_blk.attention, proj).weight
+        for proj in ("gate_proj", "up_proj", "down_proj"):
+            getattr(dst_blk.feed_forward, proj).weight = getattr(src_blk.feed_forward, proj).weight
+
+    unique_params = sum(p.numel() for p in {id(p): p for p in model.parameters()}.values())
+    effective_params = sum(p.numel() for _, p in model.named_parameters(remove_duplicate=False))
+    unique_blocks = len(set(mapping))
+    return {
+        "layer_sharing": list(mapping),
+        "unique_blocks": unique_blocks,
+        "virtual_layers": num_layers,
+        "unique_params": unique_params,
+        "effective_params": effective_params,
+        "param_reduction_ratio": round(effective_params / max(unique_params, 1), 4),
+    }
+
+
+def _build_bpe_split_map(tokenizer: Any) -> dict[int, list[int]]:
+    """Map merged pure-ASCII alphabetic BPE token IDs back to raw byte token IDs for dropout."""
+    vocab = getattr(tokenizer, "_vocab", None)
+    b2u = _bytes_to_unicode()
+    if not isinstance(vocab, dict):
+        return {}
+    split_map: dict[int, list[int]] = {}
+    for tok_str, tid in vocab.items():
+        if tid < len(SPECIAL_TOKENS) + 256:
+            continue
+        decoded = tokenizer.decode([tid], skip_special_tokens=True)
+        if len(decoded) >= 4 and decoded.isascii() and decoded.isalpha():
+            byte_ids = [vocab.get(b2u[b]) for b in decoded.encode("utf-8")]
+            if all(isinstance(x, int) for x in byte_ids) and len(byte_ids) >= 2:
+                split_map[int(tid)] = [int(x) for x in byte_ids]
+    return split_map
+
+
+def augment_slot_prompt_ids(
+    prompt_ids: Sequence[int],
+    *,
+    tokenizer: Any,
+    pad_id: int,
+    protected_ids: set[int],
+    rng: random.Random,
+    drop_prob: float = 0.16,
+    delete_prob: float = 0.12,
+    bpe_split_prob: float = 0.16,
+    swap_prob: float = 0.08,
+    insert_max: int = 2,
+    max_length: int | None = None,
+    bpe_split_map: Mapping[int, Sequence[int]] | None = None,
+    im_end_id: int | None = None,
+    byte_id_range: tuple[int, int] = (4, 259),
+) -> list[int]:
+    """Apply zero-leakage structural & subword regularization to a slot-prompt ID list.
+
+    Strictly preserves ChatML framing, ``[slots=N]`` header tokens, and all
+    ``protected_ids`` (``v0..v15`` slots, digits, signs, and math operators) in
+    their original relative order while jittering English filler words and
+    subword boundaries so compact weights generalize to unseen phrasings.
+    """
+    seq = list(prompt_ids)
+    prefix_keep = 3
+    if im_end_id is not None and im_end_id in seq[prefix_keep:]:
+        body_end = seq.index(im_end_id, prefix_keep)
+    else:
+        body_end = max(prefix_keep, len(seq) - 5)
+    prefix = seq[:prefix_keep]
+    body = seq[prefix_keep:body_end]
+    suffix = seq[body_end:]
+    if not body:
+        return seq
+
+    split_lookup = bpe_split_map if bpe_split_map is not None else _build_bpe_split_map(tokenizer)
+    head_budget = (max_length - len(prefix) - len(suffix)) if max_length is not None else None
+    lo_b, hi_b = byte_id_range
+    # Restrict random noise substitutions/insertions to non-protected bytes so we
+    # never fabricate spurious '-', '+', digits, or math operators next to slots.
+    safe_noise_ids = [b for b in range(lo_b, hi_b + 1) if b not in protected_ids]
+    if not safe_noise_ids:
+        safe_noise_ids = [pad_id]
+
+    # Protect a leading `[slots=N]` header verbatim when present.
+    header_end = 0
+    header_text = tokenizer.decode(body[:8], skip_special_tokens=True)
+    if header_text.startswith("[slots=") and "]" in header_text:
+        acc = ""
+        for i, tid in enumerate(body[:10]):
+            acc += tokenizer.decode([tid], skip_special_tokens=True)
+            if "]" in acc:
+                header_end = i + 1
+                break
+    header = body[:header_end]
+    rest = body[header_end:]
+
+    # Protect trailing/adjacent whitespace inside math formulas (e.g. ` - ` in `v0*x - v1`).
+    out: list[int] = list(header)
+    n_rest = len(rest)
+    for idx_r, tid in enumerate(rest):
+        if tid in protected_ids:
+            out.append(tid)
+            continue
+        between_math = (
+            idx_r > 0
+            and idx_r + 1 < n_rest
+            and rest[idx_r - 1] in protected_ids
+            and rest[idx_r + 1] in protected_ids
+        )
+        if between_math:
+            out.append(tid)
+            continue
+        r = rng.random()
+        if delete_prob > 0.0 and r < delete_prob:
+            continue
+        if drop_prob > 0.0 and r < delete_prob + drop_prob:
+            out.append(pad_id if rng.random() < 0.65 else rng.choice(safe_noise_ids))
+            continue
+        sub = split_lookup.get(tid)
+        if sub is not None and bpe_split_prob > 0.0 and rng.random() < bpe_split_prob:
+            if head_budget is None or (len(out) + len(sub) + len(rest) // 2) <= head_budget:
+                out.extend(sub)
+                continue
+        out.append(tid)
+
+    # Mild local adjacent swap strictly between consecutive unprotected tokens.
+    if swap_prob > 0.0 and len(out) - header_end >= 2:
+        i = header_end
+        while i + 1 < len(out):
+            if out[i] not in protected_ids and out[i + 1] not in protected_ids and rng.random() < swap_prob:
+                out[i], out[i + 1] = out[i + 1], out[i]
+                i += 2
+            else:
+                i += 1
+
+    # Random non-slot filler byte insertions — never split two adjacent protected
+    # tokens (e.g. preserve `-v0`, `x^v1`, `(-v0, v1)` verbatim).
+    if insert_max > 0 and len(out) > header_end:
+        n_ins = rng.randint(0, insert_max)
+        for _ in range(n_ins):
+            if head_budget is not None and len(out) >= head_budget:
+                break
+            valid_positions = [
+                pos for pos in range(header_end, len(out) + 1)
+                if not (
+                    pos > header_end
+                    and pos < len(out)
+                    and out[pos - 1] in protected_ids
+                    and out[pos] in protected_ids
+                )
+            ]
+            if not valid_positions:
+                break
+            out.insert(rng.choice(valid_positions), rng.choice(safe_noise_ids))
+
+    if head_budget is not None and len(out) > head_budget:
+        # Never drop protected tokens when trimming back under max_length.
+        trimmed: list[int] = []
+        excess = len(out) - head_budget
+        for idx, tid in enumerate(out):
+            if excess > 0 and idx >= header_end and tid not in protected_ids:
+                excess -= 1
+                continue
+            trimmed.append(tid)
+        out = trimmed[:head_budget] if len(trimmed) > head_budget else trimmed
+
+    return prefix + out + suffix
+
+
+def compute_weight_efficiency_metrics(model_dir: Path) -> dict[str, Any]:
+    """Compute parameter, byte, quantization, and spectral rank utilization metrics."""
+    root = Path(model_dir)
+    cfg = json.loads((root / "config.json").read_text(encoding="utf-8"))
+    meta = cfg.get("ultron_metadata") if isinstance(cfg.get("ultron_metadata"), dict) else {}
+    weights_path = root / "model.safetensors"
+    weight_bytes = weights_path.stat().st_size if weights_path.is_file() else 0
+
+    raw = _load_safetensors_file(str(weights_path), device="cpu")
+    unique_params = sum(int(t.numel()) for k, t in raw.items() if not k.endswith(".scale"))
+    scale_params = sum(int(t.numel()) for k, t in raw.items() if k.endswith(".scale"))
+
+    # Reconstruct 2-D float matrices (unique only) for Roy-Vetterli Shannon effective rank.
+    eff_rank_ratios: list[float] = []
+    r90_ratios: list[float] = []
+    for k, t in sorted(raw.items()):
+        if k.endswith(".scale") or t.ndim != 2 or min(t.shape) < 2:
+            continue
+        if t.dtype == torch.int8 and f"{k}.scale" in raw:
+            mat = t.to(torch.float32) * raw[f"{k}.scale"].to(torch.float32).unsqueeze(-1)
+        else:
+            mat = t.to(torch.float32)
+        s = torch.linalg.svdvals(mat)
+        energy = s * s
+        total_e = float(energy.sum().item())
+        if total_e <= 0.0:
+            continue
+        p = (energy / total_e).clamp_min(1e-12)
+        entropy = float(-(p * torch.log(p)).sum().item())
+        eff_rank = math.exp(entropy)
+        r90 = int((energy.cumsum(0) / total_e < 0.90).sum().item()) + 1
+        dim_min = min(mat.shape)
+        eff_rank_ratios.append(eff_rank / dim_min)
+        r90_ratios.append(r90 / dim_min)
+
+    layer_sharing = meta.get("layer_sharing")
+    effective_params = unique_params
+    if isinstance(layer_sharing, list):
+        for dst, src in enumerate(layer_sharing):
+            if dst == src:
+                continue
+            for suffix in (
+                "self_attn.q_proj.weight",
+                "self_attn.k_proj.weight",
+                "self_attn.v_proj.weight",
+                "self_attn.o_proj.weight",
+                "mlp.gate_proj.weight",
+                "mlp.up_proj.weight",
+                "mlp.down_proj.weight",
+            ):
+                src_k = f"model.layers.{src}.{suffix}"
+                dst_k = f"model.layers.{dst}.{suffix}"
+                if src_k in raw and dst_k not in raw:
+                    effective_params += int(raw[src_k].numel())
+
+    return {
+        "unique_params": unique_params,
+        "effective_params": effective_params,
+        "scale_params": scale_params,
+        "weight_bytes": weight_bytes,
+        "bits_per_unique_param": round((weight_bytes * 8.0) / max(unique_params, 1), 3),
+        "bits_per_effective_param": round((weight_bytes * 8.0) / max(effective_params, 1), 3),
+        "param_sharing_ratio": round(effective_params / max(unique_params, 1), 4),
+        "compression_vs_unshared_fp32": round((effective_params * 4.0) / max(weight_bytes, 1), 4),
+        "mean_effective_rank_ratio": round(
+            sum(eff_rank_ratios) / max(len(eff_rank_ratios), 1), 4
+        ),
+        "mean_r90_ratio": round(sum(r90_ratios) / max(len(r90_ratios), 1), 4),
+        "matrices_measured": len(eff_rank_ratios),
+        "quantization": meta.get("quantization", "none"),
+        "layer_sharing": layer_sharing,
+        "model_type": cfg.get("model_type"),
+    }
 
 
 def _fmt_sym(val: Any) -> str:
@@ -2176,52 +2526,88 @@ def export_ultron_lm_to_hf(
     eos_token_ids: Sequence[int] = (1, 3),
     pad_token_id: int = 0,
     ultron_metadata: Mapping[str, Any] | None = None,
+    layer_sharing: Sequence[int] | None = None,
+    quantize: str | None = None,
 ) -> Path:
-    """Export an ``UltronLM`` checkpoint as standard Hugging Face ``llama`` ``.safetensors``."""
+    """Export an ``UltronLM`` checkpoint as standard HF ``llama``/``qwen3`` ``.safetensors``."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     cfg = model.config
     state = model.state_dict()
+    sharing_map = (
+        _validate_layer_sharing(layer_sharing, cfg.num_layers)
+        if layer_sharing is not None
+        else None
+    )
+    if quantize not in (None, "int8"):
+        raise ValueError(f"unsupported quantize scheme {quantize!r}; expected None or 'int8'")
 
+    work_dtype = torch.float32 if quantize == "int8" else dtype
     tensors: dict[str, torch.Tensor] = {
-        "model.embed_tokens.weight": state["embed.weight"].detach().to(device="cpu", dtype=dtype).contiguous(),
-        "model.norm.weight": state["stack.final_norm.weight"].detach().to(device="cpu", dtype=dtype).contiguous(),
+        "model.embed_tokens.weight": state["embed.weight"].detach().to(device="cpu", dtype=work_dtype).contiguous(),
+        "model.norm.weight": state["stack.final_norm.weight"].detach().to(device="cpu", dtype=work_dtype).contiguous(),
     }
     if not cfg.tied_embeddings and "lm_head.weight" in state:
-        tensors["lm_head.weight"] = state["lm_head.weight"].detach().to(device="cpu", dtype=dtype).contiguous()
+        tensors["lm_head.weight"] = state["lm_head.weight"].detach().to(device="cpu", dtype=work_dtype).contiguous()
 
     for i in range(cfg.num_layers):
         src_p = f"stack.blocks.{i}"
         dst_p = f"model.layers.{i}"
+        is_root = sharing_map is None or sharing_map[i] == i
+        # Norms are always saved per virtual layer so looped passes keep distinct residual scales.
         tensors[f"{dst_p}.input_layernorm.weight"] = (
-            state[f"{src_p}.attention_norm.weight"].detach().to(device="cpu", dtype=dtype).contiguous()
+            state[f"{src_p}.attention_norm.weight"].detach().to(device="cpu", dtype=work_dtype).contiguous()
         )
         tensors[f"{dst_p}.post_attention_layernorm.weight"] = (
-            state[f"{src_p}.feed_forward_norm.weight"].detach().to(device="cpu", dtype=dtype).contiguous()
+            state[f"{src_p}.feed_forward_norm.weight"].detach().to(device="cpu", dtype=work_dtype).contiguous()
         )
-        for proj in ("q_proj", "k_proj", "v_proj", "o_proj"):
-            tensors[f"{dst_p}.self_attn.{proj}.weight"] = (
-                state[f"{src_p}.attention.{proj}.weight"].detach().to(device="cpu", dtype=dtype).contiguous()
-            )
         if cfg.qk_norm:
             tensors[f"{dst_p}.self_attn.q_norm.weight"] = (
-                state[f"{src_p}.attention.q_norm.weight"].detach().to(device="cpu", dtype=dtype).contiguous()
+                state[f"{src_p}.attention.q_norm.weight"].detach().to(device="cpu", dtype=work_dtype).contiguous()
             )
             tensors[f"{dst_p}.self_attn.k_norm.weight"] = (
-                state[f"{src_p}.attention.k_norm.weight"].detach().to(device="cpu", dtype=dtype).contiguous()
+                state[f"{src_p}.attention.k_norm.weight"].detach().to(device="cpu", dtype=work_dtype).contiguous()
             )
-        for proj in ("gate_proj", "up_proj", "down_proj"):
-            tensors[f"{dst_p}.mlp.{proj}.weight"] = (
-                state[f"{src_p}.feed_forward.{proj}.weight"].detach().to(device="cpu", dtype=dtype).contiguous()
-            )
+        if is_root:
+            for proj in ("q_proj", "k_proj", "v_proj", "o_proj"):
+                tensors[f"{dst_p}.self_attn.{proj}.weight"] = (
+                    state[f"{src_p}.attention.{proj}.weight"].detach().to(device="cpu", dtype=work_dtype).contiguous()
+                )
+            for proj in ("gate_proj", "up_proj", "down_proj"):
+                tensors[f"{dst_p}.mlp.{proj}.weight"] = (
+                    state[f"{src_p}.feed_forward.{proj}.weight"].detach().to(device="cpu", dtype=work_dtype).contiguous()
+                )
+
+    quant_meta: dict[str, Any] = {}
+    if quantize == "int8":
+        tensors, q_stats = _quantize_state_dict_int8(tensors)
+        quant_meta = {"quantization": "int8_per_channel", "quantization_stats": q_stats}
+        dtype_name = "int8"
+    else:
+        dtype_name = {torch.float32: "float32", torch.bfloat16: "bfloat16", torch.float16: "float16"}.get(
+            dtype, "float32"
+        )
 
     weights_path = out_dir / "model.safetensors"
     save_file(tensors, str(weights_path), metadata={"format": "pt", "source": "ultron-from-scratch"})
+    weights_path.chmod(0o644)
 
-    dtype_name = {torch.float32: "float32", torch.bfloat16: "bfloat16", torch.float16: "float16"}.get(dtype, "float32")
+    model_type = "qwen3" if cfg.qk_norm else "llama"
+    arch_name = "Qwen3ForCausalLM" if cfg.qk_norm else "LlamaForCausalLM"
+    extra_meta: dict[str, Any] = {
+        "origin": "trained_from_scratch_by_ultron",
+        "preset": _DEFAULT_NATIVE_PRESET,
+        "prompt_style": "compact_chatml",
+        "qk_norm": bool(cfg.qk_norm),
+        **dict(ultron_metadata or {}),
+        **quant_meta,
+    }
+    if sharing_map is not None:
+        extra_meta["layer_sharing"] = list(sharing_map)
+
     hf_config: dict[str, Any] = {
-        "architectures": ["LlamaForCausalLM"],
-        "model_type": "llama",
+        "architectures": [arch_name],
+        "model_type": model_type,
         "vocab_size": cfg.vocab_size,
         "hidden_size": cfg.hidden_size,
         "num_hidden_layers": cfg.num_layers,
@@ -2239,13 +2625,7 @@ def export_ultron_lm_to_hf(
         "pad_token_id": int(pad_token_id),
         "eos_token_id": [int(x) for x in eos_token_ids],
         "torch_dtype": dtype_name,
-        "ultron_metadata": {
-            "origin": "trained_from_scratch_by_ultron",
-            "preset": _DEFAULT_NATIVE_PRESET,
-            "prompt_style": "compact_chatml",
-            "qk_norm": bool(cfg.qk_norm),
-            **dict(ultron_metadata or {}),
-        },
+        "ultron_metadata": extra_meta,
     }
     (out_dir / "config.json").write_text(json.dumps(hf_config, indent=2) + "\n", encoding="utf-8")
     gen_config = {
@@ -2301,6 +2681,7 @@ def _evaluate_split(
     max_new_tokens: int = 80,
     check_regex_coverage: bool = False,
     slot_mode: bool = False,
+    prompt_style: str = "compact_chatml",
 ) -> dict[str, Any]:
     total = len(rows)
     topic_ok = 0
@@ -2318,7 +2699,10 @@ def _evaluate_split(
     for idx, ex in enumerate(rows):
         if slot_mode:
             slot_q, slots = bind_number_slots(ex.question)
-            prompt_text = format_compact_prompt(slot_q)
+            if prompt_style == "slot_chatml_v2":
+                prompt_text = format_compact_prompt(f"[slots={len(slots)}] {slot_q}")
+            else:
+                prompt_text = format_compact_prompt(slot_q)
         else:
             slots = {}
             prompt_text = ex.prompt
@@ -2444,16 +2828,19 @@ def evaluate_math16_weights(
 
     cfg_raw = json.loads((root / "config.json").read_text(encoding="utf-8"))
     prompt_style = str(cfg_raw.get("ultron_metadata", {}).get("prompt_style", "compact_chatml"))
-    slot_mode = prompt_style == "slot_chatml"
+    slot_mode = prompt_style in ("slot_chatml", "slot_chatml_v2")
 
     t0 = time.perf_counter()
     num_eval = _evaluate_split(
-        native, tok, num_rows, max_new_tokens=max_new_tokens, check_regex_coverage=True, slot_mode=slot_mode,
+        native, tok, num_rows, max_new_tokens=max_new_tokens,
+        check_regex_coverage=True, slot_mode=slot_mode, prompt_style=prompt_style,
     )
     phr_eval = _evaluate_split(
-        native, tok, phr_rows, max_new_tokens=max_new_tokens, check_regex_coverage=True, slot_mode=slot_mode,
+        native, tok, phr_rows, max_new_tokens=max_new_tokens,
+        check_regex_coverage=True, slot_mode=slot_mode, prompt_style=prompt_style,
     )
     eval_sec = round(time.perf_counter() - t0, 3)
+    efficiency = compute_weight_efficiency_metrics(root)
 
     return {
         "model_dir": str(root),
@@ -2461,6 +2848,7 @@ def evaluate_math16_weights(
         "prompt_style": prompt_style,
         "checksum_problems": len(checksum_problems),
         "parity": {"max_ultron_vs_native_diff": parity_diff},
+        "efficiency": efficiency,
         "eval_seconds": eval_sec,
         "held_out_numbers": num_eval,
         "held_out_phrasings": phr_eval,
@@ -2477,11 +2865,29 @@ def train_math16_weights(
     config_name: str = "base",
     out_dir: Path,
     mode: str = "slot",
+    optimizer_name: str | None = None,
+    prompt_style_version: int = 1,
     steps: int | None = None,
     batch_size: int | None = None,
     lr: float | None = None,
     weight_decay: float = 0.05,
     prompt_token_dropout: float = 0.15,
+    delete_prob: float = 0.0,
+    bpe_split_prob: float = 0.0,
+    swap_prob: float = 0.0,
+    insert_max: int = 0,
+    clean_view_prob: float = 0.25,
+    aux_family_weight: float = 0.0,
+    aux_arity_weight: float = 0.0,
+    consistency_weight: float = 0.0,
+    consistency_temp: float = 1.5,
+    label_smoothing: float = 0.0,
+    z_loss_coef: float = 0.0,
+    sign_slot_weight: float = 1.0,
+    ema_decay: float = 0.0,
+    distill_from: Path | None = None,
+    distill_weight: float = 0.0,
+    distill_temp: float = 2.0,
     train_per_family: int = 120,
     eval_numbers_per_family: int = 4,
     eval_phrasings_per_family: int = 4,
@@ -2495,20 +2901,35 @@ def train_math16_weights(
     """Train ``UltronLM`` from scratch on 16-topic Math word problems and export HF safetensors.
 
     ``mode="slot"`` (default) uses domain-agnostic number-slot delexicalization
-    (``v0, v1, ...`` preserving signs) + prompt token dropout so compact models
-    generalize cleanly to arbitrarily large unseen numbers and novel phrasings.
-    ``mode="raw"`` trains direct raw-digit copying + ``\\boxed{answer}``.
+    (``v0, v1, ...`` preserving signs) + zero-leakage prompt regularization so
+    compact models generalize cleanly to arbitrarily large unseen numbers and
+    novel phrasings. ``prompt_style_version=2`` prefixes ``[slots=N]`` computed
+    solely from ``len(slots)``. Supports ``optimizer_name="muon"`` (orthogonalized
+    Newton-Schulz momentum on unique 2-D matrices + AdamW on embeddings/norms),
+    cross-layer weight sharing, training-only auxiliary semantic heads (discarded
+    at export), clean-to-augmented self-consistency, weight EMA, optional teacher
+    distillation, and ``dtype="int8"`` per-channel weight-only safetensors export.
     """
     if config_name not in WEIGHT_CONFIGS:
         raise ValueError(f"unknown config {config_name!r}; expected one of {tuple(WEIGHT_CONFIGS)}")
     if mode not in ("slot", "raw"):
         raise ValueError(f"unsupported mode {mode!r}; expected 'slot' or 'raw'")
-    if dtype not in ("fp32", "bf16", "fp16"):
+    if prompt_style_version not in (1, 2):
+        raise ValueError(f"unsupported prompt_style_version {prompt_style_version!r}; expected 1 or 2")
+    if dtype not in ("fp32", "bf16", "fp16", "int8"):
         raise ValueError(f"unsupported export dtype {dtype!r}")
 
-    slot_mode = mode == "slot"
-    prompt_style = "slot_chatml" if slot_mode else "compact_chatml"
     wcfg = WEIGHT_CONFIGS[config_name]
+    opt_kind = (optimizer_name or wcfg.default_optimizer).lower().strip()
+    if opt_kind not in ("adamw", "muon"):
+        raise ValueError(f"unsupported optimizer_name {opt_kind!r}; expected 'adamw' or 'muon'")
+
+    slot_mode = mode == "slot"
+    if slot_mode:
+        prompt_style = "slot_chatml_v2" if prompt_style_version == 2 else "slot_chatml"
+    else:
+        prompt_style = "compact_chatml"
+
     total_steps = wcfg.default_steps if steps is None else int(steps)
     bs = wcfg.default_batch_size if batch_size is None else int(batch_size)
     peak_lr = wcfg.default_lr if lr is None else float(lr)
@@ -2546,51 +2967,117 @@ def train_math16_weights(
                     f"{resolve_tir_slots(row.slot_expr, rslots)!r} != {row.tir_expr!r} (q={row.question!r})"
                 )
 
+    def _row_prompt(ex: Math16Example) -> tuple[str, int]:
+        if not slot_mode:
+            return ex.prompt, 0
+        slot_q, slots = bind_number_slots(ex.question)
+        n_slots = len(slots)
+        if prompt_style == "slot_chatml_v2":
+            return format_compact_prompt(f"[slots={n_slots}] {slot_q}"), n_slots
+        return format_compact_prompt(slot_q), n_slots
+
     # 2. Train digit-isolated BPE strictly on the TRAINING split (zero eval-wording leakage!)
-    if slot_mode:
-        tok_texts = [ex.slot_prompt + ex.slot_target for ex in splits.train]
+    if distill_from is not None and (Path(distill_from) / "tokenizer.json").is_file():
+        # Reuse teacher tokenizer verbatim when distilling so logit vocab aligns 1-to-1.
+        src_tok = Path(distill_from)
+        (out_path / "tokenizer.json").write_text(
+            (src_tok / "tokenizer.json").read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        (out_path / "tokenizer_config.json").write_text(
+            (src_tok / "tokenizer_config.json").read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        tok = load_hf_tokenizer(out_path)
+        tpayload = json.loads((out_path / "tokenizer.json").read_text(encoding="utf-8"))
+        tvocab = tpayload["model"]["vocab"]
+        tok_info = {
+            "vocab_size": len(tvocab),
+            "merges_count": len(tpayload["model"]["merges"]),
+            "special_ids": {s: tvocab[s] for s in SPECIAL_TOKENS},
+        }
     else:
-        tok_texts = [ex.prompt + ex.target for ex in splits.train]
-    tok_info = train_math16_hf_tokenizer(tok_texts, vocab_size=wcfg.vocab_size, out_dir=out_path)
-    tok = load_hf_tokenizer(out_path)
+        if slot_mode:
+            tok_texts = [_row_prompt(ex)[0] + ex.slot_target for ex in splits.train]
+        else:
+            tok_texts = [ex.prompt + ex.target for ex in splits.train]
+        tok_info = train_math16_hf_tokenizer(tok_texts, vocab_size=wcfg.vocab_size, out_dir=out_path)
+        tok = load_hf_tokenizer(out_path)
+
     actual_vocab = tok_info["vocab_size"]
     pad_id = tok_info["special_ids"]["<|pad|>"]
     eos_id = tok_info["special_ids"]["<|endoftext|>"]
     im_end_id = tok_info["special_ids"]["<|im_end|>"]
 
-    # Tokens protected from prompt token dropout (specials, v0..v15 slots, math operators)
+    # Protect specials, v0..v15 slots, digits, AND any merged punctuation token
+    # containing a math symbol (e.g. `(-` in `(-v0, v1)` or `f'(-v0)`).
+    _math_chars = set("+-*/=^()[],%$!0123456789")
     protected_ids: set[int] = set(tok_info["special_ids"].values())
     for sym in (
-        "x", "y", "+", "-", "*", "/", "=", "^", "(", ")", "[", "]", ",", "%", "$", "!",
+        "x", "y", "f", "g", "d",
         *(f"v{k}" for k in range(16)),
-        *(str(d) for d in range(10)),
+        *_math_chars,
     ):
         for tid in tok.encode(sym):
             protected_ids.add(tid)
+    raw_vocab = getattr(tok, "_vocab", None)
+    if isinstance(raw_vocab, dict):
+        for tid in raw_vocab.values():
+            dec = tok.decode([tid], skip_special_tokens=True)
+            if any(ch in _math_chars for ch in dec) or _SLOT_REF_RE.fullmatch(dec):
+                protected_ids.add(int(tid))
 
-    # 3. Pre-encode training pairs with prompt-masked loss targets
-    encoded_pairs: list[tuple[list[int], int, int]] = []
+    # Also restrict legacy noise replacements away from protected math symbols.
+    safe_legacy_noise = [b for b in range(4, 260) if b not in protected_ids] or [pad_id]
+
+    # Target sign & slot tokens for optional emphasis weighting
+    sign_slot_ids: set[int] = set()
+    for sym in ("-", " -", *(f"v{k}" for k in range(16))):
+        for tid in tok.encode(sym):
+            if tid not in tok_info["special_ids"].values():
+                sign_slot_ids.add(tid)
+
+    use_structural_aug = slot_mode and (
+        delete_prob > 0.0 or bpe_split_prob > 0.0 or swap_prob > 0.0 or insert_max > 0
+    )
+    bpe_split_map = _build_bpe_split_map(tok) if (slot_mode and bpe_split_prob > 0.0) else {}
+
+    family_to_idx = {fam.family_id: i for i, fam in enumerate(MATH16_FAMILIES)}
+    max_arity_class = 12
+
+    # 3. Pre-encode training pairs: (prompt_ids, target_ids, head_rel_len, family_idx, arity_cls)
+    encoded_pairs: list[tuple[list[int], list[int], int, int, int]] = []
     max_seq_seen = 0
     for ex in splits.train:
+        p_text, n_slots = _row_prompt(ex)
+        p_ids = tok.encode(p_text)
         if slot_mode:
-            p_ids = tok.encode(ex.slot_prompt)
             t_ids = tok.encode(ex.slot_target)
-            full = p_ids + t_ids
-            head_end = len(full)
+            head_rel = len(t_ids)
         else:
-            p_ids = tok.encode(ex.prompt)
             head_ids = tok.encode(f"topic: {ex.topic}\nexpr: {ex.tir_expr}\n")
             tail_ids = tok.encode(f"\\boxed{{{ex.answer}}}<|im_end|>")
-            full = p_ids + head_ids + tail_ids
-            head_end = len(p_ids) + len(head_ids)
-        if len(full) > wcfg.context:
+            t_ids = head_ids + tail_ids
+            head_rel = len(head_ids)
+        total_len = len(p_ids) + len(t_ids)
+        if total_len > wcfg.context:
             raise RuntimeError(
-                f"training example exceeded context {wcfg.context}: {len(full)} tokens ({ex.family_id})"
+                f"training example exceeded context {wcfg.context}: {total_len} tokens ({ex.family_id})"
             )
-        max_seq_seen = max(max_seq_seen, len(full))
-        encoded_pairs.append((full, len(p_ids), head_end))
+        max_seq_seen = max(max_seq_seen, total_len)
+        encoded_pairs.append(
+            (p_ids, t_ids, head_rel, family_to_idx[ex.family_id], min(n_slots, max_arity_class))
+        )
 
-    # 4. Initialize fresh UltronLM from scratch
+    # Optional external teacher for logit distillation
+    teacher_model: Any = None
+    if distill_from is not None and distill_weight > 0.0:
+        teacher_model = load_native_pretrained(Path(distill_from), dtype=torch.float32)
+        if teacher_model.spec.vocab_size != actual_vocab:
+            raise ValueError(
+                f"distill teacher vocab_size={teacher_model.spec.vocab_size} != student {actual_vocab}"
+            )
+        teacher_model.eval()
+
+    # 4. Initialize fresh UltronLM from scratch (+ optional cross-layer sharing)
     lm_cfg = LMConfig(
         vocab_size=actual_vocab,
         hidden_size=wcfg.hidden_size,
@@ -2600,25 +3087,69 @@ def train_math16_weights(
         intermediate_size=wcfg.intermediate_size,
         context=wcfg.context,
         rope_base=wcfg.rope_base,
-        qk_norm=False,
+        qk_norm=wcfg.qk_norm,
         tied_embeddings=True,
     )
     model = UltronLM(lm_cfg)
-    param_count = sum(p.numel() for p in model.parameters())
+    sharing_info: dict[str, Any] | None = None
+    if wcfg.layer_sharing is not None:
+        sharing_info = apply_layer_sharing(model, wcfg.layer_sharing)
+        param_count = int(sharing_info["unique_params"])
+        effective_param_count = int(sharing_info["effective_params"])
+    else:
+        param_count = sum(p.numel() for p in {id(p): p for p in model.parameters()}.values())
+        effective_param_count = param_count
 
-    decay_params = [p for n, p in model.named_parameters() if p.ndim >= 2 and "embed" not in n]
-    nodecay_params = [p for n, p in model.named_parameters() if p.ndim < 2 or "embed" in n]
-    optimizer = torch.optim.AdamW(
-        [
-            {"params": decay_params, "weight_decay": weight_decay},
-            {"params": nodecay_params, "weight_decay": 0.0},
-        ],
-        lr=peak_lr,
-        betas=(0.9, 0.95),
+    # Training-only auxiliary semantic heads (discarded before export -> 0 inference params!)
+    aux_fam_head = (
+        torch.nn.Linear(wcfg.hidden_size, len(MATH16_FAMILIES), bias=True)
+        if aux_family_weight > 0.0
+        else None
     )
+    aux_ar_head = (
+        torch.nn.Linear(wcfg.hidden_size, max_arity_class + 1, bias=True)
+        if (aux_arity_weight > 0.0 and slot_mode)
+        else None
+    )
+    aux_params: list[torch.nn.Parameter] = []
+    if aux_fam_head is not None:
+        aux_params.extend(aux_fam_head.parameters())
+    if aux_ar_head is not None:
+        aux_params.extend(aux_ar_head.parameters())
+
+    muon_opt: _Muon | None = None
+    if opt_kind == "muon":
+        matrix_params, other_params = _split_parameters(model)
+        embed_lr = min(0.0045, max(1e-3, peak_lr * 0.20))
+        muon_wd = min(weight_decay, 0.02)
+        muon_opt = _Muon(matrix_params, lr=peak_lr, momentum=0.95, nesterov=True, weight_decay=muon_wd)
+        adam_opt = torch.optim.AdamW(
+            [
+                {"params": other_params, "weight_decay": 0.0, "base_lr": embed_lr},
+                *([{"params": aux_params, "weight_decay": 0.01, "base_lr": embed_lr}] if aux_params else []),
+            ],
+            lr=embed_lr,
+            betas=(0.9, 0.95),
+        )
+    else:
+        decay_params = [p for n, p in model.named_parameters() if p.ndim >= 2 and "embed" not in n]
+        nodecay_params = [p for n, p in model.named_parameters() if p.ndim < 2 or "embed" in n]
+        groups: list[dict[str, Any]] = [
+            {"params": decay_params, "weight_decay": weight_decay, "base_lr": peak_lr},
+            {"params": nodecay_params, "weight_decay": 0.0, "base_lr": peak_lr},
+        ]
+        if aux_params:
+            groups.append({"params": aux_params, "weight_decay": 0.01, "base_lr": peak_lr})
+        adam_opt = torch.optim.AdamW(groups, lr=peak_lr, betas=(0.9, 0.95))
+
+    unique_model_params = list({id(p): p for p in model.parameters()}.values())
+    ema_state: list[torch.Tensor] | None = (
+        [p.detach().float().clone() for p in unique_model_params] if ema_decay > 0.0 else None
+    )
+    ema_updates = 0
 
     warmup = max(1, min(total_steps // 20, 80))
-    stable_end = max(warmup, int(total_steps * 0.70))
+    stable_end = max(warmup, int(total_steps * 0.68))
     order = list(range(len(encoded_pairs)))
     batch_rng = random.Random(seed + 101)
     batch_rng.shuffle(order)
@@ -2630,21 +3161,102 @@ def train_math16_weights(
     target_tokens_seen = 0
     loss_history: list[dict[str, Any]] = []
 
+    def _pool_prompt_hidden(hidden: torch.Tensor, prompt_lens: Sequence[int]) -> torch.Tensor:
+        pooled = []
+        for row_i, plen in enumerate(prompt_lens):
+            # Pool over the user-question body only so the final assistant-turn
+            # boundary token stays free for exact sign/slot induction heads.
+            lo = 3 if plen > 7 else 0
+            hi = max(lo + 1, plen - 4) if plen > 7 else max(1, plen)
+            pooled.append(hidden[row_i, lo:hi].mean(dim=0))
+        return torch.stack(pooled, dim=0)
+
+    def _pack_batch(
+        items: Sequence[tuple[list[int], list[int], int, int, int]],
+        *,
+        augment: bool,
+        aug_scale: float = 1.0,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, list[int], list[int]]:
+        seqs: list[tuple[list[int], int, int, int]] = []
+        eff_drop = prompt_token_dropout * aug_scale
+        eff_del = delete_prob * aug_scale
+        eff_bpe = bpe_split_prob * aug_scale
+        eff_swap = swap_prob * aug_scale
+        eff_ins = insert_max if aug_scale >= 0.5 else min(insert_max, 1 if aug_scale > 0.0 else 0)
+        for p_ids, t_ids, head_rel, _fidx, _acls in items:
+            use_p = list(p_ids)
+            if augment and slot_mode and aug_scale > 0.0:
+                do_aug = (not use_structural_aug) or (batch_rng.random() >= clean_view_prob)
+                if do_aug and use_structural_aug:
+                    max_p = max(len(p_ids), wcfg.context - len(t_ids))
+                    use_p = augment_slot_prompt_ids(
+                        use_p,
+                        tokenizer=tok,
+                        pad_id=pad_id,
+                        protected_ids=protected_ids,
+                        rng=batch_rng,
+                        drop_prob=eff_drop,
+                        delete_prob=eff_del,
+                        bpe_split_prob=eff_bpe,
+                        swap_prob=eff_swap,
+                        insert_max=eff_ins,
+                        max_length=max_p,
+                        bpe_split_map=bpe_split_map,
+                        im_end_id=im_end_id,
+                    )
+                elif eff_drop > 0.0:
+                    end_pos = use_p.index(im_end_id, 3) if im_end_id in use_p[3:] else max(3, len(use_p) - 5)
+                    for pos in range(3, end_pos):
+                        if use_p[pos] not in protected_ids and batch_rng.random() < eff_drop:
+                            use_p[pos] = pad_id if batch_rng.random() < 0.7 else batch_rng.choice(safe_legacy_noise)
+            full = use_p + t_ids
+            seqs.append((full, len(use_p), len(use_p) + head_rel, len(t_ids)))
+
+        max_len = max(len(s[0]) for s in seqs)
+        seq_len = max_len - 1
+        xb = torch.full((len(seqs), seq_len), pad_id, dtype=torch.long)
+        yb = torch.full((len(seqs), seq_len), 0, dtype=torch.long)
+        wb = torch.zeros((len(seqs), seq_len), dtype=torch.float32)
+        p_lens: list[int] = []
+        t_lens: list[int] = []
+        for row_i, (full, plen, head_end, tlen) in enumerate(seqs):
+            L = len(full) - 1
+            xb[row_i, :L] = torch.tensor(full[:-1], dtype=torch.long)
+            start_t = max(0, plen - 1)
+            mid_t = max(start_t, min(L, head_end - 1))
+            tgt_slice = full[start_t + 1:]
+            yb[row_i, start_t:L] = torch.tensor(tgt_slice, dtype=torch.long)
+            base_w = 4.0 if not slot_mode else 1.0
+            wb[row_i, start_t:mid_t] = base_w
+            if mid_t < L:
+                wb[row_i, mid_t:L] = 0.5
+            if sign_slot_weight != 1.0 and slot_mode:
+                for offset, tid in enumerate(tgt_slice):
+                    if tid in sign_slot_ids:
+                        wb[row_i, start_t + offset] *= sign_slot_weight
+            p_lens.append(plen)
+            t_lens.append(tlen)
+        return xb, yb, wb, p_lens, t_lens
+
     model.train()
     t_train = time.perf_counter()
     for step in range(1, total_steps + 1):
         # Warmup-Stable-Decay (WSD) schedule so induction/copy heads finish forming before decay
         if step <= warmup:
-            cur_lr = peak_lr * (step / warmup)
+            lr_mult = step / warmup
         elif step <= stable_end:
-            cur_lr = peak_lr
+            lr_mult = 1.0
         else:
             progress = (step - stable_end) / max(total_steps - stable_end, 1)
-            cur_lr = peak_lr * (0.03 + 0.97 * 0.5 * (1.0 + math.cos(math.pi * progress)))
-        for group in optimizer.param_groups:
-            group["lr"] = cur_lr
+            lr_mult = 0.03 + 0.97 * 0.5 * (1.0 + math.cos(math.pi * progress))
+        cur_lr = peak_lr * lr_mult
+        if muon_opt is not None:
+            for group in muon_opt.param_groups:
+                group["lr"] = cur_lr
+        for group in adam_opt.param_groups:
+            group["lr"] = float(group["base_lr"]) * lr_mult
 
-        batch_items: list[tuple[list[int], int, int]] = []
+        batch_items: list[tuple[list[int], list[int], int, int, int]] = []
         for _ in range(bs):
             if cursor >= len(order):
                 batch_rng.shuffle(order)
@@ -2652,38 +3264,105 @@ def train_math16_weights(
             batch_items.append(encoded_pairs[order[cursor]])
             cursor += 1
 
-        max_len = max(len(seq) for seq, _, _ in batch_items)
-        seq_len = max_len - 1
-        x = torch.full((bs, seq_len), pad_id, dtype=torch.long)
-        y = torch.full((bs, seq_len), 0, dtype=torch.long)
-        w = torch.zeros((bs, seq_len), dtype=torch.float32)
-        for row_i, (seq, prompt_len, head_end) in enumerate(batch_items):
-            L = len(seq) - 1
-            inp_seq = list(seq[:-1])
-            if prompt_token_dropout > 0.0 and slot_mode:
-                # Randomly mask non-slot English tokens inside the user message (simulate unseen wording)
-                for pos in range(3, max(3, prompt_len - 3)):
-                    if inp_seq[pos] not in protected_ids and batch_rng.random() < prompt_token_dropout:
-                        # Either pad or random base byte token (simulates unseen OOV word byte fallback)
-                        inp_seq[pos] = pad_id if batch_rng.random() < 0.7 else batch_rng.randint(4, 259)
-            x[row_i, :L] = torch.tensor(inp_seq, dtype=torch.long)
-            start_t = max(0, prompt_len - 1)
-            mid_t = max(start_t, min(L, head_end - 1))
-            y[row_i, start_t:L] = torch.tensor(seq[start_t + 1:], dtype=torch.long)
-            w[row_i, start_t:mid_t] = 4.0 if not slot_mode else 1.0
-            if mid_t < L:
-                w[row_i, mid_t:L] = 0.5
-            tokens_seen += L
-            target_tokens_seen += max(0, L - start_t)
+        need_consistency = consistency_weight > 0.0 and slot_mode and step > warmup and (step % 2 == 0 or step == total_steps)
+        need_clean = need_consistency or (teacher_model is not None and distill_weight > 0.0)
+        clean_logits_ref: torch.Tensor | None = None
+        clean_hidden_pool: torch.Tensor | None = None
+        clean_plens: list[int] = []
+        if need_clean:
+            xc, _yc, _wc, clean_plens, _ctlens = _pack_batch(batch_items, augment=False)
+            with torch.no_grad():
+                if teacher_model is not None and distill_weight > 0.0:
+                    clean_logits_ref = teacher_model(xc)
+                if need_consistency:
+                    hc = model.stack(model.embed(xc))
+                    clean_hidden_pool = _pool_prompt_hidden(hc, clean_plens).detach()
+                    if clean_logits_ref is None:
+                        clean_logits_ref = model._logits_from_hidden(hc).detach()
 
-        optimizer.zero_grad(set_to_none=True)
-        logits, _ = model(x)
-        per_tok = F.cross_entropy(logits.reshape(-1, actual_vocab), y.reshape(-1), reduction="none")
+        # Mildly anneal augmentation intensity during the final WSD decay phase
+        # so exact sign/slot induction heads sharpen without losing phrasing invariance.
+        cooldown_start = int(total_steps * 0.82)
+        if use_structural_aug and step > cooldown_start:
+            frac = (step - cooldown_start) / max(total_steps - cooldown_start, 1)
+            cur_aug_scale = max(0.35, 1.0 - 0.65 * frac)
+        else:
+            cur_aug_scale = 1.0
+        x, y, w, p_lens, t_lens = _pack_batch(batch_items, augment=True, aug_scale=cur_aug_scale)
+        for plen, tlen in zip(p_lens, t_lens):
+            tokens_seen += plen + tlen - 1
+            target_tokens_seen += tlen
+
+        if muon_opt is not None:
+            muon_opt.zero_grad(set_to_none=True)
+        adam_opt.zero_grad(set_to_none=True)
+
+        need_hidden = (
+            aux_fam_head is not None
+            or aux_ar_head is not None
+            or clean_hidden_pool is not None
+        )
+        if need_hidden:
+            hidden = model.stack(model.embed(x))
+            logits = model._logits_from_hidden(hidden)
+        else:
+            hidden = None
+            logits, _ = model(x)
+
+        per_tok = F.cross_entropy(
+            logits.reshape(-1, actual_vocab),
+            y.reshape(-1),
+            reduction="none",
+            label_smoothing=label_smoothing,
+        )
         w_flat = w.reshape(-1)
         loss = (per_tok * w_flat).sum() / w_flat.sum().clamp_min(1.0)
+
+        if z_loss_coef > 0.0:
+            active_mask = w_flat > 0
+            if active_mask.any():
+                loss = loss + z_loss_coef * _lm_z_loss(logits.reshape(-1, actual_vocab)[active_mask])
+
+        if hidden is not None and (aux_fam_head is not None or aux_ar_head is not None or clean_hidden_pool is not None):
+            h_pool = _pool_prompt_hidden(hidden, p_lens)
+            if aux_fam_head is not None:
+                fam_tgt = torch.tensor([it[3] for it in batch_items], dtype=torch.long)
+                loss = loss + aux_family_weight * F.cross_entropy(aux_fam_head(h_pool), fam_tgt)
+            if aux_ar_head is not None:
+                ar_tgt = torch.tensor([it[4] for it in batch_items], dtype=torch.long)
+                loss = loss + aux_arity_weight * F.cross_entropy(aux_ar_head(h_pool), ar_tgt)
+            if clean_hidden_pool is not None and consistency_weight > 0.0:
+                cos_loss = (1.0 - F.cosine_similarity(h_pool, clean_hidden_pool, dim=-1)).mean()
+                loss = loss + (0.35 * consistency_weight) * cos_loss
+
+        if clean_logits_ref is not None:
+            kl_terms: list[torch.Tensor] = []
+            temp = distill_temp if (teacher_model is not None and distill_weight > 0.0) else consistency_temp
+            kl_w = distill_weight if (teacher_model is not None and distill_weight > 0.0) else consistency_weight
+            for row_i, (aplen, cplen, tlen) in enumerate(zip(p_lens, clean_plens, t_lens)):
+                if tlen <= 0:
+                    continue
+                a_s = max(0, aplen - 1)
+                c_s = max(0, cplen - 1)
+                s_log = F.log_softmax(logits[row_i, a_s:a_s + tlen].float() / temp, dim=-1)
+                t_prob = F.softmax(clean_logits_ref[row_i, c_s:c_s + tlen].float() / temp, dim=-1)
+                kl_terms.append(F.kl_div(s_log, t_prob, reduction="batchmean") * (temp * temp))
+            if kl_terms:
+                loss = loss + kl_w * (torch.stack(kl_terms).mean())
+
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-        optimizer.step()
+        all_grad_params = unique_model_params + aux_params
+        torch.nn.utils.clip_grad_norm_(all_grad_params, 1.0)
+        if muon_opt is not None:
+            muon_opt.step()
+        adam_opt.step()
+
+        if ema_state is not None and step > warmup:
+            ema_updates += 1
+            eff_decay = min(ema_decay, (1.0 + ema_updates) / (10.0 + ema_updates))
+            with torch.no_grad():
+                for buf, p in zip(ema_state, unique_model_params):
+                    buf.mul_(eff_decay).add_(p.detach().float(), alpha=1.0 - eff_decay)
 
         loss_val = float(loss.item())
         if step == 1:
@@ -2699,10 +3378,16 @@ def train_math16_weights(
                     flush=True,
                 )
 
+    if ema_state is not None and ema_updates > 0:
+        with torch.no_grad():
+            for buf, p in zip(ema_state, unique_model_params):
+                p.copy_(buf.to(dtype=p.dtype))
+
     train_seconds = round(time.perf_counter() - t_train, 3)
 
-    # 5. Export standard HF safetensors + CHECKSUMS.sha256
-    export_dtype = {"fp32": torch.float32, "bf16": torch.bfloat16, "fp16": torch.float16}[dtype]
+    # 5. Export standard HF safetensors (+ optional layer deduplication & int8 quantization)
+    quant_mode = "int8" if dtype == "int8" else None
+    export_dtype = {"fp32": torch.float32, "bf16": torch.bfloat16, "fp16": torch.float16, "int8": torch.float32}[dtype]
     model.eval()
     weights_path = export_ultron_lm_to_hf(
         model,
@@ -2710,12 +3395,22 @@ def train_math16_weights(
         dtype=export_dtype,
         eos_token_ids=[eos_id, im_end_id],
         pad_token_id=pad_id,
+        layer_sharing=wcfg.layer_sharing,
+        quantize=quant_mode,
         ultron_metadata={
             "config_name": config_name,
             "mode": mode,
+            "optimizer": opt_kind,
             "prompt_style": prompt_style,
             "prompt_token_dropout": prompt_token_dropout if slot_mode else 0.0,
+            "delete_prob": delete_prob if slot_mode else 0.0,
+            "bpe_split_prob": bpe_split_prob if slot_mode else 0.0,
+            "aux_family_weight": aux_family_weight,
+            "aux_arity_weight": aux_arity_weight,
+            "consistency_weight": consistency_weight,
+            "ema_decay": ema_decay,
             "param_count": param_count,
+            "effective_param_count": effective_param_count,
             "seed": seed,
             "steps": total_steps,
             "batch_size": bs,
@@ -2733,7 +3428,7 @@ def train_math16_weights(
     tcfg["model_max_length"] = wcfg.context
     tcfg_path.write_text(json.dumps(tcfg, indent=2) + "\n", encoding="utf-8")
 
-    # 6. Write training_card.json (first pass), evaluate reloaded weights, seal CHECKSUMS.sha256
+    # 6. Write training_card.json, evaluate reloaded weights, seal CHECKSUMS.sha256
     eval_report = evaluate_math16_weights(
         out_path,
         train_per_family=train_per_family,
@@ -2744,7 +3439,7 @@ def train_math16_weights(
         max_new_tokens=max_new_tokens,
         dtype="fp32",
     )
-    # Check float32 in-memory model vs reloaded safetensors if exported in fp32
+    # Check float32 in-memory model vs reloaded safetensors
     with torch.no_grad():
         probe = torch.tensor([tok.encode(format_compact_prompt("Find gcd(12, 18)."))], dtype=torch.long)
         mem_logits, _ = model(probe)
@@ -2757,12 +3452,15 @@ def train_math16_weights(
         "origin": "trained_from_scratch_by_ultron",
         "config_name": config_name,
         "mode": mode,
+        "optimizer": opt_kind,
         "prompt_style": prompt_style,
         "architecture": asdict(wcfg),
         "actual_vocab_size": actual_vocab,
         "param_count": param_count,
+        "effective_param_count": effective_param_count,
         "export_dtype": dtype,
         "weight_bytes": weight_bytes,
+        "efficiency": eval_report["efficiency"],
         "seed": seed,
         "steps": total_steps,
         "batch_size": bs,
@@ -2809,12 +3507,16 @@ __all__ = [
     "SPECIAL_TOKENS",
     "WEIGHT_CONFIGS",
     "WeightConfig",
+    "apply_layer_sharing",
+    "augment_slot_prompt_ids",
     "bind_number_slots",
     "build_math16_splits",
+    "compute_weight_efficiency_metrics",
     "evaluate_math16_weights",
     "evaluate_tir_expr",
     "export_ultron_lm_to_hf",
     "format_compact_prompt",
+    "format_slot_prompt_v2",
     "parse_model_response",
     "resolve_tir_slots",
     "train_math16_hf_tokenizer",

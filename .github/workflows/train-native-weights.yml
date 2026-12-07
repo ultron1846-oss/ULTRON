@@ -14,9 +14,13 @@ on:
       config:
         description: "Native architecture size preset"
         required: true
-        default: "base"
+        default: "loop"
         type: choice
         options:
+          - nano
+          - loop
+          - compact
+          - lean
           - mini
           - base
           - medium
@@ -28,17 +32,26 @@ on:
         options:
           - slot
           - raw
+      optimizer:
+        description: "Optimizer (muon = Newton-Schulz orthogonalized 2D matrices + AdamW)"
+        required: true
+        default: "muon"
+        type: choice
+        options:
+          - muon
+          - adamw
       steps:
         description: "Optimizer steps"
         required: true
-        default: "1000"
+        default: "1200"
         type: string
       dtype:
         description: "Export weight dtype"
         required: true
-        default: "bf16"
+        default: "int8"
         type: choice
         options:
+          - int8
           - bf16
           - fp32
       seed:
@@ -92,6 +105,7 @@ jobs:
         env:
           CFG: ${{ inputs.config }}
           MODE: ${{ inputs.mode }}
+          OPT: ${{ inputs.optimizer }}
           STEPS: ${{ inputs.steps }}
           DTYPE: ${{ inputs.dtype }}
           SEED: ${{ inputs.seed }}
@@ -99,15 +113,28 @@ jobs:
           python tools/train_math16_weights.py \
             --config "$CFG" \
             --mode "$MODE" \
+            --optimizer "$OPT" \
+            --prompt-version 2 \
             --steps "$STEPS" \
-            --lr 2.2e-3 \
             --max-new-tokens 48 \
             --dtype "$DTYPE" \
             --seed "$SEED" \
             --train-per-family 140 \
             --eval-per-family 4 \
-            --prompt-dropout 0.28 \
-            --log-every 100 \
+            --prompt-dropout 0.20 \
+            --delete-prob 0.12 \
+            --bpe-split-prob 0.16 \
+            --swap-prob 0.04 \
+            --insert-max 1 \
+            --clean-view-prob 0.30 \
+            --aux-family-weight 0.22 \
+            --aux-arity-weight 0.08 \
+            --consistency-weight 0.12 \
+            --label-smoothing 0.0 \
+            --z-loss 1e-4 \
+            --sign-slot-weight 2.0 \
+            --ema-decay 0.0 \
+            --log-every 200 \
             --out /tmp/ultron-math16-native
           ls -lh /tmp/ultron-math16-native
           cat /tmp/ultron-math16-native/CHECKSUMS.sha256
@@ -117,6 +144,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CFG: ${{ inputs.config }}
           MODE: ${{ inputs.mode }}
+          OPT: ${{ inputs.optimizer }}
           STEPS: ${{ inputs.steps }}
           DTYPE: ${{ inputs.dtype }}
         run: |
@@ -130,9 +158,11 @@ jobs:
             /tmp/ultron-math16-native/training_card.json
             /tmp/ultron-math16-native/CHECKSUMS.sha256
           )
-          NOTES="ULTRON's own from-scratch Math-16 weights (\`config=${CFG}\`, \`mode=${MODE}\`, \`steps=${STEPS}\`, \`dtype=${DTYPE}\`, MIT, SHA-256 verified). Load anytime: \`python3 tools/ask_ultron.py --download ultron-math16-native\`"
+          SUMMARY=$(python -c "import json; m=json.load(open('/tmp/ultron-math16-native/metrics.json')); e=m['efficiency']; hn=m['held_out_numbers']; hp=m['held_out_phrasings']; print(f\"{m['param_count']:,} unique ({m.get('effective_param_count', m['param_count']):,} eff) params, {m['weight_bytes']/1e6:.2f} MB {m['export_dtype']} ({e['bits_per_effective_param']:.2f} bits/eff-param, rank_ratio={e['mean_effective_rank_ratio']:.3f}) | held_out_numbers TIR {hn['tir_correct']}/{hn['total']} ({hn['tir_accuracy']*100:.1f}%) | held_out_phrasings TIR {hp['tir_correct']}/{hp['total']} ({hp['tir_accuracy']*100:.1f}%)\")")
+          NOTES="ULTRON's own from-scratch Math-16 weights (\`config=${CFG}\`, \`optimizer=${OPT}\`, \`mode=${MODE}\`, \`steps=${STEPS}\`, \`dtype=${DTYPE}\`, MIT, SHA-256 verified). ${SUMMARY}. Load anytime: \`python3 tools/ask_ultron.py --download ultron-math16-native\`"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${ASSETS[@]}" --clobber
+            gh release edit "$TAG" --notes "$NOTES"
           else
             gh release create "$TAG" "${ASSETS[@]}" \
               --title "ULTRON native weights: ultron-math16-native" \
