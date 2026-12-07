@@ -1,0 +1,138 @@
+name: Train and publish ULTRON native Math-16 weights
+
+# Trains ULTRON's own from-scratch UltronLM weights (standard HF Llama
+# `.safetensors` + digit-isolated BPE `tokenizer.json` + `CHECKSUMS.sha256` +
+# `training_card.json`) on 48 parametric word-problem families covering all 16
+# Mathematics topics, then publishes them to GitHub Release
+# `pretrained-ultron-math16-native`.
+#
+# Runs ONLY on explicit manual dispatch with typed confirmation (`train`).
+
+on:
+  workflow_dispatch:
+    inputs:
+      config:
+        description: "Native architecture size preset"
+        required: true
+        default: "base"
+        type: choice
+        options:
+          - mini
+          - base
+          - medium
+      mode:
+        description: "Training representation mode"
+        required: true
+        default: "slot"
+        type: choice
+        options:
+          - slot
+          - raw
+      steps:
+        description: "Optimizer steps"
+        required: true
+        default: "1000"
+        type: string
+      dtype:
+        description: "Export weight dtype"
+        required: true
+        default: "bf16"
+        type: choice
+        options:
+          - bf16
+          - fp32
+      seed:
+        description: "Deterministic RNG seed"
+        required: false
+        default: "42"
+        type: string
+      confirm:
+        description: "Type train to confirm training & updating the GitHub Release"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: train-native-weights
+  cancel-in-progress: false
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - name: Verify explicit confirmation
+        env:
+          CONFIRM_VALUE: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM_VALUE" != "train" ]; then
+            echo "::error::Confirmation must equal 'train'."
+            exit 1
+          fi
+
+      - name: Check out ULTRON
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+
+      - name: Install CPU PyTorch, safetensors, and SymPy
+        run: |
+          python -m pip install --upgrade pip
+          pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --no-cache-dir safetensors sympy
+
+      - name: Train ULTRON native Math-16 weights from scratch
+        env:
+          CFG: ${{ inputs.config }}
+          MODE: ${{ inputs.mode }}
+          STEPS: ${{ inputs.steps }}
+          DTYPE: ${{ inputs.dtype }}
+          SEED: ${{ inputs.seed }}
+        run: |
+          python tools/train_math16_weights.py \
+            --config "$CFG" \
+            --mode "$MODE" \
+            --steps "$STEPS" \
+            --dtype "$DTYPE" \
+            --seed "$SEED" \
+            --train-per-family 140 \
+            --eval-per-family 4 \
+            --prompt-dropout 0.28 \
+            --log-every 100 \
+            --out /tmp/ultron-math16-native
+          ls -lh /tmp/ultron-math16-native
+          cat /tmp/ultron-math16-native/CHECKSUMS.sha256
+
+      - name: Publish GitHub Release pretrained-ultron-math16-native
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CFG: ${{ inputs.config }}
+          MODE: ${{ inputs.mode }}
+          STEPS: ${{ inputs.steps }}
+          DTYPE: ${{ inputs.dtype }}
+        run: |
+          TAG="pretrained-ultron-math16-native"
+          ASSETS=(
+            /tmp/ultron-math16-native/config.json
+            /tmp/ultron-math16-native/generation_config.json
+            /tmp/ultron-math16-native/model.safetensors
+            /tmp/ultron-math16-native/tokenizer.json
+            /tmp/ultron-math16-native/tokenizer_config.json
+            /tmp/ultron-math16-native/training_card.json
+            /tmp/ultron-math16-native/CHECKSUMS.sha256
+          )
+          NOTES="ULTRON's own from-scratch Math-16 weights (\`config=${CFG}\`, \`mode=${MODE}\`, \`steps=${STEPS}\`, \`dtype=${DTYPE}\`, MIT, SHA-256 verified). Load anytime: \`python3 tools/ask_ultron.py --download ultron-math16-native\`"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+          else
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --title "ULTRON native weights: ultron-math16-native" \
+              --notes "$NOTES"
+          fi

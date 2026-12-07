@@ -1212,40 +1212,82 @@ def extract_boxed_answer(text: str) -> str | None:
 class MathWordProblemEngine:
     """Hybrid solver: exact verified math first, optional pretrained LLM for free-form STEM."""
 
-    def __init__(self, backend: TextGenerationBackend | None = None):
+    def __init__(self, backend: TextGenerationBackend | None = None, *, use_deterministic: bool = True):
         self.backend = backend
+        self.use_deterministic = use_deterministic
 
     def answer(self, question: str, *, max_new_tokens: int = 512) -> MathSolution:
-        det = solve_math_deterministic(question)
-        if det.solved or det.status == "invalid_input":
-            return det
+        if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION_CHARS:
+            return MathSolution(False, "invalid_input", "mathematics", "arithmetic", None, (), "none", False)
+        cls = classify_topic(question)
+        if self.use_deterministic:
+            det = solve_math_deterministic(question)
+            if det.solved or det.status == "invalid_input":
+                return det
+            domain, topic = det.domain, det.topic
+        else:
+            domain, topic = cls.domain, cls.topic
         if self.backend is None:
-            suggested = _DEFAULT_PRESET if det.domain == "mathematics" else _DEFAULT_STEM_PRESET
+            suggested = _DEFAULT_PRESET if domain == "mathematics" else _DEFAULT_STEM_PRESET
             hint = (
-                f"No pretrained weights loaded for open-ended {det.domain}/{det.topic} phrasing. "
+                f"No pretrained weights loaded for open-ended {domain}/{topic} phrasing. "
                 f"Run `python3 tools/ask_ultron.py --download {suggested}` or pass `--ollama qwen3:1.7b`."
             )
             return MathSolution(
                 solved=False,
                 status="needs_weights",
-                domain=det.domain,
-                topic=det.topic,
+                domain=domain,
+                topic=topic,
                 answer=None,
                 steps=(hint,),
                 method="deterministic_refusal",
                 verified=False,
             )
-        prompt = format_chat_prompt(question, domain=det.domain, topic=det.topic)
+        prompt = format_chat_prompt(question, domain=domain, topic=topic)
         raw = self.backend.generate_text(prompt, max_new_tokens=max_new_tokens)
-        extracted = extract_boxed_answer(raw) or raw.splitlines()[-1].strip() if raw.strip() else ""
+        lines = [line.strip() for line in raw.splitlines() if line.strip()]
+        out_topic = topic
+        tir_answer: str | None = None
+        tir_expr: str | None = None
+        for line in lines:
+            low_l = line.lower()
+            if low_l.startswith("topic:"):
+                cand = line.split(":", 1)[1].strip().lower()
+                if cand in STEM_TOPICS:
+                    out_topic = cand
+            elif low_l.startswith("expr:") and tir_expr is None:
+                tir_expr = line.split(":", 1)[1].strip()
+        if tir_expr:
+            from .math16_weights import bind_number_slots, evaluate_tir_expr, resolve_tir_slots
+            _, slots = bind_number_slots(question)
+            resolved_expr = resolve_tir_slots(tir_expr, slots) if slots else tir_expr
+            tir_answer = evaluate_tir_expr(resolved_expr)
+            if tir_answer is not None:
+                tir_expr = f"{tir_expr} => {resolved_expr}" if resolved_expr != tir_expr else resolved_expr
+        boxed = extract_boxed_answer(raw)
+        if tir_answer is not None:
+            extracted = tir_answer
+            method = "pretrained_tir"
+            step_lines = list(lines[:22])
+            step_lines.append(f"tir_eval({tir_expr}) = {tir_answer}")
+        elif tir_expr is not None and not boxed:
+            # Fail closed on malformed/unsafe TIR expression instead of echoing broken syntax as an answer.
+            extracted = ""
+            method = "pretrained_tir_invalid"
+            step_lines = list(lines[:22])
+            step_lines.append(f"rejected invalid or unsafe TIR expression: {tir_expr}")
+        else:
+            extracted = boxed or (lines[-1] if lines else "")
+            method = "pretrained_cot"
+            step_lines = list(lines[:24])
         return MathSolution(
             solved=bool(extracted),
-            status="model_answer" if extracted else "needs_weights",
-            domain=det.domain,
-            topic=det.topic,
+            status="model_answer" if extracted else ("invalid_model_expr" if tir_expr else "needs_weights"),
+            domain=domain,
+            topic=out_topic,
             answer=extracted or None,
-            steps=tuple(line.strip() for line in raw.splitlines() if line.strip())[:24],
-            method="pretrained_cot",
+            steps=tuple(step_lines),
+            method=method,
             verified=False,
             model_used=self.backend.name,
             raw_response=raw,
