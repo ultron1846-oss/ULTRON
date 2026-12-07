@@ -1,0 +1,120 @@
+name: Mirror pretrained weights to GitHub Releases
+
+# Bridges open-weight math/STEM checkpoints (Apache-2.0) into a GitHub Release on
+# this repository so ULTRON can reload them reliably anytime — including from
+# networks or sandboxes where huggingface.co is blocked or throttled.
+#
+# Uses automatic multi-mirror failover on the runner:
+#   1. Hugging Face Hub (canonical upstream)
+#   2. ModelScope (official Alibaba mirror)
+#   3. Kaggle Models (Google CDN mirror)
+#
+# Only safe `.safetensors` weights are mirrored (pickled `.bin`/`.pt` rejected).
+# Any file over 1.9 GB is split into `.part001`, `.part002`, ... under GitHub
+# Releases' 2 GiB asset limit, accompanied by CHECKSUMS.sha256.
+#
+# Runs ONLY on explicit manual dispatch with typed confirmation (`mirror`).
+
+on:
+  workflow_dispatch:
+    inputs:
+      preset:
+        description: "Model preset to mirror (Apache-2.0)"
+        required: true
+        default: "qwen2.5-math-1.5b"
+        type: choice
+        options:
+          - qwen2.5-math-1.5b
+          - qwen3-0.6b
+          - qwen3-1.7b
+          - qwen3-4b
+          - qwen2.5-0.5b
+          - qwen2.5-math-7b
+      mirrors:
+        description: "Comma-separated failover order"
+        required: false
+        default: "huggingface,modelscope,kaggle"
+        type: string
+      confirm:
+        description: "Type mirror to confirm creating/updating the GitHub Release"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror-pretrained-weights-${{ inputs.preset }}
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - name: Verify explicit confirmation
+        env:
+          CONFIRM_VALUE: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM_VALUE" != "mirror" ]; then
+            echo "::error::Confirmation must equal 'mirror'."
+            exit 1
+          fi
+
+      - name: Check out ULTRON
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Free runner disk space for larger models
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+
+      - name: Install safetensors and mirror SDKs
+        run: |
+          python -m pip install --upgrade pip
+          pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --no-cache-dir safetensors sympy huggingface_hub modelscope kagglehub
+
+      - name: Download weights with automatic mirror failover
+        env:
+          PRESET: ${{ inputs.preset }}
+          MIRRORS: ${{ inputs.mirrors }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python tools/ask_ultron.py \
+            --download "$PRESET" \
+            --mirrors "$MIRRORS" \
+            --cache-dir /tmp/ultron-raw-cache
+
+      - name: Pack, split under 1.9 GB, and compute SHA-256 checksums
+        env:
+          PRESET: ${{ inputs.preset }}
+        run: |
+          python tools/ask_ultron.py \
+            --mirror-pack "/tmp/ultron-raw-cache/$PRESET" \
+            --out /tmp/ultron-release-assets
+          ls -lh /tmp/ultron-release-assets
+          cat /tmp/ultron-release-assets/CHECKSUMS.sha256
+
+      - name: Publish GitHub Release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRESET: ${{ inputs.preset }}
+        run: |
+          TAG="pretrained-${PRESET}"
+          NOTES="Apache-2.0 open-weight mirror for ULTRON preset \`${PRESET}\` (.safetensors only, SHA-256 verified via CHECKSUMS.sha256). Load anytime with: \`python3 tools/ask_ultron.py --download ${PRESET}\`"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" /tmp/ultron-release-assets/* --clobber
+          else
+            gh release create "$TAG" /tmp/ultron-release-assets/* \
+              --title "Pretrained weights: ${PRESET}" \
+              --notes "$NOTES"
+          fi
