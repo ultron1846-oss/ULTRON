@@ -876,6 +876,42 @@
       "value": 4.515,
       "key": "efficiency.bits_per_effective_param",
       "notes": "effective bits stored per active parameter combining 3x2 cross-layer projection sharing (1.87x) with per-row int8 weight quantization (3.85x) = 7.09x compression vs unshared fp32 (vs v3 16.017 bits/param)"
+    },
+    {
+      "revision": "f3bd104",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/resumable_train.py --verify-equivalence --config loop --optimizer muon --prompt-version 2 --steps 6 --split-step 3 --batch-size 4 --train-per-family 2 --seed 42 --dtype int8 --out {out}",
+      "out": "/tmp/ultron-reg-resumable-sync-loop-muon",
+      "unit": "max_abs",
+      "name": "resumable-sync-muon-weight-diff",
+      "value": 0.0,
+      "key": "max_weight_diff",
+      "notes": "exact bit-for-bit safetensors weight match between uninterrupted 6-step loop/Muon/int8 training and split 0->3 -> push -> wipe local -> SHA-256 pull -> resume 3->6 across a fresh directory"
+    },
+    {
+      "revision": "f3bd104",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/resumable_train.py --verify-equivalence --config loop --optimizer muon --prompt-version 2 --steps 6 --split-step 3 --batch-size 4 --train-per-family 2 --seed 42 --dtype int8 --out {out}",
+      "out": "/tmp/ultron-reg-resumable-sync-loop-muon",
+      "unit": "max_abs",
+      "name": "resumable-sync-muon-loss-diff",
+      "value": 0.0,
+      "key": "max_loss_diff",
+      "notes": "exact loss-trajectory parity between uninterrupted and interrupted/synced/resumed loop/Muon training (baseline_final_loss = resumed_final_loss = 4.924236)"
+    },
+    {
+      "revision": "f3bd104",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/resumable_train.py --verify-equivalence --config loop --optimizer muon --prompt-version 2 --steps 6 --split-step 3 --batch-size 4 --train-per-family 2 --seed 42 --dtype int8 --out {out}",
+      "out": "/tmp/ultron-reg-resumable-sync-loop-muon",
+      "unit": "problems",
+      "name": "resumable-sync-checksum-problems",
+      "value": 0.0,
+      "key": "checksum_problems",
+      "notes": "zero CHECKSUMS.sha256 mismatches across baseline and interrupted/synced/resumed safetensors exports"
     }
   ]
 }

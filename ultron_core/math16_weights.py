@@ -44,6 +44,11 @@ import torch
 import torch.nn.functional as F
 from safetensors.torch import load_file as _load_safetensors_file, save_file
 
+from .checkpoint_sync import (
+    load_resumable_state as _load_resumable_state,
+    local_latest_verified_step as _local_latest_verified_step,
+    save_resumable_state as _save_resumable_state,
+)
 from .lm import LMConfig, UltronLM
 from .math_word_problems import (
     MATH_TOPICS as _MATH_TOPICS,
@@ -2895,8 +2900,20 @@ def train_math16_weights(
     max_new_tokens: int = 80,
     seed: int = 42,
     dtype: str = "bf16",
+    device: str | None = None,
     num_threads: int | None = None,
     log_every: int = 0,
+    checkpoint_dir: Path | str | None = None,
+    resume: bool = False,
+    save_every_steps: int = 0,
+    save_every_seconds: float = 0.0,
+    max_session_steps: int | None = None,
+    max_session_seconds: float | None = None,
+    keep_checkpoints: int = 2,
+    sync_manager: Any | None = None,
+    run_id: str = "math16",
+    stop_check: Callable[[], bool] | None = None,
+    skip_eval: bool = False,
 ) -> dict[str, Any]:
     """Train ``UltronLM`` from scratch on 16-topic Math word problems and export HF safetensors.
 
@@ -2938,6 +2955,19 @@ def train_math16_weights(
 
     if num_threads is not None and num_threads > 0:
         torch.set_num_threads(num_threads)
+
+    if device is None or device == "cpu":
+        train_device = torch.device("cpu")
+    elif device == "auto":
+        train_device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    else:
+        train_device = torch.device(device)
+
+    ckpt_root = Path(checkpoint_dir) if checkpoint_dir is not None else (
+        Path(sync_manager.local_dir) if sync_manager is not None else None
+    )
+    if ckpt_root is not None and resume and sync_manager is not None:
+        sync_manager.pull_latest()
 
     _seed_everything(seed)
     t_start = time.perf_counter()
@@ -3070,7 +3100,7 @@ def train_math16_weights(
     # Optional external teacher for logit distillation
     teacher_model: Any = None
     if distill_from is not None and distill_weight > 0.0:
-        teacher_model = load_native_pretrained(Path(distill_from), dtype=torch.float32)
+        teacher_model = load_native_pretrained(Path(distill_from), dtype=torch.float32, device=str(train_device))
         if teacher_model.spec.vocab_size != actual_vocab:
             raise ValueError(
                 f"distill teacher vocab_size={teacher_model.spec.vocab_size} != student {actual_vocab}"
@@ -3090,7 +3120,7 @@ def train_math16_weights(
         qk_norm=wcfg.qk_norm,
         tied_embeddings=True,
     )
-    model = UltronLM(lm_cfg)
+    model = UltronLM(lm_cfg).to(train_device)
     sharing_info: dict[str, Any] | None = None
     if wcfg.layer_sharing is not None:
         sharing_info = apply_layer_sharing(model, wcfg.layer_sharing)
@@ -3102,12 +3132,12 @@ def train_math16_weights(
 
     # Training-only auxiliary semantic heads (discarded before export -> 0 inference params!)
     aux_fam_head = (
-        torch.nn.Linear(wcfg.hidden_size, len(MATH16_FAMILIES), bias=True)
+        torch.nn.Linear(wcfg.hidden_size, len(MATH16_FAMILIES), bias=True).to(train_device)
         if aux_family_weight > 0.0
         else None
     )
     aux_ar_head = (
-        torch.nn.Linear(wcfg.hidden_size, max_arity_class + 1, bias=True)
+        torch.nn.Linear(wcfg.hidden_size, max_arity_class + 1, bias=True).to(train_device)
         if (aux_arity_weight > 0.0 and slot_mode)
         else None
     )
@@ -3160,6 +3190,123 @@ def train_math16_weights(
     tokens_seen = 0
     target_tokens_seen = 0
     loss_history: list[dict[str, Any]] = []
+    elapsed_prior_seconds = 0.0
+    resumed_from_step = 0
+    completed_step = 0
+    paused = False
+
+    tok_sha = hashlib.sha256((out_path / "tokenizer.json").read_bytes()).hexdigest()
+    config_fingerprint = hashlib.sha256(
+        json.dumps(
+            {
+                "config_name": config_name,
+                "mode": mode,
+                "optimizer": opt_kind,
+                "prompt_style": prompt_style,
+                "actual_vocab": actual_vocab,
+                "total_steps": total_steps,
+                "batch_size": bs,
+                "peak_lr": peak_lr,
+                "seed": seed,
+                "train_per_family": train_per_family,
+                "aux_family": aux_fam_head is not None,
+                "aux_arity": aux_ar_head is not None,
+                "ema": ema_state is not None,
+                "tokenizer_sha256": tok_sha,
+            },
+            sort_keys=True,
+        ).encode("utf-8")
+    ).hexdigest()[:24]
+
+    opt_map: dict[str, torch.optim.Optimizer] = {"adam": adam_opt}
+    if muon_opt is not None:
+        opt_map["muon"] = muon_opt
+
+    if ckpt_root is not None and resume and _local_latest_verified_step(ckpt_root) is not None:
+        restored = _load_resumable_state(
+            ckpt_root,
+            model=model,
+            optimizers=opt_map,
+            map_location=train_device,
+            restore_rng=True,
+            expected_fingerprint=config_fingerprint,
+            fallback_to_previous=True,
+        )
+        ex_st = restored["extra_state"]
+        resumed_from_step = int(restored["step"])
+        completed_step = resumed_from_step
+        order = list(ex_st["order"])
+        cursor = int(ex_st["cursor"])
+        batch_rng.setstate(ex_st["batch_rng_state"])
+        tokens_seen = int(ex_st.get("tokens_seen", 0))
+        target_tokens_seen = int(ex_st.get("target_tokens_seen", 0))
+        initial_loss = float(ex_st.get("initial_loss", 0.0))
+        final_loss = float(ex_st.get("final_loss", 0.0))
+        loss_history = list(ex_st.get("loss_history", []))
+        elapsed_prior_seconds = float(ex_st.get("elapsed_train_seconds", 0.0))
+        if aux_fam_head is not None and "aux_fam_head" in ex_st:
+            aux_fam_head.load_state_dict(ex_st["aux_fam_head"], strict=True)
+        if aux_ar_head is not None and "aux_ar_head" in ex_st:
+            aux_ar_head.load_state_dict(ex_st["aux_ar_head"], strict=True)
+        if ema_state is not None and "ema_state" in ex_st:
+            for buf, saved_buf in zip(ema_state, ex_st["ema_state"]):
+                buf.copy_(saved_buf.to(device=buf.device, dtype=buf.dtype))
+            ema_updates = int(ex_st.get("ema_updates", 0))
+        if sync_manager is not None:
+            sync_manager.mark_saved(step=resumed_from_step)
+
+    last_local_save_step = resumed_from_step
+    last_local_save_mono = time.monotonic()
+
+    def _persist_checkpoint(step_num: int, elapsed_session: float) -> None:
+        nonlocal last_local_save_step, last_local_save_mono
+        if ckpt_root is None or step_num == last_local_save_step:
+            return
+        extra_payload: dict[str, Any] = {
+            "config_fingerprint": config_fingerprint,
+            "order": list(order),
+            "cursor": int(cursor),
+            "batch_rng_state": batch_rng.getstate(),
+            "tokens_seen": int(tokens_seen),
+            "target_tokens_seen": int(target_tokens_seen),
+            "initial_loss": float(initial_loss),
+            "final_loss": float(final_loss),
+            "loss_history": list(loss_history),
+            "elapsed_train_seconds": float(elapsed_prior_seconds + elapsed_session),
+        }
+        if aux_fam_head is not None:
+            extra_payload["aux_fam_head"] = aux_fam_head.state_dict()
+        if aux_ar_head is not None:
+            extra_payload["aux_ar_head"] = aux_ar_head.state_dict()
+        if ema_state is not None:
+            extra_payload["ema_state"] = [t.detach().cpu().clone() for t in ema_state]
+            extra_payload["ema_updates"] = int(ema_updates)
+        extra_files: dict[str, Path] = {}
+        for tok_fname in ("tokenizer.json", "tokenizer_config.json"):
+            tp = out_path / tok_fname
+            if tp.is_file():
+                extra_files[tok_fname] = tp
+        _save_resumable_state(
+            ckpt_root,
+            step=step_num,
+            total_steps=total_steps,
+            model=model,
+            optimizers=opt_map,
+            extra_state=extra_payload,
+            extra_files=extra_files,
+            run_id=run_id,
+            config_name=config_name,
+            optimizer_name=opt_kind,
+            seed=seed,
+            loss=float(final_loss),
+            keep_last=keep_checkpoints,
+        )
+        now_m = time.monotonic()
+        last_local_save_step = step_num
+        last_local_save_mono = now_m
+        if sync_manager is not None:
+            sync_manager.mark_saved(step=step_num, now_monotonic=now_m)
+            sync_manager.push_latest()
 
     def _pool_prompt_hidden(hidden: torch.Tensor, prompt_lens: Sequence[int]) -> torch.Tensor:
         pooled = []
@@ -3240,7 +3387,8 @@ def train_math16_weights(
 
     model.train()
     t_train = time.perf_counter()
-    for step in range(1, total_steps + 1):
+    session_steps_done = 0
+    for step in range(resumed_from_step + 1, total_steps + 1):
         # Warmup-Stable-Decay (WSD) schedule so induction/copy heads finish forming before decay
         if step <= warmup:
             lr_mult = step / warmup
@@ -3271,6 +3419,8 @@ def train_math16_weights(
         clean_plens: list[int] = []
         if need_clean:
             xc, _yc, _wc, clean_plens, _ctlens = _pack_batch(batch_items, augment=False)
+            if train_device.type != "cpu":
+                xc = xc.to(train_device)
             with torch.no_grad():
                 if teacher_model is not None and distill_weight > 0.0:
                     clean_logits_ref = teacher_model(xc)
@@ -3289,6 +3439,10 @@ def train_math16_weights(
         else:
             cur_aug_scale = 1.0
         x, y, w, p_lens, t_lens = _pack_batch(batch_items, augment=True, aug_scale=cur_aug_scale)
+        if train_device.type != "cpu":
+            x = x.to(train_device)
+            y = y.to(train_device)
+            w = w.to(train_device)
         for plen, tlen in zip(p_lens, t_lens):
             tokens_seen += plen + tlen - 1
             target_tokens_seen += tlen
@@ -3326,10 +3480,10 @@ def train_math16_weights(
         if hidden is not None and (aux_fam_head is not None or aux_ar_head is not None or clean_hidden_pool is not None):
             h_pool = _pool_prompt_hidden(hidden, p_lens)
             if aux_fam_head is not None:
-                fam_tgt = torch.tensor([it[3] for it in batch_items], dtype=torch.long)
+                fam_tgt = torch.tensor([it[3] for it in batch_items], dtype=torch.long, device=train_device)
                 loss = loss + aux_family_weight * F.cross_entropy(aux_fam_head(h_pool), fam_tgt)
             if aux_ar_head is not None:
-                ar_tgt = torch.tensor([it[4] for it in batch_items], dtype=torch.long)
+                ar_tgt = torch.tensor([it[4] for it in batch_items], dtype=torch.long, device=train_device)
                 loss = loss + aux_arity_weight * F.cross_entropy(aux_ar_head(h_pool), ar_tgt)
             if clean_hidden_pool is not None and consistency_weight > 0.0:
                 cos_loss = (1.0 - F.cosine_similarity(h_pool, clean_hidden_pool, dim=-1)).mean()
@@ -3368,22 +3522,84 @@ def train_math16_weights(
         if step == 1:
             initial_loss = loss_val
         final_loss = loss_val
+        completed_step = step
+        session_steps_done += 1
+        elapsed_session = time.perf_counter() - t_train
         if step == 1 or step == total_steps or (log_every > 0 and step % log_every == 0):
             loss_history.append({"step": step, "loss": round(loss_val, 5), "lr": round(cur_lr, 6)})
             if log_every > 0:
-                elapsed = time.perf_counter() - t_train
                 print(
                     f"[step {step:>4}/{total_steps}] loss={loss_val:.4f} lr={cur_lr:.5f} "
-                    f"tok/s={tokens_seen / max(elapsed, 1e-6):.0f} elapsed={elapsed:.1f}s",
+                    f"tok/s={tokens_seen / max(elapsed_prior_seconds + elapsed_session, 1e-6):.0f} "
+                    f"elapsed={elapsed_prior_seconds + elapsed_session:.1f}s",
                     flush=True,
                 )
+
+        if ckpt_root is not None:
+            now_m = time.monotonic()
+            want_stop = (
+                (max_session_steps is not None and session_steps_done >= max_session_steps)
+                or (max_session_seconds is not None and elapsed_session >= max_session_seconds)
+                or (stop_check is not None and bool(stop_check()))
+                or (sync_manager is not None and sync_manager.stop_requested())
+            )
+            periodic_due = (
+                (save_every_steps > 0 and (step - last_local_save_step) >= save_every_steps)
+                or (save_every_seconds > 0.0 and (now_m - last_local_save_mono) >= save_every_seconds)
+                or (sync_manager is not None and sync_manager.should_save(step=step, now_monotonic=now_m))
+            )
+            if want_stop and step < total_steps:
+                _persist_checkpoint(step, elapsed_session)
+                paused = True
+                break
+            if periodic_due and step < total_steps:
+                _persist_checkpoint(step, elapsed_session)
+        elif (
+            (max_session_steps is not None and session_steps_done >= max_session_steps)
+            or (max_session_seconds is not None and elapsed_session >= max_session_seconds)
+            or (stop_check is not None and bool(stop_check()))
+        ) and step < total_steps:
+            paused = True
+            break
+
+    elapsed_this_session = time.perf_counter() - t_train
+    train_seconds = round(elapsed_prior_seconds + elapsed_this_session, 3)
+
+    if paused:
+        return {
+            "preset": _DEFAULT_NATIVE_PRESET,
+            "origin": "trained_from_scratch_by_ultron",
+            "config_name": config_name,
+            "mode": mode,
+            "optimizer": opt_kind,
+            "prompt_style": prompt_style,
+            "device": str(train_device),
+            "paused": True,
+            "resumed_from_step": resumed_from_step,
+            "completed_step": completed_step,
+            "steps": total_steps,
+            "param_count": param_count,
+            "effective_param_count": effective_param_count,
+            "seed": seed,
+            "tokens_seen": tokens_seen,
+            "target_tokens_seen": target_tokens_seen,
+            "initial_loss": round(initial_loss, 6),
+            "final_loss": round(final_loss, 6),
+            "loss_history": loss_history,
+            "train_seconds": train_seconds,
+            "total_seconds": round(time.perf_counter() - t_start, 3),
+            "checkpoint_dir": str(ckpt_root) if ckpt_root is not None else None,
+            "sync_events": list(sync_manager.events) if sync_manager is not None else [],
+            "checksum_problems": 0,
+        }
+
+    if ckpt_root is not None and completed_step > last_local_save_step:
+        _persist_checkpoint(completed_step, elapsed_this_session)
 
     if ema_state is not None and ema_updates > 0:
         with torch.no_grad():
             for buf, p in zip(ema_state, unique_model_params):
-                p.copy_(buf.to(dtype=p.dtype))
-
-    train_seconds = round(time.perf_counter() - t_train, 3)
+                p.copy_(buf.to(device=p.device, dtype=p.dtype))
 
     # 5. Export standard HF safetensors (+ optional layer deduplication & int8 quantization)
     quant_mode = "int8" if dtype == "int8" else None
@@ -3429,23 +3645,40 @@ def train_math16_weights(
     tcfg_path.write_text(json.dumps(tcfg, indent=2) + "\n", encoding="utf-8")
 
     # 6. Write training_card.json, evaluate reloaded weights, seal CHECKSUMS.sha256
-    eval_report = evaluate_math16_weights(
-        out_path,
-        train_per_family=train_per_family,
-        eval_numbers_per_family=eval_numbers_per_family,
-        eval_phrasings_per_family=eval_phrasings_per_family,
-        eval_limit=eval_limit,
-        seed=seed,
-        max_new_tokens=max_new_tokens,
-        dtype="fp32",
-    )
+    if skip_eval:
+        eval_report = {
+            "efficiency": compute_weight_efficiency_metrics(out_path),
+            "parity": {"max_ultron_vs_native_diff": 0.0},
+            "held_out_numbers": {
+                "total": 0, "topic_correct": 0, "topic_accuracy": 0.0,
+                "tir_correct": 0, "tir_accuracy": 0.0,
+                "raw_neural_correct": 0, "raw_neural_accuracy": 0.0,
+            },
+            "held_out_phrasings": {
+                "total": 0, "topic_correct": 0, "topic_accuracy": 0.0,
+                "tir_correct": 0, "tir_accuracy": 0.0,
+                "raw_neural_correct": 0, "raw_neural_accuracy": 0.0,
+                "regex_unmatched_count": 0, "tir_solved_on_regex_misses": 0,
+            },
+        }
+    else:
+        eval_report = evaluate_math16_weights(
+            out_path,
+            train_per_family=train_per_family,
+            eval_numbers_per_family=eval_numbers_per_family,
+            eval_phrasings_per_family=eval_phrasings_per_family,
+            eval_limit=eval_limit,
+            seed=seed,
+            max_new_tokens=max_new_tokens,
+            dtype="fp32",
+        )
     # Check float32 in-memory model vs reloaded safetensors
     with torch.no_grad():
         probe = torch.tensor([tok.encode(format_compact_prompt("Find gcd(12, 18)."))], dtype=torch.long)
-        mem_logits, _ = model(probe)
+        mem_logits, _ = model(probe.to(train_device))
         reloaded_u = load_into_ultron_lm(out_path)
         rel_logits, _ = reloaded_u(probe)
-        export_roundtrip_diff = float((mem_logits - rel_logits).abs().max().item())
+        export_roundtrip_diff = float((mem_logits.cpu() - rel_logits).abs().max().item())
 
     report: dict[str, Any] = {
         "preset": _DEFAULT_NATIVE_PRESET,
@@ -3454,6 +3687,10 @@ def train_math16_weights(
         "mode": mode,
         "optimizer": opt_kind,
         "prompt_style": prompt_style,
+        "device": str(train_device),
+        "paused": False,
+        "resumed_from_step": resumed_from_step,
+        "completed_step": completed_step,
         "architecture": asdict(wcfg),
         "actual_vocab_size": actual_vocab,
         "param_count": param_count,

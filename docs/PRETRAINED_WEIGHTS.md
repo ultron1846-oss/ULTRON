@@ -148,6 +148,34 @@ python3 tools/ask_ultron.py --ask "Prove sqrt(2) is irrational." --ollama mighty
 Open `notebooks/ULTRON_PRETRAINED_MATH.ipynb` in Colab (free T4 GPU). It caches downloaded
 weights inside `MyDrive/ultron-model-cache` so every future session loads without re-downloading.
 
+### Path 4 — Auto-resumable training with checkpoint sync (Colab / Kaggle / any GPU)
+
+For interruptible GPU sessions on a single authorized account (your own Colab account,
+your own Kaggle account, Lightning AI, or a rented GPU), open
+`notebooks/ULTRON_RESUMABLE_GPU_TRAIN.ipynb` or run `tools/resumable_train.py`.
+It atomically saves `model`, `Muon` + `AdamW` optimizer state, LR schedulers, Python/PyTorch/NumPy
+RNG state, batch cursor, EMA, and auxiliary heads with per-file SHA-256 manifests every *N* steps
+or *M* minutes (and on `SIGTERM`/`SIGINT`), syncs to your mounted Google Drive and/or a private
+Hugging Face Hub repository (`HF_TOKEN` read strictly from env or notebook secrets), and resumes
+from the highest verified step when you start your next session:
+
+```bash
+# Auto-resume v4 training synced to Drive and/or a private Hugging Face repo
+python3 tools/resumable_train.py --v4-recipe --device auto \
+  --checkpoint-dir /tmp/ultron-ckpt \
+  --sync-dir /content/drive/MyDrive/ULTRON/resumable \
+  --hf-repo <owner>/<repo> \
+  --save-every-steps 100 --save-every-seconds 900 \
+  --max-session-seconds 10800 --out /tmp/ultron-math16-native
+
+# Standalone sync/verify for any ULTRON snapshot directory (pull | push | status | verify)
+python3 tools/resumable_train.py --sync-only pull \
+  --checkpoint-dir /tmp/ultron-ckpt --hf-repo <owner>/<repo>
+
+# Verify exact bit-for-bit interrupt -> push -> wipe -> pull -> resume parity
+python3 tools/resumable_train.py --verify-equivalence --out /tmp/ultron-resume-eq
+```
+
 ## Architecture parity (native PyTorch on ULTRON's own attention primitives)
 
 ULTRON's `ultron_core/attention.py` already uses pre-norm `RMSNorm` (float32-upcast), exact
