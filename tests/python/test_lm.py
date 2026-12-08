@@ -251,10 +251,10 @@ class BatchGenerationTest(unittest.TestCase):
     def test_batch_with_prefix_caches_uses_independent_cache_copies(self):
         prefix = [5, 6]
         caches = self.model.prefill(prefix)
-        first = self.model.generate_batch([[prefix + [7]], [prefix + [8]]],
+        first = self.model.generate_batch([prefix + [7], prefix + [8]],
                                            max_new_tokens=3,
                                            prefix_caches=caches)
-        second = self.model.generate_batch([[prefix + [7]], [prefix + [8]]],
+        second = self.model.generate_batch([prefix + [7], prefix + [8]],
                                             max_new_tokens=3,
                                             prefix_caches=caches)
         self.assertEqual(first, second)
