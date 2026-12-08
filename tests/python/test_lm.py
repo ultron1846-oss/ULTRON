@@ -372,5 +372,78 @@ class MetricTest(unittest.TestCase):
                          * (model.config.hidden_size // model.config.num_heads) * 2)
 
 
+class GenerateWithThinkingTest(unittest.TestCase):
+    """Generation 1: hybrid visible <thinking> blocks + hidden thinking budget."""
+
+    def setUp(self):
+        self.model = UltronLM(small_config(context=48), seed=2)
+
+    def test_returns_full_dict(self):
+        result = self.model.generate_with_thinking("What is 2 + 2?", max_new_tokens=8)
+        self.assertIn("thinking", result)
+        self.assertIn("answer", result)
+        self.assertIn("thinking_tokens", result)
+        self.assertIn("answer_tokens", result)
+        self.assertIn("raw_tokens", result)
+        self.assertIn("raw_text", result)
+        self.assertIn("phases", result)
+        self.assertIn("thinking_visible", result)
+        self.assertIn("thinking_budget", result)
+        self.assertEqual(result["raw_tokens"], result["thinking_tokens"] + result["answer_tokens"])
+        self.assertEqual(result["raw_text"], result["thinking"] + result["answer"])
+
+    def test_thinking_visible_true(self):
+        result = self.model.generate_with_thinking(
+            "What is 3 * 5?", max_new_tokens=8, thinking_visible=True
+        )
+        self.assertTrue(result["thinking_visible"])
+        self.assertIsInstance(result["thinking"], str)
+        self.assertGreater(len(result["thinking"]), 0)
+
+    def test_thinking_visible_false(self):
+        result = self.model.generate_with_thinking(
+            "What is 3 * 5?", max_new_tokens=8, thinking_visible=False
+        )
+        self.assertFalse(result["thinking_visible"])
+        self.assertEqual(result["thinking"], "")
+        self.assertGreater(len(result["answer"]), 0)
+        self.assertGreater(result["thinking_tokens"], 0)
+
+    def test_thinking_budget_limits_thinking_tokens(self):
+        result = self.model.generate_with_thinking(
+            "What is 7 + 8?", max_new_tokens=16, thinking_budget=4
+        )
+        self.assertLessEqual(result["thinking_tokens"], 4)
+
+    def test_thinking_budget_default(self):
+        result = self.model.generate_with_thinking("What is 1 + 1?", max_new_tokens=16)
+        self.assertEqual(result["thinking_budget"], min(32, 16))
+
+    def test_all_four_protocol_phases_present(self):
+        result = self.model.generate_with_thinking("What is 2 + 2?", max_new_tokens=8)
+        phase_names = {p["name"] for p in result["phases"]}
+        self.assertEqual(phase_names, {"decomposition", "hypotheses", "red_team", "synthesis"})
+
+    def test_generate_still_works(self):
+        produced = self.model.generate([1, 2, 3], max_new_tokens=6)
+        self.assertEqual(len(produced), 6)
+
+    def test_generate_batch_still_works(self):
+        produced = self.model.generate_batch([[1, 2], [3, 4]], max_new_tokens=4)
+        self.assertEqual(len(produced), 2)
+
+    def test_empty_prompt_raises(self):
+        with self.assertRaises(LMError):
+            self.model.generate_with_thinking("", max_new_tokens=4)
+
+    def test_zero_max_new_tokens_raises(self):
+        with self.assertRaises(LMError):
+            self.model.generate_with_thinking("What is 1 + 1?", max_new_tokens=0)
+
+    def test_context_overflow_raises(self):
+        with self.assertRaises(LMError):
+            self.model.generate_with_thinking("What is 1 + 1?", max_new_tokens=100)
+
+
 if __name__ == "__main__":
     unittest.main()

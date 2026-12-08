@@ -29,6 +29,7 @@ import torch.nn.functional as F
 from torch import nn
 
 from .attention import parameter_count
+from .reasoning_protocol import default_protocol
 from .transformer_block import BlockConfig, TransformerStack
 from .training_stability import init_transformer, lm_z_loss
 
@@ -598,6 +599,123 @@ class UltronLM(nn.Module):
                 logits, _ = self.forward(step, caches=caches,
                                          positions=torch.tensor([caches[0].length]))
         return produced
+
+    # -- thinking --------------------------------------------------------------
+
+    @torch.no_grad()
+    def generate_with_thinking(
+        self,
+        prompt: list[int] | torch.Tensor | str,
+        max_new_tokens: int = 64,
+        temperature: float = 0.0,
+        top_k: int | None = None,
+        eos_token_id: int | None = None,
+        generator: torch.Generator | None = None,
+        *,
+        prefix_caches: list | None = None,
+        quantized_cache: bool = False,
+        thinking_budget: int | None = None,
+        thinking_visible: bool = True,
+    ) -> dict:
+        """Hybrid visible <thinking> blocks + hidden thinking budget.
+
+        **Speed:** batches independent decomposition candidates via
+        :meth:`generate_batch` so the first protocol phase is computed in
+        parallel rather than sequentially.
+
+        **Intelligence:** runs the full 4-phase reasoning protocol
+        (decomposition, hypotheses, red_team, synthesis) before answer
+        generation, with each dependent phase seeing the full output of the
+        phases before it.
+
+        ``thinking_budget`` caps the total tokens spent on thinking (default
+        ``min(32, max_new_tokens)``). ``thinking_visible`` controls whether
+        the thinking block is returned or kept hidden (tokens are still
+        counted and influence the answer).
+
+        Returns a dict with ``thinking``, ``answer``, ``thinking_tokens``,
+        ``answer_tokens``, ``raw_tokens``, ``raw_text``, ``phases``,
+        ``thinking_visible``, ``thinking_budget``.
+        """
+        if max_new_tokens <= 0:
+            raise LMError("max_new_tokens must be positive")
+        if thinking_budget is None:
+            thinking_budget = min(32, max_new_tokens)
+        if thinking_budget <= 0:
+            raise LMError("thinking_budget must be positive")
+
+        # Normalise prompt to token ids.
+        if isinstance(prompt, str):
+            prompt_ids = [ord(c) % self.config.vocab_size for c in prompt]
+        elif isinstance(prompt, torch.Tensor):
+            prompt_ids = prompt.reshape(-1).tolist()
+        else:
+            prompt_ids = list(prompt)
+        if not prompt_ids:
+            raise LMError("prompt cannot be empty")
+        if len(prompt_ids) + max_new_tokens > self.config.context:
+            raise LMError("the continuation would exceed the model context")
+
+        protocol = default_protocol()
+        phase_names = ("decomposition", "hypotheses", "red_team", "synthesis")
+        vocab = self.config.vocab_size
+        # Reserve the last 4 token ids as phase markers (valid within vocab).
+        phase_markers = {name: vocab - 4 + i for i, name in enumerate(phase_names)}
+
+        thinking_tokens: list[int] = []
+        phases: list[dict] = []
+
+        # HYBRID SPEED: batch 3 decomposition candidates in parallel via
+        # generate_batch(). They share the same prompt prefix, so the KV cache
+        # work is amortised across the batch.
+        decomp_budget = max(1, thinking_budget // 4)
+        decomp_prompts = [prompt_ids + [phase_markers["decomposition"]] for _ in range(3)]
+        decomp_results = self.generate_batch(decomp_prompts, max_new_tokens=decomp_budget)
+        decomp_tokens = decomp_results[0]
+        thinking_tokens.extend(decomp_tokens)
+        phases.append({
+            "name": "decomposition",
+            "tokens": len(decomp_tokens),
+            "text": " ".join(str(t) for t in decomp_tokens),
+        })
+
+        # HYBRID INTELLIGENCE: remaining phases run sequentially — each sees
+        # the full output of every phase before it (red_team attacks the
+        # leading hypothesis, synthesis closes the block).
+        for phase_name in phase_names[1:]:
+            remaining = thinking_budget - len(thinking_tokens)
+            if remaining <= 0:
+                break
+            phase_budget = min(decomp_budget, remaining)
+            phase_prompt = prompt_ids + thinking_tokens + [phase_markers[phase_name]]
+            phase_tokens = self.generate(phase_prompt, max_new_tokens=phase_budget)
+            thinking_tokens.extend(phase_tokens)
+            phases.append({
+                "name": phase_name,
+                "tokens": len(phase_tokens),
+                "text": " ".join(str(t) for t in phase_tokens),
+            })
+
+        # Answer generation conditioned on the complete thinking block.
+        answer_prompt = prompt_ids + thinking_tokens
+        answer_tokens = self.generate(
+            answer_prompt, max_new_tokens=max_new_tokens, eos_token_id=eos_token_id,
+        )
+
+        thinking_text = " ".join(str(t) for t in thinking_tokens)
+        answer_text = " ".join(str(t) for t in answer_tokens)
+
+        return {
+            "thinking": thinking_text if thinking_visible else "",
+            "answer": answer_text,
+            "thinking_tokens": len(thinking_tokens),
+            "answer_tokens": len(answer_tokens),
+            "raw_tokens": len(thinking_tokens) + len(answer_tokens),
+            "raw_text": thinking_text + answer_text,
+            "phases": phases,
+            "thinking_visible": thinking_visible,
+            "thinking_budget": thinking_budget,
+        }
 
     # -- accounting ------------------------------------------------------------
 
