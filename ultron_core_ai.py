@@ -79,29 +79,29 @@ Contents, in dependency order:
   19613  ultron_core/fluids.py
   19885  ultron_core/heat_transfer.py
   20194  ultron_core/lm.py
-  20867  ultron_core/magnetism.py
-  21185  ultron_core/model.py
-  21618  ultron_core/nuclear.py
-  21871  ultron_core/polynomial_verifier.py
-  22044  ultron_core/quantum.py
-  22333  ultron_core/relativity.py
-  22615  ultron_core/statistical_mechanics.py
-  22853  ultron_core/symbolic.py
-  22986  ultron_core/thermodynamics.py
-  23361  ultron_core/training.py
-  24251  ultron_core/waves.py
-  24537  ultron_core/algebraic_arithmetic.py
-  24880  ultron_core/compress/report.py
-  25061  ultron_core/dataset_split_manifest.py
-  25468  ultron_core/inference.py
-  25913  ultron_core/math_solver_tool.py
-  26124  ultron_core/pretrain.py
-  26539  ultron_core/scale.py
-  26902  ultron_core/sft.py
-  27220  ultron_core/squarefree.py
-  27380  ultron_core/indexed_verified_dataset.py
-  27770  ultron_core/test_time.py
-  28187  ultron_core/verified_dataset.py
+  20905  ultron_core/magnetism.py
+  21223  ultron_core/model.py
+  21656  ultron_core/nuclear.py
+  21909  ultron_core/polynomial_verifier.py
+  22082  ultron_core/quantum.py
+  22371  ultron_core/relativity.py
+  22653  ultron_core/statistical_mechanics.py
+  22891  ultron_core/symbolic.py
+  23024  ultron_core/thermodynamics.py
+  23399  ultron_core/training.py
+  24289  ultron_core/waves.py
+  24575  ultron_core/algebraic_arithmetic.py
+  24918  ultron_core/compress/report.py
+  25099  ultron_core/dataset_split_manifest.py
+  25506  ultron_core/inference.py
+  25951  ultron_core/math_solver_tool.py
+  26162  ultron_core/pretrain.py
+  26577  ultron_core/scale.py
+  26940  ultron_core/sft.py
+  27258  ultron_core/squarefree.py
+  27418  ultron_core/indexed_verified_dataset.py
+  27808  ultron_core/test_time.py
+  28225  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -20784,6 +20784,8 @@ class UltronLM(nn.Module):
         prompts: list[list[int]],
         max_new_tokens: int = 32,
         eos_token_id: int | None = None,
+        *,
+        prefix_caches: list | None = None,
     ) -> list[list[int]]:
         """Greedy continuation for many prompts at once, in input order.
 
@@ -20795,27 +20797,63 @@ class UltronLM(nn.Module):
 
         A row that emits the end tag keeps decoding into a buffer nobody reads, which
         costs a few tokens and keeps every row at the same cache position.
+
+        With ``prefix_caches`` (from :meth:`prefill`), each prompt's prefix is computed
+        once and shared across the batch; only the suffix tokens after the prefix are
+        prefilled. Each group of equal-length suffixes gets its own copy of the caches.
         """
         if max_new_tokens < 0:
             raise LMError("max_new_tokens cannot be negative")
         if not prompts:
             raise LMError("no prompts to generate from")
+
+        prefix_length = 0
+        if prefix_caches is not None:
+            if not prefix_caches:
+                raise LMError("prefix_caches cannot be empty")
+            prefix_length = prefix_caches[0].length
+            head_dim = self.config.hidden_size // self.config.num_heads
+            expected = (self.config.num_kv_heads, self.config.context, head_dim)
+            for cache in prefix_caches:
+                if (cache.num_kv_heads, cache.max_sequence_length, cache.head_dim) != expected:
+                    raise LMError("prefix caches were built for a different model shape")
+
         for prompt in prompts:
             if not prompt:
                 raise LMError("a prompt cannot be empty")
+            if len(prompt) < prefix_length:
+                raise LMError("a prompt is shorter than the prefix")
             if len(prompt) + max_new_tokens > self.config.context:
                 raise LMError("the continuation would exceed the model context")
 
-        by_length: dict[int, list[int]] = {}
+        by_suffix: dict[int, list[int]] = {}
         for index, prompt in enumerate(prompts):
-            by_length.setdefault(len(prompt), []).append(index)
+            suffix_len = len(prompt) - prefix_length
+            if suffix_len == 0:
+                raise LMError("a prompt cannot be exactly the prefix; pass only the new tokens")
+            by_suffix.setdefault(suffix_len, []).append(index)
         produced: list[list[int]] = [[] for _ in prompts]
-        for length, rows in by_length.items():
+        for suffix_len, rows in by_suffix.items():
             batch = len(rows)
-            ids = torch.as_tensor([prompts[index] for index in rows], dtype=torch.long)
             caches = self.stack.new_caches(batch_size=batch,
                                            max_sequence_length=self.config.context)
-            logits, _ = self.forward(ids, caches=caches, positions=torch.arange(length))
+            if prefix_caches is not None:
+                # Broadcast the shared prefix KV into every row of the batch.
+                for cache, prefix_cache in zip(caches, prefix_caches):
+                    cache.keys[:, :, :prefix_length] = prefix_cache.keys[:, :, :prefix_length]
+                    cache.values[:, :, :prefix_length] = prefix_cache.values[:, :, :prefix_length]
+                    if hasattr(cache, "key_scales"):
+                        cache.key_scales[:, :, :prefix_length] = prefix_cache.key_scales[:, :, :prefix_length]
+                        cache.value_scales[:, :, :prefix_length] = prefix_cache.value_scales[:, :, :prefix_length]
+                    cache.length = prefix_length
+            ids = torch.as_tensor(
+                [prompts[index][prefix_length:] for index in rows],
+                dtype=torch.long,
+            )
+            logits, _ = self.forward(
+                ids, caches=caches,
+                positions=torch.arange(prefix_length, prefix_length + suffix_len),
+            )
             finished = [False] * batch
             for _ in range(max_new_tokens):
                 if all(finished):
