@@ -237,6 +237,53 @@ class BatchGenerationTest(unittest.TestCase):
         self.assertEqual(self.model.generate_batch([[1], [2, 3]], max_new_tokens=0),
                          [[], []])
 
+    def test_batch_with_prefix_caches_matches_generating_each_prompt_alone(self):
+        prefix = [1, 2, 3]
+        caches = self.model.prefill(prefix)
+        prompts = [[1, 2, 3, 4, 5], [1, 2, 3, 6], [1, 2, 3, 7, 8, 9]]
+        batched = self.model.generate_batch(prompts, max_new_tokens=4,
+                                            prefix_caches=caches)
+        alone = [self.model.generate(prompt[len(prefix):], max_new_tokens=4,
+                                     prefix_caches=caches)
+                 for prompt in prompts]
+        self.assertEqual(batched, alone)
+
+    def test_batch_with_prefix_caches_uses_independent_cache_copies(self):
+        prefix = [5, 6]
+        caches = self.model.prefill(prefix)
+        first = self.model.generate_batch([[prefix + [7]], [prefix + [8]]],
+                                           max_new_tokens=3,
+                                           prefix_caches=caches)
+        second = self.model.generate_batch([[prefix + [7]], [prefix + [8]]],
+                                            max_new_tokens=3,
+                                            prefix_caches=caches)
+        self.assertEqual(first, second)
+
+    def test_batch_rejects_empty_prefix_caches(self):
+        with self.assertRaises(LMError):
+            self.model.generate_batch([[1]], max_new_tokens=1,
+                                       prefix_caches=[])
+
+    def test_batch_rejects_wrong_shape_prefix_caches(self):
+        wrong_config = small_config(hidden_size=16)
+        wrong_model = UltronLM(wrong_config, seed=2)
+        wrong_caches = wrong_model.prefill([1, 2])
+        with self.assertRaises(LMError):
+            self.model.generate_batch([[1, 2, 3]], max_new_tokens=1,
+                                       prefix_caches=wrong_caches)
+
+    def test_batch_rejects_prompt_shorter_than_prefix(self):
+        caches = self.model.prefill([1, 2, 3])
+        with self.assertRaises(LMError):
+            self.model.generate_batch([[1, 2]], max_new_tokens=1,
+                                       prefix_caches=caches)
+
+    def test_batch_rejects_prompt_exactly_equal_to_prefix(self):
+        caches = self.model.prefill([1, 2, 3])
+        with self.assertRaises(LMError):
+            self.model.generate_batch([[1, 2, 3]], max_new_tokens=1,
+                                       prefix_caches=caches)
+
 
 class BatchSamplingTest(unittest.TestCase):
     def setUp(self):
