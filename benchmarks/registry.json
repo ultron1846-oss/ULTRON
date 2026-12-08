@@ -948,6 +948,30 @@
       "value": 1.0,
       "key": "cascade_routing_accuracy",
       "notes": "system-level 3-tier HybridMathCascade routing accuracy (3/3: Tier 1 exact SymPy verified=True -> Tier 2 fast native student TIR verified=False -> Tier 3 teacher best-of-N consensus on unsafe/failed student output)"
+    },
+    {
+      "revision": "PENDING",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/grade12_bench.py --rung 796k --per-topic 400 --steps 6000 --out {out}",
+      "out": "/tmp/ultron-reg-g12-796k",
+      "unit": "",
+      "name": "grade12-answer-only-6000",
+      "value": 0.14,
+      "key": "mean_after",
+      "notes": "796k rung, 400 items a topic, 6,000 steps; 0.140 against 0.145 at 12,000 steps, so steps are flat"
+    },
+    {
+      "revision": "PENDING",
+      "checkpoint": null,
+      "tolerance": 0.0,
+      "command": "tools/grade12_bench.py --rung 796k --per-topic 400 --steps 6000 --scratchpad --out {out}",
+      "out": "/tmp/ultron-reg-g12-scratch",
+      "unit": "",
+      "name": "grade12-worked-line-6000",
+      "value": 0.148,
+      "key": "mean_after",
+      "notes": "the same run with a worked line ending in the answer: 0.148, inside the noise of a 20-item held-out set"
     }
   ]
 }
