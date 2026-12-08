@@ -72,6 +72,7 @@ listed (17–32). Each is a session's work or two, and each ends with the ledger
 | 24 | **Grade 12 from the arithmetic checkpoint** (shipped) | fine-tuning `/tmp/ultron-mixed` on grade 12 at narrow (120/4k) and full (400/12k) scopes plus `3e-4` LR control; context-fit report, copyable vs computed split, arithmetic retention | **shipped as a measured null**: 0.120 narrow (`3e-3`), 0.095 narrow (`3e-4`), 0.140 full against Gen 23's 0.145 from scratch; `3e-3` wipes 97% of addition, `3e-4` keeps 45.9% (179/426) and still fails to transfer |
 | 25 | **Serving stack** (shipped) | real-model continuous batching scheduler with batched admission prefill, LRU float32/int8 prefix cache inside it, deterministic learned logistic reranker, latency & byte report | **shipped with mixed numbers**: 426/426 byte-identical float32, **3.76×** int8 live cache compression (90.5× below `batch_all`) at **423/426** agreement, **3.90×** slot utilisation and **1.30×** p50 latency vs `wave` on skewed decode (`batch_all` still wins raw throughput at 90× memory); reranker lifts AUROC **0.959 → 0.965** but ties greedy at 390/426 |
 | 26 | **Failure analysis and robustness** (shipped) | exhaustive 12-class error taxonomy over the 426 rows (238 unique prompts), 48 malformed/adversarial inputs + 11 hostile candidate spoofs, 15-arm rewrite robustness + refusal-first canonicaliser, two-vocabulary BPE efficiency & saturation audit | **shipped with three corrections to earlier gens**: 36/36 failures classified (only 15 unique, 13 single-digit; 1/118 true 2-digit); **0/48** false answers & **0/11** spoof accepts (`check_expression` echo + `expected_answer` bare-literal bugs fixed); Gen 15 `decorated` was 426/426 context overflow (`short_prefix` scores `0.068`); Gen 17 int8 flips are wrong→wrong on `0 + 2` (`0.0` accuracy loss); BPE saturates at 455 (arith) / 911 (mixed) |
+| 28 | **Capacity rungs and supervised procedure** (shipped) | `--rung` reuses Gen 19's ladder shapes; `--scratchpad` supervises the worked line; equal-step comparison against answer-only | **shipped as a null plus a cost**: worked line 0.148 against 0.140, and the 5.7M rung measured at ~0.5 s/step at batch 8 (20x the 796k) |
 | 27 | **Reproducibility audit** (shipped) | deduplicated re-execution of all 57 registered entries (26 unique commands, 3,189.3 s CPU), prerequisite scanner, drift classifier, tamper-evident SHA-256 frozen ledger (`benchmarks/ledger.frozen.json`) enforced in `benchmarks.py verify` | **shipped — roadmap complete**: **45/57** reproduced cold at `0fbbe13` (**43/57** exact within `1e-12`, 2 within tolerance); **12/12** failures/drifts diagnosed with **0 algorithmic non-determinism** (3 missing `sys.path.insert` fixed, 2 rounded floats at `tol=0`, 1 off-by-one `cells.0` key, 1 CPU timing `+25.8%`, 3 Gen 20 `fact_tuning` corpus/schema drift, 2 undocumented `/tmp/ultron-draft`) |
 
 That is **eleven cohorts from 17 to done — all eleven shipped in this file**, and the
@@ -1746,6 +1747,49 @@ stochastic drift.
     python3 tools/audit_ledger.py --plan
     python3 tools/audit_ledger.py --run --out /tmp/ultron-audit
     python3 tools/audit_ledger.py --verify-freeze benchmarks/ledger.frozen.json --out /tmp/ultron-reg-audit
+
+
+## Generation 28 — capacity rungs, and a supervised procedure that does not help
+
+Generation 23 left two things open: does a bigger rung do better on the same grade-12 corpus,
+and does supervising the *working* teach the procedure rather than the answer? This wires both
+and answers the second.
+
+`tools/grade12_bench.py --rung 796k|5.7M|27.7M` resolves a Generation 19 ladder shape, so a
+capacity trial means the same widths every time instead of new ones per experiment.
+`--scratchpad` replaces each answer with a worked line that ends in it (`2*8*8+9=137`), scored
+on the final integer — Generation 22's finding applied to grade 12.
+
+### Measured — a null, and a cost
+
+796k, 400 items a topic, 6,000 steps, identical corpus:
+
+| Run | Mean held out | quadratic-sum | slope | Computed topics |
+|---|---:|---:|---:|---:|
+| answer only | 0.140 | 1.000 | 0.200 | 0.000–0.100 |
+| worked line | **0.148** | 1.000 | 0.250 | 0.000–0.100 |
+
+**Writing the working down does not teach the procedure.** Same model, same budget, same
+topics; the gap is inside the noise of a 20-item held-out set. Generation 22's scratchpad win
+was about *composition* — two recalls and a comparison crammed into one step — where
+intermediate tokens relieve the bottleneck. Grade 12 is not one bottleneck: it is ten different
+procedures sharing one small set of weights, and intermediates do not create room for them.
+
+**Steps are flat as well.** 6,000 steps score 0.140 against 12,000 steps' 0.145 on the same
+corpus: the model reaches "memorise the items" quickly and stays there.
+
+**The 5.7M rung is measurable and expensive.** At batch 8 this machine spends about 0.5 s a
+step at 5.7M against 0.053 at 796k — roughly 20x, not the 4.7x the ladder measured at batch 4,
+because the smaller batch dominates the ratio. The 6,000-step trial is therefore an hour and was
+not run to completion; it is one command on a machine with more cores.
+
+    python3 tools/grade12_bench.py --rung 796k --per-topic 400 --steps 6000 --scratchpad
+    python3 tools/grade12_bench.py --rung 5.7M --per-topic 400 --steps 6000
+
+**A process lesson that cost an hour.** Two runs launched through a shell wrapper outlived their
+timeouts and shared two cores; every timing taken during that window was 15–20x too slow and one
+run looked like a regression that did not exist. `pgrep -af grade12_bench` before trusting any
+timing is now part of the procedure.
 
 
 ## Status
