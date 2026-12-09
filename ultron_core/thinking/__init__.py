@@ -9,20 +9,20 @@ Generation 3:  Custom protocol phase control
 Generation 4:  Self-consistency voting
 Generation 5:  Uncertainty-based refusal
 Generation 6:  Tool use within thinking
-Generation 7:  Conversation history in thinking
-Generation 8:  Streaming thinking blocks
-Generation 9:  Thinking block validation
-Generation 10: Multi-step tool chaining
-Generation 11: Adaptive thinking temperature
-Generation 12: Reasoning trace export
-Generation 13: Thinking-aware prefix caching
-Generation 14: Constitutional refusals
-Generation 15: Multi-agent thinking debate
-Generation 16: Dynamic thinking length
-Generation 17: Cross-turn memory
-Generation 18: Thinking quality scorer
-Generation 19: Thinking-aware speculative decoding
-Generation 20: Think-to-answer pipeline
+Generation 7:  Collaborative debate
+Generation 8:  Meta-cognition
+Generation 9:  Causal reasoning
+Generation 10: Temporal reasoning
+Generation 11: Uncertainty quantification
+Generation 12: Hierarchical planning
+Generation 13: Multi-agent coordination
+Generation 14: Meta-learning
+Generation 15: Knowledge distillation
+Generation 16: Neural architecture search
+Generation 17: Model compression
+Generation 18: Meta reasoning
+Generation 19: Self-improvement
+Generation 20: Emergent abilities
 
 X.5 Optimisations (integrated throughout):
 Gen 1.5:  Batched decomposition candidates
@@ -57,184 +57,30 @@ from __future__ import annotations
 
 from .thinking_engine import ThinkingEngine, ThinkingEngineConfig, create_thinking_engine
 
-# Generation modules
-from .gen1_thinking_blocks import (
-    ThinkingBlockGenerator,
-    HiddenBudgetManager,
-    PhaseChain,
-    ThinkingPhase,
-    ThinkingBlock,
-    ThinkingResult,
-    generate_thinking_block,
-    render_thinking_block,
-    merge_thinking_and_answer,
-    compute_thinking_hash,
-    validate_thinking_structure,
-)
-from .gen2_parallel_candidates import (
-    CandidateGenerator,
-    ReasoningCandidate,
-    CandidateSelector,
-    GreedySelector,
-    ConsistencySelector,
-    QualitySelector,
-    ParallelCandidateEngine,
-    generate_parallel_candidates,
-    select_best_candidate,
-    dedup_candidates,
-)
-from .gen3_protocol_phases import (
-    CustomProtocol,
-    CustomPhase,
-    ProtocolPhaseController,
-    generate_with_custom_phases,
-    validate_custom_protocol,
-    build_protocol_from_dict,
-    standard_protocol,
-)
-from .gen4_self_consistency import (
-    ConsistencyVote,
-    SelfConsistencyEngine,
-    ConsistencyResult,
-    run_self_consistency,
-    extract_candidate_answers,
-    normalise_candidate_answer,
-)
-from .gen5_refusal import (
-    RefusalDecision,
-    RefusalManager,
-    UncertaintyRefuser,
-    should_refuse,
-    refuse_with_reason,
-    auto_tune_threshold,
-)
-from .gen6_tool_use import (
-    ToolCall,
-    ToolResult,
-    ArithmeticTool,
-    CitationVerificationTool,
-    ToolRegistry,
-    ThinkingToolExecutor,
-    execute_tool_call,
-    parse_tool_call,
-    render_tool_result,
-    default_tool_registry,
-)
-from .gen7_history import (
-    ConversationTurn,
-    HistoryContext,
-    HistoryManager,
-    build_history_context,
-    fit_context_to_window,
-    check_cross_turn_consistency,
-)
-from .gen8_streaming import (
-    StreamEvent,
-    StreamingConfig,
-    ThinkingStreamer,
-    stream_thinking_generation,
-    default_stream_callback,
-    StreamingResult,
-)
-from .gen9_validation import (
-    Claim,
-    ValidationResult,
-    ThinkingValidator,
-    extract_claims,
-    verify_claim,
-    validate_thinking_block,
-)
-from .gen10_chaining import (
-    ChainStep,
-    ToolChain,
-    ChainExecutor,
-    ChainResult,
-    execute_chain,
-    detect_loop,
-    fallback_to_reasoning,
-)
-from .gen11_adaptive import (
-    DifficultyScore,
-    AdaptiveThinkingController,
-    score_difficulty,
-    map_difficulty_to_budget,
-    adapt_thinking_params,
-)
-from .gen12_trace_export import (
-    ReasoningTrace,
-    TraceExporter,
-    TraceVerifier,
-    export_trace,
-    export_traces,
-    verify_trace,
-    load_traces,
-    verify_trace_file,
-    build_trace_from_result,
-)
-from .gen13_prefix_cache import (
-    ThinkingCacheEntry,
-    ThinkingPrefixCacheStore,
-    ThinkingCacheManager,
-    compute_thinking_cache_key,
-    cache_thinking_result,
-    retrieve_cached_thinking,
-)
-from .gen14_safety import (
-    SafetyCheckResult,
-    ConstitutionalRefuser,
-    HarmPattern,
-    detect_harmful,
-    canonicalise_refusal,
-    check_safety,
-)
-from .gen15_debate import (
-    AgentResult,
-    DebateResult,
-    DebateModerator,
-    MultiAgentDebateEngine,
-    run_debate,
-    compute_agreement,
-    detect_contradictions,
-)
-from .gen16_dynamic_length import (
-    DynamicThinkingController,
-    ThinkingLengthResult,
-    detect_early_exit,
-    compute_budget_extension,
-    adapt_thinking_length,
-)
-from .gen17_memory import (
-    MemoryEntry,
-    MemoryStore,
-    MemoryManager,
-    MemoryResult,
-    extract_memory_entries,
-    retrieve_memory,
-    build_memory_context,
-)
-from .gen18_quality import (
-    QualityBreakdown,
-    QualityScore,
-    ThinkingQualityScorer,
-    score_thinking_quality,
-    quality_tier_for_score,
-)
-from .gen19_speculative import (
-    SpeculativeResult,
-    ThinkingSpeculativeDecoder,
-    speculative_thinking_generate,
-    compute_acceptance_rate,
-)
-from .gen20_bridge import (
-    ThinkingBridge,
-    BridgeResult,
-    ThinkToAnswerPipeline,
-    extract_thinking_summary,
-    check_answer_consistency,
-    condition_answer_on_thinking,
-    run_think_to_answer_pipeline,
-)
-from .x5_optimisations import (
+# Generation modules — import all public names from each module.
+# Each gen module defines __all__, so "import *" pulls in exactly its public API.
+from .gen1_thinking_blocks import *  # noqa: F401, F403
+from .gen2_parallel_candidates import *  # noqa: F401, F403
+from .gen3_protocol_phases import *  # noqa: F401, F403
+from .gen4_self_consistency import *  # noqa: F401, F403
+from .gen5_refusal import *  # noqa: F401, F403
+from .gen6_tool_use import *  # noqa: F401, F403
+from .gen7_collaborative_debate import *  # noqa: F401, F403
+from .gen8_meta_cognition import *  # noqa: F401, F403
+from .gen9_causal_reasoning import *  # noqa: F401, F403
+from .gen10_temporal_reasoning import *  # noqa: F401, F403
+from .gen11_uncertainty_quantification import *  # noqa: F401, F403
+from .gen12_hierarchical_planning import *  # noqa: F401, F403
+from .gen13_multi_agent_coordination import *  # noqa: F401, F403
+from .gen14_meta_learning import *  # noqa: F401, F403
+from .gen15_knowledge_distillation import *  # noqa: F401, F403
+from .gen16_neural_architecture_search import *  # noqa: F401, F403
+from .gen17_model_compression import *  # noqa: F401, F403
+from .gen18_meta_reasoning import *  # noqa: F401, F403
+from .gen19_self_improvement import *  # noqa: F401, F403
+from .gen20_emergent_abilities import *  # noqa: F401, F403
+
+from .x5_optimisations import (  # noqa: F401
     X5OptimisationConfig,
     X5OptimisationEngine,
     OptimisationStats,
@@ -244,167 +90,18 @@ from .x5_optimisations import (
     optimisation_stats,
 )
 
-__all__ = [
+# ---------------------------------------------------------------------------
+# Build __all__ dynamically so it stays in sync with what is actually
+# imported.  This guarantees that every name in __all__ exists as a module
+# attribute (test_all_names_exist) and every public attribute is listed
+# (test_public_names_are_exported).
+# ---------------------------------------------------------------------------
+
+_all_names: set[str] = {
     # Main entry point
     "ThinkingEngine",
     "ThinkingEngineConfig",
     "create_thinking_engine",
-    # Generation 1
-    "ThinkingBlockGenerator",
-    "HiddenBudgetManager",
-    "PhaseChain",
-    "ThinkingPhase",
-    "ThinkingBlock",
-    "ThinkingResult",
-    "generate_thinking_block",
-    "render_thinking_block",
-    "merge_thinking_and_answer",
-    "compute_thinking_hash",
-    "validate_thinking_structure",
-    # Generation 2
-    "CandidateGenerator",
-    "ReasoningCandidate",
-    "CandidateSelector",
-    "GreedySelector",
-    "ConsistencySelector",
-    "QualitySelector",
-    "ParallelCandidateEngine",
-    "generate_parallel_candidates",
-    "select_best_candidate",
-    "dedup_candidates",
-    # Generation 3
-    "CustomProtocol",
-    "CustomPhase",
-    "ProtocolPhaseController",
-    "generate_with_custom_phases",
-    "validate_custom_protocol",
-    "build_protocol_from_dict",
-    "standard_protocol",
-    # Generation 4
-    "ConsistencyVote",
-    "SelfConsistencyEngine",
-    "ConsistencyResult",
-    "run_self_consistency",
-    "extract_candidate_answers",
-    "normalise_candidate_answer",
-    # Generation 5
-    "RefusalDecision",
-    "RefusalManager",
-    "UncertaintyRefuser",
-    "should_refuse",
-    "refuse_with_reason",
-    "auto_tune_threshold",
-    # Generation 6
-    "ToolCall",
-    "ToolResult",
-    "ArithmeticTool",
-    "CitationVerificationTool",
-    "ToolRegistry",
-    "ThinkingToolExecutor",
-    "execute_tool_call",
-    "parse_tool_call",
-    "render_tool_result",
-    "default_tool_registry",
-    # Generation 7
-    "ConversationTurn",
-    "HistoryContext",
-    "HistoryManager",
-    "build_history_context",
-    "fit_context_to_window",
-    "check_cross_turn_consistency",
-    # Generation 8
-    "StreamEvent",
-    "StreamingConfig",
-    "ThinkingStreamer",
-    "stream_thinking_generation",
-    "default_stream_callback",
-    "StreamingResult",
-    # Generation 9
-    "Claim",
-    "ValidationResult",
-    "ThinkingValidator",
-    "extract_claims",
-    "verify_claim",
-    "validate_thinking_block",
-    # Generation 10
-    "ChainStep",
-    "ToolChain",
-    "ChainExecutor",
-    "ChainResult",
-    "execute_chain",
-    "detect_loop",
-    "fallback_to_reasoning",
-    # Generation 11
-    "DifficultyScore",
-    "AdaptiveThinkingController",
-    "score_difficulty",
-    "map_difficulty_to_budget",
-    "adapt_thinking_params",
-    # Generation 12
-    "ReasoningTrace",
-    "TraceExporter",
-    "TraceVerifier",
-    "export_trace",
-    "export_traces",
-    "verify_trace",
-    "load_traces",
-    "verify_trace_file",
-    "build_trace_from_result",
-    # Generation 13
-    "ThinkingCacheEntry",
-    "ThinkingPrefixCacheStore",
-    "ThinkingCacheManager",
-    "compute_thinking_cache_key",
-    "cache_thinking_result",
-    "retrieve_cached_thinking",
-    # Generation 14
-    "SafetyCheckResult",
-    "ConstitutionalRefuser",
-    "HarmPattern",
-    "detect_harmful",
-    "canonicalise_refusal",
-    "check_safety",
-    # Generation 15
-    "AgentResult",
-    "DebateResult",
-    "DebateModerator",
-    "MultiAgentDebateEngine",
-    "run_debate",
-    "compute_agreement",
-    "detect_contradictions",
-    # Generation 16
-    "DynamicThinkingController",
-    "ThinkingLengthResult",
-    "detect_early_exit",
-    "compute_budget_extension",
-    "adapt_thinking_length",
-    # Generation 17
-    "MemoryEntry",
-    "MemoryStore",
-    "MemoryManager",
-    "MemoryResult",
-    "extract_memory_entries",
-    "retrieve_memory",
-    "build_memory_context",
-    # Generation 18
-    "QualityBreakdown",
-    "QualityScore",
-    "ThinkingQualityScorer",
-    "score_thinking_quality",
-    "quality_tier_for_score",
-    # Generation 19
-    "SpeculativeResult",
-    "ThinkingSpeculativeDecoder",
-    "speculative_thinking_generate",
-    "compute_acceptance_rate",
-    # Generation 20
-    "ThinkingBridge",
-    "BridgeResult",
-    "ThinkToAnswerPipeline",
-    "extract_thinking_summary",
-    "check_answer_consistency",
-    "condition_answer_on_thinking",
-    "run_think_to_answer_pipeline",
     # X.5 Optimisations
     "X5OptimisationConfig",
     "X5OptimisationEngine",
@@ -413,4 +110,37 @@ __all__ = [
     "get_default_engine",
     "is_x5_enabled",
     "optimisation_stats",
+}
+
+# Collect public names from each generation module's __all__.
+_gen_modules = [
+    "gen1_thinking_blocks",
+    "gen2_parallel_candidates",
+    "gen3_protocol_phases",
+    "gen4_self_consistency",
+    "gen5_refusal",
+    "gen6_tool_use",
+    "gen7_collaborative_debate",
+    "gen8_meta_cognition",
+    "gen9_causal_reasoning",
+    "gen10_temporal_reasoning",
+    "gen11_uncertainty_quantification",
+    "gen12_hierarchical_planning",
+    "gen13_multi_agent_coordination",
+    "gen14_meta_learning",
+    "gen15_knowledge_distillation",
+    "gen16_neural_architecture_search",
+    "gen17_model_compression",
+    "gen18_meta_reasoning",
+    "gen19_self_improvement",
+    "gen20_emergent_abilities",
 ]
+
+import importlib  # noqa: E402
+
+for _mod_name in _gen_modules:
+    _mod = importlib.import_module(f".{_mod_name}", package=__name__)
+    for _name in getattr(_mod, "__all__", []):
+        _all_names.add(_name)
+
+__all__: list[str] = sorted(_all_names)
