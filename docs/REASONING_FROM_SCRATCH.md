@@ -20,6 +20,14 @@ trained on generated arithmetic and Claude is not a matter of configuration.
 would not be ULTRON's model any more), and **no external API may act as the brain**. So "think like
 Claude" can only mean: *learn to produce the reasoning traces this project can generate and verify.*
 
+> **Owner addendum (2026-12-07):** The from-scratch rule above still governs all ULTRON-trained
+> checkpoints and the frozen Gen 4–26 ledger (`benchmarks/ledger.frozen.json`). At the owner's
+> explicit request, ULTRON now also includes an **optional, clearly labelled** multi-mirror loader
+> for external Apache-2.0 open weights (`docs/PRETRAINED_WEIGHTS.md`, `ultron_core/pretrained.py`,
+> `tools/ask_ultron.py`). Pretrained outputs are always tagged with `model_used` and
+> `verified=False` unless independently checked by ULTRON's deterministic SymPy verifier, and no
+> external weight files are committed to Git.
+
 ## What was built
 
 ### 1. Step-by-step targets (`tools/curriculum_bridge.py`, `style="reasoning"`)

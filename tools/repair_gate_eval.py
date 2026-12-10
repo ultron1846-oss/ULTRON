@@ -28,7 +28,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from ultron_core.code_repair import Patch, run_tests, test_gate
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from ultron_core.code_repair import Patch, run_tests, test_gate  # noqa: E402
 
 PYTHON = sys.executable
 COMMAND = [PYTHON, "-m", "unittest", "discover", "-s", "."]
