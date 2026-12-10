@@ -162,6 +162,11 @@ function renderOverview(){
  const level=normalizeMemoryPreference(safeGet('ultron-memory-level','6'));
  return `${heading('CONTROL ROOM / PROJECT STATUS','ULTRON overview','A live map of what works today, what is being built next, and what remains safely disabled.','<button class="outline-button" data-page="agent">Open Math Agent →</button>')}
  <div class="hero-panel"><div><div class="eyebrow">CURRENT DEVELOPMENT STAGE</div><h2>Foundation workspace online</h2><p>ULTRON is an independent mathematics project. The browser currently provides a deterministic math engine, a mathematics topic roadmap and device-local memory. No trained checkpoint is published in this repository, and no remote jobs run from this page.</p><div class="hero-meta">ACCOUNT-FREE WORKSPACE <i></i> MODEL UNTRAINED <i></i> TRAINING DISABLED</div></div><div class="hero-orbit" aria-hidden="true">◎</div></div>
+<<<<<<< HEAD
+=======
+ ${card('<div class="eyebrow">LIVE WEBSITE</div><h2>ULTRON live site</h2><p class="muted">Open the deployed ULTRON website in a new tab. Same deterministic math engine, account-free, no login required.</p><a href="https://ultron1846-oss.github.io/ULTRON/" target="_blank" rel="noopener noreferrer" class="primary-button">Visit live site →</a>')}
+
+>>>>>>> arena/97bfe80c-ultron
  <div class="status-grid">
  ${[['MATH ENGINE','AVAILABLE','Arithmetic parser and limited linear equation solver.'],['TOPIC LIBRARY','READY','Mathematics roadmap with topic descriptions and examples.'],['MEMORY VAULT','LOCAL','IndexedDB storage with manual JSON backup.'],['MODEL TRAINING','DISABLED','No model weights or training runs are active.']].map(([a,b,c])=>card(`<div class="mini-label">${a}</div><strong class="status-value">${b}</strong><p>${c}</p>`,'status-card')).join('')}
  </div>
@@ -188,10 +193,17 @@ function renderLearning(){
   +'</div>';
 }
 function renderAgent(){
+<<<<<<< HEAD
  return `${heading('MATHEMATICAL WORKSPACE / STAGE 1','Math Agent','Tutor-first browser workspace. Explicit slash commands run supported deterministic tools; ordinary questions receive hints, and unsupported equations are rejected.','<span class="status-pill">LOCAL · DETERMINISTIC</span>')}
  ${card('<div class="eyebrow">CONVERSATIONAL MATHEMATICS / STAGE 1</div><h2>Talk through a maths question</h2><p class="muted">ULTRON guides a bounded set of English arithmetic word problems. Explicit slash commands calculate supported expressions; simple linear equations are checked for supported grammar and handled in guided mode. Unsupported equations are rejected rather than guessed.</p><div class="chat-log" id="chat-log" aria-live="polite"><div class="chat-message system-message">Try a word problem: <b>Mia has three apples and gets five more. How many altogether?</b> Or enter 12 + 5 or 2x + 3 = 11.</div></div><label class="field-label" for="agent-input">Your message</label><textarea id="agent-input" rows="3" maxlength="240" placeholder="Example: Mia has three apples and gets five more. How many altogether?"></textarea><div class="agent-actions"><button class="primary-button" id="agent-send">Send</button><button class="outline-button" id="agent-reset">Reset conversation</button></div><div class="examples"><span>TRY:</span><button data-example="12 + 5">12 + 5</button><button data-example="(1/3) + (1/6)">(1/3) + (1/6)</button><button data-example="2x + 3 = 11">2x + 3 = 11</button><button data-example="Mia has three apples and gets five more. How many altogether?">Word problem: addition</button><button data-example="24 stickers are shared equally among 6 children. How many each?">Word problem: division</button><button data-example="/graph y=x^2">Graph: y = x²</button><button data-example="/graph sin(x)">Graph: sin(x)</button></div>')}
  ${card(`<div class="eyebrow">MATH TOOLS</div><h2>Use a math tool</h2><p class="muted">Tools perform a supported operation locally. Try <code>/graph y=x^2</code>, <code>/graph sin(x)</code>, or <code>/graph 1/(x)</code>. Graph syntax supports x, pi, e, +, −, ×, ÷, powers, parentheses, and sin, cos, tan, sqrt, abs, ln, log, exp.</p><div class="examples"><button type="button" data-topic-command="/graph y=x^2">/graph y=x^2</button><button type="button" data-topic-command="/graph sin(x)">/graph sin(x)</button><button type="button" data-topic-command="/calc 3^4">/calc 3^4</button><button type="button" data-topic-command="/table x^2 -2 2 1">/table x^2 -2 2 1</button><button type="button" data-topic-command="/derivative x^2 at 3">/derivative x^2 at 3</button><button type="button" data-topic-command="/integral x^2 from 0 to 2">/integral x^2 from 0 to 2</button><button type="button" data-topic-command="/quadratic 1 -3 2">/quadratic 1 -3 2</button><button type="button" data-topic-command="/system 2 1 1 -1 5 1">/system 2 1 1 -1 5 1</button></div><div class="eyebrow">TOPIC COMMANDS</div><h2>Open a topic reference</h2><p class="muted">Use a command to view a topic outline. Planned topics are not yet supported by the deterministic solver.</p><div class="examples topic-command-list"><button type="button" data-topic-command="/help">/help</button><button type="button" data-topic-command="/topics">/topics</button>${topics.map(topic=>`<button type="button" data-topic-command="${topic.command}">${topic.command}</button>`).join('')}</div>`)}
  ${card('<div class="eyebrow">SUPPORTED OPERATIONS</div><h2>Current engine boundaries</h2><div class="capability-list"><div><b>Arithmetic</b><span class="tag available">SUPPORTED</span></div><div><b>Linear equations in x</b><span class="tag available">LIMITED</span></div><div><b>Symbolic algebra</b><span class="tag planned">NOT SUPPORTED</span></div><div><b>Calculus and proofs</b><span class="tag planned">NOT SUPPORTED</span></div></div><details class="input-contract"><summary>Supported and unsupported input formats</summary><p><b>Arithmetic:</b> numbers (including decimals and scientific notation), parentheses, unary signs, +, −, *, /, ×, ÷ and ^. Write fractions as division (1/2). Numeric roots may use fractional powers such as 9^(1/2).</p><p><b>Linear equations:</b> one equation with variable x, including 2x + 3 = 11, x/2 = 3 and 2(x + 1) = 10. Uppercase X is accepted.</p><p><b>Unsupported by this parser:</b> function names in ordinary arithmetic, other variables, systems, nonlinear equations (x^2 = 4), symbolic radicals, complex results, proofs and general symbolic algebra. Use a named tool only when it explicitly supports the requested operation.</p><p>Input limit: 240 characters / 120 tokens. Invalid, malformed or unsupported equations are identified; ULTRON does not guess their solutions. Conversational mode gives hints and withholds final answers.</p><p><a href="./docs/MATH_AGENT_INPUTS.md" target="_blank" rel="noopener noreferrer">Full Math Agent input specification ↗</a></p></details>','compact-panel')}`;
+=======
+ return `${heading('MATHEMATICAL WORKSPACE / STAGE 1','Math Agent','Direct-answer browser workspace. Explicit slash commands run supported deterministic tools; ordinary questions are computed and answered directly. Unsupported input is rejected rather than guessed.','<span class="status-pill">LOCAL · DETERMINISTIC</span>')}
+ ${card('<div class="eyebrow">CONVERSATIONAL MATHEMATICS / STAGE 1</div><h2>Talk through a maths question</h2><p class="muted">ULTRON automatically routes your question to the right math tool — arithmetic, linear equations, word problems, or graphing — and gives the direct answer. No slash commands needed.</p><div class="chat-log" id="chat-log" aria-live="polite"><div class="chat-message system-message">Try a word problem: <b>Mia has three apples and gets five more. How many altogether?</b> Or enter 12 + 5 or 2x + 3 = 11.</div></div><label class="field-label" for="agent-input">Your message</label><textarea id="agent-input" rows="3" maxlength="240" placeholder="Example: Mia has three apples and gets five more. How many altogether?"></textarea><div class="agent-actions"><button class="primary-button" id="agent-send">Send</button><button class="outline-button" id="agent-reset">Reset conversation</button></div><div class="examples"><span>TRY:</span><button data-example="12 + 5">12 + 5</button><button data-example="(1/3) + (1/6)">(1/3) + (1/6)</button><button data-example="2x + 3 = 11">2x + 3 = 11</button><button data-example="Mia has three apples and gets five more. How many altogether?">Word problem: addition</button><button data-example="24 stickers are shared equally among 6 children. How many each?">Word problem: division</button><button data-example="/graph y=x^2">Graph: y = x²</button><button data-example="/graph sin(x)">Graph: sin(x)</button></div>')}
+ ${card(`<div class="eyebrow">MATH TOOLS</div><h2>Use a math tool</h2><p class="muted">Tools perform a supported operation locally. Try <code>/graph y=x^2</code>, <code>/graph sin(x)</code>, or <code>/graph 1/(x)</code>. Graph syntax supports x, pi, e, +, −, ×, ÷, powers, parentheses, and sin, cos, tan, sqrt, abs, ln, log, exp.</p><div class="examples"><button type="button" data-topic-command="/graph y=x^2">/graph y=x^2</button><button type="button" data-topic-command="/graph sin(x)">/graph sin(x)</button><button type="button" data-topic-command="/calc 3^4">/calc 3^4</button><button type="button" data-topic-command="/table x^2 -2 2 1">/table x^2 -2 2 1</button><button type="button" data-topic-command="/derivative x^2 at 3">/derivative x^2 at 3</button><button type="button" data-topic-command="/integral x^2 from 0 to 2">/integral x^2 from 0 to 2</button><button type="button" data-topic-command="/quadratic 1 -3 2">/quadratic 1 -3 2</button><button type="button" data-topic-command="/system 2 1 1 -1 5 1">/system 2 1 1 -1 5 1</button></div><div class="eyebrow">TOPIC COMMANDS</div><h2>Open a topic reference</h2><p class="muted">Use a command to view a topic outline. Planned topics are not yet supported by the deterministic solver.</p><div class="examples topic-command-list"><button type="button" data-topic-command="/help">/help</button><button type="button" data-topic-command="/topics">/topics</button>${topics.map(topic=>`<button type="button" data-topic-command="${topic.command}">${topic.command}</button>`).join('')}</div>`)}
+ ${card('<div class="eyebrow">SUPPORTED OPERATIONS</div><h2>Current engine boundaries</h2><div class="capability-list"><div><b>Arithmetic</b><span class="tag available">SUPPORTED</span></div><div><b>Linear equations in x</b><span class="tag available">LIMITED</span></div><div><b>Symbolic algebra</b><span class="tag planned">NOT SUPPORTED</span></div><div><b>Calculus and proofs</b><span class="tag planned">NOT SUPPORTED</span></div></div><details class="input-contract"><summary>Supported and unsupported input formats</summary><p><b>Arithmetic:</b> numbers (including decimals and scientific notation), parentheses, unary signs, +, −, *, /, ×, ÷ and ^. Write fractions as division (1/2). Numeric roots may use fractional powers such as 9^(1/2).</p><p><b>Linear equations:</b> one equation with variable x, including 2x + 3 = 11, x/2 = 3 and 2(x + 1) = 10. Uppercase X is accepted.</p><p><b>Unsupported by this parser:</b> function names in ordinary arithmetic, other variables, systems, nonlinear equations (x^2 = 4), symbolic radicals, complex results, proofs and general symbolic algebra. Use a named tool only when it explicitly supports the requested operation.</p><p>Input limit: 240 characters / 120 tokens. Invalid, malformed or unsupported equations are identified; ULTRON does not guess their solutions. Conversational mode computes and gives direct answers.</p><p><a href="./docs/MATH_AGENT_INPUTS.md" target="_blank" rel="noopener noreferrer">Full Math Agent input specification ↗</a></p></details>','compact-panel')}`;
+>>>>>>> arena/97bfe80c-ultron
 }
 function renderServers(){
  return `${heading('INFRASTRUCTURE / ORDERED ROTATION','Free compute servers','Provider directory is informational only. This page cannot start or control training.','<button class="outline-button" id="servers-refresh">↻ Refresh</button>')}
@@ -295,7 +307,11 @@ function runAgentCommand(raw){
  const command=raw.trim().split(/\s+/)[0].toLowerCase();
  if(command==='/help'||command==='/menu'||command==='/commands'||command==='/tools'){
   const list=[...mathToolHelp().split('\n'),...topics.map(topic=>topic.command+' — '+topic.name)];
+<<<<<<< HEAD
   addChat('assistant','ULTRON Math Agent commands:\n'+list.join('\n')+'\n\nOrdinary questions receive hints and step checks, not final answers. Calculator, graph and numerical commands run only when explicitly typed; they are tools for a specific step, not automatic word-problem answers.','LOCAL COMMAND DIRECTORY');
+=======
+  addChat('assistant','ULTRON Math Agent commands:\n'+list.join('\n')+'\n\nOrdinary questions are computed and answered directly. Calculator, graph and numerical commands run only when explicitly typed; they are tools for a specific step, not automatic word-problem answers.','LOCAL COMMAND DIRECTORY');
+>>>>>>> arena/97bfe80c-ultron
   return true;
  }
  if(command==='/status'){
@@ -330,6 +346,7 @@ function runAgentCommand(raw){
 function answerAgent(){
  const input=document.querySelector('#agent-input');const raw=input.value.trim();if(!raw)return;
  addChat('user',raw);input.value='';
+<<<<<<< HEAD
  // Explicit slash commands are tools the learner chooses to invoke. Ordinary
  // questions are handled in guided mode and never auto-reveal the final result.
  if(runAgentCommand(raw))return;
@@ -367,6 +384,83 @@ function answerAgent(){
  }
  addChat('assistant','I’ll act as a tutor, not an answer key. Tell me what you have tried or which step is confusing, and I’ll give a hint, check your work, or explain the next step without revealing the final answer immediately. Unsupported requests are not guessed.','GUIDED LEARNING · TRY FIRST');
 }
+=======
+ // Automatic tool routing: strip a leading slash command (e.g. "/calc 12 + 5" -> "12 + 5")
+ // so users never need to type slash prefixes. Every input flows through the same
+ // deterministic tools: graphing, word problems, linear equations, arithmetic.
+ let query=raw;
+ const slashMatch=query.match(/^\/(\w+)\s+(.*)$/);
+ if(slashMatch){query=slashMatch[2];}
+
+ // Graphing: explicit graph/plot keyword
+ if(/^(graph|plot)\b/i.test(query)||raw.startsWith('/graph')||raw.startsWith('/plot')){
+   const expression=query.replace(/^(graph|plot)\s*/i,'').trim();
+   if(!expression){addChat('assistant','Usage: graph <function>. Example: graph y=x^2','GRAPH TOOL');return;}
+   try{const node=addChat('assistant','Graph generated for '+expression,'LOCAL FUNCTION PLOT · 600 SAMPLE POINTS · NO API');node.insertAdjacentHTML('beforeend',createGraphSvg(expression));}
+   catch(error){addChat('assistant','Graph error: '+error.message,'Check the function syntax and supported functions.');}
+   return;
+ }
+
+ // Word problems: automatic detection
+ const wordProblem=parseWordProblem(query);
+ if(wordProblem.kind==='solved'){
+   addChat('assistant',wordProblem.expression+' = '+wordProblem.result+'. '+wordProblem.explanation,'WORD PROBLEM · DIRECT ANSWER');
+   return;
+ }
+
+ // Linear equations: automatic detection
+ const equation=query.match(/^(?:solve\s+)?([0-9xX+*/().\s^=-]+=[0-9xX+*/().\s^=-]+)$/i);
+ if(equation){
+   try{
+     const result=solveLinearEquation(equation[1]);
+     if(result.kind==='unique')addChat('assistant','x = '+result.value,'LINEAR EQUATION · DIRECT ANSWER');
+     else if(result.kind==='all-real')addChat('assistant','All real numbers satisfy this equation.','LINEAR EQUATION · DIRECT ANSWER');
+     else addChat('assistant','No real number satisfies this equation.','LINEAR EQUATION · DIRECT ANSWER');
+   }catch(error){
+     addChat('assistant',"I can't solve this equation with the current linear-x engine: "+error.message,'LINEAR EQUATION · UNSUPPORTED');
+   }
+   return;
+ }
+
+ if(query.includes('=')){
+   addChat('assistant',"I can't parse this as a supported equation. The current equation solver accepts one equals sign and one linear variable x. I will not invent a result.",'UNSUPPORTED EQUATION · NO ANSWER FABRICATED');
+   return;
+ }
+
+ // Arithmetic expressions: automatic detection
+ if(/^[0-9+*/().\s^×÷−-]+$/.test(query)){
+   try{
+     const value=evaluateExpression(query);
+     addChat('assistant',query+' = '+value,'ARITHMETIC · DIRECT ANSWER');
+   }catch(error){
+     addChat('assistant',"I can't calculate that expression: "+error.message,'ARITHMETIC · UNSUPPORTED');
+   }
+   return;
+ }
+
+ // Fallback: try as plain expression, then as equation
+ try{
+   const value=evaluateExpression(query);
+   addChat('assistant',query+' = '+value,'ARITHMETIC · DIRECT ANSWER');
+   return;
+ }catch{/* fall through to equation attempt */}
+ const eqMatch=query.match(/^([0-9xX+*/().\s^=-]+=[0-9xX+*/().\s^=-]+)$/i);
+ if(eqMatch){
+   try{
+     const result=solveLinearEquation(eqMatch[1]);
+     if(result.kind==='unique')addChat('assistant','x = '+result.value,'LINEAR EQUATION · DIRECT ANSWER');
+     else if(result.kind==='all-real')addChat('assistant','All real numbers satisfy this equation.','LINEAR EQUATION · DIRECT ANSWER');
+     else addChat('assistant','No real number satisfies this equation.','LINEAR EQUATION · DIRECT ANSWER');
+   }catch(error){
+     addChat('assistant',"I can't solve that equation: "+error.message,'LINEAR EQUATION · UNSUPPORTED');
+   }
+   return;
+ }
+
+ addChat("assistant","I can't answer that question with the supported math tools. Try an arithmetic expression (e.g. 12 + 5), a linear equation in x (e.g. 2x + 3 = 11), a word problem, or a graph command (e.g. graph y=x^2).","UNSUPPORTED INPUT · NO ANSWER FABRICATED");
+}
+
+>>>>>>> arena/97bfe80c-ultron
 function bindLearning(){
  const detail=document.querySelector('#topic-detail');
  content.querySelectorAll('[data-topic-index]').forEach(button=>button.addEventListener('click',()=>{

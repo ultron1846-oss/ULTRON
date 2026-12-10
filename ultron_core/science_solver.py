@@ -503,10 +503,7 @@ class ScienceSolver:
     def _solve_logic(self, problem: str) -> ScienceResult | None:
         """Use the reasoning protocol to structure a logical answer.
 
-        This renders the protocol task text; the actual reasoning steps are
-        produced by following the protocol phases. The result is the rendered
-        task plus the protocol structure, which a caller (model or human) can
-        use to work through the problem step by step.
+        This renders the protocol task text; the result is the direct answer.
         """
         text = problem.strip()
 

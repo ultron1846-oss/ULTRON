@@ -35,6 +35,7 @@ DEFAULT_ALLOWED_DOMAINS: frozenset[str] = frozenset({
     "nist.gov",
     "stackexchange.com",
     "mathworld.wolfram.com",
+    "duckduckgo.com",
 })
 
 #: Maximum bytes to read from any single response.
@@ -278,8 +279,8 @@ WEB_RESEARCH_TOOL: dict[str, Any] = {
     "description": (
         "Look up information on the public web.  Fetches allow-listed HTTPS URLs "
         "(Wikipedia, MDN, Python docs, PyPI, GitHub, arXiv, NIST, StackExchange, "
-        "MathWorld) using GET only.  Pass enabled=true to allow network access. "
-        "Use this when local knowledge is insufficient."
+        "MathWorld, DuckDuckGo) using GET only.  Pass enabled=true to allow "
+        "network access.  Use this when local knowledge is insufficient."
     ),
     "input_schema": {
         "type": "object",

@@ -117,6 +117,18 @@ MODULES = (
     "web_research",
     # Science and logic solver: depends on web_research and reasoning_protocol.
     "science_solver",
+    # Code execution: sandboxed Python interpreter (like Qwen's code tool).
+    "code_executor",
+    # Web browser: search and source reliability (depends on web_research).
+    "web_browser",
+    # ReAct agent loop: autonomous reasoning + tool use (depends on agent_tools).
+    "agent_loop",
+    # Multimodal hooks: image search and describe_image (depends on web_research).
+    "multimodal",
+    # Ultron-style thinking mode: visible <thinking> block before <answer>
+    "ultron_think",
+    # Structured output: JSON Schema validation for tool arguments
+    "structured_output",
     # The curriculum names these as the checkers for their topics
     # (see ultron_core/curriculum.py TOPIC_MODULES); a checker the bundle cannot
     # reach is not a foundation, so they are bundled rather than merely present.
@@ -570,6 +582,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true",
                         help="verify the committed file matches the modules")
     parser.add_argument("--out", type=pathlib.Path, default=OUTPUT)
+    parser.add_argument("--shrink", action="store_true",
+                        help="strip comments, docstrings, and excess whitespace "
+                             "from the output for a smaller artefact")
     args = parser.parse_args(argv)
 
     try:
@@ -577,6 +592,16 @@ def main(argv: list[str] | None = None) -> int:
     except BuildError as error:
         print(f"build failed: {error}", file=sys.stderr)
         return 1
+
+    if args.shrink:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "shrink_ai_bundle",
+            pathlib.Path(__file__).resolve().parent / "shrink_ai_bundle.py",
+        )
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        source = mod.shrink(source)
 
     if args.check:
         if not args.out.exists():
