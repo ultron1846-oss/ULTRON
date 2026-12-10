@@ -33,7 +33,6 @@ import json
 import re
 import time
 import uuid
-from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
@@ -45,12 +44,9 @@ from ultron_core.thinking.thinking_engine.constants import (
     CONCURRENCY_DEFAULT_WORKERS,
     DEFAULT_MAX_NEW_TOKENS,
     DEFAULT_PHASE_NAMES,
-    DEFAULT_SPECULATIVE_K,
     DEFAULT_THINKING_BUDGET,
-    DEFAULT_THINKING_VISIBLE,
     MAX_THINKING_BUDGET,
     MIN_THINKING_BUDGET,
-    PHASE_SEPARATOR,
     PHASE_PREFIX_TEMPLATE,
     QUALITY_THRESHOLD_ACCEPTABLE,
     QUALITY_THRESHOLD_GOOD,
@@ -65,9 +61,7 @@ from ultron_core.thinking.thinking_engine.constants import (
 )
 from ultron_core.thinking.thinking_engine.dataclasses import ThinkingResult
 from ultron_core.thinking.thinking_engine.exceptions import (
-    BudgetExceededError,
     ThinkingConfigError,
-    ThinkingResultError,
 )
 
 __all__ = [
@@ -1165,12 +1159,6 @@ class _MockLM:
         max_new_tokens: int = 64,
         eos_token_id: Optional[int] = None,
     ) -> list[int]:
-        if isinstance(prompt, str):
-            ids = [ord(c) % self.config.vocab_size for c in prompt]
-        elif isinstance(prompt, torch.Tensor):
-            ids = prompt.reshape(-1).tolist()
-        else:
-            ids = list(prompt)
         output = [(i * 7 + 3) % self.config.vocab_size for i in range(min(max_new_tokens, 10))]
         return output
 
@@ -1817,8 +1805,6 @@ def _adaptive_budget_detailed(
 def _parse_tool_calls_detailed(text: str) -> list[dict[str, Any]]:
     """Parse all tool calls from text with detailed metadata."""
     calls: list[dict[str, Any]] = []
-    # Match <tool name="...">...</tool> patterns
-    pattern = r"<tool\s+name=\"([^\"]+)\">(.*?)</tool>"
     for match in _RE_TOOL_XML.finditer(text):
         calls.append(
             {

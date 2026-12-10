@@ -54,9 +54,9 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Callable, Optional, Protocol, runtime_checkable
+from typing import Any, Optional, Protocol
 
-from ultron_core.lm import LMError, UltronLM
+from ultron_core.lm import UltronLM
 
 
 # ---------------------------------------------------------------------------
@@ -1389,20 +1389,12 @@ class SpeculativeManager:
     def __str__(self) -> str:
         return f"SpeculativeManager({self.name}, sessions={self.session_count()})"
 
-
-    _instance: Optional["Speculative"] = None
-
-    def __new__(cls, *args, **kwargs) -> "Speculative":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeController:
     """Orchestrates speculative decoding operations."""
 
-    _instance: Optional["Speculative"] = None
+    _instance: Optional["SpeculativeController"] = None
 
-    def __new__(cls, *args, **kwargs) -> "Speculative":
+    def __new__(cls, *args, **kwargs) -> "SpeculativeController":
         if cls._instance is None:
             cls._instance = super().__new__(cls)
         return cls._instance
@@ -1448,20 +1440,12 @@ class SpeculativeController:
     def control_count(self) -> int:
         return self._control_count
 
-
-    _instance: Optional["Draft"] = None
-
-    def __new__(cls, *args, **kwargs) -> "Draft":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class DraftController:
     """Controls draft token generation."""
 
-    _instance: Optional["Draft"] = None
+    _instance: Optional["DraftController"] = None
 
-    def __new__(cls, *args, **kwargs) -> "Draft":
+    def __new__(cls, *args, **kwargs) -> "DraftController":
         if cls._instance is None:
             cls._instance = super().__new__(cls)
         return cls._instance
@@ -1491,20 +1475,12 @@ class DraftController:
     def draft_count(self) -> int:
         return self._draft_count
 
-
-    _instance: Optional["Verification"] = None
-
-    def __new__(cls, *args, **kwargs) -> "Verification":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class VerificationController:
     """Controls verification of draft tokens."""
 
-    _instance: Optional["Verification"] = None
+    _instance: Optional["VerificationController"] = None
 
-    def __new__(cls, *args, **kwargs) -> "Verification":
+    def __new__(cls, *args, **kwargs) -> "VerificationController":
         if cls._instance is None:
             cls._instance = super().__new__(cls)
         return cls._instance
@@ -1534,20 +1510,12 @@ class VerificationController:
     def verify_count(self) -> int:
         return self._verify_count
 
-
-    _instance: Optional["Acceptance"] = None
-
-    def __new__(cls, *args, **kwargs) -> "Acceptance":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class AcceptanceController:
     """Controls acceptance decisions for speculative output."""
 
-    _instance: Optional["Acceptance"] = None
+    _instance: Optional["AcceptanceController"] = None
 
-    def __new__(cls, *args, **kwargs) -> "Acceptance":
+    def __new__(cls, *args, **kwargs) -> "AcceptanceController":
         if cls._instance is None:
             cls._instance = super().__new__(cls)
         return cls._instance
@@ -2586,14 +2554,6 @@ class AggressiveAcceptanceStrategy:
 # Additional controllers (expanded)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeBatch"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeBatch":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeBatchController:
     """Controls batch speculative decoding operations."""
 
@@ -2627,14 +2587,6 @@ class SpeculativeBatchController:
 
     def batch_count(self) -> int:
         return self._batch_count
-
-
-    _instance: Optional["SpeculativeRound"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeRound":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeRoundController:
     """Controls individual speculative decoding rounds."""
@@ -2679,14 +2631,6 @@ class SpeculativeRoundController:
     def round_count(self) -> int:
         return self._round_count
 
-
-    _instance: Optional["SpeculativePath"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativePath":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativePathController:
     """Controls path selection in speculative trees."""
 
@@ -2717,14 +2661,6 @@ class SpeculativePathController:
 
     def path_count(self) -> int:
         return self._path_count
-
-
-    _instance: Optional["SpeculativeComparison"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeComparison":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeComparisonController:
     """Controls comparisons between speculative and baseline decoding."""
@@ -3647,14 +3583,6 @@ class RoundRobinSpeculativeStrategy:
 # Expanded controllers (batch 2)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeDraftTree"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftTree":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeDraftTreeController:
     """Controls draft token tree operations."""
 
@@ -3686,14 +3614,6 @@ class SpeculativeDraftTreeController:
     def tree_count(self) -> int:
         return self._tree_count
 
-
-    _instance: Optional["SpeculativeVerificationBatch"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationBatch":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeVerificationBatchController:
     """Controls verification batch operations."""
 
@@ -3720,14 +3640,6 @@ class SpeculativeVerificationBatchController:
 
     def batch_count(self) -> int:
         return self._batch_count
-
-
-    _instance: Optional["SpeculativeAcceptanceBatch"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceBatch":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeAcceptanceBatchController:
     """Controls acceptance batch operations."""
@@ -3756,14 +3668,6 @@ class SpeculativeAcceptanceBatchController:
     def batch_count(self) -> int:
         return self._batch_count
 
-
-    _instance: Optional["SpeculativeRoundBatch"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeRoundBatch":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeRoundBatchController:
     """Controls round batch operations."""
 
@@ -3791,14 +3695,6 @@ class SpeculativeRoundBatchController:
     def batch_count(self) -> int:
         return self._batch_count
 
-
-    _instance: Optional["SpeculativePathBatch"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativePathBatch":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativePathBatchController:
     """Controls path batch operations."""
 
@@ -3825,14 +3721,6 @@ class SpeculativePathBatchController:
 
     def batch_count(self) -> int:
         return self._batch_count
-
-
-    _instance: Optional["SpeculativeComparisonBatch"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeComparisonBatch":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeComparisonBatchController:
     """Controls comparison batch operations."""
@@ -4712,14 +4600,6 @@ class MultiCriteriaSpeculativeStrategy:
 # Expanded controllers (batch 3)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeDraftCandidate"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftCandidate":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeDraftCandidateController:
     """Controls draft candidate operations."""
 
@@ -4750,14 +4630,6 @@ class SpeculativeDraftCandidateController:
 
     def candidate_count(self) -> int:
         return self._candidate_count
-
-
-    _instance: Optional["SpeculativeVerificationCandidate"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationCandidate":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeVerificationCandidateController:
     """Controls verification candidate operations."""
@@ -4790,14 +4662,6 @@ class SpeculativeVerificationCandidateController:
     def candidate_count(self) -> int:
         return self._candidate_count
 
-
-    _instance: Optional["SpeculativeAcceptanceCandidate"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceCandidate":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeAcceptanceCandidateController:
     """Controls acceptance candidate operations."""
 
@@ -4828,14 +4692,6 @@ class SpeculativeAcceptanceCandidateController:
 
     def candidate_count(self) -> int:
         return self._candidate_count
-
-
-    _instance: Optional["SpeculativeTreeCandidate"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeTreeCandidate":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeTreeCandidateController:
     """Controls tree candidate operations."""
@@ -4868,14 +4724,6 @@ class SpeculativeTreeCandidateController:
     def candidate_count(self) -> int:
         return self._candidate_count
 
-
-    _instance: Optional["SpeculativeRoundCandidate"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeRoundCandidate":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeRoundCandidateController:
     """Controls round candidate operations."""
 
@@ -4907,14 +4755,6 @@ class SpeculativeRoundCandidateController:
     def candidate_count(self) -> int:
         return self._candidate_count
 
-
-    _instance: Optional["SpeculativeBatchCandidate"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeBatchCandidate":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeBatchCandidateController:
     """Controls batch candidate operations."""
 
@@ -4945,14 +4785,6 @@ class SpeculativeBatchCandidateController:
 
     def candidate_count(self) -> int:
         return self._candidate_count
-
-
-    _instance: Optional["SpeculativeComparisonCandidate"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeComparisonCandidate":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeComparisonCandidateController:
     """Controls comparison candidate operations."""
@@ -5848,14 +5680,6 @@ class SpeculativeRoundSummaryStrategy:
 # Expanded controllers (batch 4)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeDraftSummary"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftSummary":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeDraftSummaryController:
     """Controls draft summary operations."""
 
@@ -5886,14 +5710,6 @@ class SpeculativeDraftSummaryController:
 
     def summary_count(self) -> int:
         return self._summary_count
-
-
-    _instance: Optional["SpeculativeVerificationSummary"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationSummary":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeVerificationSummaryController:
     """Controls verification summary operations."""
@@ -5926,14 +5742,6 @@ class SpeculativeVerificationSummaryController:
     def summary_count(self) -> int:
         return self._summary_count
 
-
-    _instance: Optional["SpeculativeAcceptanceSummary"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceSummary":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeAcceptanceSummaryController:
     """Controls acceptance summary operations."""
 
@@ -5965,14 +5773,6 @@ class SpeculativeAcceptanceSummaryController:
     def summary_count(self) -> int:
         return self._summary_count
 
-
-    _instance: Optional["SpeculativeTreeSummary"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeTreeSummary":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeTreeSummaryController:
     """Controls tree summary operations."""
 
@@ -6003,14 +5803,6 @@ class SpeculativeTreeSummaryController:
 
     def summary_count(self) -> int:
         return self._summary_count
-
-
-    _instance: Optional["SpeculativeRoundSummary"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeRoundSummary":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeRoundSummaryController:
     """Controls round summary operations."""
@@ -6726,14 +6518,6 @@ class SpeculativeRoundAnalysisStrategy:
 # Expanded controllers (batch 5)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeDraftAnalysis"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftAnalysis":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeDraftAnalysisController:
     """Controls draft analysis operations."""
 
@@ -6764,14 +6548,6 @@ class SpeculativeDraftAnalysisController:
 
     def analysis_count(self) -> int:
         return self._analysis_count
-
-
-    _instance: Optional["SpeculativeVerificationAnalysis"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationAnalysis":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeVerificationAnalysisController:
     """Controls verification analysis operations."""
@@ -6804,14 +6580,6 @@ class SpeculativeVerificationAnalysisController:
     def analysis_count(self) -> int:
         return self._analysis_count
 
-
-    _instance: Optional["SpeculativeAcceptanceAnalysis"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceAnalysis":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeAcceptanceAnalysisController:
     """Controls acceptance analysis operations."""
 
@@ -6843,14 +6611,6 @@ class SpeculativeAcceptanceAnalysisController:
     def analysis_count(self) -> int:
         return self._analysis_count
 
-
-    _instance: Optional["SpeculativeTreeAnalysis"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeTreeAnalysis":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeTreeAnalysisController:
     """Controls tree analysis operations."""
 
@@ -6881,14 +6641,6 @@ class SpeculativeTreeAnalysisController:
 
     def analysis_count(self) -> int:
         return self._analysis_count
-
-
-    _instance: Optional["SpeculativeRoundAnalysis"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeRoundAnalysis":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeRoundAnalysisController:
     """Controls round analysis operations."""
@@ -7895,14 +7647,6 @@ class SpeculativeAcceptanceReportStrategy:
 # Expanded controllers (batch 6)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeDraftReport"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftReport":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeDraftReportController:
     """Controls draft report generation."""
 
@@ -7934,14 +7678,6 @@ class SpeculativeDraftReportController:
     def report_count(self) -> int:
         return self._report_count
 
-
-    _instance: Optional["SpeculativeVerificationReport"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationReport":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeVerificationReportController:
     """Controls verification report generation."""
 
@@ -7972,14 +7708,6 @@ class SpeculativeVerificationReportController:
 
     def report_count(self) -> int:
         return self._report_count
-
-
-    _instance: Optional["SpeculativeAcceptanceReport"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceReport":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeAcceptanceReportController:
     """Controls acceptance report generation."""
@@ -8635,14 +8363,6 @@ class SpeculativeAcceptanceInsightStrategy:
 # Expanded controllers (batch 7)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeDraftInsight"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftInsight":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeDraftInsightController:
     """Controls draft insight generation."""
 
@@ -8674,14 +8394,6 @@ class SpeculativeDraftInsightController:
     def insight_count(self) -> int:
         return self._insight_count
 
-
-    _instance: Optional["SpeculativeVerificationInsight"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationInsight":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeVerificationInsightController:
     """Controls verification insight generation."""
 
@@ -8712,14 +8424,6 @@ class SpeculativeVerificationInsightController:
 
     def insight_count(self) -> int:
         return self._insight_count
-
-
-    _instance: Optional["SpeculativeAcceptanceInsight"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceInsight":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeAcceptanceInsightController:
     """Controls acceptance insight generation."""
@@ -9363,14 +9067,6 @@ class SpeculativeAcceptanceRecommendationStrategy:
 # Expanded controllers (batch 8)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeDraftRecommendation"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftRecommendation":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeDraftRecommendationController:
     """Controls draft recommendation generation."""
 
@@ -9402,14 +9098,6 @@ class SpeculativeDraftRecommendationController:
     def recommendation_count(self) -> int:
         return self._recommendation_count
 
-
-    _instance: Optional["SpeculativeVerificationRecommendation"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationRecommendation":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeVerificationRecommendationController:
     """Controls verification recommendation generation."""
 
@@ -9440,14 +9128,6 @@ class SpeculativeVerificationRecommendationController:
 
     def recommendation_count(self) -> int:
         return self._recommendation_count
-
-
-    _instance: Optional["SpeculativeAcceptanceRecommendation"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceRecommendation":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeAcceptanceRecommendationController:
     """Controls acceptance recommendation generation."""
@@ -10088,14 +9768,6 @@ class SpeculativeAcceptanceAuditStrategy:
 # Expanded controllers (batch 9)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeDraftAudit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftAudit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeDraftAuditController:
     """Controls draft audit operations."""
 
@@ -10127,14 +9799,6 @@ class SpeculativeDraftAuditController:
     def audit_count(self) -> int:
         return self._audit_count
 
-
-    _instance: Optional["SpeculativeVerificationAudit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationAudit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeVerificationAuditController:
     """Controls verification audit operations."""
 
@@ -10165,14 +9829,6 @@ class SpeculativeVerificationAuditController:
 
     def audit_count(self) -> int:
         return self._audit_count
-
-
-    _instance: Optional["SpeculativeAcceptanceAudit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceAudit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeAcceptanceAuditController:
     """Controls acceptance audit operations."""
@@ -10831,14 +10487,6 @@ class SpeculativeAcceptanceBenchmarkStrategy:
 # Expanded controllers (batch 10)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeDraftBenchmark"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftBenchmark":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeDraftBenchmarkController:
     """Controls draft benchmark operations."""
 
@@ -10870,14 +10518,6 @@ class SpeculativeDraftBenchmarkController:
     def benchmark_count(self) -> int:
         return self._benchmark_count
 
-
-    _instance: Optional["SpeculativeVerificationBenchmark"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationBenchmark":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeVerificationBenchmarkController:
     """Controls verification benchmark operations."""
 
@@ -10908,14 +10548,6 @@ class SpeculativeVerificationBenchmarkController:
 
     def benchmark_count(self) -> int:
         return self._benchmark_count
-
-
-    _instance: Optional["SpeculativeAcceptanceBenchmark"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceBenchmark":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeAcceptanceBenchmarkController:
     """Controls acceptance benchmark operations."""
@@ -11561,14 +11193,6 @@ class SpeculativeAcceptanceProfileStrategy:
 # Expanded controllers (batch 11)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeDraftProfile"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftProfile":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeDraftProfileController:
     """Controls draft profiling operations."""
 
@@ -11600,14 +11224,6 @@ class SpeculativeDraftProfileController:
     def profile_count(self) -> int:
         return self._profile_count
 
-
-    _instance: Optional["SpeculativeVerificationProfile"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationProfile":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeVerificationProfileController:
     """Controls verification profiling operations."""
 
@@ -11638,14 +11254,6 @@ class SpeculativeVerificationProfileController:
 
     def profile_count(self) -> int:
         return self._profile_count
-
-
-    _instance: Optional["SpeculativeAcceptanceProfile"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceProfile":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeAcceptanceProfileController:
     """Controls acceptance profiling operations."""
@@ -12224,14 +11832,6 @@ class SpeculativeAcceptanceLogStrategy:
 # Expanded controllers (batch 12)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeDraftLog"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftLog":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeDraftLogController:
     """Controls draft logging operations."""
 
@@ -12265,14 +11865,6 @@ class SpeculativeDraftLogController:
     def log_count(self) -> int:
         return self._log_count
 
-
-    _instance: Optional["SpeculativeVerificationLog"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationLog":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeVerificationLogController:
     """Controls verification logging operations."""
 
@@ -12305,14 +11897,6 @@ class SpeculativeVerificationLogController:
 
     def log_count(self) -> int:
         return self._log_count
-
-
-    _instance: Optional["SpeculativeAcceptanceLog"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceLog":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeAcceptanceLogController:
     """Controls acceptance logging operations."""
@@ -12936,14 +12520,6 @@ class SpeculativeAcceptanceMetricStrategy:
 # Expanded controllers (batch 13)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeDraftMetric"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftMetric":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeDraftMetricController:
     """Controls draft metric collection."""
 
@@ -12975,14 +12551,6 @@ class SpeculativeDraftMetricController:
     def metric_count(self) -> int:
         return self._metric_count
 
-
-    _instance: Optional["SpeculativeVerificationMetric"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationMetric":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeVerificationMetricController:
     """Controls verification metric collection."""
 
@@ -13013,14 +12581,6 @@ class SpeculativeVerificationMetricController:
 
     def metric_count(self) -> int:
         return self._metric_count
-
-
-    _instance: Optional["SpeculativeAcceptanceMetric"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceMetric":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeAcceptanceMetricController:
     """Controls acceptance metric collection."""
@@ -13572,14 +13132,6 @@ class SpeculativeAcceptanceEventStrategy:
 # Expanded controllers (batch 14)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeDraftEvent"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftEvent":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeDraftEventController:
     """Controls draft event handling."""
 
@@ -13611,14 +13163,6 @@ class SpeculativeDraftEventController:
     def event_count(self) -> int:
         return self._event_count
 
-
-    _instance: Optional["SpeculativeVerificationEvent"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationEvent":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeVerificationEventController:
     """Controls verification event handling."""
 
@@ -13649,14 +13193,6 @@ class SpeculativeVerificationEventController:
 
     def event_count(self) -> int:
         return self._event_count
-
-
-    _instance: Optional["SpeculativeAcceptanceEvent"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceEvent":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeAcceptanceEventController:
     """Controls acceptance event handling."""
@@ -14089,14 +13625,6 @@ class SpeculativeAcceptanceSnapshotStrategy:
 # Expanded controllers (batch 15)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeDraftSnapshot"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftSnapshot":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeDraftSnapshotController:
     """Controls draft snapshot creation."""
 
@@ -14128,14 +13656,6 @@ class SpeculativeDraftSnapshotController:
     def snapshot_count(self) -> int:
         return self._snapshot_count
 
-
-    _instance: Optional["SpeculativeVerificationSnapshot"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationSnapshot":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeVerificationSnapshotController:
     """Controls verification snapshot creation."""
 
@@ -14166,14 +13686,6 @@ class SpeculativeVerificationSnapshotController:
 
     def snapshot_count(self) -> int:
         return self._snapshot_count
-
-
-    _instance: Optional["SpeculativeAcceptanceSnapshot"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceSnapshot":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeAcceptanceSnapshotController:
     """Controls acceptance snapshot creation."""
@@ -14587,14 +14099,6 @@ class SpeculativeAcceptanceLedgerStrategy:
 # Expanded controllers (batch 16)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeDraftLedger"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftLedger":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeDraftLedgerController:
     """Controls draft ledger entry creation."""
 
@@ -14629,14 +14133,6 @@ class SpeculativeDraftLedgerController:
     def entry_count(self) -> int:
         return self._entry_count
 
-
-    _instance: Optional["SpeculativeVerificationLedger"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationLedger":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeVerificationLedgerController:
     """Controls verification ledger entry creation."""
 
@@ -14670,14 +14166,6 @@ class SpeculativeVerificationLedgerController:
 
     def entry_count(self) -> int:
         return self._entry_count
-
-
-    _instance: Optional["SpeculativeAcceptanceLedger"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceLedger":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeAcceptanceLedgerController:
     """Controls acceptance ledger entry creation."""
@@ -15107,14 +14595,6 @@ class SpeculativeAcceptanceRegistryStrategy:
 # Expanded controllers (batch 17)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["SpeculativeDraftRegistry"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftRegistry":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeDraftRegistryController:
     """Controls draft component registration."""
 
@@ -15148,14 +14628,6 @@ class SpeculativeDraftRegistryController:
     def registration_count(self) -> int:
         return self._registration_count
 
-
-    _instance: Optional["SpeculativeVerificationRegistry"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationRegistry":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class SpeculativeVerificationRegistryController:
     """Controls verification component registration."""
 
@@ -15188,14 +14660,6 @@ class SpeculativeVerificationRegistryController:
 
     def registration_count(self) -> int:
         return self._registration_count
-
-
-    _instance: Optional["SpeculativeAcceptanceRegistry"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceRegistry":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class SpeculativeAcceptanceRegistryController:
     """Controls acceptance component registration."""
@@ -15394,534 +14858,6 @@ def compute_speculative_overall_assessment(
 # ---------------------------------------------------------------------------
 # Module-level defaults
 # ---------------------------------------------------------------------------
-
-# ---------------------------------------------------------------------------
-# Expanded data structures (batch 18)
-# ---------------------------------------------------------------------------
-
-
-@dataclass
-class SpeculativeDraftAudit:
-    """An audit record for draft operations."""
-
-    audit_id: str = field(default_factory=lambda: uuid.uuid4().hex[:16])
-    session_id: str = ""
-    audit_type: str = "draft_audit"
-    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    tokens_drafted: int = 0
-    tokens_reviewed: int = 0
-    issues_found: int = 0
-    status: str = "completed"
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "audit_id": self.audit_id,
-            "session_id": self.session_id,
-            "audit_type": self.audit_type,
-            "timestamp": self.timestamp,
-            "tokens_drafted": self.tokens_drafted,
-            "tokens_reviewed": self.tokens_reviewed,
-            "issues_found": self.issues_found,
-            "status": self.status,
-        }
-
-    @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "SpeculativeDraftAudit":
-        return cls(
-            audit_id=data.get("audit_id", uuid.uuid4().hex[:16]),
-            session_id=data.get("session_id", ""),
-            audit_type=data.get("audit_type", "draft_audit"),
-            timestamp=data.get("timestamp", datetime.now(timezone.utc).isoformat()),
-            tokens_drafted=data.get("tokens_drafted", 0),
-            tokens_reviewed=data.get("tokens_reviewed", 0),
-            issues_found=data.get("issues_found", 0),
-            status=data.get("status", "completed"),
-        )
-
-    def __eq__(self, other: object) -> bool:
-        if not isinstance(other, SpeculativeDraftAudit):
-            return NotImplemented
-        return self.audit_id == other.audit_id
-
-    def __hash__(self) -> int:
-        return hash(self.audit_id)
-
-    def __str__(self) -> str:
-        return f"SpeculativeDraftAudit(type={self.audit_type}, issues={self.issues_found})"
-
-
-@dataclass
-class SpeculativeVerificationAudit:
-    """An audit record for verification operations."""
-
-    audit_id: str = field(default_factory=lambda: uuid.uuid4().hex[:16])
-    session_id: str = ""
-    audit_type: str = "verification_audit"
-    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    tokens_verified: int = 0
-    tokens_passed: int = 0
-    tokens_failed: int = 0
-    status: str = "completed"
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "audit_id": self.audit_id,
-            "session_id": self.session_id,
-            "audit_type": self.audit_type,
-            "timestamp": self.timestamp,
-            "tokens_verified": self.tokens_verified,
-            "tokens_passed": self.tokens_passed,
-            "tokens_failed": self.tokens_failed,
-            "status": self.status,
-        }
-
-    @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "SpeculativeVerificationAudit":
-        return cls(
-            audit_id=data.get("audit_id", uuid.uuid4().hex[:16]),
-            session_id=data.get("session_id", ""),
-            audit_type=data.get("audit_type", "verification_audit"),
-            timestamp=data.get("timestamp", datetime.now(timezone.utc).isoformat()),
-            tokens_verified=data.get("tokens_verified", 0),
-            tokens_passed=data.get("tokens_passed", 0),
-            tokens_failed=data.get("tokens_failed", 0),
-            status=data.get("status", "completed"),
-        )
-
-    def __eq__(self, other: object) -> bool:
-        if not isinstance(other, SpeculativeVerificationAudit):
-            return NotImplemented
-        return self.audit_id == other.audit_id
-
-    def __hash__(self) -> int:
-        return hash(self.audit_id)
-
-    def __str__(self) -> str:
-        return f"SpeculativeVerificationAudit(type={self.audit_type}, failed={self.tokens_failed})"
-
-
-@dataclass
-class SpeculativeAcceptanceAudit:
-    """An audit record for acceptance operations."""
-
-    audit_id: str = field(default_factory=lambda: uuid.uuid4().hex[:16])
-    session_id: str = ""
-    audit_type: str = "acceptance_audit"
-    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    decisions_audited: int = 0
-    decisions_upheld: int = 0
-    decisions_overturned: int = 0
-    status: str = "completed"
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "audit_id": self.audit_id,
-            "session_id": self.session_id,
-            "audit_type": self.audit_type,
-            "timestamp": self.timestamp,
-            "decisions_audited": self.decisions_audited,
-            "decisions_upheld": self.decisions_upheld,
-            "decisions_overturned": self.decisions_overturned,
-            "status": self.status,
-        }
-
-    @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "SpeculativeAcceptanceAudit":
-        return cls(
-            audit_id=data.get("audit_id", uuid.uuid4().hex[:16]),
-            session_id=data.get("session_id", ""),
-            audit_type=data.get("audit_type", "acceptance_audit"),
-            timestamp=data.get("timestamp", datetime.now(timezone.utc).isoformat()),
-            decisions_audited=data.get("decisions_audited", 0),
-            decisions_upheld=data.get("decisions_upheld", 0),
-            decisions_overturned=data.get("decisions_overturned", 0),
-            status=data.get("status", "completed"),
-        )
-
-    def __eq__(self, other: object) -> bool:
-        if not isinstance(other, SpeculativeAcceptanceAudit):
-            return NotImplemented
-        return self.audit_id == other.audit_id
-
-    def __hash__(self) -> int:
-        return hash(self.audit_id)
-
-    def __str__(self) -> str:
-        return f"SpeculativeAcceptanceAudit(type={self.audit_type}, overturned={self.decisions_overturned})"
-
-
-# ---------------------------------------------------------------------------
-# Expanded strategies (batch 18)
-# ---------------------------------------------------------------------------
-
-
-class SpeculativeDraftAuditStrategy:
-    """Strategy for auditing draft operations."""
-
-    strategy_id: str = field(default_factory=lambda: uuid.uuid4().hex[:16])
-    name: str = "draft_audit"
-
-    def audit(
-        self,
-        tokens_drafted: int,
-        tokens_reviewed: int,
-        issues_found: int,
-        session_id: str = "",
-    ) -> SpeculativeDraftAudit:
-        """Audit draft operations."""
-        return SpeculativeDraftAudit(
-            session_id=session_id,
-            audit_type="draft_audit",
-            tokens_drafted=tokens_drafted,
-            tokens_reviewed=tokens_reviewed,
-            issues_found=issues_found,
-        )
-
-
-class SpeculativeVerificationAuditStrategy:
-    """Strategy for auditing verification operations."""
-
-    strategy_id: str = field(default_factory=lambda: uuid.uuid4().hex[:16])
-    name: str = "verification_audit"
-
-    def audit(
-        self,
-        tokens_verified: int,
-        tokens_passed: int,
-        tokens_failed: int,
-        session_id: str = "",
-    ) -> SpeculativeVerificationAudit:
-        """Audit verification operations."""
-        return SpeculativeVerificationAudit(
-            session_id=session_id,
-            audit_type="verification_audit",
-            tokens_verified=tokens_verified,
-            tokens_passed=tokens_passed,
-            tokens_failed=tokens_failed,
-        )
-
-
-class SpeculativeAcceptanceAuditStrategy:
-    """Strategy for auditing acceptance operations."""
-
-    strategy_id: str = field(default_factory=lambda: uuid.uuid4().hex[:16])
-    name: str = "acceptance_audit"
-
-    def audit(
-        self,
-        decisions_audited: int,
-        decisions_upheld: int,
-        decisions_overturned: int,
-        session_id: str = "",
-    ) -> SpeculativeAcceptanceAudit:
-        """Audit acceptance operations."""
-        return SpeculativeAcceptanceAudit(
-            session_id=session_id,
-            audit_type="acceptance_audit",
-            decisions_audited=decisions_audited,
-            decisions_upheld=decisions_upheld,
-            decisions_overturned=decisions_overturned,
-        )
-
-
-# ---------------------------------------------------------------------------
-# Expanded controllers (batch 18)
-# ---------------------------------------------------------------------------
-
-
-    _instance: Optional["SpeculativeDraftAudit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftAudit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
-class SpeculativeDraftAuditController:
-    """Controls draft audit operations."""
-
-    _instance: Optional["SpeculativeDraftAudit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeDraftAudit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
-    def __init__(
-        self,
-        strategy: Optional[SpeculativeDraftAuditStrategy] = None,
-    ) -> None:
-        if hasattr(self, "_initialized"):
-            return
-        self.strategy = strategy or SpeculativeDraftAuditStrategy()
-        self._audit_count = 0
-
-        self._initialized = True
-    def audit(
-        self,
-        tokens_drafted: int,
-        tokens_reviewed: int,
-        issues_found: int,
-        session_id: str = "",
-    ) -> SpeculativeDraftAudit:
-        """Audit draft operations."""
-        self._audit_count += 1
-        return self.strategy.audit(tokens_drafted, tokens_reviewed, issues_found, session_id)
-
-    def audit_count(self) -> int:
-        return self._audit_count
-
-
-    _instance: Optional["SpeculativeVerificationAudit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationAudit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
-class SpeculativeVerificationAuditController:
-    """Controls verification audit operations."""
-
-    _instance: Optional["SpeculativeVerificationAudit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeVerificationAudit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
-    def __init__(
-        self,
-        strategy: Optional[SpeculativeVerificationAuditStrategy] = None,
-    ) -> None:
-        if hasattr(self, "_initialized"):
-            return
-        self.strategy = strategy or SpeculativeVerificationAuditStrategy()
-        self._audit_count = 0
-
-        self._initialized = True
-    def audit(
-        self,
-        tokens_verified: int,
-        tokens_passed: int,
-        tokens_failed: int,
-        session_id: str = "",
-    ) -> SpeculativeVerificationAudit:
-        """Audit verification operations."""
-        self._audit_count += 1
-        return self.strategy.audit(tokens_verified, tokens_passed, tokens_failed, session_id)
-
-    def audit_count(self) -> int:
-        return self._audit_count
-
-
-    _instance: Optional["SpeculativeAcceptanceAudit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceAudit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
-class SpeculativeAcceptanceAuditController:
-    """Controls acceptance audit operations."""
-
-    _instance: Optional["SpeculativeAcceptanceAudit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "SpeculativeAcceptanceAudit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
-    def __init__(
-        self,
-        strategy: Optional[SpeculativeAcceptanceAuditStrategy] = None,
-    ) -> None:
-        if hasattr(self, "_initialized"):
-            return
-        self.strategy = strategy or SpeculativeAcceptanceAuditStrategy()
-        self._audit_count = 0
-
-        self._initialized = True
-    def audit(
-        self,
-        decisions_audited: int,
-        decisions_upheld: int,
-        decisions_overturned: int,
-        session_id: str = "",
-    ) -> SpeculativeAcceptanceAudit:
-        """Audit acceptance operations."""
-        self._audit_count += 1
-        return self.strategy.audit(decisions_audited, decisions_upheld, decisions_overturned, session_id)
-
-    def audit_count(self) -> int:
-        return self._audit_count
-
-
-# ---------------------------------------------------------------------------
-# Expanded validators (batch 18)
-# ---------------------------------------------------------------------------
-
-
-class DraftAuditValidator:
-    """Validates draft audit records."""
-
-    @staticmethod
-    def validate(audit: SpeculativeDraftAudit) -> list[str]:
-        errors: list[str] = []
-        if audit.tokens_drafted < 0:
-            errors.append("tokens_drafted cannot be negative")
-        if audit.tokens_reviewed > audit.tokens_drafted:
-            errors.append("tokens_reviewed cannot exceed tokens_drafted")
-        return errors
-
-
-class VerificationAuditValidator:
-    """Validates verification audit records."""
-
-    @staticmethod
-    def validate(audit: SpeculativeVerificationAudit) -> list[str]:
-        errors: list[str] = []
-        if audit.tokens_verified < 0:
-            errors.append("tokens_verified cannot be negative")
-        if audit.tokens_passed + audit.tokens_failed > audit.tokens_verified:
-            errors.append("passed + failed cannot exceed verified")
-        return errors
-
-
-class AcceptanceAuditValidator:
-    """Validates acceptance audit records."""
-
-    @staticmethod
-    def validate(audit: SpeculativeAcceptanceAudit) -> list[str]:
-        errors: list[str] = []
-        if audit.decisions_audited < 0:
-            errors.append("decisions_audited cannot be negative")
-        if audit.decisions_upheld + audit.decisions_overturned > audit.decisions_audited:
-            errors.append("upheld + overturned cannot exceed audited")
-        return errors
-
-
-# ---------------------------------------------------------------------------
-# Expanded convenience functions (batch 18)
-# ---------------------------------------------------------------------------
-
-
-def create_speculative_draft_audit(
-    session_id: str,
-    tokens_drafted: int,
-    tokens_reviewed: int,
-    issues_found: int,
-) -> SpeculativeDraftAudit:
-    """Create a draft audit record."""
-    return SpeculativeDraftAudit(
-        session_id=session_id,
-        tokens_drafted=tokens_drafted,
-        tokens_reviewed=tokens_reviewed,
-        issues_found=issues_found,
-    )
-
-
-def create_speculative_verification_audit(
-    session_id: str,
-    tokens_verified: int,
-    tokens_passed: int,
-    tokens_failed: int,
-) -> SpeculativeVerificationAudit:
-    """Create a verification audit record."""
-    return SpeculativeVerificationAudit(
-        session_id=session_id,
-        tokens_verified=tokens_verified,
-        tokens_passed=tokens_passed,
-        tokens_failed=tokens_failed,
-    )
-
-
-def create_speculative_acceptance_audit(
-    session_id: str,
-    decisions_audited: int,
-    decisions_upheld: int,
-    decisions_overturned: int,
-) -> SpeculativeAcceptanceAudit:
-    """Create an acceptance audit record."""
-    return SpeculativeAcceptanceAudit(
-        session_id=session_id,
-        decisions_audited=decisions_audited,
-        decisions_upheld=decisions_upheld,
-        decisions_overturned=decisions_overturned,
-    )
-
-
-def audit_speculative_drafts(
-    tokens_drafted: int,
-    tokens_reviewed: int,
-    issues_found: int,
-    session_id: str = "",
-) -> SpeculativeDraftAudit:
-    """Audit draft operations."""
-    controller = SpeculativeDraftAuditController()
-    return controller.audit(tokens_drafted, tokens_reviewed, issues_found, session_id)
-
-
-def audit_speculative_verifications(
-    tokens_verified: int,
-    tokens_passed: int,
-    tokens_failed: int,
-    session_id: str = "",
-) -> SpeculativeVerificationAudit:
-    """Audit verification operations."""
-    controller = SpeculativeVerificationAuditController()
-    return controller.audit(tokens_verified, tokens_passed, tokens_failed, session_id)
-
-
-def audit_speculative_acceptances(
-    decisions_audited: int,
-    decisions_upheld: int,
-    decisions_overturned: int,
-    session_id: str = "",
-) -> SpeculativeAcceptanceAudit:
-    """Audit acceptance operations."""
-    controller = SpeculativeAcceptanceAuditController()
-    return controller.audit(decisions_audited, decisions_upheld, decisions_overturned, session_id)
-
-
-def validate_speculative_draft_audit(
-    audit: SpeculativeDraftAudit,
-) -> list[str]:
-    """Validate a draft audit record."""
-    return DraftAuditValidator.validate(audit)
-
-
-def validate_speculative_verification_audit(
-    audit: SpeculativeVerificationAudit,
-) -> list[str]:
-    """Validate a verification audit record."""
-    return VerificationAuditValidator.validate(audit)
-
-
-def validate_speculative_acceptance_audit(
-    audit: SpeculativeAcceptanceAudit,
-) -> list[str]:
-    """Validate an acceptance audit record."""
-    return AcceptanceAuditValidator.validate(audit)
-
-
-def compute_speculative_audit_summary(
-    audits: list[Any],
-) -> dict[str, Any]:
-    """Compute a summary of audit records."""
-    if not audits:
-        return {"count": 0, "total_issues": 0}
-    total_issues = sum(getattr(a, "issues_found", 0) + getattr(a, "tokens_failed", 0) + getattr(a, "decisions_overturned", 0) for a in audits)
-    return {"count": len(audits), "total_issues": total_issues}
-
-
-def compute_speculative_readiness_score(
-    results: list[SpeculativeResult],
-) -> float:
-    """Compute speculative decoding readiness score."""
-    if not results:
-        return 0.0
-    avg_acc = sum(r.acceptance_rate for r in results) / len(results)
-    return round(min(1.0, avg_acc * 1.25), 4)
-
 
 # ---------------------------------------------------------------------------
 # Module-level defaults

@@ -37,8 +37,6 @@ All public functions and classes are re-exported from
 from __future__ import annotations
 
 import hashlib
-import json
-import math
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -1048,7 +1046,6 @@ class ParallelCandidateEngine:
         Returns:
             CandidateBatch containing all generated candidates.
         """
-        start = time.perf_counter()
         n = num_candidates if num_candidates is not None else self.config.num_candidates
         n = min(n, self.config.max_candidates)
 
@@ -1113,7 +1110,6 @@ class ParallelCandidateEngine:
                 ttl_seconds=self.config.cache_ttl_seconds,
             ) if candidates else None
 
-        elapsed_ms = (time.perf_counter() - start) * 1000.0
         self._stats.record_batch(batch)
         for c in candidates:
             self._stats.record_candidate(c)

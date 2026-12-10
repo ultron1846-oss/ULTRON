@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any, Optional, Tuple
+from typing import Optional
 
-from ultron_core.lm import LMError, UltronLM
+from ultron_core.lm import LMError
 
 __all__ = [
     "DifficultyScore",

@@ -64,15 +64,12 @@ All public functions and classes are re-exported from
 from __future__ import annotations
 
 import hashlib
-import json
-import math
 import time
-import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from ultron_core.lm import LMError, UltronLM
+from ultron_core.lm import LMError
 
 __all__ = [
     # --- Data structures ---
@@ -1223,52 +1220,6 @@ class EmergentAbilityTransferer:
 
     def stats(self) -> dict[str, Any]:
         return {"transfer_count": self._transfer_count}
-
-
-class EmergentAbilityValidator:
-    """Validates emergent abilities.
-
-    Validates emergent abilities using various methods.
-    """
-
-    def __init__(self) -> None:
-        self._validation_count = 0
-
-    def validate(
-        self,
-        ability_id: str,
-        validation_method: str = "statistical",
-        checks_passed: int = 5,
-        checks_failed: int = 0,
-    ) -> EmergentAbilityValidation:
-        """Validate an emergent ability.
-
-        Args:
-            ability_id: The ability ID to validate.
-            validation_method: Method used for validation.
-            checks_passed: Number of checks passed.
-            checks_failed: Number of checks failed.
-
-        Returns:
-            EmergentAbilityValidation with the validation results.
-        """
-        self._validation_count += 1
-        validation_id = hashlib.sha256(
-            f"validate|{ability_id}|{time.time()}".encode()
-        ).hexdigest()[:16]
-        validation = EmergentAbilityValidation(
-            validation_id=validation_id,
-            ability_id=ability_id,
-            validation_method=validation_method,
-            valid=checks_failed == 0,
-            confidence=0.8,
-            checks_passed=checks_passed,
-            checks_failed=checks_failed,
-        )
-        return validation
-
-    def stats(self) -> dict[str, Any]:
-        return {"validation_count": self._validation_count}
 
 
 class EmergentAbilityMonitor:

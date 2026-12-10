@@ -8,7 +8,7 @@ budget extension, and budget tracking with full data structures.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 
 @dataclass

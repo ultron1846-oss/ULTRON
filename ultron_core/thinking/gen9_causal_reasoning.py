@@ -47,14 +47,12 @@ All public functions and classes are re-exported from
 from __future__ import annotations
 
 import hashlib
-import json
 import time
-import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from ultron_core.lm import LMError, UltronLM
+from ultron_core.lm import LMError
 
 __all__ = [
     # --- Data structures ---
@@ -597,7 +595,6 @@ class CausalStats:
         self.graphs_by_status[graph.status] = (
             self.graphs_by_status.get(graph.status, 0) + 1
         )
-        n = self.total_graphs
 
     def record_effect(self, effect: CausalEffect) -> None:
         """Record a causal effect estimate."""

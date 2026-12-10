@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 import time
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Optional
 
 from ultron_core.lm import UltronLM
 
@@ -68,23 +68,18 @@ class ThinkToAnswerPipeline:
         self._pipeline_count += 1
         start = time.perf_counter()
 
-        summary_start = time.perf_counter()
         if use_bridge and thinking_text.strip():
             thinking_summary = extract_thinking_summary(thinking_text)
             bridge_used = bool(thinking_summary.strip())
         else:
             thinking_summary = ""
             bridge_used = False
-        summary_elapsed = (time.perf_counter() - summary_start) * 1000.0
-
         answer_prompt = list(prompt_ids) + list(thinking_tokens)
-        answer_conditioned = False
 
         if bridge_used:
             summary_ids = [ord(c) % self.model.config.vocab_size for c in thinking_summary]
             if len(answer_prompt) + len(summary_ids) + max_new_tokens <= self.model.config.context:
                 answer_prompt = answer_prompt + summary_ids
-                answer_conditioned = True
 
         answer_tokens = self.model.generate(
             answer_prompt, max_new_tokens=max_new_tokens, eos_token_id=eos_token_id,

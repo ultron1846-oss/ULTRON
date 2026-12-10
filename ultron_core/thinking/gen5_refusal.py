@@ -32,13 +32,12 @@ All public functions and classes are re-exported from
 from __future__ import annotations
 
 import hashlib
-import json
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, ClassVar, Optional
 
-from ultron_core.lm import LMError, UltronLM
+from ultron_core.lm import LMError
 
 __all__ = [
     # --- Data structures ---
@@ -1119,9 +1118,9 @@ class ConfidenceValidator:
         if not self.min_score <= score.overall_confidence <= self.max_score:
             errors.append(f"Overall confidence {score.overall_confidence} not in [0, 1]")
         if not self.min_score <= score.thinking_confidence <= self.max_score:
-            errors.append(f"Thinking confidence out of range")
+            errors.append("Thinking confidence out of range")
         if not self.min_score <= score.answer_confidence <= self.max_score:
-            errors.append(f"Answer confidence out of range")
+            errors.append("Answer confidence out of range")
 
         if errors:
             self._violation_count += 1

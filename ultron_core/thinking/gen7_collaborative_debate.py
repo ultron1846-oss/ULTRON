@@ -47,14 +47,12 @@ All public functions and classes are re-exported from
 from __future__ import annotations
 
 import hashlib
-import json
 import time
-import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from ultron_core.lm import LMError, UltronLM
+from ultron_core.lm import LMError
 
 __all__ = [
     # --- Data structures ---
@@ -2067,7 +2065,7 @@ class VotingManagerTest(unittest.TestCase):
         )
         debate.add_position(position)
         voter = VotingManager()
-        vote = voter.vote_for_position(debate, "a1", "p1")
+        voter.vote_for_position(debate, "a1", "p1")
         tallies = voter.tally_votes(debate)
         self.assertIn("p1", tallies)
 

@@ -54,7 +54,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 import re
 import time
 import uuid
@@ -2579,7 +2578,6 @@ class ThinkingPipelineIntegrationTest(unittest.TestCase):
     def test_thinking_with_cache(self) -> None:
         engine = ThinkingEngine(model=_MockLM())
         engine.config.use_thinking_cache = True
-        result1 = engine.generate_with_thinking("Hello")
         result2 = engine.generate_with_thinking("Hello")
         # Second call should hit cache
         self.assertTrue(result2.get("thinking_cache_hit", False))
@@ -2619,7 +2617,7 @@ class ThinkingPipelineIntegrationTest(unittest.TestCase):
         import os
         engine = ThinkingEngine(model=_MockLM())
         engine.config.trace_path = tempfile.mktemp(suffix=".jsonl")
-        result = engine.generate_with_thinking("Hello")
+        engine.generate_with_thinking("Hello")
         self.assertTrue(os.path.exists(engine.config.trace_path))
         os.unlink(engine.config.trace_path)
 
@@ -3509,12 +3507,6 @@ class _MockLM:
         eos_token_id: Optional[int] = None,
     ) -> list[int]:
         """Return deterministic token IDs based on prompt."""
-        if isinstance(prompt, str):
-            ids = [ord(c) % self.config.vocab_size for c in prompt]
-        elif isinstance(prompt, torch.Tensor):
-            ids = prompt.reshape(-1).tolist()
-        else:
-            ids = list(prompt)
         # Generate some output tokens
         output = [(i * 7 + 3) % self.config.vocab_size for i in range(min(max_new_tokens, 10))]
         return output

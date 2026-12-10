@@ -8,11 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-import time
 import uuid
 from typing import Any, Optional
-
-from ultron_core.lm import UltronLM
 
 # ---------------------------------------------------------------------------
 # Expanded data structures (batch 1)
@@ -586,14 +583,6 @@ class ThinkingGenerationMetricsStrategy:
 # Expanded controllers (batch 1)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["ThinkingBudgetSnapshot"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingBudgetSnapshot":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingBudgetSnapshotController:
     """Controls thinking budget snapshot creation."""
 
@@ -632,20 +621,12 @@ class ThinkingBudgetSnapshotController:
     def snapshot_count(self) -> int:
         return self._snapshot_count
 
-
-    _instance: Optional["ThinkingEarlyExit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingEarlyExit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingEarlyExitController:
     """Controls early exit recording."""
 
-    _instance: Optional["ThinkingEarlyExit"] = None
+    _instance: Optional["ThinkingEarlyExitController"] = None
 
-    def __new__(cls, *args, **kwargs) -> "ThinkingEarlyExit":
+    def __new__(cls, *args, **kwargs) -> "ThinkingEarlyExitController":
         if cls._instance is None:
             cls._instance = super().__new__(cls)
         return cls._instance
@@ -675,20 +656,12 @@ class ThinkingEarlyExitController:
     def record_count(self) -> int:
         return self._record_count
 
-
-    _instance: Optional["ThinkingExtension"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingExtension":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingExtensionController:
     """Controls budget extension recording."""
 
-    _instance: Optional["ThinkingExtension"] = None
+    _instance: Optional["ThinkingExtensionController"] = None
 
-    def __new__(cls, *args, **kwargs) -> "ThinkingExtension":
+    def __new__(cls, *args, **kwargs) -> "ThinkingExtensionController":
         if cls._instance is None:
             cls._instance = super().__new__(cls)
         return cls._instance
@@ -717,14 +690,6 @@ class ThinkingExtensionController:
 
     def record_count(self) -> int:
         return self._record_count
-
-
-    _instance: Optional["ThinkingLengthAdaptation"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingLengthAdaptation":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingLengthAdaptationController:
     """Controls thinking length adaptation recording."""
@@ -765,14 +730,6 @@ class ThinkingLengthAdaptationController:
     def record_count(self) -> int:
         return self._record_count
 
-
-    _instance: Optional["ThinkingTokenUsage"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingTokenUsage":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingTokenUsageController:
     """Controls thinking token usage recording."""
 
@@ -807,14 +764,6 @@ class ThinkingTokenUsageController:
 
     def record_count(self) -> int:
         return self._record_count
-
-
-    _instance: Optional["ThinkingControlResult"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingControlResult":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingControlResultController:
     """Controls thinking control result creation."""
@@ -853,14 +802,6 @@ class ThinkingControlResultController:
 
     def result_count(self) -> int:
         return self._result_count
-
-
-    _instance: Optional["ThinkingGenerationMetrics"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingGenerationMetrics":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingGenerationMetricsController:
     """Controls thinking generation metrics creation."""
@@ -1929,14 +1870,6 @@ class ThinkingGenerationMetricsPolicyStrategy:
 # Expanded controllers (batch 2)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["ThinkingBudgetPolicy"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingBudgetPolicy":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingBudgetPolicyController:
     """Controls thinking budget policy management."""
 
@@ -1975,14 +1908,6 @@ class ThinkingBudgetPolicyController:
     def policy_count(self) -> int:
         return self._policy_count
 
-
-    _instance: Optional["ThinkingEarlyExitPolicy"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingEarlyExitPolicy":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingEarlyExitPolicyController:
     """Controls early exit policy management."""
 
@@ -2019,14 +1944,6 @@ class ThinkingEarlyExitPolicyController:
 
     def policy_count(self) -> int:
         return self._policy_count
-
-
-    _instance: Optional["ThinkingExtensionPolicy"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingExtensionPolicy":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingExtensionPolicyController:
     """Controls extension policy management."""
@@ -2065,14 +1982,6 @@ class ThinkingExtensionPolicyController:
     def policy_count(self) -> int:
         return self._policy_count
 
-
-    _instance: Optional["ThinkingLengthPolicy"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingLengthPolicy":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingLengthPolicyController:
     """Controls length policy management."""
 
@@ -2109,14 +2018,6 @@ class ThinkingLengthPolicyController:
 
     def policy_count(self) -> int:
         return self._policy_count
-
-
-    _instance: Optional["ThinkingTokenUsagePolicy"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingTokenUsagePolicy":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingTokenUsagePolicyController:
     """Controls token usage policy management."""
@@ -2155,14 +2056,6 @@ class ThinkingTokenUsagePolicyController:
     def policy_count(self) -> int:
         return self._policy_count
 
-
-    _instance: Optional["ThinkingControlPolicy"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingControlPolicy":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingControlPolicyController:
     """Controls control policy management."""
 
@@ -2199,14 +2092,6 @@ class ThinkingControlPolicyController:
 
     def policy_count(self) -> int:
         return self._policy_count
-
-
-    _instance: Optional["ThinkingGenerationMetricsPolicy"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingGenerationMetricsPolicy":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingGenerationMetricsPolicyController:
     """Controls metrics policy management."""
@@ -3206,14 +3091,6 @@ class ThinkingMetricsAuditStrategy:
 # Expanded controllers (batch 3)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["ThinkingBudgetAudit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingBudgetAudit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingBudgetAuditController:
     """Controls thinking budget audit operations."""
 
@@ -3251,14 +3128,6 @@ class ThinkingBudgetAuditController:
     def audit_count(self) -> int:
         return self._audit_count
 
-
-    _instance: Optional["ThinkingEarlyExitAudit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingEarlyExitAudit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingEarlyExitAuditController:
     """Controls early exit audit operations."""
 
@@ -3294,14 +3163,6 @@ class ThinkingEarlyExitAuditController:
 
     def audit_count(self) -> int:
         return self._audit_count
-
-
-    _instance: Optional["ThinkingExtensionAudit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingExtensionAudit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingExtensionAuditController:
     """Controls extension audit operations."""
@@ -3339,14 +3200,6 @@ class ThinkingExtensionAuditController:
     def audit_count(self) -> int:
         return self._audit_count
 
-
-    _instance: Optional["ThinkingLengthAudit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingLengthAudit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingLengthAuditController:
     """Controls length audit operations."""
 
@@ -3382,14 +3235,6 @@ class ThinkingLengthAuditController:
 
     def audit_count(self) -> int:
         return self._audit_count
-
-
-    _instance: Optional["ThinkingTokenUsageAudit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingTokenUsageAudit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingTokenUsageAuditController:
     """Controls token usage audit operations."""
@@ -3427,14 +3272,6 @@ class ThinkingTokenUsageAuditController:
     def audit_count(self) -> int:
         return self._audit_count
 
-
-    _instance: Optional["ThinkingControlAudit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingControlAudit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingControlAuditController:
     """Controls control audit operations."""
 
@@ -3470,14 +3307,6 @@ class ThinkingControlAuditController:
 
     def audit_count(self) -> int:
         return self._audit_count
-
-
-    _instance: Optional["ThinkingMetricsAudit"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingMetricsAudit":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingMetricsAuditController:
     """Controls metrics audit operations."""
@@ -4473,14 +4302,6 @@ class ThinkingMetricsReportStrategy:
 # Expanded controllers (batch 4)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["ThinkingBudgetReport"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingBudgetReport":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingBudgetReportController:
     """Controls thinking budget report creation."""
 
@@ -4526,14 +4347,6 @@ class ThinkingBudgetReportController:
     def report_count(self) -> int:
         return self._report_count
 
-
-    _instance: Optional["ThinkingEarlyExitReport"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingEarlyExitReport":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingEarlyExitReportController:
     """Controls early exit report creation."""
 
@@ -4571,14 +4384,6 @@ class ThinkingEarlyExitReportController:
     def report_count(self) -> int:
         return self._report_count
 
-
-    _instance: Optional["ThinkingExtensionReport"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingExtensionReport":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingExtensionReportController:
     """Controls extension report creation."""
 
@@ -4615,14 +4420,6 @@ class ThinkingExtensionReportController:
 
     def report_count(self) -> int:
         return self._report_count
-
-
-    _instance: Optional["ThinkingLengthReport"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingLengthReport":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingLengthReportController:
     """Controls length report creation."""
@@ -4667,14 +4464,6 @@ class ThinkingLengthReportController:
     def report_count(self) -> int:
         return self._report_count
 
-
-    _instance: Optional["ThinkingTokenUsageReport"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingTokenUsageReport":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingTokenUsageReportController:
     """Controls token usage report creation."""
 
@@ -4718,14 +4507,6 @@ class ThinkingTokenUsageReportController:
     def report_count(self) -> int:
         return self._report_count
 
-
-    _instance: Optional["ThinkingControlReport"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingControlReport":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingControlReportController:
     """Controls control report creation."""
 
@@ -4768,14 +4549,6 @@ class ThinkingControlReportController:
 
     def report_count(self) -> int:
         return self._report_count
-
-
-    _instance: Optional["ThinkingMetricsReport"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingMetricsReport":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingMetricsReportController:
     """Controls metrics report creation."""
@@ -5823,14 +5596,6 @@ class ThinkingGenerationMetricsConfigStrategy:
 # Expanded controllers (batch 5)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["ThinkingBudgetConfig"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingBudgetConfig":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingBudgetConfigController:
     """Controls thinking budget configuration management."""
 
@@ -5869,14 +5634,6 @@ class ThinkingBudgetConfigController:
     def config_count(self) -> int:
         return self._config_count
 
-
-    _instance: Optional["ThinkingEarlyExitConfig"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingEarlyExitConfig":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingEarlyExitConfigController:
     """Controls early exit configuration management."""
 
@@ -5913,14 +5670,6 @@ class ThinkingEarlyExitConfigController:
 
     def config_count(self) -> int:
         return self._config_count
-
-
-    _instance: Optional["ThinkingExtensionConfig"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingExtensionConfig":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingExtensionConfigController:
     """Controls extension configuration management."""
@@ -5959,14 +5708,6 @@ class ThinkingExtensionConfigController:
     def config_count(self) -> int:
         return self._config_count
 
-
-    _instance: Optional["ThinkingLengthConfig"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingLengthConfig":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingLengthConfigController:
     """Controls length configuration management."""
 
@@ -6003,14 +5744,6 @@ class ThinkingLengthConfigController:
 
     def config_count(self) -> int:
         return self._config_count
-
-
-    _instance: Optional["ThinkingTokenUsageConfig"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingTokenUsageConfig":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingTokenUsageConfigController:
     """Controls token usage configuration management."""
@@ -6049,14 +5782,6 @@ class ThinkingTokenUsageConfigController:
     def config_count(self) -> int:
         return self._config_count
 
-
-    _instance: Optional["ThinkingControlConfig"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingControlConfig":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingControlConfigController:
     """Controls control configuration management."""
 
@@ -6093,14 +5818,6 @@ class ThinkingControlConfigController:
 
     def config_count(self) -> int:
         return self._config_count
-
-
-    _instance: Optional["ThinkingGenerationMetricsConfig"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingGenerationMetricsConfig":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingGenerationMetricsConfigController:
     """Controls metrics configuration management."""
@@ -7133,14 +6850,6 @@ class ThinkingMetricsInsightStrategy:
 # Expanded controllers (batch 6)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["ThinkingBudgetInsight"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingBudgetInsight":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingBudgetInsightController:
     """Controls thinking budget insight generation."""
 
@@ -7178,14 +6887,6 @@ class ThinkingBudgetInsightController:
 
     def insight_count(self) -> int:
         return self._insight_count
-
-
-    _instance: Optional["ThinkingEarlyExitInsight"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingEarlyExitInsight":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingEarlyExitInsightController:
     """Controls early exit insight generation."""
@@ -7225,14 +6926,6 @@ class ThinkingEarlyExitInsightController:
     def insight_count(self) -> int:
         return self._insight_count
 
-
-    _instance: Optional["ThinkingExtensionInsight"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingExtensionInsight":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingExtensionInsightController:
     """Controls extension insight generation."""
 
@@ -7270,14 +6963,6 @@ class ThinkingExtensionInsightController:
 
     def insight_count(self) -> int:
         return self._insight_count
-
-
-    _instance: Optional["ThinkingLengthInsight"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingLengthInsight":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingLengthInsightController:
     """Controls length insight generation."""
@@ -7317,14 +7002,6 @@ class ThinkingLengthInsightController:
     def insight_count(self) -> int:
         return self._insight_count
 
-
-    _instance: Optional["ThinkingTokenUsageInsight"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingTokenUsageInsight":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingTokenUsageInsightController:
     """Controls token usage insight generation."""
 
@@ -7363,14 +7040,6 @@ class ThinkingTokenUsageInsightController:
     def insight_count(self) -> int:
         return self._insight_count
 
-
-    _instance: Optional["ThinkingControlInsight"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingControlInsight":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingControlInsightController:
     """Controls control insight generation."""
 
@@ -7408,14 +7077,6 @@ class ThinkingControlInsightController:
 
     def insight_count(self) -> int:
         return self._insight_count
-
-
-    _instance: Optional["ThinkingMetricsInsight"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingMetricsInsight":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingMetricsInsightController:
     """Controls metrics insight generation."""
@@ -8473,14 +8134,6 @@ class ThinkingMetricsLogStrategy:
 # Expanded controllers (batch 7)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["ThinkingBudgetLog"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingBudgetLog":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingBudgetLogController:
     """Controls thinking budget log entry creation."""
 
@@ -8518,14 +8171,6 @@ class ThinkingBudgetLogController:
 
     def log_count(self) -> int:
         return self._log_count
-
-
-    _instance: Optional["ThinkingEarlyExitLog"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingEarlyExitLog":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingEarlyExitLogController:
     """Controls early exit log entry creation."""
@@ -8565,14 +8210,6 @@ class ThinkingEarlyExitLogController:
     def log_count(self) -> int:
         return self._log_count
 
-
-    _instance: Optional["ThinkingExtensionLog"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingExtensionLog":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingExtensionLogController:
     """Controls extension log entry creation."""
 
@@ -8610,14 +8247,6 @@ class ThinkingExtensionLogController:
 
     def log_count(self) -> int:
         return self._log_count
-
-
-    _instance: Optional["ThinkingLengthLog"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingLengthLog":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingLengthLogController:
     """Controls length log entry creation."""
@@ -8657,14 +8286,6 @@ class ThinkingLengthLogController:
     def log_count(self) -> int:
         return self._log_count
 
-
-    _instance: Optional["ThinkingTokenUsageLog"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingTokenUsageLog":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingTokenUsageLogController:
     """Controls token usage log entry creation."""
 
@@ -8703,14 +8324,6 @@ class ThinkingTokenUsageLogController:
     def log_count(self) -> int:
         return self._log_count
 
-
-    _instance: Optional["ThinkingControlLog"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingControlLog":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingControlLogController:
     """Controls control log entry creation."""
 
@@ -8748,14 +8361,6 @@ class ThinkingControlLogController:
 
     def log_count(self) -> int:
         return self._log_count
-
-
-    _instance: Optional["ThinkingMetricsLog"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingMetricsLog":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingMetricsLogController:
     """Controls metrics log entry creation."""
@@ -9773,14 +9378,6 @@ class ThinkingMetricsMetricStrategy:
 # Expanded controllers (batch 8)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["ThinkingBudgetMetric"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingBudgetMetric":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingBudgetMetricController:
     """Controls thinking budget metric creation."""
 
@@ -9817,14 +9414,6 @@ class ThinkingBudgetMetricController:
 
     def metric_count(self) -> int:
         return self._metric_count
-
-
-    _instance: Optional["ThinkingEarlyExitMetric"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingEarlyExitMetric":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingEarlyExitMetricController:
     """Controls early exit metric creation."""
@@ -9863,14 +9452,6 @@ class ThinkingEarlyExitMetricController:
     def metric_count(self) -> int:
         return self._metric_count
 
-
-    _instance: Optional["ThinkingExtensionMetric"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingExtensionMetric":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingExtensionMetricController:
     """Controls extension metric creation."""
 
@@ -9907,14 +9488,6 @@ class ThinkingExtensionMetricController:
 
     def metric_count(self) -> int:
         return self._metric_count
-
-
-    _instance: Optional["ThinkingLengthMetric"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingLengthMetric":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingLengthMetricController:
     """Controls length metric creation."""
@@ -9953,14 +9526,6 @@ class ThinkingLengthMetricController:
     def metric_count(self) -> int:
         return self._metric_count
 
-
-    _instance: Optional["ThinkingTokenUsageMetric"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingTokenUsageMetric":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingTokenUsageMetricController:
     """Controls token usage metric creation."""
 
@@ -9998,14 +9563,6 @@ class ThinkingTokenUsageMetricController:
     def metric_count(self) -> int:
         return self._metric_count
 
-
-    _instance: Optional["ThinkingControlMetric"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingControlMetric":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingControlMetricController:
     """Controls control metric creation."""
 
@@ -10042,14 +9599,6 @@ class ThinkingControlMetricController:
 
     def metric_count(self) -> int:
         return self._metric_count
-
-
-    _instance: Optional["ThinkingMetricsMetric"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingMetricsMetric":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingMetricsMetricController:
     """Controls metrics metric creation."""
@@ -11075,14 +10624,6 @@ class ThinkingMetricsComparisonStrategy:
 # Expanded controllers (batch 9)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["ThinkingBudgetComparison"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingBudgetComparison":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingBudgetComparisonController:
     """Controls thinking budget comparison."""
 
@@ -11119,14 +10660,6 @@ class ThinkingBudgetComparisonController:
 
     def comparison_count(self) -> int:
         return self._comparison_count
-
-
-    _instance: Optional["ThinkingEarlyExitComparison"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingEarlyExitComparison":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingEarlyExitComparisonController:
     """Controls early exit comparison."""
@@ -11165,14 +10698,6 @@ class ThinkingEarlyExitComparisonController:
     def comparison_count(self) -> int:
         return self._comparison_count
 
-
-    _instance: Optional["ThinkingExtensionComparison"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingExtensionComparison":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingExtensionComparisonController:
     """Controls extension comparison."""
 
@@ -11209,14 +10734,6 @@ class ThinkingExtensionComparisonController:
 
     def comparison_count(self) -> int:
         return self._comparison_count
-
-
-    _instance: Optional["ThinkingLengthComparison"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingLengthComparison":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingLengthComparisonController:
     """Controls length comparison."""
@@ -11255,14 +10772,6 @@ class ThinkingLengthComparisonController:
     def comparison_count(self) -> int:
         return self._comparison_count
 
-
-    _instance: Optional["ThinkingTokenUsageComparison"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingTokenUsageComparison":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingTokenUsageComparisonController:
     """Controls token usage comparison."""
 
@@ -11300,14 +10809,6 @@ class ThinkingTokenUsageComparisonController:
     def comparison_count(self) -> int:
         return self._comparison_count
 
-
-    _instance: Optional["ThinkingControlComparison"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingControlComparison":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingControlComparisonController:
     """Controls control comparison."""
 
@@ -11344,14 +10845,6 @@ class ThinkingControlComparisonController:
 
     def comparison_count(self) -> int:
         return self._comparison_count
-
-
-    _instance: Optional["ThinkingMetricsComparison"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingMetricsComparison":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingMetricsComparisonController:
     """Controls metrics comparison."""
@@ -12422,14 +11915,6 @@ class ThinkingMetricsBenchmarkStrategy:
 # Expanded controllers (batch 10)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["ThinkingBudgetBenchmark"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingBudgetBenchmark":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingBudgetBenchmarkController:
     """Controls thinking budget benchmark creation."""
 
@@ -12468,14 +11953,6 @@ class ThinkingBudgetBenchmarkController:
 
     def benchmark_count(self) -> int:
         return self._benchmark_count
-
-
-    _instance: Optional["ThinkingEarlyExitBenchmark"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingEarlyExitBenchmark":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingEarlyExitBenchmarkController:
     """Controls early exit benchmark creation."""
@@ -12516,14 +11993,6 @@ class ThinkingEarlyExitBenchmarkController:
     def benchmark_count(self) -> int:
         return self._benchmark_count
 
-
-    _instance: Optional["ThinkingExtensionBenchmark"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingExtensionBenchmark":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingExtensionBenchmarkController:
     """Controls extension benchmark creation."""
 
@@ -12562,14 +12031,6 @@ class ThinkingExtensionBenchmarkController:
 
     def benchmark_count(self) -> int:
         return self._benchmark_count
-
-
-    _instance: Optional["ThinkingLengthBenchmark"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingLengthBenchmark":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingLengthBenchmarkController:
     """Controls length benchmark creation."""
@@ -12610,14 +12071,6 @@ class ThinkingLengthBenchmarkController:
     def benchmark_count(self) -> int:
         return self._benchmark_count
 
-
-    _instance: Optional["ThinkingTokenUsageBenchmark"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingTokenUsageBenchmark":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingTokenUsageBenchmarkController:
     """Controls token usage benchmark creation."""
 
@@ -12657,14 +12110,6 @@ class ThinkingTokenUsageBenchmarkController:
     def benchmark_count(self) -> int:
         return self._benchmark_count
 
-
-    _instance: Optional["ThinkingControlBenchmark"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingControlBenchmark":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingControlBenchmarkController:
     """Controls control benchmark creation."""
 
@@ -12703,14 +12148,6 @@ class ThinkingControlBenchmarkController:
 
     def benchmark_count(self) -> int:
         return self._benchmark_count
-
-
-    _instance: Optional["ThinkingMetricsBenchmark"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingMetricsBenchmark":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingMetricsBenchmarkController:
     """Controls metrics benchmark creation."""
@@ -13841,14 +13278,6 @@ class ThinkingMetricsProfileStrategy:
 # Expanded controllers (batch 11)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["ThinkingBudgetProfile"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingBudgetProfile":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingBudgetProfileController:
     """Controls thinking budget profile creation."""
 
@@ -13887,14 +13316,6 @@ class ThinkingBudgetProfileController:
 
     def profile_count(self) -> int:
         return self._profile_count
-
-
-    _instance: Optional["ThinkingEarlyExitProfile"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingEarlyExitProfile":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingEarlyExitProfileController:
     """Controls early exit profile creation."""
@@ -13935,14 +13356,6 @@ class ThinkingEarlyExitProfileController:
     def profile_count(self) -> int:
         return self._profile_count
 
-
-    _instance: Optional["ThinkingExtensionProfile"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingExtensionProfile":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingExtensionProfileController:
     """Controls extension profile creation."""
 
@@ -13981,14 +13394,6 @@ class ThinkingExtensionProfileController:
 
     def profile_count(self) -> int:
         return self._profile_count
-
-
-    _instance: Optional["ThinkingLengthProfile"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingLengthProfile":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingLengthProfileController:
     """Controls length profile creation."""
@@ -14029,14 +13434,6 @@ class ThinkingLengthProfileController:
     def profile_count(self) -> int:
         return self._profile_count
 
-
-    _instance: Optional["ThinkingTokenUsageProfile"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingTokenUsageProfile":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingTokenUsageProfileController:
     """Controls token usage profile creation."""
 
@@ -14076,14 +13473,6 @@ class ThinkingTokenUsageProfileController:
     def profile_count(self) -> int:
         return self._profile_count
 
-
-    _instance: Optional["ThinkingControlProfile"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingControlProfile":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingControlProfileController:
     """Controls control profile creation."""
 
@@ -14122,14 +13511,6 @@ class ThinkingControlProfileController:
 
     def profile_count(self) -> int:
         return self._profile_count
-
-
-    _instance: Optional["ThinkingMetricsProfile"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingMetricsProfile":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingMetricsProfileController:
     """Controls metrics profile creation."""
@@ -15294,14 +14675,6 @@ class ThinkingMetricsLogEntryStrategy:
 # Expanded controllers (batch 12)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["ThinkingBudgetLogEntry"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingBudgetLogEntry":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingBudgetLogEntryController:
     """Controls thinking budget log entry creation."""
 
@@ -15341,14 +14714,6 @@ class ThinkingBudgetLogEntryController:
 
     def entry_count(self) -> int:
         return self._entry_count
-
-
-    _instance: Optional["ThinkingEarlyExitLogEntry"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingEarlyExitLogEntry":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingEarlyExitLogEntryController:
     """Controls early exit log entry creation."""
@@ -15390,14 +14755,6 @@ class ThinkingEarlyExitLogEntryController:
     def entry_count(self) -> int:
         return self._entry_count
 
-
-    _instance: Optional["ThinkingExtensionLogEntry"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingExtensionLogEntry":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingExtensionLogEntryController:
     """Controls extension log entry creation."""
 
@@ -15437,14 +14794,6 @@ class ThinkingExtensionLogEntryController:
 
     def entry_count(self) -> int:
         return self._entry_count
-
-
-    _instance: Optional["ThinkingLengthLogEntry"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingLengthLogEntry":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingLengthLogEntryController:
     """Controls length log entry creation."""
@@ -15486,14 +14835,6 @@ class ThinkingLengthLogEntryController:
     def entry_count(self) -> int:
         return self._entry_count
 
-
-    _instance: Optional["ThinkingTokenUsageLogEntry"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingTokenUsageLogEntry":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingTokenUsageLogEntryController:
     """Controls token usage log entry creation."""
 
@@ -15534,14 +14875,6 @@ class ThinkingTokenUsageLogEntryController:
     def entry_count(self) -> int:
         return self._entry_count
 
-
-    _instance: Optional["ThinkingControlLogEntry"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingControlLogEntry":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingControlLogEntryController:
     """Controls control log entry creation."""
 
@@ -15581,14 +14914,6 @@ class ThinkingControlLogEntryController:
 
     def entry_count(self) -> int:
         return self._entry_count
-
-
-    _instance: Optional["ThinkingMetricsLogEntry"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingMetricsLogEntry":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingMetricsLogEntryController:
     """Controls metrics log entry creation."""
@@ -16687,14 +16012,6 @@ class ThinkingMetricsMetricRecordStrategy:
 # Expanded controllers (batch 13)
 # ---------------------------------------------------------------------------
 
-
-    _instance: Optional["ThinkingBudgetMetricRecord"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingBudgetMetricRecord":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingBudgetMetricRecordController:
     """Controls thinking budget metric record creation."""
 
@@ -16732,14 +16049,6 @@ class ThinkingBudgetMetricRecordController:
 
     def record_count(self) -> int:
         return self._record_count
-
-
-    _instance: Optional["ThinkingEarlyExitMetricRecord"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingEarlyExitMetricRecord":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingEarlyExitMetricRecordController:
     """Controls early exit metric record creation."""
@@ -16779,14 +16088,6 @@ class ThinkingEarlyExitMetricRecordController:
     def record_count(self) -> int:
         return self._record_count
 
-
-    _instance: Optional["ThinkingExtensionMetricRecord"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingExtensionMetricRecord":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingExtensionMetricRecordController:
     """Controls extension metric record creation."""
 
@@ -16824,14 +16125,6 @@ class ThinkingExtensionMetricRecordController:
 
     def record_count(self) -> int:
         return self._record_count
-
-
-    _instance: Optional["ThinkingLengthMetricRecord"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingLengthMetricRecord":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingLengthMetricRecordController:
     """Controls length metric record creation."""
@@ -16871,14 +16164,6 @@ class ThinkingLengthMetricRecordController:
     def record_count(self) -> int:
         return self._record_count
 
-
-    _instance: Optional["ThinkingTokenUsageMetricRecord"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingTokenUsageMetricRecord":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingTokenUsageMetricRecordController:
     """Controls token usage metric record creation."""
 
@@ -16917,14 +16202,6 @@ class ThinkingTokenUsageMetricRecordController:
     def record_count(self) -> int:
         return self._record_count
 
-
-    _instance: Optional["ThinkingControlMetricRecord"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingControlMetricRecord":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
 class ThinkingControlMetricRecordController:
     """Controls control metric record creation."""
 
@@ -16962,14 +16239,6 @@ class ThinkingControlMetricRecordController:
 
     def record_count(self) -> int:
         return self._record_count
-
-
-    _instance: Optional["ThinkingMetricsMetricRecord"] = None
-
-    def __new__(cls, *args, **kwargs) -> "ThinkingMetricsMetricRecord":
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
 
 class ThinkingMetricsMetricRecordController:
     """Controls metrics metric record creation."""

@@ -651,7 +651,7 @@ class GenerateWithThinkingTest(unittest.TestCase):
         with tempfile.NamedTemporaryFile(mode="w", suffix=".jsonl", delete=False) as f:
             path = f.name
         try:
-            result = self.model.generate_with_thinking(
+            self.model.generate_with_thinking(
                 "What is 2 + 2?", max_new_tokens=8,
                 trace_path=path,
             )
@@ -693,7 +693,7 @@ class GenerateWithThinkingTest(unittest.TestCase):
             "What is 2 + 2?", max_new_tokens=8,
             use_thinking_cache=True,
         )
-        result2 = self.model.generate_with_thinking(
+        self.model.generate_with_thinking(
             "What is 2 + 2?", max_new_tokens=8,
             use_thinking_cache=True,
         )

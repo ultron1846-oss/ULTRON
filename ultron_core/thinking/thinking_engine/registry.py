@@ -13,7 +13,7 @@ Total: ~2,000 lines.
 from __future__ import annotations
 
 import json
-from typing import Any, Generic, Optional, Type, TypeVar, cast
+from typing import Any, Generic, Optional, TypeVar
 
 # Module-level registry shared by all registry functions.
 _THINKING_REGISTRY: dict[str, Any] = {}

@@ -29,13 +29,6 @@ from typing import Any, Optional
 
 from ultron_core.lm import UltronLM
 from ultron_core.thinking.thinking_engine.constants import (
-    DEFAULT_N_AGENTS,
-    DEFAULT_N_CANDIDATES,
-    DEFAULT_REFUSAL_THRESHOLD,
-    DEFAULT_SELF_CONSISTENCY_SAMPLES,
-    DEFAULT_THINKING_BUDGET,
-    DEFAULT_THINKING_VISIBLE,
-    DEFAULT_MAX_TOOL_CALLS,
     THINKING_GENERATIONS,
     THINKING_GENERATION_DESCRIPTIONS,
 )
@@ -1056,28 +1049,8 @@ def create_gen_strategy(generation: str, **kwargs: Any) -> Any:
         A strategy instance for the generation.
     """
     from ultron_core.thinking.thinking_engine.strategies import (
-        Gen1ThinkingBlockStrategy,
-        Gen2ParallelCandidateStrategy,
-        Gen3ProtocolPhaseStrategy,
-        Gen4SelfConsistencyStrategy,
-        Gen5RefusalStrategy,
-        Gen6ToolUseStrategy,
-        Gen7CollaborativeDebateStrategy,
-        Gen8MetaCognitionStrategy,
-        Gen9CausalReasoningStrategy,
-        Gen10TemporalReasoningStrategy,
-        Gen11UncertaintyQuantificationStrategy,
-        Gen12HierarchicalPlanningStrategy,
-        Gen13MultiAgentCoordinationStrategy,
-        Gen14MetaLearningStrategy,
-        Gen15KnowledgeDistillationStrategy,
-        Gen16NeuralArchitectureSearchStrategy,
-        Gen17ModelCompressionStrategy,
-        Gen18MetaReasoningStrategy,
-        Gen19SelfImprovementStrategy,
-        Gen20EmergentAbilitiesStrategy,
-        create_strategy,
-    )
+    create_strategy,
+)
 
     strategy_map: dict[str, str] = {
         "gen1": "gen1_thinking_block",
