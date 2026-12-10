@@ -64,6 +64,8 @@ __all__ = [
     "ultron_think",
     "render_ultron_response",
     "extract_block",
+    "MAX_ULTRON_THINKING_BUDGET",
+    "DEFAULT_ULTRON_THINKING_BUDGET",
 ]
 
 

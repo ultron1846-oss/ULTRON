@@ -53,63 +53,63 @@ Contents, in dependency order:
    9797  ultron_core/structured_output.py
    9962  ultron_core/training_stability.py
   10665  ultron_core/ultron_think.py
-  11106  ultron_core/units.py
-  11766  ultron_core/web_research.py
-  12076  ultron_core/compress/__init__.py
-  12090  ultron_core/compress/pipeline.py
-  12326  ultron_core/config.py
-  12463  ultron_core/data_pipeline.py
-  12678  ultron_core/dataset_math_validation.py
-  12875  ultron_core/game_theory.py
-  13432  ultron_core/genetics.py
-  13768  ultron_core/information_theory.py
-  14197  ultron_core/latent_attention.py
-  14618  ultron_core/long_context.py
-  14914  ultron_core/math_parser.py
-  15322  ultron_core/mechanics.py
-  15818  ultron_core/mlp_moe.py
-  16302  ultron_core/multimodal.py
-  16588  ultron_core/physical_constants.py
-  16844  ultron_core/polynomial.py
-  17549  ultron_core/science_solver.py
-  18173  ultron_core/serving_scheduler.py
-  18599  ultron_core/thermochemistry.py
-  18804  ultron_core/transformer_block.py
-  19097  ultron_core/verification.py
-  19267  ultron_core/web_browser.py
-  19772  ultron_core/algebraic.py
-  20113  ultron_core/astronomy.py
-  20382  ultron_core/checkpoint.py
-  20963  ultron_core/circuits.py
-  21315  ultron_core/data_generation.py
-  22324  ultron_core/electrostatics.py
-  22497  ultron_core/equilibrium.py
-  22762  ultron_core/fluids.py
-  23034  ultron_core/heat_transfer.py
-  23343  ultron_core/lm.py
-  24158  ultron_core/magnetism.py
-  24476  ultron_core/model.py
-  24909  ultron_core/nuclear.py
-  25162  ultron_core/polynomial_verifier.py
-  25335  ultron_core/quantum.py
-  25624  ultron_core/relativity.py
-  25906  ultron_core/statistical_mechanics.py
-  26144  ultron_core/symbolic.py
-  26277  ultron_core/thermodynamics.py
-  26652  ultron_core/training.py
-  27542  ultron_core/waves.py
-  27828  ultron_core/algebraic_arithmetic.py
-  28171  ultron_core/compress/report.py
-  28352  ultron_core/dataset_split_manifest.py
-  28759  ultron_core/inference.py
-  29204  ultron_core/math_solver_tool.py
-  29415  ultron_core/pretrain.py
-  29830  ultron_core/scale.py
-  30193  ultron_core/sft.py
-  30511  ultron_core/squarefree.py
-  30671  ultron_core/indexed_verified_dataset.py
-  31061  ultron_core/test_time.py
-  31478  ultron_core/verified_dataset.py
+  11108  ultron_core/units.py
+  11768  ultron_core/web_research.py
+  12078  ultron_core/compress/__init__.py
+  12092  ultron_core/compress/pipeline.py
+  12328  ultron_core/config.py
+  12465  ultron_core/data_pipeline.py
+  12680  ultron_core/dataset_math_validation.py
+  12877  ultron_core/game_theory.py
+  13434  ultron_core/genetics.py
+  13770  ultron_core/information_theory.py
+  14199  ultron_core/latent_attention.py
+  14620  ultron_core/long_context.py
+  14916  ultron_core/math_parser.py
+  15324  ultron_core/mechanics.py
+  15820  ultron_core/mlp_moe.py
+  16304  ultron_core/multimodal.py
+  16590  ultron_core/physical_constants.py
+  16846  ultron_core/polynomial.py
+  17551  ultron_core/science_solver.py
+  18175  ultron_core/serving_scheduler.py
+  18601  ultron_core/thermochemistry.py
+  18806  ultron_core/transformer_block.py
+  19099  ultron_core/verification.py
+  19269  ultron_core/web_browser.py
+  19774  ultron_core/algebraic.py
+  20115  ultron_core/astronomy.py
+  20384  ultron_core/checkpoint.py
+  20965  ultron_core/circuits.py
+  21317  ultron_core/data_generation.py
+  22326  ultron_core/electrostatics.py
+  22499  ultron_core/equilibrium.py
+  22764  ultron_core/fluids.py
+  23036  ultron_core/heat_transfer.py
+  23345  ultron_core/lm.py
+  24160  ultron_core/magnetism.py
+  24478  ultron_core/model.py
+  24911  ultron_core/nuclear.py
+  25164  ultron_core/polynomial_verifier.py
+  25337  ultron_core/quantum.py
+  25626  ultron_core/relativity.py
+  25908  ultron_core/statistical_mechanics.py
+  26146  ultron_core/symbolic.py
+  26279  ultron_core/thermodynamics.py
+  26654  ultron_core/training.py
+  27544  ultron_core/waves.py
+  27830  ultron_core/algebraic_arithmetic.py
+  28173  ultron_core/compress/report.py
+  28354  ultron_core/dataset_split_manifest.py
+  28761  ultron_core/inference.py
+  29206  ultron_core/math_solver_tool.py
+  29417  ultron_core/pretrain.py
+  29832  ultron_core/scale.py
+  30195  ultron_core/sft.py
+  30513  ultron_core/squarefree.py
+  30673  ultron_core/indexed_verified_dataset.py
+  31063  ultron_core/test_time.py
+  31480  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -10853,6 +10853,8 @@ _ultron_think__all__ = [
     "ultron_think",
     "render_ultron_response",
     "extract_block",
+    "MAX_ULTRON_THINKING_BUDGET",
+    "DEFAULT_ULTRON_THINKING_BUDGET",
 ]
 
 
