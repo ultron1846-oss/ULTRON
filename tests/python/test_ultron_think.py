@@ -2,7 +2,15 @@
 
 from __future__ import annotations
 
+import importlib
 import unittest
+
+try:
+    import torch  # noqa: F401
+
+    TORCH_AVAILABLE = True
+except ImportError:
+    TORCH_AVAILABLE = False
 
 from ultron_core.ultron_think import (
     UltronThinkingConfig,
@@ -289,6 +297,7 @@ class ResultValidationTests(unittest.TestCase):
 class UltronThinkConvenienceTests(unittest.TestCase):
     """Tests for the ultron_think convenience function."""
 
+    @unittest.skipIf(TORCH_AVAILABLE, "torch is installed; ultron_think() no longer raises ImportError")
     def test_ultron_think_requires_torch(self):
         """ultron_think() raises ImportError when torch is unavailable."""
         with self.assertRaises(ImportError):
