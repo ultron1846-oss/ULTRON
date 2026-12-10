@@ -14,11 +14,25 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
-from typing import Callable
+from typing import Callable, Mapping, Sequence
 
-from .sft import InstructionExample
+from .sft import ChatFormat, InstructionExample
 
-__all__ = ["GradeError", "Topic", "TOPICS", "answer_for", "capacity", "examples", "split"]
+__all__ = [
+    "COPYABLE_TOPICS",
+    "GradeError",
+    "Topic",
+    "TOPICS",
+    "answer_for",
+    "capacity",
+    "context_report",
+    "examples",
+    "split",
+    "transfer_summary",
+]
+
+#: Topics whose answer is already written verbatim inside the prompt (copying, not computing).
+COPYABLE_TOPICS: frozenset[str] = frozenset({"quadratic-sum"})
 
 
 class GradeError(ValueError):
@@ -204,3 +218,73 @@ def split(name: str, count: int = 200, held_out: int = 40, seed: int = 0
     # held-out item that was trained on is worse than no held-out item at all.
     items = examples(name, count, seed)
     return items[:count - held_out], items[count - held_out:]
+
+
+def context_report(
+    items: Sequence[InstructionExample],
+    tokenizer,
+    context: int,
+    format: ChatFormat | None = None,
+) -> dict[str, int | float | bool]:
+    """Check token lengths against ``context`` before training so nothing truncates silently.
+
+    When fine-tuning from a checkpoint whose BPE vocabulary was trained on another domain
+    (e.g. ``What is a + b?``), unfamiliar words fall back to raw bytes and inflate prompt
+    lengths. Measuring both overflow and mean prompt length exposes that cost up front.
+    """
+    if not items:
+        raise GradeError("items cannot be empty")
+    if context < 2:
+        raise GradeError("context must be at least 2")
+    chat = format or ChatFormat()
+    prompt_lengths = [len(tokenizer.encode(chat.prompt_text(item))) for item in items]
+    answer_lengths = [len(tokenizer.encode(chat.answer_text(item))) for item in items]
+    totals = [p + a for p, a in zip(prompt_lengths, answer_lengths)]
+    over = sum(1 for total in totals if total > context)
+    return {
+        "examples": len(items),
+        "context": context,
+        "over_context": over,
+        "fits_all": over == 0,
+        "max_prompt_tokens": max(prompt_lengths),
+        "max_answer_tokens": max(answer_lengths),
+        "max_total_tokens": max(totals),
+        "mean_prompt_tokens": sum(prompt_lengths) / len(prompt_lengths),
+    }
+
+
+def transfer_summary(
+    before: Mapping[str, float],
+    after: Mapping[str, float],
+    *,
+    baseline: Mapping[str, float] | None = None,
+    copyable: frozenset[str] = COPYABLE_TOPICS,
+) -> dict[str, object]:
+    """Compare per-topic accuracies, separating copyable topics from computed ones."""
+    if not before or not after:
+        raise GradeError("before and after topic scores cannot be empty")
+    if set(before) != set(after):
+        raise GradeError("before and after must cover the same topics")
+    if baseline is not None and set(baseline) != set(after):
+        raise GradeError("baseline must cover the same topics as after")
+
+    keys = list(after)
+    deltas = {name: after[name] - before[name] for name in keys}
+    copyable_keys = [name for name in keys if name in copyable]
+    computed_keys = [name for name in keys if name not in copyable]
+    summary: dict[str, object] = {
+        "mean_before": sum(before.values()) / len(keys),
+        "mean_after": sum(after.values()) / len(keys),
+        "copyable_mean_after": (
+            sum(after[name] for name in copyable_keys) / len(copyable_keys)
+            if copyable_keys else 0.0
+        ),
+        "computed_mean_after": (
+            sum(after[name] for name in computed_keys) / len(computed_keys)
+            if computed_keys else 0.0
+        ),
+        "deltas": deltas,
+    }
+    if baseline is not None:
+        summary["vs_baseline"] = {name: after[name] - baseline[name] for name in keys}
+    return summary

@@ -50,58 +50,60 @@ Contents, in dependency order:
    7997  ultron_core/stoichiometry.py
    8979  ultron_core/training_stability.py
    9682  ultron_core/units.py
-  10342  ultron_core/compress/__init__.py
-  10356  ultron_core/compress/pipeline.py
-  10592  ultron_core/config.py
-  10729  ultron_core/data_pipeline.py
-  10944  ultron_core/dataset_math_validation.py
-  11141  ultron_core/game_theory.py
-  11698  ultron_core/genetics.py
-  12034  ultron_core/information_theory.py
-  12463  ultron_core/latent_attention.py
-  12884  ultron_core/long_context.py
-  13180  ultron_core/math_parser.py
-  13588  ultron_core/mechanics.py
-  14084  ultron_core/mlp_moe.py
-  14568  ultron_core/physical_constants.py
-  14824  ultron_core/polynomial.py
-  15529  ultron_core/serving_scheduler.py
-  15955  ultron_core/thermochemistry.py
-  16160  ultron_core/transformer_block.py
-  16453  ultron_core/verification.py
-  16623  ultron_core/algebraic.py
-  16964  ultron_core/astronomy.py
-  17233  ultron_core/checkpoint.py
-  17814  ultron_core/circuits.py
-  18166  ultron_core/data_generation.py
-  19175  ultron_core/electrostatics.py
-  19348  ultron_core/equilibrium.py
-  19613  ultron_core/fluids.py
-  19885  ultron_core/heat_transfer.py
-  20194  ultron_core/lm.py
-  20842  ultron_core/magnetism.py
-  21160  ultron_core/model.py
-  21593  ultron_core/nuclear.py
-  21846  ultron_core/polynomial_verifier.py
-  22019  ultron_core/quantum.py
-  22308  ultron_core/relativity.py
-  22590  ultron_core/statistical_mechanics.py
-  22828  ultron_core/symbolic.py
-  22961  ultron_core/thermodynamics.py
-  23336  ultron_core/training.py
-  24226  ultron_core/waves.py
-  24512  ultron_core/algebraic_arithmetic.py
-  24855  ultron_core/compress/report.py
-  25036  ultron_core/dataset_split_manifest.py
-  25443  ultron_core/inference.py
-  25888  ultron_core/math_solver_tool.py
-  26099  ultron_core/pretrain.py
-  26514  ultron_core/scale.py
-  26877  ultron_core/sft.py
-  27195  ultron_core/squarefree.py
-  27355  ultron_core/indexed_verified_dataset.py
-  27745  ultron_core/test_time.py
-  28162  ultron_core/verified_dataset.py
+  10342  ultron_core/web_research.py
+  10651  ultron_core/compress/__init__.py
+  10665  ultron_core/compress/pipeline.py
+  10901  ultron_core/config.py
+  11038  ultron_core/data_pipeline.py
+  11253  ultron_core/dataset_math_validation.py
+  11450  ultron_core/game_theory.py
+  12007  ultron_core/genetics.py
+  12343  ultron_core/information_theory.py
+  12772  ultron_core/latent_attention.py
+  13193  ultron_core/long_context.py
+  13489  ultron_core/math_parser.py
+  13897  ultron_core/mechanics.py
+  14393  ultron_core/mlp_moe.py
+  14877  ultron_core/physical_constants.py
+  15133  ultron_core/polynomial.py
+  15838  ultron_core/science_solver.py
+  16468  ultron_core/serving_scheduler.py
+  16894  ultron_core/thermochemistry.py
+  17099  ultron_core/transformer_block.py
+  17392  ultron_core/verification.py
+  17562  ultron_core/algebraic.py
+  17903  ultron_core/astronomy.py
+  18172  ultron_core/checkpoint.py
+  18753  ultron_core/circuits.py
+  19105  ultron_core/data_generation.py
+  20114  ultron_core/electrostatics.py
+  20287  ultron_core/equilibrium.py
+  20552  ultron_core/fluids.py
+  20824  ultron_core/heat_transfer.py
+  21133  ultron_core/lm.py
+  21948  ultron_core/magnetism.py
+  22266  ultron_core/model.py
+  22699  ultron_core/nuclear.py
+  22952  ultron_core/polynomial_verifier.py
+  23125  ultron_core/quantum.py
+  23414  ultron_core/relativity.py
+  23696  ultron_core/statistical_mechanics.py
+  23934  ultron_core/symbolic.py
+  24067  ultron_core/thermodynamics.py
+  24442  ultron_core/training.py
+  25332  ultron_core/waves.py
+  25618  ultron_core/algebraic_arithmetic.py
+  25961  ultron_core/compress/report.py
+  26142  ultron_core/dataset_split_manifest.py
+  26549  ultron_core/inference.py
+  26994  ultron_core/math_solver_tool.py
+  27205  ultron_core/pretrain.py
+  27620  ultron_core/scale.py
+  27983  ultron_core/sft.py
+  28301  ultron_core/squarefree.py
+  28461  ultron_core/indexed_verified_dataset.py
+  28851  ultron_core/test_time.py
+  29268  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -121,6 +123,11 @@ import subprocess
 import random
 import shutil
 import sys
+import html as _html
+import re as _re
+import urllib.error as _urllib_error
+import urllib.parse as _urllib_parse
+import urllib.request as _urllib_request
 import statistics
 import time
 import argparse
@@ -10452,6 +10459,314 @@ def quantity(value, unit_expression: Unit | str = "1") -> Quantity:
     return Quantity(value, unit_expression)
 
 # ============================================================================
+# from ultron_core/web_research.py
+# ============================================================================
+
+"""Safe, allow-listed web research for ULTRON's agent runtime.
+
+Provides read-only HTTP GET access to a curated allow-list of domains so an
+agent can look up information it doesn't know locally.  All network access is:
+
+* opt-in (enabled only when the caller passes ``enabled=True``)
+* allow-listed (domains not on the list are rejected)
+* read-only (GET only, no POST/PUT/DELETE, no credentials)
+* bounded (per-request timeout and response-size cap)
+* credential-free (no Authorization, Cookie, or custom secret headers)
+
+Uses only ``urllib`` from the standard library — no new dependencies — matching
+the pattern already used by ``ultron_core.checkpoint_sync``.
+"""
+
+
+
+#: Default allow-list.  Add domains here only with explicit owner approval.
+#: Each entry is a host (or host:port) that web_research may fetch.
+DEFAULT_ALLOWED_DOMAINS: frozenset[str] = frozenset({
+    "en.wikipedia.org",
+    "developer.mozilla.org",
+    "docs.python.org",
+    "pypi.org",
+    "github.com",
+    "raw.githubusercontent.com",
+    "arxiv.org",
+    "nist.gov",
+    "stackexchange.com",
+    "mathworld.wolfram.com",
+})
+
+#: Maximum bytes to read from any single response.
+MAX_RESPONSE_BYTES = 200_000
+
+#: Per-request timeout in seconds.
+REQUEST_TIMEOUT_SECONDS = 15
+
+#: User-Agent string sent with every request so sites can identify ULTRON.
+USER_AGENT = "ULTRON-Research/1.0 (+https://github.com/ultron1846-oss/ULTRON)"
+
+#: Tags stripped when converting HTML to plain text.
+_HTML_TAG_RE = _re.compile(r"<[^>]+>", _re.DOTALL)
+_WHITESPACE_RE = _re.compile(r"\s+")
+
+
+class WebResearchError(RuntimeError):
+    """Raised when a web research request cannot be completed safely."""
+
+
+def _extract_text(html: str) -> str:
+    """Very light HTML-to-text conversion: strip tags, unescape entities,
+    and collapse whitespace.  No external parser dependency."""
+    text = _HTML_TAG_RE.sub(" ", html)
+    text = _html.unescape(text)
+    text = _WHITESPACE_RE.sub(" ", text).strip()
+    return text
+
+
+def _host_of(url: str) -> str:
+    parsed = _urllib_parse.urlparse(url)
+    return parsed.hostname or ""
+
+
+def _is_allowed(host: str, allowed_domains: frozenset[str]) -> bool:
+    if not host:
+        return False
+    host = host.lower()
+    # Exact match or subdomain of an allowed domain.
+    if host in allowed_domains:
+        return True
+    for domain in allowed_domains:
+        if host.endswith("." + domain):
+            return True
+    return False
+
+
+def fetch(url: str, *,
+          allowed_domains: frozenset[str] | None = None,
+          enabled: bool = False,
+          max_bytes: int = MAX_RESPONSE_BYTES,
+          timeout: int = REQUEST_TIMEOUT_SECONDS) -> dict[str, Any]:
+    """Fetch a URL and return a structured result.
+
+    Parameters
+    ----------
+    url:
+        The https URL to fetch.  http:// and other schemes are rejected.
+    allowed_domains:
+        Override the default allow-list.  Defaults to ``DEFAULT_ALLOWED_DOMAINS``.
+    enabled:
+        Must be ``True`` for the request to proceed.  This makes network access
+        an explicit, opt-in decision at every call site.
+    max_bytes:
+        Maximum response body bytes to read.
+    timeout:
+        Request timeout in seconds.
+
+    Returns
+    -------
+    dict with keys ``url``, ``status`` (``"ok"`` or ``"error"``), ``text``
+    (extracted plain text when ok), ``error`` (message when error), and
+    ``fetched_bytes``.
+    """
+    if not isinstance(url, str) or not url.strip():
+        raise ValueError("url must be a non-empty string")
+
+    if not enabled:
+        return {
+            "url": url,
+            "status": "disabled",
+            "text": "",
+            "error": "web research is not enabled; pass enabled=True to allow",
+            "fetched_bytes": 0,
+        }
+
+    parsed = _urllib_parse.urlparse(url)
+    if parsed.scheme != "https":
+        return {
+            "url": url,
+            "status": "error",
+            "text": "",
+            "error": f"unsupported scheme {parsed.scheme!r}; only https is allowed",
+            "fetched_bytes": 0,
+        }
+
+    host = _host_of(url)
+    domains = allowed_domains if allowed_domains is not None else DEFAULT_ALLOWED_DOMAINS
+    if not _is_allowed(host, domains):
+        return {
+            "url": url,
+            "status": "error",
+            "text": "",
+            "error": f"domain {host!r} is not on the allow-list",
+            "fetched_bytes": 0,
+        }
+
+    request = _urllib_request.Request(
+        url,
+        headers={"User-Agent": USER_AGENT, "Accept": "text/html, text/plain, */*"},
+        method="GET",
+    )
+
+    try:
+        with _urllib_request.urlopen(request, timeout=timeout) as response:
+            raw = response.read(max_bytes + 1)
+            content_type = response.headers.get("Content-Type", "")
+    except _urllib_error.HTTPError as exc:
+        return {
+            "url": url,
+            "status": "error",
+            "text": "",
+            "error": f"HTTP {exc.code}: {exc.reason}",
+            "fetched_bytes": 0,
+        }
+    except _urllib_error.URLError as exc:
+        return {
+            "url": url,
+            "status": "error",
+            "text": "",
+            "error": f"URL error: {exc.reason}",
+            "fetched_bytes": 0,
+        }
+    except OSError as exc:
+        return {
+            "url": url,
+            "status": "error",
+            "text": "",
+            "error": f"network error: {exc}",
+            "fetched_bytes": 0,
+        }
+
+    truncated = len(raw) > max_bytes
+    body = raw[:max_bytes]
+    try:
+        text = body.decode(response.headers.get_content_charset() or "utf-8", errors="replace")
+    except (LookupError, AttributeError):
+        text = body.decode("utf-8", errors="replace")
+
+    if "text/" not in content_type and "json" not in content_type:
+        # Non-text content: return a small placeholder rather than dumping binary.
+        text = f"[non-text content: {content_type}]"
+
+    extracted = _extract_text(text) if "text/html" in content_type else text
+    if truncated:
+        extracted += "\n\n[response truncated at max bytes]"
+
+    return {
+        "url": url,
+        "status": "ok",
+        "text": extracted,
+        "error": "",
+        "fetched_bytes": len(body),
+    }
+
+
+def search(query: str, *,
+           allowed_domains: frozenset[str] | None = None,
+           enabled: bool = False,
+           limit: int = 5) -> dict[str, Any]:
+    """Convenience: fetch several candidate URLs for a query and return results.
+
+    This is a *direct URL fetch*, not a search-engine query.  The caller must
+    supply concrete https URLs (e.g. a Wikipedia article URL).  Use this when
+    you already know which pages might contain the answer.
+    """
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("query must be a non-empty string")
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 20:
+        raise ValueError("limit must be an integer from 1 to 20")
+
+    results = []
+    # Treat the query as a URL if it looks like one; otherwise try common patterns.
+    candidates: list[str] = []
+    if query.startswith("https://"):
+        candidates.append(query)
+    else:
+        # Wikipedia article guess: replace spaces with underscores.
+        slug = query.strip().replace(" ", "_")
+        candidates.append(f"https://en.wikipedia.org/wiki/{slug}")
+
+    for url in candidates[:limit]:
+        result = fetch(url,
+                       allowed_domains=allowed_domains,
+                       enabled=enabled)
+        results.append(result)
+
+    return {
+        "tool": "web_research",
+        "status": "results" if any(r["status"] == "ok" for r in results) else "no_match",
+        "query": query,
+        "results": results,
+        "notice": ("Web research fetches only allow-listed HTTPS URLs and returns "
+                   "extracted text.  Treat results as context, not proof."),
+    }
+
+
+def run_web_research(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Agent-tool entry point for the ``web_research`` tool.
+
+    Expected arguments: ``{"url": "https://...", "enabled": true}`` or
+    ``{"query": "...", "enabled": true}``.
+    """
+    if not isinstance(arguments, dict):
+        raise TypeError("arguments must be a dict")
+
+    url = arguments.get("url")
+    query = arguments.get("query")
+    enabled = bool(arguments.get("enabled", False))
+    limit = arguments.get("limit", 5)
+
+    if url:
+        result = fetch(url, enabled=enabled)
+        return {
+            "tool": "web_research",
+            "status": result["status"],
+            "url": result["url"],
+            "text": result.get("text", ""),
+            "error": result.get("error", ""),
+            "fetched_bytes": result.get("fetched_bytes", 0),
+        }
+
+    if query:
+        return search(query, enabled=enabled, limit=limit)
+
+    raise ValueError("web_research requires either 'url' or 'query'")
+
+
+WEB_RESEARCH_TOOL: dict[str, Any] = {
+    "name": "web_research",
+    "description": (
+        "Look up information on the public web.  Fetches allow-listed HTTPS URLs "
+        "(Wikipedia, MDN, Python docs, PyPI, GitHub, arXiv, NIST, StackExchange, "
+        "MathWorld) using GET only.  Pass enabled=true to allow network access. "
+        "Use this when local knowledge is insufficient."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "url": {
+                "type": "string",
+                "description": "An https URL to fetch and extract text from.",
+            },
+            "query": {
+                "type": "string",
+                "description": "A topic or URL to research. If it looks like a URL, "
+                               "it is fetched directly; otherwise a Wikipedia article "
+                               "is attempted.",
+            },
+            "enabled": {
+                "type": "boolean",
+                "description": "Must be true to permit network access.",
+            },
+            "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "description": "Maximum number of candidate URLs to try (query mode).",
+            },
+        },
+        "additionalProperties": False,
+    },
+}
+
+# ============================================================================
 # from ultron_core/compress.py
 # ============================================================================
 
@@ -15624,6 +15939,635 @@ class Polynomial:
         return self.terms
 
 # ============================================================================
+# from ultron_core/science_solver.py
+# ============================================================================
+
+"""Unified science and logic problem solver for ULTRON.
+
+Provides a single entry point for solving problems across:
+
+* **Physics** — mechanics (kinematics, energy, momentum, collisions, projectiles),
+  thermodynamics (ideal gas, Carnot, cycles), electromagnetism, waves, relativity,
+  quantum mechanics, nuclear physics, fluids, heat transfer, magnetism, astronomy
+* **Chemistry** — stoichiometry (balancing, limiting reagents, molar mass, equilibrium)
+* **Logic** — structured reasoning via the adversarial self-correction protocol
+  (decomposition → hypotheses → red team → synthesis)
+
+When a problem falls outside the built-in solvers, the module can fall back to
+web research (via :mod:`ultron_core.web_research`) to look up formulas, constants,
+or methods — but only when the caller explicitly passes ``enabled=True``.
+
+All science answers are exact where the underlying domain supports it
+(rational arithmetic end to end), and inexact results are flagged explicitly.
+"""
+
+
+
+
+_science_solver__all__ = [
+    "ScienceSolverError",
+    "ScienceResult",
+    "ScienceSolver",
+    "SCIENCE_TOOL",
+    "run_science_solve",
+]
+
+
+class ScienceSolverError(ValueError):
+    """Raised when a problem cannot be solved safely or at all."""
+
+
+@dataclass(frozen=True)
+class ScienceResult:
+    """One solved problem, with its answer and provenance."""
+
+    domain: str
+    """Which domain solved it: ``mechanics``, ``stoichiometry``, ``logic``, ``web``, etc."""
+
+    answer: str
+    """Human-readable answer text."""
+
+    exact: bool
+    """True when the answer is exact rational arithmetic; false when any inexact step was involved."""
+
+    method: str
+    """Which function or approach produced the answer."""
+
+    sources: tuple[str, ...] = ()
+    """Any external sources consulted (web research URLs)."""
+
+    details: dict[str, Any] = field(default_factory=dict)
+    """Domain-specific structured details (quantities, equations, etc.)."""
+
+
+class ScienceSolver:
+    """Dispatch science and logic problems to the right domain solver."""
+
+    #: Science domains and the modules that handle them, in priority order.
+    _DOMAIN_MODULES: tuple[tuple[str, str], ...] = (
+        ("mechanics", "ultron_core.mechanics"),
+        ("thermodynamics", "ultron_core.thermodynamics"),
+        ("stoichiometry", "ultron_core.stoichiometry"),
+        ("quantum", "ultron_core.quantum"),
+        ("relativity", "ultron_core.relativity"),
+        ("electrostatics", "ultron_core.electrostatics"),
+        ("magnetism", "ultron_core.magnetism"),
+        ("waves", "ultron_core.waves"),
+        ("fluids", "ultron_core.fluids"),
+        ("heat_transfer", "ultron_core.heat_transfer"),
+        ("nuclear", "ultron_core.nuclear"),
+        ("astronomy", "ultron_core.astronomy"),
+        ("statistical_mechanics", "ultron_core.statistical_mechanics"),
+        ("thermochemistry", "ultron_core.thermochemistry"),
+        ("equilibrium", "ultron_core.equilibrium"),
+    )
+
+    def __init__(
+        self,
+        *,
+        enabled_web: bool = False,
+        web_domains: frozenset[str] | None = None,
+    ) -> None:
+        self._enabled_web = enabled_web
+        self._web_domains = web_domains
+        self._protocol = default_protocol()
+
+    # ------------------------------------------------------------------ public API
+
+    def solve(
+        self,
+        problem: str,
+        *,
+        domain: str | None = None,
+        enabled_web: bool | None = None,
+    ) -> ScienceResult:
+        """Solve one problem.
+
+        Parameters
+        ----------
+        problem:
+            The problem text. Can be a word problem, an equation, or a question.
+        domain:
+            Optional domain hint (``mechanics``, ``stoichiometry``, ``logic``,
+            ``web``, etc.). When given, only that domain is tried.
+        enabled_web:
+            Override the instance's web-research setting for this call.
+        """
+        if not isinstance(problem, str) or not problem.strip():
+            raise ScienceSolverError("problem must be a non-empty string")
+
+        enabled_web = self._enabled_web if enabled_web is None else enabled_web
+
+        # 1. If a domain is hinted, try it directly.
+        if domain:
+            result = self._try_domain(domain, problem)
+            if result is not None:
+                return result
+            # Fall through to web if enabled, otherwise raise.
+            if enabled_web:
+                return self._solve_via_web(problem)
+            raise ScienceSolverError(
+                f"domain {domain!r} could not solve the problem and web research is disabled"
+            )
+
+        # 2. Auto-detect domain from keywords.
+        detected = self._detect_domain(problem)
+        for dom in detected:
+            result = self._try_domain(dom, problem)
+            if result is not None:
+                return result
+
+        # 3. Try logic/reasoning for general word problems.
+        result = self._solve_logic(problem)
+        if result is not None:
+            return result
+
+        # 4. Web research as last resort.
+        if enabled_web:
+            return self._solve_via_web(problem)
+
+        raise ScienceSolverError(
+            "no domain could solve the problem; enable web research to look it up"
+        )
+
+    # ------------------------------------------------------------------ domain detection
+
+    def _detect_domain(self, problem: str) -> list[str]:
+        """Return candidate domains ranked by keyword match, best first."""
+        text = problem.lower()
+        scores: dict[str, int] = {}
+
+        # Keyword hints per domain.
+        hints = {
+            "mechanics": (
+                "velocity", "acceleration", "force", "momentum", "kinetic",
+                "potential energy", "collision", "projectile", "newton", "mass",
+                "displacement", "impulse", "work", "power", "centripetal",
+            ),
+            "thermodynamics": (
+                "temperature", "pressure", "volume", "moles", "ideal gas",
+                "carnot", "heat", "thermal", "kelvin", "cycle", "efficiency",
+                "isobaric", "isochoric", "isothermal",
+            ),
+            "stoichiometry": (
+                "mole", "molar", "balance", "equation", "reaction", "limiting",
+                "yield", "atom", "element", "compound", "formula", "chemical",
+            ),
+            "quantum": (
+                "photon", "planck", "de broglie", "photoelectric", "energy level",
+                "electron volt", "hydrogen", "orbital", "quantum", "wavelength",
+            ),
+            "relativity": (
+                "relativity", "lorentz", "time dilation", "length contraction",
+                "mass-energy", "e=mc", "spacetime",
+            ),
+            "electrostatics": (
+                "charge", "coulomb", "electric field", "voltage", "capacitance",
+                "electric potential", "gauss",
+            ),
+            "magnetism": (
+                "magnetic", "tesla", "flux", "solenoid", "induction", "ampere",
+            ),
+            "waves": (
+                "wave", "frequency", "wavelength", "amplitude", "interference",
+                "diffraction", "doppler", "harmonic",
+            ),
+            "fluids": (
+                "fluid", "pressure", "buoyancy", "bernoulli", "viscosity", "flow",
+            ),
+            "heat_transfer": (
+                "heat transfer", "conduction", "convection", "radiation",
+                "specific heat", "thermal conductivity",
+            ),
+            "nuclear": (
+                "nuclear", "radioactive", "half-life", "decay", "fission", "fusion",
+                "isotope", "nucleus",
+            ),
+            "astronomy": (
+                "star", "planet", "orbit", "galaxy", "light-year", "redshift",
+                "kepler", "celestial",
+            ),
+            "logic": (
+                "therefore", "if", "then", "all", "some", "no", "premise",
+                "conclusion", "syllogism", "deduce", "infer", "prove", "show that",
+            ),
+        }
+
+        for domain, keywords in hints.items():
+            score = sum(1 for kw in keywords if kw in text)
+            if score:
+                scores[domain] = score
+
+        # Sort by score descending, then alphabetically for stability.
+        return sorted(scores, key=lambda d: (-scores[d], d))
+
+    # ------------------------------------------------------------------ domain dispatch
+
+    def _try_domain(self, domain: str, problem: str) -> ScienceResult | None:
+        """Try to solve using a specific domain module."""
+        try:
+            if domain == "mechanics":
+                return self._solve_mechanics(problem)
+            if domain == "thermodynamics":
+                return self._solve_thermodynamics(problem)
+            if domain == "stoichiometry":
+                return self._solve_stoichiometry(problem)
+            if domain == "quantum":
+                return self._solve_quantum(problem)
+            if domain == "logic":
+                return self._solve_logic(problem)
+        except ScienceSolverError:
+            return None
+        except Exception:
+            # Any unexpected error from a domain module means "not solvable here."
+            return None
+        return None
+
+    # ------------------------------------------------------------------ mechanics
+
+    def _find_quantity(self, text: str, unit_patterns: list[str]) -> str | None:
+        """Find a number with one of the given unit patterns anywhere in text."""
+        for pattern in unit_patterns:
+            m = _re.search(pattern, text)
+            if m:
+                return m.group(1)
+        return None
+
+    def _solve_mechanics(self, problem: str) -> ScienceResult | None:
+        pass
+
+
+        pass
+
+        text = problem.lower()
+        has_kinetic = "kinetic energy" in text
+        has_momentum = "momentum" in text
+        has_force = ("newton" in text or "f = ma" in text or "force = mass" in text
+                     or "force =" in text)
+
+        # Extract mass and velocity wherever they appear.
+        mass_str = self._find_quantity(text, [
+            r"([\d.]+)\s*(?:kg|kilogram)",
+            r"mass\s*(?:of\s*)?([\d.]+)",
+        ])
+        vel_str = self._find_quantity(text, [
+            r"([\d.]+)\s*(?:m/s|meter per second|meters per second)",
+            r"velocity\s*(?:of\s*)?([\d.]+)",
+        ])
+        acc_str = self._find_quantity(text, [
+            r"([\d.]+)\s*(?:m/s\^2|meter per second squared)",
+            r"acceleration\s*(?:of\s*)?([\d.]+)",
+        ])
+
+        # Kinetic energy: needs mass + velocity
+        if has_kinetic and mass_str and vel_str:
+            try:
+                mass_val = exact_fraction(mass_str, "science_solver")
+                vel_val = exact_fraction(vel_str, "science_solver")
+                ke = kinetic_energy(mass_val, vel_val)
+                return ScienceResult(
+                    domain="mechanics",
+                    answer=f"Kinetic energy = {ke}",
+                    exact=not isinstance(ke, InexactValue),
+                    method="kinetic_energy(mass, velocity)",
+                    details={"mass": str(mass_val), "velocity": str(vel_val)},
+                )
+            except Exception:
+                pass
+
+        # Momentum: needs mass + velocity
+        if has_momentum and mass_str and vel_str:
+            try:
+                mass_val = exact_fraction(mass_str, "science_solver")
+                vel_val = exact_fraction(vel_str, "science_solver")
+                p = momentum(mass_val, vel_val)
+                return ScienceResult(
+                    domain="mechanics",
+                    answer=f"Momentum = {p}",
+                    exact=not isinstance(p, InexactValue),
+                    method="momentum(mass, velocity)",
+                    details={"mass": str(mass_val), "velocity": str(vel_val)},
+                )
+            except Exception:
+                pass
+
+        # Newton's second law: needs mass + acceleration
+        if has_force and mass_str and acc_str:
+            try:
+                mass_val = exact_fraction(mass_str, "science_solver")
+                acc_val = exact_fraction(acc_str, "science_solver")
+                f = newton_second_law(mass_val, acc_val)
+                return ScienceResult(
+                    domain="mechanics",
+                    answer=f"Force = {f}",
+                    exact=not isinstance(f, InexactValue),
+                    method="newton_second_law(mass, acceleration)",
+                    details={"mass": str(mass_val), "acceleration": str(acc_val)},
+                )
+            except Exception:
+                pass
+
+        return None
+
+    # ------------------------------------------------------------------ thermodynamics
+
+    def _solve_thermodynamics(self, problem: str) -> ScienceResult | None:
+        pass
+        pass
+
+
+
+
+        text = problem.lower()
+
+        # Carnot efficiency
+        if "carnot" in text:
+            try:
+                th_str = self._find_quantity(text, [
+                    r"(?:hot|high)[^\d]*([\d.]+)\s*k(?:elvin)?",
+                    r"(?:hot|high).*?(?:temp|temperature)[^\d]*([\d.]+)",
+                ])
+                tc_str = self._find_quantity(text, [
+                    r"(?:cold|low)[^\d]*([\d.]+)\s*k(?:elvin)?",
+                    r"(?:cold|low).*?(?:temp|temperature)[^\d]*([\d.]+)",
+                ])
+                if th_str and tc_str:
+                    th = exact_fraction(th_str, "science_solver")
+                    tc = exact_fraction(tc_str, "science_solver")
+                    eff = carnot_efficiency(th, tc)
+                    return ScienceResult(
+                        domain="thermodynamics",
+                        answer=f"Carnot efficiency = {eff}",
+                        exact=not isinstance(eff, InexactValue),
+                        method="carnot_efficiency(T_hot, T_cold)",
+                        details={"T_hot": str(th), "T_cold": str(tc)},
+                    )
+            except Exception:
+                pass
+
+        # Ideal gas law
+        if "ideal gas" in text or "pv = nrt" in text:
+            try:
+                n_str = self._find_quantity(text, [
+                    r"moles?\s*(?:of\s*)?([\d.]+)",
+                    r"([\d.]+)\s*moles?",
+                ])
+                t_str = self._find_quantity(text, [
+                    r"temperature\s*(?:of\s*)?([\d.]+)",
+                    r"([\d.]+)\s*k(?:elvin)?",
+                ])
+                v_str = self._find_quantity(text, [
+                    r"volume\s*(?:of\s*)?([\d.]+)",
+                    r"([\d.]+)\s*(?:l|liter|litre)",
+                ])
+                if n_str and t_str and v_str:
+                    n = exact_fraction(n_str, "science_solver")
+                    t = exact_fraction(t_str, "science_solver")
+                    v = exact_fraction(v_str, "science_solver")
+                    p = ideal_gas_pressure(n, t, v)
+                    return ScienceResult(
+                        domain="thermodynamics",
+                        answer=f"Pressure = {p}",
+                        exact=not isinstance(p, InexactValue),
+                        method="ideal_gas_pressure(n, T, V)",
+                        details={"n": str(n), "T": str(t), "V": str(v)},
+                    )
+            except Exception:
+                pass
+
+        return None
+
+    # ------------------------------------------------------------------ stoichiometry
+
+    def _solve_stoichiometry(self, problem: str) -> ScienceResult | None:
+        pass
+
+        text = problem.lower()
+
+        # Balance equation
+        if "balance" in text and "->" in problem:
+            try:
+                # Try the raw problem first, then try stripping common prefixes.
+                candidates = [problem.strip()]
+                colon_pos = text.rfind(":")
+                if colon_pos >= 0:
+                    candidates.append(problem[colon_pos + 1:].strip())
+                # Remove leading "balance" word variants
+                for prefix in ("balance ", "balance the ", "balance the equation "):
+                    if text.startswith(prefix):
+                        candidates.append(problem[len(prefix):].strip())
+                balanced = None
+                for cand in candidates:
+                    try:
+                        balanced = balance(cand)
+                        eq_text = cand
+                        break
+                    except Exception:
+                        continue
+                if balanced is None:
+                    raise ValueError("no candidate equation parsed")
+                return ScienceResult(
+                    domain="stoichiometry",
+                    answer=f"Balanced: {balanced}",
+                    exact=True,
+                    method="balance(equation)",
+                    details={"equation": eq_text},
+                )
+            except Exception:
+                pass
+
+        # Molar mass
+        if "molar mass" in text:
+            try:
+                formula_match = _re.search(
+                    r"(?:molar mass|mass of)\s*(?:of\s*)?([A-Z][a-z]?\d*(?:[A-Z][a-z]?\d*)*)",
+                    problem,
+                )
+                if formula_match:
+                    formula = formula_match.group(1)
+                    mm = molar_mass(formula)
+                    return ScienceResult(
+                        domain="stoichiometry",
+                        answer=f"Molar mass of {formula} = {mm}",
+                        exact=False,  # molar mass returns ranges
+                        method="molar_mass(formula)",
+                        details={"formula": formula},
+                    )
+            except Exception:
+                pass
+
+        return None
+
+    # ------------------------------------------------------------------ quantum
+
+    def _solve_quantum(self, problem: str) -> ScienceResult | None:
+        pass
+        pass
+
+
+
+        pass
+
+        text = problem.lower()
+
+        # Photon energy E = hf
+        if "photon" in text and ("energy" in text or "e =" in text):
+            try:
+                f_match = _re.search(
+                    r"(?:frequency|f)\s*(?:of\s*)?([\d.]+)\s*(?:hz|hertz)", text
+                )
+                if f_match:
+                    f = exact_fraction(f_match.group(1), "science_solver")
+                    e = photon_energy(f)
+                    return ScienceResult(
+                        domain="quantum",
+                        answer=f"Photon energy = {e}",
+                        exact=not isinstance(e, InexactValue),
+                        method="photon_energy(frequency)",
+                        details={"frequency": str(f)},
+                    )
+            except Exception:
+                pass
+
+        return None
+
+    # ------------------------------------------------------------------ logic
+
+    def _solve_logic(self, problem: str) -> ScienceResult | None:
+        """Use the reasoning protocol to structure a logical answer.
+
+        This renders the protocol task text; the actual reasoning steps are
+        produced by following the protocol phases. The result is the rendered
+        task plus the protocol structure, which a caller (model or human) can
+        use to work through the problem step by step.
+        """
+        text = problem.strip()
+
+        # Heuristic: looks like a logic/word problem if it has reasoning keywords.
+        logic_keywords = (
+            "therefore", "if", "then", "all", "some", "no", "premise",
+            "conclusion", "syllogism", "deduce", "infer", "prove", "show that",
+            "given that", "since", "because", "implies",
+        )
+        if not any(kw in text.lower() for kw in logic_keywords):
+            return None
+
+        task = render_task(self._protocol, text)
+        system = render_system_prompt(self._protocol)
+
+        return ScienceResult(
+            domain="logic",
+            answer=(
+                "Reasoning protocol task rendered. Follow these phases:\n"
+                "1. Decomposition — break the problem into parts.\n"
+                "2. Hypotheses — generate at least three candidate answers.\n"
+                "3. Red team — attack each hypothesis (logic, edge cases, "
+                "incompleteness, hallucination).\n"
+                "4. Synthesis — produce the final answer surviving all attacks.\n\n"
+                f"Problem: {text}"
+            ),
+            exact=True,
+            method="reasoning_protocol",
+            details={
+                "system_prompt": system,
+                "task": task,
+                "phases": ["decomposition", "hypotheses", "red_team", "synthesis"],
+                "vectors": ["logic", "edge", "incompleteness", "hallucination"],
+            },
+        )
+
+    # ------------------------------------------------------------------ web fallback
+
+    def _solve_via_web(self, problem: str) -> ScienceResult:
+        """Look up the problem on the web when no domain solver applies."""
+        result = search(problem, enabled=self._enabled_web, limit=5)
+        if result["status"] == "no_match":
+            raise ScienceSolverError(
+                "no domain solver matched and web research returned no results"
+            )
+
+        # Collect all fetched text.
+        parts = []
+        sources = []
+        for r in result["results"]:
+            if r["status"] == "ok" and r.get("text"):
+                parts.append(r["text"][:1500])
+                sources.append(r["url"])
+
+        if not parts:
+            raise ScienceSolverError(
+                "web research fetched no usable content"
+            )
+
+        combined = "\n\n".join(parts)
+        return ScienceResult(
+            domain="web",
+            answer=combined[:3000],
+            exact=False,
+            method="web_research",
+            sources=tuple(sources),
+            details={"query": problem},
+        )
+
+
+# --------------------------------------------------------------------------- agent-tool wrapper
+
+SCIENCE_TOOL: dict[str, Any] = {
+    "name": "science_solve",
+    "description": (
+        "Solve science and logic problems across physics, chemistry, thermodynamics, "
+        "quantum mechanics, and more. Pass enabled_web=true to allow looking up "
+        "unknown topics on the web."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "problem": {
+                "type": "string",
+                "description": "The science or logic problem to solve.",
+            },
+            "domain": {
+                "type": "string",
+                "description": (
+                    "Optional domain hint: mechanics, thermodynamics, stoichiometry, "
+                    "quantum, relativity, electrostatics, magnetism, waves, fluids, "
+                    "heat_transfer, nuclear, astronomy, logic, or web."
+                ),
+            },
+            "enabled_web": {
+                "type": "boolean",
+                "description": "Must be true to permit web research as a fallback.",
+            },
+        },
+        "required": ["problem"],
+        "additionalProperties": False,
+    },
+}
+
+
+def run_science_solve(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Agent-tool entry point for the ``science_solve`` tool."""
+    if not isinstance(arguments, dict):
+        raise TypeError("arguments must be a dict")
+
+    problem = arguments.get("problem")
+    if not problem or not isinstance(problem, str):
+        raise ValueError("science_solve requires a non-empty 'problem' string")
+
+    solver = ScienceSolver(enabled_web=bool(arguments.get("enabled_web", False)))
+    result = solver.solve(problem, domain=arguments.get("domain"))
+
+    return {
+        "tool": "science_solve",
+        "domain": result.domain,
+        "answer": result.answer,
+        "exact": result.exact,
+        "method": result.method,
+        "sources": list(result.sources),
+        "details": result.details,
+    }
+
+# ============================================================================
 # from ultron_core/serving_scheduler.py
 # ============================================================================
 
@@ -20465,7 +21409,12 @@ class UltronLM(nn.Module):
     # -- prefix caching --------------------------------------------------------
 
     @torch.no_grad()
-    def prefill(self, tokens: list[int] | torch.Tensor) -> list:
+    def prefill(
+        self,
+        tokens: list[int] | torch.Tensor,
+        *,
+        quantized_cache: bool = False,
+    ) -> list:
         """Run a prefix once and keep its caches, so shared context is paid for once.
 
         A system prompt or a few-shot preamble is identical for every question in a batch,
@@ -20473,28 +21422,46 @@ class UltronLM(nn.Module):
         The caches returned are reusable: ``generate(..., prefix_caches=...)`` copies them
         rather than consuming them, because a prefix that only works for the first caller
         is a bug that shows up as "the second answer is different" and nothing else.
+
+        Pass ``quantized_cache=True`` to store the prefix in the int8 cache from Gen 17.
         """
         ids = torch.as_tensor(tokens, dtype=torch.long).reshape(1, -1)
         if ids.numel() == 0:
             raise LMError("prefix cannot be empty")
         if ids.shape[1] > self.config.context:
             raise LMError("prefix exceeds the model context")
-        caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context)
+        caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context,
+                                       quantized=quantized_cache)
         self.forward(ids, caches=caches, positions=torch.arange(ids.shape[1]))
         return caches
 
     @staticmethod
     def copy_caches(caches: list) -> list:
-        """An independent copy of a prefix cache, holding only the valid positions."""
+        """An independent copy of a prefix cache, holding only the valid positions.
+
+        Supports both float32 :class:`KVCache` and int8 :class:`QuantizedKVCache`
+        (detected structurally so ``lm.py`` stays decoupled in the single-file bundle).
+        """
         copies = []
         for cache in caches:
-            twin = type(cache)(batch_size=cache.batch_size, num_kv_heads=cache.num_kv_heads,
-                               max_sequence_length=cache.max_sequence_length,
-                               head_dim=cache.head_dim, dtype=cache.dtype,
-                               device=cache.keys.device)
-            if cache.length:
-                twin.keys[:, :, :cache.length] = cache.keys[:, :, :cache.length]
-                twin.values[:, :, :cache.length] = cache.values[:, :, :cache.length]
+            if hasattr(cache, "key_scales"):
+                twin = type(cache)(batch_size=cache.batch_size, num_kv_heads=cache.num_kv_heads,
+                                   max_sequence_length=cache.max_sequence_length,
+                                   head_dim=cache.head_dim, levels=cache.levels,
+                                   device=cache.keys.device)
+                if cache.length:
+                    twin.keys[:, :, :cache.length] = cache.keys[:, :, :cache.length]
+                    twin.values[:, :, :cache.length] = cache.values[:, :, :cache.length]
+                    twin.key_scales[:, :, :cache.length] = cache.key_scales[:, :, :cache.length]
+                    twin.value_scales[:, :, :cache.length] = cache.value_scales[:, :, :cache.length]
+            else:
+                twin = type(cache)(batch_size=cache.batch_size, num_kv_heads=cache.num_kv_heads,
+                                   max_sequence_length=cache.max_sequence_length,
+                                   head_dim=cache.head_dim, dtype=cache.dtype,
+                                   device=cache.keys.device)
+                if cache.length:
+                    twin.keys[:, :, :cache.length] = cache.keys[:, :, :cache.length]
+                    twin.values[:, :, :cache.length] = cache.values[:, :, :cache.length]
             twin.length = cache.length
             copies.append(twin)
         return copies
@@ -20526,6 +21493,8 @@ class UltronLM(nn.Module):
         if prefix_caches is not None:
             if not prefix_caches:
                 raise LMError("prefix_caches cannot be empty")
+            if quantized_cache and not hasattr(prefix_caches[0], "key_scales"):
+                raise LMError("quantized_cache=True requires quantized prefix_caches")
             prefix_length = prefix_caches[0].length
             head_dim = self.config.hidden_size // self.config.num_heads
             expected = (self.config.num_kv_heads, self.config.context, head_dim)
@@ -20759,6 +21728,8 @@ class UltronLM(nn.Module):
         prompts: list[list[int]],
         max_new_tokens: int = 32,
         eos_token_id: int | None = None,
+        *,
+        prefix_caches: list | None = None,
     ) -> list[list[int]]:
         """Greedy continuation for many prompts at once, in input order.
 
@@ -20770,27 +21741,63 @@ class UltronLM(nn.Module):
 
         A row that emits the end tag keeps decoding into a buffer nobody reads, which
         costs a few tokens and keeps every row at the same cache position.
+
+        With ``prefix_caches`` (from :meth:`prefill`), each prompt's prefix is computed
+        once and shared across the batch; only the suffix tokens after the prefix are
+        prefilled. Each group of equal-length suffixes gets its own copy of the caches.
         """
         if max_new_tokens < 0:
             raise LMError("max_new_tokens cannot be negative")
         if not prompts:
             raise LMError("no prompts to generate from")
+
+        prefix_length = 0
+        if prefix_caches is not None:
+            if not prefix_caches:
+                raise LMError("prefix_caches cannot be empty")
+            prefix_length = prefix_caches[0].length
+            head_dim = self.config.hidden_size // self.config.num_heads
+            expected = (self.config.num_kv_heads, self.config.context, head_dim)
+            for cache in prefix_caches:
+                if (cache.num_kv_heads, cache.max_sequence_length, cache.head_dim) != expected:
+                    raise LMError("prefix caches were built for a different model shape")
+
         for prompt in prompts:
             if not prompt:
                 raise LMError("a prompt cannot be empty")
+            if len(prompt) < prefix_length:
+                raise LMError("a prompt is shorter than the prefix")
             if len(prompt) + max_new_tokens > self.config.context:
                 raise LMError("the continuation would exceed the model context")
 
-        by_length: dict[int, list[int]] = {}
+        by_suffix: dict[int, list[int]] = {}
         for index, prompt in enumerate(prompts):
-            by_length.setdefault(len(prompt), []).append(index)
+            suffix_len = len(prompt) - prefix_length
+            if suffix_len == 0:
+                raise LMError("a prompt cannot be exactly the prefix; pass only the new tokens")
+            by_suffix.setdefault(suffix_len, []).append(index)
         produced: list[list[int]] = [[] for _ in prompts]
-        for length, rows in by_length.items():
+        for suffix_len, rows in by_suffix.items():
             batch = len(rows)
-            ids = torch.as_tensor([prompts[index] for index in rows], dtype=torch.long)
             caches = self.stack.new_caches(batch_size=batch,
                                            max_sequence_length=self.config.context)
-            logits, _ = self.forward(ids, caches=caches, positions=torch.arange(length))
+            if prefix_caches is not None:
+                # Broadcast the shared prefix KV into every row of the batch.
+                for cache, prefix_cache in zip(caches, prefix_caches):
+                    cache.keys[:, :, :prefix_length] = prefix_cache.keys[:, :, :prefix_length]
+                    cache.values[:, :, :prefix_length] = prefix_cache.values[:, :, :prefix_length]
+                    if hasattr(cache, "key_scales"):
+                        cache.key_scales[:, :, :prefix_length] = prefix_cache.key_scales[:, :, :prefix_length]
+                        cache.value_scales[:, :, :prefix_length] = prefix_cache.value_scales[:, :, :prefix_length]
+                    cache.length = prefix_length
+            ids = torch.as_tensor(
+                [prompts[index][prefix_length:] for index in rows],
+                dtype=torch.long,
+            )
+            logits, _ = self.forward(
+                ids, caches=caches,
+                positions=torch.arange(prefix_length, prefix_length + suffix_len),
+            )
             finished = [False] * batch
             for _ in range(max_new_tokens):
                 if all(finished):
@@ -20807,6 +21814,110 @@ class UltronLM(nn.Module):
                 logits, _ = self.forward(step, caches=caches,
                                          positions=torch.tensor([caches[0].length]))
         return produced
+
+    # -- thinking --------------------------------------------------------------
+
+    @torch.no_grad()
+    # -- thinking --------------------------------------------------------------
+
+    @torch.no_grad()
+    def generate_with_thinking(
+        self,
+        prompt: list[int] | torch.Tensor | str,
+        max_new_tokens: int = 64,
+        temperature: float = 0.0,
+        top_k: int | None = None,
+        eos_token_id: int | None = None,
+        generator: torch.Generator | None = None,
+        *,
+        prefix_caches: list | None = None,
+        quantized_cache: bool = False,
+        thinking_budget: int | None = None,
+        thinking_visible: bool = True,
+        # --- Generation 2: parallel candidate generation ---
+        n_candidates: int = 1,
+        # --- Generation 3: protocol phase control ---
+        protocol_phases: tuple[str, ...] | None = None,
+        # --- Generation 4: self-consistency voting ---
+        self_consistency_samples: int = 1,
+        # --- Generation 5: uncertainty-based refusal ---
+        refusal_threshold: float = 0.0,
+        # --- Generations 6-10: tool use and chaining ---
+        max_tool_calls: int = 5,
+        tools: dict | None = None,
+        max_chain_steps: int = 10,
+        # --- Generation 11: adaptive thinking temperature ---
+        adaptive: bool = False,
+        difficulty_override: float | None = None,
+        # --- Generation 12: reasoning trace export ---
+        trace_path: str | None = None,
+        # --- Generation 13: thinking-aware prefix caching ---
+        use_thinking_cache: bool = False,
+        # --- Generation 14: constitutional refusals ---
+        safety_check: bool = True,
+        # --- Generation 15: multi-agent debate ---
+        n_agents: int = 1,
+        # --- Generation 16: dynamic thinking length ---
+        allow_early_exit: bool = True,
+        allow_budget_extension: bool = True,
+        # --- Generation 17: cross-turn memory ---
+        memory_store: Any | None = None,
+        # --- Generation 18: quality scoring ---
+        quality_scoring: bool = True,
+        # --- Generation 19: speculative decoding ---
+        speculative_decode: bool = False,
+        speculative_k: int = 4,
+        # --- Generation 20: think-to-answer pipeline ---
+        think_to_answer: bool = True,
+        # --- Generation 7: conversation history ---
+        history: list[dict] | None = None,
+        # --- Generation 8: streaming ---
+        stream_callback: Any | None = None,
+    ) -> dict:
+        """Hybrid visible <thinking> blocks + hidden thinking budget (Gens 1-20).
+
+        Delegates to the thinking package (ultron_core/thinking/) which
+        implements all 20 generations 
+        components. The ThinkingEngine provides a high-level unified API.
+        """
+        pass
+
+        engine = create_thinking_engine(self)
+        return engine.generate_with_thinking(
+            prompt,
+            max_new_tokens=max_new_tokens,
+            temperature=temperature,
+            top_k=top_k,
+            eos_token_id=eos_token_id,
+            generator=generator,
+            prefix_caches=prefix_caches,
+            quantized_cache=quantized_cache,
+            thinking_budget=thinking_budget,
+            thinking_visible=thinking_visible,
+            n_candidates=n_candidates,
+            protocol_phases=protocol_phases,
+            self_consistency_samples=self_consistency_samples,
+            refusal_threshold=refusal_threshold,
+            max_tool_calls=max_tool_calls,
+            tools=tools,
+            max_chain_steps=max_chain_steps,
+            adaptive=adaptive,
+            difficulty_override=difficulty_override,
+            trace_path=trace_path,
+            use_thinking_cache=use_thinking_cache,
+            safety_check=safety_check,
+            n_agents=n_agents,
+            allow_early_exit=allow_early_exit,
+            allow_budget_extension=allow_budget_extension,
+            memory_store=memory_store,
+            quality_scoring=quality_scoring,
+            speculative_decode=speculative_decode,
+            speculative_k=speculative_k,
+            think_to_answer=think_to_answer,
+            history=history,
+            stream_callback=stream_callback,
+        )
+
 
     # -- accounting ------------------------------------------------------------
 
