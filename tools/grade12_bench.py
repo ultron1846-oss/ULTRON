@@ -22,8 +22,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import torch  # noqa: E402
 
 from ultron_core.bpe import BPETokenizer, train_bpe  # noqa: E402
-from ultron_core.arithmetic_tasks import final_integer  # noqa: E402
-from ultron_core.size_ladder import RUNGS  # noqa: E402
 from ultron_core.grade12_math import (  # noqa: E402
     TOPICS,
     capacity,
@@ -69,32 +67,17 @@ def score_arithmetic(model, tokenizer, items: list[InstructionExample]) -> dict[
     }
 
 
-def shape_for(rung: str | None, hidden: int, layers: int, heads: int) -> tuple[int, int, int]:
-    """Resolve a Generation 19 ladder rung, so capacity trials are comparable across runs."""
-    if rung is None:
-        return hidden, layers, heads
-    match = next((item for item in RUNGS if item.name == rung), None)
-    if match is None:
-        raise SystemExit(f"unknown rung {rung!r}; choose from {[r.name for r in RUNGS]}")
-    if (hidden, layers, heads) != (128, 4, 4):
-        raise SystemExit("--rung and --hidden/--layers/--heads are mutually exclusive")
-    return match.hidden_size, match.num_layers, match.num_heads
-
-
 def corpus(args) -> tuple[dict[str, list], dict[str, list]]:
     train, held = {}, {}
     for name in TOPICS:
         count = min(args.per_topic, capacity(name))
         held_out = min(args.held_out, max(2, count // 5))
-        train[name], held[name] = split(name, count=count, held_out=held_out,
-                                        seed=args.seed, scratch=args.scratchpad)
+        train[name], held[name] = split(name, count=count, held_out=held_out, seed=args.seed)
     return train, held
 
 
-def score(model, tokenizer, items, scratchpad: bool = False) -> float:
-    result = evaluate_answers(model, tokenizer, items, CHAT,
-                              max_new_tokens=24 if scratchpad else 8,
-                              answer_extractor=final_integer if scratchpad else None)
+def score(model, tokenizer, items) -> float:
+    result = evaluate_answers(model, tokenizer, items, CHAT, max_new_tokens=8)
     return result["accuracy"]
 
 
@@ -105,10 +88,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--steps", type=int, default=6000)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--learning-rate", type=float, default=3e-3)
-    parser.add_argument("--rung", default=None,
-                        help="ladder rung from Generation 19: 796k, 5.7M or 27.7M")
-    parser.add_argument("--scratchpad", action="store_true",
-                        help="supervise the worked line, not just the final answer")
     parser.add_argument("--hidden", type=int, default=128)
     parser.add_argument("--layers", type=int, default=4)
     parser.add_argument("--heads", type=int, default=4)
@@ -123,7 +102,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="/tmp/ultron-grade12")
     args = parser.parse_args(argv)
 
-    hidden, layers, heads = shape_for(args.rung, args.hidden, args.layers, args.heads)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     train, held = corpus(args)
@@ -143,8 +121,8 @@ def main(argv: list[str] | None = None) -> int:
         tokenizer = train_bpe(text + " " + text, vocab_size=args.vocab,
                               specials=CHAT.specials())
         model = UltronLM(LMConfig(vocab_size=args.vocab, context=args.context,
-                                  hidden_size=hidden, num_layers=layers,
-                                  num_heads=heads, num_kv_heads=1), seed=args.seed)
+                                  hidden_size=args.hidden, num_layers=args.layers,
+                                  num_heads=args.heads, num_kv_heads=1), seed=args.seed)
 
     all_items = [e for items in train.values() for e in items] + [
         e for items in held.values() for e in items
@@ -156,8 +134,7 @@ def main(argv: list[str] | None = None) -> int:
             f"(max {ctx['max_total_tokens']} tokens)"
         )
 
-    before = {name: score(model, tokenizer, items, args.scratchpad)
-              for name, items in held.items()}
+    before = {name: score(model, tokenizer, items) for name, items in held.items()}
     arithmetic_before = (
         score_arithmetic(model, tokenizer, arithmetic_items) if arithmetic_items else None
     )
@@ -174,8 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     seconds = time.monotonic() - started
     model.eval()
 
-    after = {name: score(model, tokenizer, items, args.scratchpad)
-             for name, items in held.items()}
+    after = {name: score(model, tokenizer, items) for name, items in held.items()}
     baseline_after = None
     if args.baseline_json:
         baseline_after = json.loads(Path(args.baseline_json).read_text(encoding="utf-8"))["after"]

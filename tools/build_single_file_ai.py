@@ -113,6 +113,10 @@ MODULES = (
     "astronomy",
     "nuclear",
     "statistical_mechanics",
+    # Web research: no ultron_core dependencies, stdlib only.
+    "web_research",
+    # Science and logic solver: depends on web_research and reasoning_protocol.
+    "science_solver",
     # The curriculum names these as the checkers for their topics
     # (see ultron_core/curriculum.py TOPIC_MODULES); a checker the bundle cannot
     # reach is not a foundation, so they are bundled rather than merely present.

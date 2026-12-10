@@ -11,6 +11,8 @@ from typing import Any, Callable
 
 from .math_solver_tool import run_math_solver
 from .knowledge_bank import run_knowledge_search
+from .web_research import run_web_research, WEB_RESEARCH_TOOL
+from .science_solver import run_science_solve, SCIENCE_TOOL
 
 
 MATH_SOLVER_TOOL: dict[str, Any] = {
@@ -62,12 +64,19 @@ KNOWLEDGE_SEARCH_TOOL: dict[str, Any] = {
 _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "math_solver": run_math_solver,
     "knowledge_search": run_knowledge_search,
+    "web_research": run_web_research,
+    "science_solve": run_science_solve,
 }
 
 
 def get_tool_specs() -> list[dict[str, Any]]:
     """Return tool descriptions in agent function-calling format."""
-    return [deepcopy(MATH_SOLVER_TOOL), deepcopy(KNOWLEDGE_SEARCH_TOOL)]
+    return [
+        deepcopy(MATH_SOLVER_TOOL),
+        deepcopy(KNOWLEDGE_SEARCH_TOOL),
+        deepcopy(WEB_RESEARCH_TOOL),
+        deepcopy(SCIENCE_TOOL),
+    ]
 
 
 def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:

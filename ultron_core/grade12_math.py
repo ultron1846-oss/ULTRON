@@ -153,45 +153,6 @@ def answer_for(name: str, operands: tuple[int, ...]) -> int:
     raise GradeError(f"unknown topic {name!r}")
 
 
-def working_for(name: str, operands: tuple[int, ...]) -> str:
-    """A compact worked line ending in the answer.
-
-    Generation 23 showed the model only generalises topics whose answer can be copied from the
-    question; this supervises the procedure instead of leaving it implicit in the answer.
-    """
-    answer = answer_for(name, operands)
-    if name == "quadratic-sum":
-        return f"-b/a={answer}"
-    if name == "log":
-        base, k = operands
-        return f"{base}^{k}={base ** k} so k={answer}"
-    if name == "derivative":
-        a, b, _c, d = operands
-        return f"2*{a}*{d}+{b}={answer}"
-    if name == "aseries":
-        n, a, step = operands
-        return f"{n}*{a}+{step}*{n}*{n - 1}/2={answer}"
-    if name == "gseries":
-        n, a, r = operands
-        return f"{a}*({r}^{n}-1)/{r - 1}={answer}"
-    if name == "comb2":
-        (n,) = operands
-        return f"{n}*{n - 1}/2={answer}"
-    if name == "det":
-        a, b, c, d = operands
-        return f"{a}*{d}-{b}*{c}={answer}"
-    if name == "dot":
-        a, b, c, d = operands
-        return f"{a}*{c}+{b}*{d}={answer}"
-    if name == "modulus":
-        a, b = operands
-        return f"sqrt({a}^2+{b}^2)={answer}"
-    if name == "slope":
-        a, b, c, d = operands
-        return f"({d}-{b})/({c}-{a})={answer}"
-    raise GradeError(f"unknown topic {name!r}")
-
-
 def _prompt(name: str, operands: tuple[int, ...]) -> str:
     topic = TOPICS[name]
     if name == "modulus":
@@ -199,8 +160,7 @@ def _prompt(name: str, operands: tuple[int, ...]) -> str:
     return topic.prompt(*operands)
 
 
-def examples(name: str, count: int = 200, seed: int = 0,
-             scratch: bool = False) -> list[InstructionExample]:
+def examples(name: str, count: int = 200, seed: int = 0) -> list[InstructionExample]:
     """``count`` distinct items from one topic, with the reference answer."""
     if name not in TOPICS:
         raise GradeError(f"unknown topic {name!r}; choose from {sorted(TOPICS)}")
@@ -217,8 +177,7 @@ def examples(name: str, count: int = 200, seed: int = 0,
         if prompt in seen:
             continue
         seen.add(prompt)
-        answer = (working_for(name, operands) if scratch else str(answer_for(name, operands)))
-        items.append(InstructionExample(prompt=prompt, answer=answer))
+        items.append(InstructionExample(prompt=prompt, answer=str(answer_for(name, operands))))
     if len(items) < count:
         raise GradeError(f"{name}: only {len(items)} distinct items exist in this range")
     return items
@@ -250,14 +209,14 @@ def _fits(name: str, count: int) -> bool:
         return False
 
 
-def split(name: str, count: int = 200, held_out: int = 40, seed: int = 0, scratch: bool = False
+def split(name: str, count: int = 200, held_out: int = 40, seed: int = 0
           ) -> tuple[list[InstructionExample], list[InstructionExample]]:
     """Training items and *unseen* held-out items, from disjoint operand draws."""
     if held_out < 1 or held_out >= count:
         raise GradeError("held out must be between one and the count")
     # One draw, sliced: two draws from the same generator can collide on a small topic, and a
     # held-out item that was trained on is worse than no held-out item at all.
-    items = examples(name, count, seed, scratch=scratch)
+    items = examples(name, count, seed)
     return items[:count - held_out], items[count - held_out:]
 
 

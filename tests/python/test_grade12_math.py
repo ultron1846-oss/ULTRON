@@ -226,25 +226,5 @@ class Grade12BenchTests(unittest.TestCase):
             self.assertEqual(metrics["arithmetic"]["after"]["examples"], 2)
 
 
-class ScratchpadTests(unittest.TestCase):
-    def test_the_worked_line_scores_the_same_answer_it_explains(self):
-        from ultron_core.arithmetic_tasks import final_integer
-        from ultron_core.grade12_math import examples
-
-        for name in TOPICS:
-            plain = {e.prompt: e.answer for e in examples(name, 8, seed=3)}
-            for example in examples(name, 8, seed=3, scratch=True):
-                self.assertIn("=", example.answer, name)
-                self.assertEqual(str(final_integer(example.answer)), plain[example.prompt], name)
-
-    def test_the_working_line_is_ascii_and_short(self):
-        from ultron_core.grade12_math import examples
-
-        for name in TOPICS:
-            for example in examples(name, 6, seed=9, scratch=True):
-                self.assertTrue(example.answer.isascii(), name)
-                self.assertLess(len(example.answer), 80, name)
-
-
 if __name__ == "__main__":
     unittest.main()
