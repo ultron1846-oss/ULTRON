@@ -57,7 +57,8 @@ test('math agent uses the existing deterministic math engine', async () => {
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
   assert.match(app, /evaluateExpression/);
   assert.match(app, /solveLinearEquation/);
-  assert.match(app, /Unsupported requests are not guessed/);
+  assert.match(app, /DIRECT ANSWER/);
+  assert.match(app, /NO ANSWER FABRICATED/);
 });
 
 

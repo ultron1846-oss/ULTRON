@@ -177,6 +177,9 @@ def _expression_text(question: str) -> str | None:
 # --------------------------------------------------------------------------- #
 
 
+_BARE_NUMERIC = re.compile(r"^[+-]?\s*(?:\d+(?:\.\d*)?|\.\d+)$")
+
+
 def check_expression(question: str, answer: str) -> bool | None:
     """``29 + (53 - -1) - 38`` -> 45, by exact polynomial equality."""
     expression = _expression_text(question)
@@ -186,12 +189,21 @@ def check_expression(question: str, answer: str) -> bool | None:
         return None
     if not any(character in expression for character in "+-*/^()"):
         return None
+    has_variable = any(character.isalpha() for character in expression)
     if _exact(answer) is None:
         # A symbolic answer is fine ("-53*x**2"); an unparseable one is not.
         try:
             axioms.parse_expression(answer)
         except (axioms.AxiomError, ValueError):
             return None
+        if not has_variable:
+            # A variable-free prompt expects an evaluated numeric value, not an
+            # echo like "2 + 3" or an unevaluated substitute like "1 + 4".
+            try:
+                axioms.canonical(expression)
+            except (axioms.AxiomError, ValueError, ZeroDivisionError, OverflowError):
+                return None
+            return False
     try:
         return axioms.equivalent(expression, answer) is True
     except axioms.AxiomError:
@@ -1292,6 +1304,10 @@ def expected_answer(question: str) -> str | None:
     if not expression or len(expression) > MAX_POLYNOMIAL_CHARS:
         return None
     if "=" in expression:
+        return None
+    if not any(character in expression for character in "+-*/^()"):
+        return None
+    if _BARE_NUMERIC.match(expression):
         return None
     try:
         polynomial = axioms.canonical(expression)

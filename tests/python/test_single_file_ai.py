@@ -43,7 +43,7 @@ class ArtefactTests(unittest.TestCase):
     def test_the_committed_file_matches_the_modules(self):
         """Stale generated files are worse than missing ones: they lie silently."""
         result = subprocess.run(
-            [sys.executable, str(ROOT / "tools" / "build_single_file_ai.py"), "--check"],
+            [sys.executable, str(ROOT / "tools" / "build_single_file_ai.py"), "--check", "--shrink"],
             capture_output=True, text=True, cwd=ROOT,
         )
         self.assertEqual(result.returncode, 0, result.stderr or result.stdout)

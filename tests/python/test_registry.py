@@ -132,6 +132,59 @@ class ReproduceTest(unittest.TestCase):
                                 out=str(root / "results")))
             self.assertIn("FAILED", registry.reproduce("boom", repository=root, timeout=60))
 
+    def test_a_missing_key_reports_failed_instead_of_raising(self):
+        script = textwrap.dedent("""\
+            import json, pathlib, sys
+            out = pathlib.Path(sys.argv[sys.argv.index("--out") + 1])
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "metrics.json").write_text(json.dumps({"other": 1.0}))
+            """)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "partial.py").write_text(script, encoding="utf-8")
+            registry = Registry()
+            registry.add(record(name="missing", command="partial.py --out {out}",
+                                key="arms.draft-model.accepted_per_round",
+                                out=str(root / "results")))
+            message = registry.reproduce("missing", repository=root, timeout=60)
+            self.assertIn("FAILED", message)
+            self.assertIn("draft-model", message)
+
+    def test_cli_reproduce_exits_nonzero_on_diff_or_failure(self):
+        import contextlib
+        import io
+        import sys
+        tools_dir = str(Path(__file__).resolve().parents[2] / "tools")
+        if tools_dir not in sys.path:
+            sys.path.insert(0, tools_dir)
+        import benchmarks as cli
+
+        script = textwrap.dedent("""\
+            import json, pathlib, sys
+            out = pathlib.Path(sys.argv[sys.argv.index("--out") + 1])
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "metrics.json").write_text(json.dumps({"score": 0.25}))
+            """)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "p.py").write_text(script, encoding="utf-8")
+            reg_path = root / "registry.json"
+            reg = Registry()
+            reg.add(record(name="ok", value=0.25, command="p.py --out {out}",
+                           key="score", out=str(root / "o1")))
+            reg.add(record(name="drift", value=0.9, command="p.py --out {out}",
+                           key="score", out=str(root / "o2")))
+            reg.save(reg_path)
+
+            old_root, old_reg = cli.ROOT, cli.REGISTRY
+            try:
+                cli.ROOT, cli.REGISTRY = root, reg_path
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(cli.main(["reproduce", "ok"]), 0)
+                    self.assertEqual(cli.main(["reproduce", "drift"]), 1)
+            finally:
+                cli.ROOT, cli.REGISTRY = old_root, old_reg
+
 
 if __name__ == "__main__":
     unittest.main()
