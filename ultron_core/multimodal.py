@@ -19,14 +19,11 @@ from __future__ import annotations
 
 import html as _html
 import re as _re
-import urllib.error as _urllib_error
 import urllib.parse as _urllib_parse
 import urllib.request as _urllib_request
 from typing import Any
 
 from .web_research import (
-    DEFAULT_ALLOWED_DOMAINS,
-    MAX_RESPONSE_BYTES,
     REQUEST_TIMEOUT_SECONDS,
     USER_AGENT,
     fetch,

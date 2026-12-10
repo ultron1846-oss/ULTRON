@@ -9,7 +9,7 @@ results, and Floyd-Warshall configuration with full data structures.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Optional, Callable, List
+from typing import Any, Optional
 import time
 import uuid
 
@@ -293,7 +293,6 @@ class FloydWarshallSolver:
         """Run Floyd-Warshall algorithm."""
         start_time = time.time()
         nodes = list(graph.nodes.keys())
-        n = len(nodes)
 
         # Initialize distance matrix
         dist: dict[str, dict[str, float]] = {}

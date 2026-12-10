@@ -10,11 +10,10 @@ from __future__ import annotations
 import hashlib
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Optional
 
 from ultron_core.answer_checking import check_expression, expected_answer
-from ultron_core.lm import UltronLM
 
 __all__ = [
     "Claim",

@@ -7,12 +7,11 @@ Chained tool calls in thinking: output of one tool feeds the input of the next.
 from __future__ import annotations
 
 import json
-import re
 import time
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from ultron_core.lm import LMError, UltronLM
+from ultron_core.lm import UltronLM
 
 __all__ = [
     "ChainStep",
@@ -126,7 +125,6 @@ class ChainExecutor:
         phase_markers: Optional[dict[str, int]] = None,
     ) -> ChainResult:
         self._chain_count += 1
-        start = time.perf_counter()
         markers = phase_markers or {
             "decomposition": self.vocab - 4,
             "hypotheses": self.vocab - 3,

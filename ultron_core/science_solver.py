@@ -23,9 +23,8 @@ import re as _re
 from dataclasses import dataclass, field
 from typing import Any
 
-from .web_research import fetch, search, WEB_RESEARCH_TOOL
+from .web_research import search
 from .reasoning_protocol import (
-    ReasoningProtocol,
     default_protocol,
     render_task,
     render_system_prompt,
@@ -262,7 +261,7 @@ class ScienceSolver:
 
     def _solve_mechanics(self, problem: str) -> ScienceResult | None:
         from .mechanics import (
-            kinetic_energy, momentum, newton_second_law, InexactValue, MechanicsError,
+            kinetic_energy, momentum, newton_second_law, InexactValue,
         )
         from .quantities import exact_fraction
 
@@ -341,8 +340,7 @@ class ScienceSolver:
     def _solve_thermodynamics(self, problem: str) -> ScienceResult | None:
         from .quantities import exact_fraction
         from .thermodynamics import (
-            carnot_efficiency, ideal_gas_pressure, ideal_gas_temperature,
-            celsius_to_kelvin, InexactValue,
+            carnot_efficiency, ideal_gas_pressure, InexactValue,
         )
 
         text = problem.lower()
@@ -407,7 +405,7 @@ class ScienceSolver:
     # ------------------------------------------------------------------ stoichiometry
 
     def _solve_stoichiometry(self, problem: str) -> ScienceResult | None:
-        from .stoichiometry import balance, molar_mass, FormulaError
+        from .stoichiometry import balance, molar_mass
 
         text = problem.lower()
 
@@ -470,10 +468,8 @@ class ScienceSolver:
     def _solve_quantum(self, problem: str) -> ScienceResult | None:
         from .quantities import exact_fraction
         from .quantum import (
-            photon_energy, de_broglie_wavelength, photoelectric_effect,
-            InexactValue,
+            photon_energy, InexactValue,
         )
-        from .physical_constants import lookup
 
         text = problem.lower()
 

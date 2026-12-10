@@ -7,9 +7,9 @@ recovery, and circuit breaker configuration with full data structures.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Optional
-import time
+
 
 
 @dataclass

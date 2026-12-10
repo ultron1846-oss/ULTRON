@@ -36,7 +36,6 @@ All public functions and classes are re-exported from
 from __future__ import annotations
 
 import hashlib
-import json
 import time
 from collections import Counter
 from dataclasses import dataclass, field
@@ -890,8 +889,6 @@ class SelfConsistencyEngine:
         sample_id = hashlib.sha256(
             f"{prompt_text}|{index}|{time.time()}".encode()
         ).hexdigest()[:16]
-        # Vary temperature slightly for diversity
-        temp = min(self.config.temperature + index * 0.1, 2.0)
         marker = self.model.config.vocab_size - 1
         sample_prompt = list(prompt_ids) + [marker]
         tokens = self.model.generate(sample_prompt, max_new_tokens=32)

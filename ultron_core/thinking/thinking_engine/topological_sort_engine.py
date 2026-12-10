@@ -9,7 +9,7 @@ sort configuration with full data structures.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Optional, Callable, List
+from typing import Any, Optional
 import time
 import uuid
 from collections import deque

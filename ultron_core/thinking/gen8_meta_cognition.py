@@ -47,14 +47,12 @@ All public functions and classes are re-exported from
 from __future__ import annotations
 
 import hashlib
-import json
 import time
-import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from ultron_core.lm import LMError, UltronLM
+from ultron_core.lm import LMError
 
 __all__ = [
     # --- Data structures ---
@@ -1682,7 +1680,6 @@ class MetacognitiveManager:
         bias_type: Optional[str] = None,
     ) -> Optional[CognitiveBiasRecord]:
         """Detect cognitive bias in thinking content."""
-        record = self.controller.evaluator.__class__  # placeholder
         # Use bias detector from controller
         detector = BiasDetector()
         result = detector.detect_bias(thinking_id, thinking_content, bias_type)
@@ -2566,8 +2563,6 @@ class MetacognitivePipelineIntegrationTest(unittest.TestCase):
 
     def test_end_to_end_metacognition(self) -> None:
         manager = MetacognitiveManager()
-        # Create state
-        state = manager.create_state("t1", strategy="reflection")
         # Monitor
         manager.monitor_thinking("t1", 0.3, 0.7)
         # Reflect
@@ -2579,7 +2574,7 @@ class MetacognitivePipelineIntegrationTest(unittest.TestCase):
         eval_record = manager.evaluate_thinking("t1", "Test thinking content")
         self.assertGreaterEqual(eval_record.overall_score, 0.0)
         # Detect bias
-        bias = manager.detect_bias("t1", "I am certain this is correct")
+        manager.detect_bias("t1", "I am certain this is correct")
         # Track load
         manager.track_cognitive_load("t1", 0.4)
         # Stats

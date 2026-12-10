@@ -8,9 +8,8 @@ evaluation results, and rule configuration with full data structures.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Optional, Callable
+from typing import Any, Optional
 import time
-import uuid
 
 
 @dataclass

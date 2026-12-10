@@ -10,7 +10,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from ultron_core.lm import LMError, UltronLM
 
 __all__ = [
     "ConversationTurn",

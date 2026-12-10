@@ -130,21 +130,21 @@ class SchemaDefinition:
 
     def get_field(self, name: str) -> Optional[SchemaField]:
         """Get a field by name."""
-        for field in self.fields:
-            if field.name == name:
-                return field
+        for fld in self.fields:
+            if fld.name == name:
+                return fld
         return None
 
     def validate(self, data: dict[str, Any]) -> tuple[bool, list[str]]:
         """Validate data against this schema. Returns (is_valid, errors)."""
         errors: list[str] = []
-        for field in self.fields:
-            value = data.get(field.name)
-            if value is None and field.required:
-                errors.append(f"field {field.name} is required")
+        for fld in self.fields:
+            value = data.get(fld.name)
+            if value is None and fld.required:
+                errors.append(f"field {fld.name} is required")
                 continue
             if value is not None:
-                is_valid, error = field.validate(value)
+                is_valid, error = fld.validate(value)
                 if not is_valid and error:
                     errors.append(error)
         return len(errors) == 0, errors

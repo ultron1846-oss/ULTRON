@@ -14,8 +14,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-from ultron_core.lm import UltronLM
-
 __all__ = [
     "ReasoningTrace",
     "TraceExporter",

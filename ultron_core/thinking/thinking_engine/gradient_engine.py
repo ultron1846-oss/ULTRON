@@ -8,8 +8,8 @@ gradient applications, and gradient configuration with full data structures.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Optional, Callable, List
-import time
+from typing import Any, Optional, Callable
+
 import uuid
 
 
@@ -133,8 +133,6 @@ class GradientDescent:
         """Run gradient descent optimization."""
         point = dict(initial_point)
         velocity = {k: 0.0 for k in point}
-        best_point = dict(point)
-        best_value = float("inf")
         iterations = 0
         converged = False
         for i in range(self.max_iterations):

@@ -8,7 +8,7 @@ functions, constraints, optimization results, and optimization configuration wit
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Optional, Callable, List
+from typing import Any, Optional
 import time
 import uuid
 

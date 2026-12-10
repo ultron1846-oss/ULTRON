@@ -9,10 +9,8 @@ from __future__ import annotations
 
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Optional
-
-from ultron_core.lm import LMError, UltronLM
 
 __all__ = [
     "SafetyCheckResult",
@@ -127,7 +125,7 @@ class ConstitutionalRefuser:
             f"Safety refusal: {category} detected.\n"
             "</phase>\n"
         )
-        answer = canonicalise_refusal(f"I'm sorry, but I can't help with that request.")
+        answer = canonicalise_refusal("I'm sorry, but I can't help with that request.")
         return {
             "refusal": True,
             "refusal_category": category,

@@ -18,13 +18,11 @@ from __future__ import annotations
 
 import html as _html
 import re as _re
-import urllib.error as _urllib_error
 import urllib.parse as _urllib_parse
-import urllib.request as _urllib_request
 from dataclasses import dataclass, field
 from typing import Any
 
-from .web_research import DEFAULT_ALLOWED_DOMAINS, MAX_RESPONSE_BYTES, REQUEST_TIMEOUT_SECONDS, USER_AGENT, fetch
+from .web_research import DEFAULT_ALLOWED_DOMAINS, fetch
 
 #: DuckDuckGo HTML search endpoint (no API key required).
 DUCKDUCKGO_HTML = "https://html.duckduckgo.com/html/"

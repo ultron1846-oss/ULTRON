@@ -46,7 +46,6 @@ Each strategy provides:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from ultron_core.thinking.thinking_engine.constants import (
@@ -54,24 +53,12 @@ from ultron_core.thinking.thinking_engine.constants import (
     DEFAULT_N_AGENTS,
     DEFAULT_N_CANDIDATES,
     DEFAULT_PHASE_NAMES,
-    DEFAULT_QUALITY_AGENTS_MAX,
-    DEFAULT_QUALITY_AGENTS_MIN,
-    DEFAULT_QUALITY_SELF_CONSISTENCY_MAX,
-    DEFAULT_QUALITY_SELF_CONSISTENCY_MIN,
-    DEFAULT_REFUSAL_THRESHOLD_MAX,
-    DEFAULT_REFUSAL_THRESHOLD_MIN,
-    DEFAULT_SPECULATIVE_K,
     DEFAULT_THINKING_BUDGET,
     MAX_N_AGENTS,
     MAX_N_CANDIDATES,
-    MAX_SELF_CONSISTENCY_SAMPLES,
-    MAX_SPECULATIVE_K,
     MIN_N_AGENTS,
     MIN_N_CANDIDATES,
     MIN_SELF_CONSISTENCY_SAMPLES,
-    MIN_SPECULATIVE_K,
-    QUALITY_THRESHOLD_ACCEPTABLE,
-    QUALITY_THRESHOLD_GOOD,
     THINKING_GENERATIONS,
 )
 from ultron_core.thinking.thinking_engine.dataclasses import ThinkingEngineConfig
@@ -478,7 +465,7 @@ class BudgetStrategy(ThinkingStrategy):
             )
         if max_budget < min_budget:
             raise ThinkingConfigError(
-                f"max_budget must be >= min_budget",
+                "max_budget must be >= min_budget",
                 field="max_budget",
                 value=max_budget,
             )

@@ -7,7 +7,6 @@ import unittest
 from ultron_core.multimodal import (
     DESCRIBE_IMAGE_TOOL,
     IMAGE_SEARCH_TOOL,
-    MultimodalError,
     _extract_images_from_duckduckgo,
     _is_image_url,
     run_describe_image,

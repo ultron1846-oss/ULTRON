@@ -56,7 +56,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Callable, Optional
 
-from ultron_core.lm import LMError, UltronLM
+from ultron_core.lm import LMError
 
 __all__ = [
     # --- Data structures ---
@@ -1370,7 +1370,7 @@ class ToolSandboxController:
         if tool.tool_type == TOOL_TYPE_EXTERNAL and not self.allow_network:
             violations.append("External tools require network access")
         if tool.timeout_seconds > self.max_cpu_seconds:
-            violations.append(f"Tool timeout exceeds max CPU seconds")
+            violations.append("Tool timeout exceeds max CPU seconds")
         return len(violations) == 0, violations
 
     def get_limits(self) -> dict[str, Any]:

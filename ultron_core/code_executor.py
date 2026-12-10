@@ -15,7 +15,6 @@ production, run the executor inside a container or VM.
 from __future__ import annotations
 
 import ast
-import io
 import json
 import os
 import subprocess

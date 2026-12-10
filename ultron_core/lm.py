@@ -30,7 +30,6 @@ import torch.nn.functional as F
 from torch import nn
 
 from .attention import parameter_count
-from .reasoning_protocol import default_protocol
 from .transformer_block import BlockConfig, TransformerStack
 from .training_stability import init_transformer, lm_z_loss
 

@@ -37,22 +37,19 @@ Each controller provides:
 from __future__ import annotations
 
 import hashlib
-import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from ultron_core.lm import LMError, UltronLM
+from ultron_core.lm import UltronLM
 
 from ultron_core.thinking.thinking_engine.constants import (
     CACHE_TTL_SECONDS_DEFAULT,
     DEFAULT_MAX_TOOL_CALLS,
     DEFAULT_N_AGENTS,
-    DEFAULT_REFUSAL_THRESHOLD,
     QUALITY_THRESHOLD_ACCEPTABLE,
     QUALITY_THRESHOLD_GOOD,
     THINKING_STATUS_ERROR,
-    THINKING_STATUS_PARTIAL,
     THINKING_STATUS_REFUSED,
     THINKING_STATUS_SUCCESS,
 )
@@ -60,13 +57,8 @@ from ultron_core.thinking.thinking_engine.dataclasses import (
     ThinkingCacheEntry,
     ThinkingEngineConfig,
     ThinkingResult,
-    ThinkingStats,
 )
 from ultron_core.thinking.thinking_engine.exceptions import ThinkingConfigError
-from ultron_core.thinking.thinking_engine.pipeline import (
-    _run_generation,
-    _thinking_result_from_dict,
-)
 
 # ============================================================================
 # ControllerRegistry (module-level)
@@ -124,19 +116,6 @@ class ControllerRegistry:
     def has(cls, name: str) -> bool:
         """Return True if a controller is registered under ``name``."""
         return name in cls._controllers
-
-
-def register_controller(
-    name: str,
-    controller_cls: type,
-) -> None:
-    """Register a controller class under ``name``."""
-    ControllerRegistry.register(name, controller_cls)
-
-
-def get_controller(name: str) -> Optional[type]:
-    """Return the registered controller class for ``name``."""
-    return ControllerRegistry.get(name)
 
 
 def list_controllers_func() -> list[str]:
@@ -1738,7 +1717,6 @@ class ThinkingEngine:
     ) -> dict[str, Any]:
         """Generate a response with full thinking pipeline."""
         self._call_count += 1
-        start_time = time.perf_counter()
 
         explicit_config = {
             k: v for k, v in overrides.items()

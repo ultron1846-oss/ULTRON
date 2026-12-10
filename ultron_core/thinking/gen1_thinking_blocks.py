@@ -40,7 +40,6 @@ All public functions and classes are re-exported from
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 import time
 from dataclasses import dataclass, field
@@ -48,7 +47,6 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Optional, Protocol, runtime_checkable
 
 from ultron_core.lm import LMError, UltronLM
-from ultron_core.reasoning_protocol import default_protocol, ReasoningProtocol
 
 __all__ = [
     # --- Data structures ---
@@ -1663,9 +1661,6 @@ class ThinkingBlockGenerator:
             phase_tokens, phase_time = strategy.execute(
                 prompt_ids, budget_manager.remaining_budget, self.model
             )
-            # Apply X.5 optimisation tracking
-            tokens_saved = 0
-            time_saved = 0.0
             phase = ThinkingPhase(
                 name=phase_name,
                 title=phase_name.replace("_", " ").title(),
@@ -1716,8 +1711,6 @@ class ThinkingBlockGenerator:
             answer_prompt, max_new_tokens=self.config.max_new_tokens
         )
         answer_text = " ".join(str(t) for t in answer_tokens)
-
-        elapsed_ms = (time.perf_counter() - start) * 1000.0
         return ThinkingResult(
             thinking=thinking_text if visible else "",
             answer=answer_text,
@@ -2129,7 +2122,7 @@ class BudgetEnforcementController:
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
             self._violations.append(violation)
-            return False, f"Budget exceeded: {requested} > {available}"
+            return False, f"Budget exceeded: {requested_tokens} > {available_tokens}"
         return True, None
 
     def enforce(self, tokens: int) -> bool:

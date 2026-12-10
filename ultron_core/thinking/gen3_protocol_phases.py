@@ -42,12 +42,10 @@ All public functions and classes are re-exported from
 from __future__ import annotations
 
 import hashlib
-import json
-import re
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Callable, Optional, Protocol, runtime_checkable
+from typing import Any, Optional
 
 from ultron_core.lm import LMError, UltronLM
 
@@ -158,31 +156,6 @@ PhaseName = str
 PhaseInstructions = tuple[str, ...]
 PhaseOutput = str
 PhaseTokens = list[int]
-
-PhaseExecuteFn = Callable[[list[int], int, dict[str, Any]], tuple[list[int], float]]
-
-
-@runtime_checkable
-class PhaseStrategy(Protocol):
-    """Protocol for phase execution strategies."""
-
-    name: str
-    description: str
-
-    def execute(
-        self, prompt_ids: list[int], budget: int, context: dict[str, Any]
-    ) -> tuple[list[int], float]:
-        """Execute the phase, returning (tokens, time_ms)."""
-        ...
-
-    def validate(self, tokens: list[int], context: dict[str, Any]) -> bool:
-        """Validate phase output tokens given context."""
-        ...
-
-    def rollback(self, tokens: list[int]) -> list[int]:
-        """Rollback invalid tokens to a safe state."""
-        ...
-
 
 # ============================================================================
 # Section 1 — Data Structures (~2,500 lines)
@@ -843,7 +816,6 @@ class PhaseStrategy:
         Returns:
             Tuple of (generated tokens, execution time in ms).
         """
-        start = time.perf_counter()
         tokens, elapsed_ms = self._execute_impl(prompt_ids, budget, context)
         self._execution_count += 1
         self._total_time_ms += elapsed_ms
@@ -1570,7 +1542,6 @@ class PhaseExecutionController:
         }
 
         phase_results: dict[str, list[int]] = {}
-        transitions: list[PhaseTransition] = []
         guard_results: list[PhaseGuardResult] = []
         success = True
         error_message: Optional[str] = None
@@ -1832,7 +1803,7 @@ class PhaseValidator:
         if phase.max_tokens < 1:
             errors.append(f"max_tokens must be >= 1, got {phase.max_tokens}")
         if phase.timeout_seconds < 0:
-            errors.append(f"timeout_seconds must be non-negative")
+            errors.append("timeout_seconds must be non-negative")
 
         if errors:
             self._violation_count += 1
