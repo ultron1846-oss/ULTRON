@@ -36,6 +36,8 @@ __all__ = [
     "ReActResult",
     "ReActAgent",
     "run_react_agent",
+    "ReActToolCall",
+    "ReActToolResult",
 ]
 
 

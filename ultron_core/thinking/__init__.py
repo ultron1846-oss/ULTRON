@@ -1090,6 +1090,10 @@ _all_names: set[str] = {
 
 import importlib  # noqa: E402
 
+# Add all thinking_engine public names (explicitly imported above)
+from ultron_core.thinking.thinking_engine import __all__ as _te_all  # noqa: E402
+_all_names.update(_te_all)
+
 for _mod_name in _gen_modules:
     _mod = importlib.import_module(f".{_mod_name}", package=__name__)
     for _name in getattr(_mod, "__all__", []):
