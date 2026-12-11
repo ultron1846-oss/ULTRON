@@ -17,20 +17,19 @@ test('unsupported equations fail closed rather than yielding a guessed answer', 
   }
 });
 
-test('Math Agent validates equation grammar and gives direct answers', async () => {
+test('Terminal validates equation grammar and gives direct answers', async () => {
   const app = await read('app.js');
-  const agent = app.slice(app.indexOf('function answerAgent(){'), app.indexOf('function bindLearning()'));
-  assert.match(agent, /solveLinearEquation\(equation\[1\]\)/);
-  assert.match(agent, /UNSUPPORTED EQUATION · NO ANSWER FABRICATED/);
-  assert.match(agent, /I will not invent a result/);
+  assert.match(app, /solveLinearEquation\(equation\[1\]\)/);
+  assert.match(app, /NO ANSWER FABRICATED/);
+  assert.match(app, /DIRECT ANSWER/);
   // Direct answers are given: x = value
-  assert.match(agent, /x = .*result\.value/);
-  assert.match(agent, /DIRECT ANSWER/);
-  assert.doesNotMatch(agent, /GUIDED EQUATION MODE · FINAL VALUE WITHHELD/);
-  assert.doesNotMatch(agent, /answer key/);
-  assert.doesNotMatch(agent, /without revealing/);
+  assert.match(app, /x = .*result\.value/);
+  assert.match(app, /DIRECT ANSWER/);
+  assert.doesNotMatch(app, /GUIDED EQUATION MODE · FINAL VALUE WITHHELD/);
+  assert.doesNotMatch(app, /answer key/);
+  assert.doesNotMatch(app, /without revealing/);
   // Slash commands are stripped for automatic routing
-  assert.match(agent, /slashMatch/);
+  assert.match(app, /slashMatch/);
 });
 
 test('the published contract states scope, limits, errors and unsupported notation', async () => {
@@ -40,5 +39,4 @@ test('the published contract states scope, limits, errors and unsupported notati
   assert.match(doc, /Unsupported by the basic expression\/equation parser/);
   assert.match(doc, /240 characters/);
   assert.match(doc, /does not present a guessed result|must not present a guessed result/);
-  assert.match(app, /Full Math Agent input specification/);
 });

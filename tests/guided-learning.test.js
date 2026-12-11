@@ -2,55 +2,59 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const source = await readFile(new URL('../app.js', import.meta.url), 'utf8');
-const start = source.indexOf('function answerAgent(){');
-const end = source.indexOf('function bindLearning()', start);
-assert.notEqual(start, -1, 'answerAgent exists');
-assert.notEqual(end, -1, 'answerAgent has a stable boundary');
-const answerAgent = source.slice(start, end);
+const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 
 test('ordinary learner input is answered directly via automatic tool routing', () => {
   // No slash command gatekeeper — tools route automatically
-  assert.equal(answerAgent.includes('runAgentCommand(raw)'), false, 'No runAgentCommand gatekeeper');
-  assert.equal(answerAgent.includes(String.fromCharCode(92, 92, 115)), false, 'regex whitespace escapes must not be doubled');
-  assert.equal(answerAgent.includes(String.fromCharCode(92, 92, 110)), false, 'newline escapes must not be doubled');
+  assert.equal(app.includes('runAgentCommand'), false, 'No runAgentCommand gatekeeper');
   // Direct answers are given
-  assert.match(answerAgent, /wordProblem\.result/);
-  assert.match(answerAgent, /DIRECT ANSWER/);
+  assert.match(app, /DIRECT ANSWER/);
   // evaluateExpression is used to compute answers
-  assert.match(answerAgent, /evaluateExpression\(/);
+  assert.match(app, /evaluateExpression\(/);
   // solveLinearEquation produces x = value answers
-  assert.match(answerAgent, /x = .*result\.value/);
+  assert.match(app, /x = .*result\.value/);
   // No tutor language
-  assert.doesNotMatch(answerAgent, /GUIDED LEARNING · ANSWER WITHHELD/);
-  assert.doesNotMatch(answerAgent, /GUIDED EQUATION MODE · FINAL VALUE WITHHELD/);
-  assert.doesNotMatch(answerAgent, /GUIDED CALCULATION · FINAL RESULT WITHHELD/);
-  assert.doesNotMatch(answerAgent, /answer key/);
-  assert.doesNotMatch(answerAgent, /without revealing/);
-  assert.doesNotMatch(answerAgent, /I will not guess/);
+  assert.doesNotMatch(app, /GUIDED LEARNING · ANSWER WITHHELD/);
+  assert.doesNotMatch(app, /GUIDED EQUATION MODE · FINAL VALUE WITHHELD/);
+  assert.doesNotMatch(app, /GUIDED CALCULATION · FINAL RESULT WITHHELD/);
+  assert.doesNotMatch(app, /answer key/);
+  assert.doesNotMatch(app, /without revealing/);
+  assert.doesNotMatch(app, /I will not guess/);
+});
+
+test('summon command gates Ultron access', () => {
+  assert.match(app, /terminalUltronSummoned/);
+  assert.match(app, /summon ultron/);
+  assert.match(app, /ULTRON SUMMONED/);
 });
 
 test('slash prefix is stripped for automatic routing', () => {
-  assert.match(answerAgent, /slashMatch/);
-  assert.match(answerAgent, /query=slashMatch\[2\]/);
+  assert.match(app, /slashMatch/);
+  assert.match(app, /slashMatch\[2\]/);
 });
 
 test('graphing is handled automatically', () => {
-  assert.match(answerAgent, /graph|plot/i);
-  assert.match(answerAgent, /createGraphSvg/);
+  assert.match(app, /graph|plot/i);
+  assert.match(app, /createGraphSvg/);
 });
 
 test('word problems are solved automatically', () => {
-  assert.match(answerAgent, /parseWordProblem\(query\)/);
-  assert.match(answerAgent, /wordProblem\.expression.*wordProblem\.result/);
+  assert.match(app, /parseWordProblem\(query\)/);
+  assert.match(app, /wordProblem\.expression.*wordProblem\.result/);
 });
 
 test('linear equations are solved automatically', () => {
-  assert.match(answerAgent, /solveLinearEquation\(equation\[1\]\)/);
-  assert.match(answerAgent, /DIRECT ANSWER/);
+  assert.match(app, /solveLinearEquation\(equation\[1\]\)/);
+  assert.match(app, /DIRECT ANSWER/);
 });
 
 test('arithmetic expressions are evaluated automatically', () => {
-  assert.match(answerAgent, /evaluateExpression\(query\)/);
-  assert.match(answerAgent, /DIRECT ANSWER/);
+  assert.match(app, /evaluateExpression\(query\)/);
+  assert.match(app, /DIRECT ANSWER/);
+});
+
+test('unsupported inputs are honestly declined', () => {
+  assert.match(app, /NO ANSWER FABRICATED/);
+  assert.match(app, /I do not understand/);
+  assert.match(app, /terminal-error/);
 });

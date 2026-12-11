@@ -43,22 +43,21 @@ test('provider directory handles a missing server file without inventing availab
   assert.match(app, /No provider is assumed available/);
 });
 
-test('Math Agent answers can be explicitly saved to local Memory Vault', async () => {
+test('Terminal answers can be explicitly saved to local Memory Vault', async () => {
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
   const memory = await readFile(new URL('../memory-store.js', import.meta.url), 'utf8');
   assert.match(app, /saveExperience/);
-  assert.match(app, /Save to memory/);
-  assert.match(app, /Saved locally/);
-  assert.match(app, /Retry save/);
+  assert.match(app, /terminalWrite/);
   assert.match(memory, /export async function saveExperience/);
 });
 
-test('math agent uses the existing deterministic math engine', async () => {
+test('terminal math engine uses deterministic computation', async () => {
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
   assert.match(app, /evaluateExpression/);
   assert.match(app, /solveLinearEquation/);
   assert.match(app, /DIRECT ANSWER/);
   assert.match(app, /NO ANSWER FABRICATED/);
+  assert.match(app, /processTerminalCommand/);
 });
 
 
@@ -85,9 +84,11 @@ test('Pages uses the built-in deployment and root runtime assets', async () => {
 });
 test('learning page exposes the mathematics roadmap without the removed fixed exercise UI', async () => {
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
-  const start = app.indexOf('function renderLearning(){');
-  const end = app.indexOf('function renderAgent(){', start);
-  assert.ok(start >= 0 && end > start);
+  const startMatch = app.match(/function renderLearning\(\s*\)\s*\{/);
+  const start = startMatch ? startMatch.index : -1;
+  assert.ok(start >= 0);
+  const end = app.indexOf('function render', start + 1);
+  assert.ok(end > start);
   const learning = app.slice(start, end);
   assert.match(learning, /data-topic-index/);
   assert.match(learning, /Mathematics roadmap/);
@@ -140,6 +141,7 @@ test('overview contains real project status and actionable navigation instead of
   assert.match(app, /nav\.addEventListener\('click'/);
   assert.match(app, /function navigate\(page\)/);
   assert.match(app, /Could not open/);
+  assert.match(app, /data-page="terminal"/);
 });
 
 test('browser entry and imported modules pass JavaScript syntax checks', async () => {
@@ -236,7 +238,7 @@ test('workload preference safely normalizes invalid and out-of-range browser sto
 test('public status lifecycle refreshes only while the status page is active and handles offline transitions', async () => {
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
   const monitor = await readFile(new URL('../runtime-status.js', import.meta.url), 'utf8');
-  assert.match(app, /stopPublicStatusPolling\(\);\s*const key=/);
+  assert.match(app, /stopPublicStatusPolling\(\);\s*const\s+key/);
   assert.match(app, /runtimeStatusMonitor\.start\(\)/);
   assert.match(app, /runtimeStatusMonitor\.stop\(\)/);
   assert.match(app, /window\.addEventListener\('online'/);

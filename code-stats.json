@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "file_count": 679,
-  "total_lines": 305567,
-  "code_lines": 253238,
-  "comment_lines": 5899,
-  "blank_lines": 46430,
+  "total_lines": 305845,
+  "code_lines": 253482,
+  "comment_lines": 5902,
+  "blank_lines": 46461,
   "languages": [
     {
       "language": "Python",
@@ -17,10 +17,10 @@
     {
       "language": "JavaScript",
       "files": 33,
-      "total_lines": 3649,
-      "code_lines": 3336,
-      "comment_lines": 45,
-      "blank_lines": 268
+      "total_lines": 3893,
+      "code_lines": 3550,
+      "comment_lines": 46,
+      "blank_lines": 297
     },
     {
       "language": "TypeScript",
@@ -33,18 +33,18 @@
     {
       "language": "HTML",
       "files": 2,
-      "total_lines": 74,
-      "code_lines": 74,
+      "total_lines": 75,
+      "code_lines": 75,
       "comment_lines": 0,
       "blank_lines": 0
     },
     {
       "language": "CSS",
       "files": 1,
-      "total_lines": 32,
-      "code_lines": 19,
-      "comment_lines": 5,
-      "blank_lines": 8
+      "total_lines": 65,
+      "code_lines": 48,
+      "comment_lines": 7,
+      "blank_lines": 10
     }
   ]
 }
