@@ -634,6 +634,8 @@ function processTerminalCommand(raw) {
     terminalWrite('<span class="terminal-cmd\">twenty plus five</span> — English word arithmetic', 'terminal-ok');
     terminalWrite('<span class="terminal-cmd\">what is ten divided by two</span> — natural language math', 'terminal-ok');
     terminalWrite('<span class="terminal-cmd\">thirty-five</span> — number word to digit', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd\">x plus five equals ten</span> — English equation with variable', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd\">twenty plus five equals twenty-five</span> — English equality check', 'terminal-ok');
     terminalWrite('<span class="terminal-cmd\">hi</span>, <span class="terminal-cmd\">how are you</span>, <span class="terminal-cmd\">what is your name</span> — basic English conversation', 'terminal-ok');
     terminalWrite('<span class="terminal-cmd\">exit</span> — dismiss ULTRON', 'terminal-ok');
     terminalPromptLine();
@@ -832,7 +834,60 @@ function processTerminalCommand(raw) {
     return;
   }
 
-  terminalWrite('<span class="terminal-error">I do not understand that question. Try: <span class="terminal-cmd">12 + 5</span>, <span class="terminal-cmd">twenty plus five</span>, <span class="terminal-cmd">2x + 3 = 11</span>, <span class="terminal-cmd">graph y=x^2</span>, or a word problem.</span>', 'terminal-error');
+  // English pattern equations: "what is twenty plus five equal to", "twenty plus five equals twenty-five"
+  const engEqMatch = lower.match(/^(?:what is|whats)\\s+(.+)\\s+(?:equal|equals|equal to)\\s*(.+)?$/i);
+  if (engEqMatch) {
+    const exprPart = engEqMatch[1].trim();
+    const resultPart = engEqMatch[2] ? engEqMatch[2].trim() : null;
+    const converted = normalizeEnglishMath(exprPart);
+    if (converted !== null) {
+      try {
+        const value = evaluateExpression(converted);
+        if (resultPart) {
+          const resultConverted = normalizeEnglishMath(resultPart);
+          if (resultConverted !== null) {
+            const resultValue = evaluateExpression(resultConverted);
+            terminalWrite('<span class="terminal-ok">' + esc(exprPart) + ' = ' + esc(value) + ', and ' + esc(resultPart) + ' = ' + esc(resultValue) + '. ' + esc(value === resultValue ? 'They are equal.' : 'They are not equal.') + '</span>', 'terminal-ok');
+          } else {
+            terminalWrite('<span class="terminal-ok">' + esc(exprPart) + ' = ' + esc(value) + '</span>', 'terminal-ok');
+          }
+        } else {
+          terminalWrite('<span class="terminal-ok">' + esc(exprPart) + ' = ' + esc(value) + '</span>', 'terminal-ok');
+        }
+      } catch {
+        terminalWrite('<span class="terminal-error">I can\'t solve that English equation: ' + esc(query) + '</span>', 'terminal-error');
+      }
+      terminalPromptLine();
+      return;
+    }
+  }
+
+  // English equation with variable: "x plus five equals ten", "twice x plus three equals eleven"
+  const varEqMatch = lower.match(/^(.+)\\s+(?:equal|equals|equal to|is)\\s+([0-9.]+)$/i);
+  if (varEqMatch && /\\bx\\b/i.test(varEqMatch[1])) {
+    const leftPart = varEqMatch[1].trim();
+    const rightVal = parseFloat(varEqMatch[2]);
+    const converted = normalizeEnglishMath(leftPart);
+    if (converted !== null && /x/i.test(converted)) {
+      try {
+        const eqForSolver = converted + ' = ' + rightVal;
+        const result = solveLinearEquation(eqForSolver);
+        if (result.kind === 'unique') {
+          terminalWrite('<span class="terminal-ok">x = ' + esc(result.value) + '</span>', 'terminal-ok');
+        } else if (result.kind === 'all-real') {
+          terminalWrite('<span class="terminal-ok">All real numbers satisfy this equation.</span>', 'terminal-ok');
+        } else {
+          terminalWrite('<span class="terminal-ok">No real number satisfies this equation.</span>', 'terminal-ok');
+        }
+      } catch {
+        terminalWrite('<span class="terminal-error">I can\'t solve that equation: ' + esc(query) + '</span>', 'terminal-error');
+      }
+      terminalPromptLine();
+      return;
+    }
+  }
+
+  terminalWrite('<span class="terminal-error">I do not understand that question. Try: <span class="terminal-cmd">12 + 5</span>, <span class="terminal-cmd">twenty plus five</span>, <span class="terminal-cmd">x plus five equals ten</span>, <span class="terminal-cmd">2x + 3 = 11</span>, <span class="terminal-cmd">graph y=x^2</span>, or a word problem.</span>', 'terminal-error');
   terminalPromptLine();
 }
 
