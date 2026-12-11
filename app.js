@@ -404,33 +404,51 @@ function answerAgent(){
    return;
  }
 
-// English conversation: greetings and simple social inputs get a direct,
-// friendly local response. No AI API is involved; these are canned replies.
+// English conversation and help: every input gets a direct, honest local
+// response. No AI API is involved; these are canned replies.
  const lower=query.toLowerCase().trim().replace(/[.!?]+$/,'');
+
  const greetings=['hi','hello','hey','howdy','greetings','good morning','good afternoon','good evening'];
  const farewells=['bye','goodbye','see you','take care','farewell'];
- const thanks=['thank you','thanks','thank you very much','cheers'];
- const aboutUltron=['what is ultron','who are you','what are you','about ultron','what is this'];
- if(greetings.includes(lower)){
-   const byes=['Hi there!','Hello!','Hey!','Howdy!','Greetings!','Good to see you!'];
+ const thanks=['thank you','thanks','thank you very much','cheers','thx'];
+ const aboutUltron=['what is ultron','who are you','what are you','about ultron','what is this','who built you','who created you'];
+ const helpPhrases=['help','what can you do','capabilities','what do you support','how do i use','instructions','guide','menu','commands','show me what you can do'];
+ const mathTopics=['arithmetic','linear equation','word problem','graph','topic','math','mathematics','calculator','solve','calculate'];
+ const cannotDo=['can you','could you','will you','do you','are you able','can ultron','write an essay','summarize','translate','code a','program','browse','search the web','predict','forecast','diagnose','tutor me in','teach me'];
+
+ if(greetings.some(g=>lower===g||lower.startsWith(g+' '))){
+   const byes=['Hi there!','Hello!','Hey!','Howdy!','Greetings!','Good to see you!','Hi!','Hello there!'];
    addChat('assistant',byes[Math.floor(Math.random()*byes.length)]+' I am ULTRON, your local deterministic mathematics assistant. I can help with arithmetic, linear equations, word problems, and function graphs — all computed in your browser, no AI API.','CONVERSATIONAL · LOCAL · NO AI API');
    return;
  }
- if(farewells.includes(lower)){
-   const byes=['Goodbye!','Bye!','See you later!','Take care!','Farewell!'];
+ if(farewells.some(f=>lower===f||lower.startsWith(f+' '))){
+   const byes=['Goodbye!','Bye!','See you later!','Take care!','Farewell!','Have a great day!'];
    addChat('assistant',byes[Math.floor(Math.random()*byes.length)]+' Come back anytime to run more math locally.','CONVERSATIONAL · LOCAL · NO AI API');
    return;
  }
- if(thanks.includes(lower)){
-   addChat('assistant','You are welcome! Happy to help with more math whenever you need.','CONVERSATIONAL · LOCAL · NO AI API');
+ if(thanks.some(t=>lower===t||lower.startsWith(t+' '))){
+   const replies=['You are welcome!','Happy to help!','No problem!','Anytime!','Glad I could help!'];
+   addChat('assistant',replies[Math.floor(Math.random()*replies.length)]+' Ask me more math whenever you need.','CONVERSATIONAL · LOCAL · NO AI API');
    return;
  }
- if(aboutUltron.includes(lower)){
-   addChat('assistant','I am ULTRON — an independent mathematics workspace that runs entirely in your browser. I use deterministic local tools for arithmetic, algebra, graphing, word problems, and exact math reasoning. No model weights, no training, no remote API, no account required.','CONVERSATIONAL · LOCAL · NO AI API');
+ if(aboutUltron.some(a=>lower===a||lower.includes(a))){
+   addChat('assistant','I am ULTRON — an independent mathematics workspace that runs entirely in your browser. I use deterministic local tools for arithmetic, linear equations, word problems, exact math reasoning, and function graphs. No model weights, no training, no remote API, no account required, no data leaves your device.','CONVERSATIONAL · LOCAL · NO AI API');
+   return;
+ }
+ if(helpPhrases.some(h=>lower===h||lower.includes(h))){
+   addChat('assistant','Here is what I can do locally in your browser:\n\n• Arithmetic: 12 + 5, (1/3) + (1/6), 3^4\n• Linear equations in x: 2x + 3 = 11, x/2 = 3\n• Word problems: \"Mia has three apples and gets five more. How many altogether?\"\n• Graphs: graph y=x^2, graph sin(x), graph 1/(x)\n• Topics: /topics to see the mathematics roadmap\n\nJust type your question or try /help for the command directory. No AI API, no backend, everything runs locally.','CAPABILITIES · LOCAL · NO AI API');
+   return;
+ }
+ if(cannotDo.some(c=>lower.includes(c))){
+   addChat('assistant','I cannot do that — I only run deterministic local math tools in your browser. I do not use an AI API, cannot browse the web, cannot write essays or code, cannot translate, cannot predict or diagnose, and cannot tutor outside arithmetic, linear equations, word problems, and graphs. Try /help to see what is supported.','LIMITATIONS · LOCAL · NO AI API');
+   return;
+ }
+ if(mathTopics.some(t=>lower.includes(t))&&!(/^[0-9+*/().\s^×÷−-]+$/.test(query)||query.includes('=')||lower.startsWith('graph')||lower.startsWith('plot'))){
+   addChat('assistant','I can help with that mathematically. Try typing it as an arithmetic expression (e.g. 12 + 5), a linear equation in x (e.g. 2x + 3 = 11), a word problem, or a graph command (e.g. graph y=x^2). If it is not one of those, I cannot answer it — I do not guess or fabricate results.','MATH TOOLING · LOCAL · NO AI API');
    return;
  }
 
- addChat("assistant","I can't answer that question with the supported math tools. Try an arithmetic expression (e.g. 12 + 5), a linear equation in x (e.g. 2x + 3 = 11), a word problem, or a graph command (e.g. graph y=x^2). Say hi if you just want to chat.","UNSUPPORTED INPUT · NO ANSWER FABRICATED");
+ addChat("assistant","I do not understand that question. I only answer arithmetic, linear equations in x, word problems, and graph commands — everything else is outside my supported tools, and I will not invent an answer. Try: 12 + 5, 2x + 3 = 11, \"Mia has three apples and gets five more. How many altogether?\", or graph y=x^2. Say hi to chat.","UNSUPPORTED INPUT · NO ANSWER FABRICATED");
 }
 
 function bindLearning(){
