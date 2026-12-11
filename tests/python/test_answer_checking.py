@@ -53,6 +53,26 @@ class ExpressionTests(unittest.TestCase):
         self.assertIs(verdict["checked"], True)
         self.assertIs(verdict["verified"], False)
 
+    def test_unevaluated_numeric_echo_is_rejected(self) -> None:
+        for question, echo in (
+            ("What is 2 + 3?", "2 + 3"),
+            ("What is 2 + 3?", "1 + 4"),
+            ("What is 0 + 0?", "0 + 0"),
+            ("29 + (53 - -1) - 38", "29 + (53 - -1) - 38"),
+        ):
+            with self.subTest(question=question, echo=echo):
+                verdict = check(question, echo)
+                self.assertIs(verdict["checked"], True)
+                self.assertIs(verdict["verified"], False)
+
+    def test_expected_answer_refuses_bare_literals_without_operator(self) -> None:
+        for literal in ("42", "0", "-7", "+3", "3.14", "What is 42?", "What is 0?"):
+            with self.subTest(literal=literal):
+                self.assertIsNone(checking.expected_answer(literal))
+        self.assertEqual(checking.expected_answer("What is 6/3?"), "2")
+        self.assertEqual(checking.expected_answer("What is 7/3 + 1/6?"), "5/2")
+        self.assertEqual(checking.expected_answer("What is -5 + 3?"), "-2")
+
 
 class SpecificTemplateTests(unittest.TestCase):
     def test_division(self) -> None:

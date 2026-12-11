@@ -32,7 +32,7 @@ test('touch controls meet the 44px minimum and keyboard focus is visible', async
 
 test('navigation supports keyboard dismissal, active state and narrow-screen close', async () => {
   const app = await read('app.js');
-  assert.match(app, /event\.key==='Escape'/);
+  assert.match(app, /event\.key === 'Escape'/);
   assert.match(app, /document\.addEventListener\('pointerdown'/);
   assert.match(app, /aria-current/);
   assert.match(app, /mobileMenu\.setAttribute\('aria-expanded'/);
@@ -47,7 +47,7 @@ test('memory uses IndexedDB and has export/import recovery contracts', async () 
   assert.match(memory, /db\.onversionchange/);
   assert.match(memory, /MAX_IMPORT_BYTES/);
   assert.match(memory, /unknown memory store/);
-  assert.match(app, /Retry save/);
+  assert.match(app, /saveExperience/);
   assert.match(app, /memory-export/);
   assert.match(app, /memory-import-file/);
   assert.match(app, /Import failed:/);

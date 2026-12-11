@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from ultron_core.audit import verify_frozen_ledger  # noqa: E402
 from ultron_core.registry import Registry, RegistryError, summarise_problems  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -55,10 +56,14 @@ def main(argv: list[str] | None = None) -> int:
         if not args.name:
             print("reproduce needs a benchmark name")
             return 2
-        print(registry.reproduce(args.name, repository=ROOT, timeout=args.timeout))
-        return 0
+        message = registry.reproduce(args.name, repository=ROOT, timeout=args.timeout)
+        print(message)
+        return 0 if message.startswith(f"{args.name}: matches ") else 1
 
     problems = registry.verify(repository=ROOT, revision=head_revision())
+    frozen_ledger = REGISTRY.parent / "ledger.frozen.json"
+    if frozen_ledger.is_file():
+        problems.extend(verify_frozen_ledger(frozen_ledger, REGISTRY, allow_extra=True))
     print(summarise_problems(problems))
     return 0 if not any(not problem.startswith("warn:") for problem in problems) else 1
 
