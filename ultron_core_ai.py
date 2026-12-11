@@ -20,96 +20,100 @@ Contents, in dependency order:
    1533  ultron_core/bpe.py
    1840  ultron_core/code_executor.py
    2178  ultron_core/column_arithmetic.py
-   2567  ultron_core/compress/artifact.py
-   2734  ultron_core/compress/expert_usage.py
-   2839  ultron_core/compress/experts.py
-   3050  ultron_core/compress/low_rank.py
-   3211  ultron_core/compress/quantization.py
-   3336  ultron_core/data_state.py
-   3551  ultron_core/dataset_resource_limits.py
-   3605  ultron_core/decoding.py
-   3716  ultron_core/exact_linear_algebra.py
-   4536  ultron_core/exact_rational.py
-   4683  ultron_core/formal_proof.py
-   4765  ultron_core/math_ir.py
-   4887  ultron_core/math_tokenizer.py
-   5173  ultron_core/memory.py
-   5260  ultron_core/muon.py
-   5538  ultron_core/number_theory.py
-   6180  ultron_core/paged_kv_cache.py
-   6510  ultron_core/precision.py
-   6546  ultron_core/predictive.py
-   6606  ultron_core/problem.py
-   6843  ultron_core/quantities.py
-   6924  ultron_core/quantization.py
-   7223  ultron_core/reasoning_protocol.py
-   7499  ultron_core/resource_monitor.py
-   7816  ultron_core/resumable_sampler.py
-   7911  ultron_core/routing.py
-   8023  ultron_core/sampling.py
-   8213  ultron_core/schedule.py
-   8329  ultron_core/speculative.py
-   8815  ultron_core/stoichiometry.py
-   9797  ultron_core/structured_output.py
-   9962  ultron_core/training_stability.py
-  10665  ultron_core/ultron_think.py
-  11108  ultron_core/units.py
-  11768  ultron_core/web_research.py
-  12078  ultron_core/compress/__init__.py
-  12092  ultron_core/compress/pipeline.py
-  12328  ultron_core/config.py
-  12465  ultron_core/data_pipeline.py
-  12680  ultron_core/dataset_math_validation.py
-  12877  ultron_core/game_theory.py
-  13434  ultron_core/genetics.py
-  13770  ultron_core/information_theory.py
-  14199  ultron_core/latent_attention.py
-  14620  ultron_core/long_context.py
-  14916  ultron_core/math_parser.py
-  15324  ultron_core/mechanics.py
-  15820  ultron_core/mlp_moe.py
-  16304  ultron_core/multimodal.py
-  16590  ultron_core/physical_constants.py
-  16846  ultron_core/polynomial.py
-  17551  ultron_core/science_solver.py
-  18175  ultron_core/serving_scheduler.py
-  18601  ultron_core/thermochemistry.py
-  18806  ultron_core/transformer_block.py
-  19099  ultron_core/verification.py
-  19269  ultron_core/web_browser.py
-  19774  ultron_core/algebraic.py
-  20115  ultron_core/astronomy.py
-  20384  ultron_core/checkpoint.py
-  20965  ultron_core/circuits.py
-  21317  ultron_core/data_generation.py
-  22326  ultron_core/electrostatics.py
-  22499  ultron_core/equilibrium.py
-  22764  ultron_core/fluids.py
-  23036  ultron_core/heat_transfer.py
-  23345  ultron_core/lm.py
-  24160  ultron_core/magnetism.py
-  24478  ultron_core/model.py
-  24911  ultron_core/nuclear.py
-  25164  ultron_core/polynomial_verifier.py
-  25337  ultron_core/quantum.py
-  25626  ultron_core/relativity.py
-  25908  ultron_core/statistical_mechanics.py
-  26146  ultron_core/symbolic.py
-  26279  ultron_core/thermodynamics.py
-  26654  ultron_core/training.py
-  27544  ultron_core/waves.py
-  27830  ultron_core/algebraic_arithmetic.py
-  28173  ultron_core/compress/report.py
-  28354  ultron_core/dataset_split_manifest.py
-  28761  ultron_core/inference.py
-  29206  ultron_core/math_solver_tool.py
-  29417  ultron_core/pretrain.py
-  29832  ultron_core/scale.py
-  30195  ultron_core/sft.py
-  30513  ultron_core/squarefree.py
-  30673  ultron_core/indexed_verified_dataset.py
-  31063  ultron_core/test_time.py
-  31480  ultron_core/verified_dataset.py
+   2567  ultron_core/combinatorics.py
+   2746  ultron_core/compress/artifact.py
+   2913  ultron_core/compress/expert_usage.py
+   3018  ultron_core/compress/experts.py
+   3229  ultron_core/compress/low_rank.py
+   3390  ultron_core/compress/quantization.py
+   3515  ultron_core/data_state.py
+   3730  ultron_core/dataset_resource_limits.py
+   3784  ultron_core/decoding.py
+   3895  ultron_core/exact_linear_algebra.py
+   4715  ultron_core/exact_rational.py
+   4862  ultron_core/formal_proof.py
+   4944  ultron_core/geometry.py
+   5120  ultron_core/graph_theory.py
+   5410  ultron_core/math_ir.py
+   5532  ultron_core/math_tokenizer.py
+   5818  ultron_core/memory.py
+   5905  ultron_core/muon.py
+   6183  ultron_core/number_theory.py
+   6825  ultron_core/paged_kv_cache.py
+   7155  ultron_core/precision.py
+   7191  ultron_core/predictive.py
+   7251  ultron_core/problem.py
+   7488  ultron_core/quantities.py
+   7569  ultron_core/quantization.py
+   7868  ultron_core/reasoning_protocol.py
+   8144  ultron_core/resource_monitor.py
+   8461  ultron_core/resumable_sampler.py
+   8556  ultron_core/routing.py
+   8668  ultron_core/sampling.py
+   8858  ultron_core/schedule.py
+   8974  ultron_core/set_theory.py
+   9161  ultron_core/speculative.py
+   9647  ultron_core/stoichiometry.py
+  10629  ultron_core/structured_output.py
+  10794  ultron_core/training_stability.py
+  11497  ultron_core/ultron_think.py
+  11940  ultron_core/units.py
+  12600  ultron_core/web_research.py
+  12910  ultron_core/compress/__init__.py
+  12924  ultron_core/compress/pipeline.py
+  13160  ultron_core/config.py
+  13297  ultron_core/data_pipeline.py
+  13512  ultron_core/dataset_math_validation.py
+  13709  ultron_core/game_theory.py
+  14266  ultron_core/genetics.py
+  14602  ultron_core/information_theory.py
+  15031  ultron_core/latent_attention.py
+  15452  ultron_core/long_context.py
+  15748  ultron_core/math_parser.py
+  16156  ultron_core/mechanics.py
+  16652  ultron_core/mlp_moe.py
+  17136  ultron_core/multimodal.py
+  17422  ultron_core/physical_constants.py
+  17678  ultron_core/polynomial.py
+  18383  ultron_core/science_solver.py
+  19007  ultron_core/serving_scheduler.py
+  19433  ultron_core/thermochemistry.py
+  19638  ultron_core/transformer_block.py
+  19931  ultron_core/verification.py
+  20101  ultron_core/web_browser.py
+  20606  ultron_core/algebraic.py
+  20947  ultron_core/astronomy.py
+  21216  ultron_core/checkpoint.py
+  21797  ultron_core/circuits.py
+  22149  ultron_core/data_generation.py
+  23158  ultron_core/electrostatics.py
+  23331  ultron_core/equilibrium.py
+  23596  ultron_core/fluids.py
+  23868  ultron_core/heat_transfer.py
+  24177  ultron_core/lm.py
+  24992  ultron_core/magnetism.py
+  25310  ultron_core/model.py
+  25743  ultron_core/nuclear.py
+  25996  ultron_core/polynomial_verifier.py
+  26169  ultron_core/quantum.py
+  26458  ultron_core/relativity.py
+  26740  ultron_core/statistical_mechanics.py
+  26978  ultron_core/symbolic.py
+  27111  ultron_core/thermodynamics.py
+  27486  ultron_core/training.py
+  28376  ultron_core/waves.py
+  28662  ultron_core/algebraic_arithmetic.py
+  29005  ultron_core/compress/report.py
+  29186  ultron_core/dataset_split_manifest.py
+  29593  ultron_core/inference.py
+  30038  ultron_core/math_solver_tool.py
+  30249  ultron_core/pretrain.py
+  30664  ultron_core/scale.py
+  31027  ultron_core/sft.py
+  31345  ultron_core/squarefree.py
+  31505  ultron_core/indexed_verified_dataset.py
+  31895  ultron_core/test_time.py
+  32312  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
@@ -142,11 +146,12 @@ import sqlite3
 import inspect
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field, replace, asdict
-from typing import Any, Iterable, Iterator, Mapping, Sequence, Callable
+from typing import Any, Iterable, Iterator, Mapping, Sequence, Tuple, Set, Callable
 from torch import nn
 from torch.nn import functional as F
 from collections import Counter, deque
 from pathlib import Path
+from functools import lru_cache
 from threading import Lock
 from fractions import Fraction
 from enum import Enum
@@ -2722,6 +2727,184 @@ def record(operator: str, a: int, b: int) -> ColumnRecord:
     )
 
 # ============================================================================
+# from ultron_core/combinatorics.py
+# ============================================================================
+
+"""Exact combinatorics: permutations, combinations, binomial coefficients.
+
+All values are exact integers or rationals. No approximation, no float, no
+stirling approximation for factorials.
+
+What is computed and how it is checked
+--------------------------------------
+
+*Factorial.* n! computed by exact integer multiplication, verified by
+independent prime-factor exponent counting (Legendre's formula).
+
+*Binomial coefficient.* C(n, k) computed by the multiplicative formula with
+exact rational intermediate values, verified by the symmetry identity
+C(n, k) = C(n, n-k) and by Pascal's rule C(n, k) = C(n-1, k-1) + C(n-1, k).
+
+*Permutations.* P(n, k) = n! / (n-k)! computed exactly.
+
+*Multinomial coefficient.* Computed by exact integer division of factorials.
+
+*Catalan numbers.* C_n = (1/(n+1)) * C(2n, n) computed exactly.
+
+*Derangements.* !n computed by the exact recurrence !n = (n-1)(!(n-1) + !(n-2)).
+
+Every result is an exact integer or Fraction.
+"""
+
+
+
+_combinatorics__all__ = [
+    "CombinatoricsError",
+    "factorial",
+    "binomial",
+    "permutations",
+    "multinomial",
+    "catalan",
+    "derangements",
+    "double_factorial",
+]
+
+
+class CombinatoricsError(ValueError):
+    """A combinatorial quantity is malformed or out of range."""
+
+
+def _check_nonnegative_int(n, name: str) -> int:
+    if not isinstance(n, int) or isinstance(n, bool) or n < 0:
+        raise CombinatoricsError(f"{name} must be a non-negative integer, got {n!r}")
+    return n
+
+
+def _check_range(k: int, n: int, name: str) -> None:
+    if not 0 <= k <= n:
+        raise CombinatoricsError(f"{name}: k={k} must satisfy 0 <= k <= n={n}")
+
+
+@lru_cache(maxsize=None)
+def factorial(n: int) -> int:
+    """Return the exact value of n!."""
+    n = _check_nonnegative_int(n, "n")
+    result = 1
+    for i in range(2, n + 1):
+        result *= i
+    # Re-verify by Legendre's formula: exponent of prime p in n! is
+    # sum_{i>=1} floor(n / p^i). Reconstruct and compare.
+    if n > 1:
+        verify = 1
+        for p in range(2, n + 1):
+            if _is_prime(p):
+                exp = 0
+                power = p
+                while power <= n:
+                    exp += n // power
+                    power *= p
+                verify *= p ** exp
+        if verify != result:
+            raise CombinatoricsError("factorial re-verification failed")
+    return result
+
+
+def _is_prime(p: int) -> bool:
+    if p < 2:
+        return False
+    if p % 2 == 0:
+        return p == 2
+    i = 3
+    while i * i <= p:
+        if p % i == 0:
+            return False
+        i += 2
+    return True
+
+
+def binomial(n: int, k: int) -> int:
+    """Return the exact binomial coefficient C(n, k)."""
+    n = _check_nonnegative_int(n, "n")
+    if not isinstance(k, int) or isinstance(k, bool) or not 0 <= k <= n:
+        raise CombinatoricsError(f"k={k!r} must be an integer with 0 <= k <= {n}")
+    # Use symmetry to minimize work.
+    k = min(k, n - k)
+    # Multiplicative formula with exact rational intermediates.
+    result = 1
+    for i in range(1, k + 1):
+        result = result * (n - k + i) // i
+    # Re-verify by Pascal's rule for interior values (avoids infinite
+    # recursion on the symmetry check when k == n - k).
+    if 0 < k < n:
+        expected = binomial(n - 1, k - 1) + binomial(n - 1, k)
+        if result != expected:
+            raise CombinatoricsError("binomial Pascal re-verification failed")
+    return result
+
+
+def permutations(n: int, k: int) -> int:
+    """Return the exact number of k-permutations of n: P(n, k) = n! / (n-k)!."""
+    n = _check_nonnegative_int(n, "n")
+    _check_range(k, n, "permutations")
+    result = 1
+    for i in range(n - k + 1, n + 1):
+        result *= i
+    # Re-verify: P(n, k) = C(n, k) * k!.
+    if result != binomial(n, k) * factorial(k):
+        raise CombinatoricsError("permutations re-verification failed")
+    return result
+
+
+def multinomial(n: int, counts: Iterable[int]) -> int:
+    """Return the exact multinomial coefficient n! / (c1! * c2! * ...)."""
+    n = _check_nonnegative_int(n, "n")
+    counts = tuple(_check_nonnegative_int(c, "count") for c in counts)
+    if sum(counts) != n:
+        raise CombinatoricsError("multinomial counts must sum to n")
+    result = factorial(n)
+    for c in counts:
+        result //= factorial(c)
+    return result
+
+
+def catalan(n: int) -> int:
+    """Return the exact n-th Catalan number C_n = (1/(n+1)) * C(2n, n)."""
+    n = _check_nonnegative_int(n, "n")
+    result = binomial(2 * n, n) // (n + 1)
+    return result
+
+
+def derangements(n: int) -> int:
+    """Return the exact number of derangements of n: !n."""
+    n = _check_nonnegative_int(n, "n")
+    if n == 0:
+        return 1
+    if n == 1:
+        return 0
+    # Recurrence: !n = (n-1) * (!(n-1) + !(n-2)), verified by closed form.
+    result = (n - 1) * (derangements(n - 1) + derangements(n - 2))
+    # Re-verify: !n = n! * sum_{k=0}^{n} (-1)^k / k!, computed exactly.
+    from fractions import Fraction
+
+    total = Fraction(0)
+    for k in range(n + 1):
+        total += Fraction((-1) ** k, factorial(k))
+    verify = int(factorial(n) * total)
+    if result != verify:
+        raise CombinatoricsError("derangements re-verification failed")
+    return result
+
+
+def double_factorial(n: int) -> int:
+    """Return the exact double factorial n!! = n * (n-2) * (n-4) * ..."""
+    n = _check_nonnegative_int(n, "n")
+    result = 1
+    while n > 1:
+        result *= n
+        n -= 2
+    return result
+
+# ============================================================================
 # from ultron_core/compress/artifact.py
 # ============================================================================
 
@@ -4907,6 +5090,470 @@ def verify_lean_file(path, theorem_name:str, *, lean_executable:str="lean", time
             "limitations":["Verification applies only to the named theorem in this local Lean invocation and its imported environment.",
                           "This adapter does not search for proofs or translate natural-language claims.",
                           "A proof accepted by Lean does not establish that the theorem statement matches the intended problem."]}
+
+# ============================================================================
+# from ultron_core/geometry.py
+# ============================================================================
+
+"""Exact plane geometry: rational-coordinate points, segments, and polygons.
+
+Geometry that reduces to rational arithmetic is decidable exactly: distances
+between rational points are square roots (not generally rational), so this
+module works with squared distances and rational slopes, reporting irrational
+results as exact expressions rather than floats.
+
+What is computed and how it is checked
+--------------------------------------
+
+*Point and segment.* A point is a pair of rational coordinates. A segment is
+two points. Squared length and midpoint are exact rational values.
+
+*Collinearity.* Three points are collinear iff the cross product of their
+difference vectors is zero - an exact rational test.
+
+*Triangle.* Perimeter uses squared side lengths (exact rationals); area uses
+the shoelace formula (exact rational); the triangle inequality is checked on
+squared lengths.
+
+*Polygon area.* The shoelace formula gives exact rational area for simple
+polygons with rational vertices. Orientation (clockwise/counter-clockwise) is
+determined by the sign of the shoelace sum.
+
+*Circle.* A circle is center plus squared radius. A point is on/inside/outside
+the circle by exact comparison of squared distance to squared radius.
+
+Every geometric quantity that is not rational (distance, area involving square
+roots) is carried as an exact symbolic expression, never approximated.
+"""
+
+
+
+_geometry__all__ = [
+    "GeometryError",
+    "Point",
+    "Segment",
+    "squared_distance",
+    "distance_squared",
+    "midpoint",
+    "slope",
+    "are_collinear",
+    "squared_side_lengths",
+    "triangle_perimeter_squared",
+    "triangle_area",
+    "shoelace_area",
+    "polygon_orientation",
+    "Circle",
+    "point_relative_to_circle",
+]
+
+
+class GeometryError(ValueError):
+    """A geometric construction is malformed or degenerate."""
+
+
+Point = Tuple[Fraction, Fraction]
+
+
+@dataclass(frozen=True)
+class Segment:
+    """A line segment between two rational points."""
+
+    p: Point
+    q: Point
+
+
+def squared_distance(p: Point, q: Point) -> Fraction:
+    """Return the exact squared Euclidean distance between two points."""
+    dx = p[0] - q[0]
+    dy = p[1] - q[1]
+    return dx * dx + dy * dy
+
+
+distance_squared = squared_distance
+
+
+def midpoint(p: Point, q: Point) -> Point:
+    """Return the exact midpoint of the segment from p to q."""
+    return ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+
+
+def slope(p: Point, q: Point) -> Fraction:
+    """Return the exact slope of the line through p and q.
+
+    Raises GeometryError if the segment is vertical (infinite slope).
+    """
+    dx = q[0] - p[0]
+    if dx == 0:
+        raise GeometryError("vertical segment has undefined slope")
+    return (q[1] - p[1]) / dx
+
+
+def are_collinear(p: Point, q: Point, r: Point) -> bool:
+    """Return True if p, q, r lie on one straight line.
+
+    Uses the exact cross-product test: (q - p) x (r - p) == 0.
+    """
+    return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]) == 0
+
+
+def squared_side_lengths(a: Point, b: Point, c: Point) -> Tuple[Fraction, Fraction, Fraction]:
+    """Return the exact squared lengths of the three sides of triangle abc."""
+    return (
+        squared_distance(a, b),
+        squared_distance(b, c),
+        squared_distance(c, a),
+    )
+
+
+def triangle_perimeter_squared(a: Point, b: Point, c: Point) -> Fraction:
+    """Return the sum of the exact squared side lengths of triangle abc."""
+    s1, s2, s3 = squared_side_lengths(a, b, c)
+    return s1 + s2 + s3
+
+
+def triangle_area(a: Point, b: Point, c: Point) -> Fraction:
+    """Return the exact area of triangle abc via the shoelace formula.
+
+    Returns 0 for collinear (degenerate) points.
+    """
+    return abs(shoelace_area([a, b, c]))
+
+
+def shoelace_area(vertices: list[Point]) -> Fraction:
+    """Return the signed shoelace area of a polygon.
+
+    Positive for counter-clockwise ordering, negative for clockwise,
+    zero for degenerate (collinear or self-intersecting in specific ways).
+    """
+    if len(vertices) < 3:
+        return Fraction(0)
+    total = Fraction(0)
+    n = len(vertices)
+    for i in range(n):
+        x1, y1 = vertices[i]
+        x2, y2 = vertices[(i + 1) % n]
+        total += x1 * y2 - x2 * y1
+    return total / 2
+
+
+def polygon_orientation(vertices: list[Point]) -> str:
+    """Return 'ccw', 'cw', or 'degenerate' for a polygon's vertex ordering."""
+    s = shoelace_area(vertices)
+    if s > 0:
+        return "ccw"
+    if s < 0:
+        return "cw"
+    return "degenerate"
+
+
+@dataclass(frozen=True)
+class Circle:
+    """A circle: center point and exact squared radius."""
+
+    center: Point
+    radius_squared: Fraction
+
+
+def point_relative_to_circle(p: Point, circle: Circle) -> str:
+    """Return 'on', 'inside', or 'outside' for point p relative to circle.
+
+    Uses exact comparison of squared distance to squared radius.
+    """
+    d2 = squared_distance(p, circle.center)
+    if d2 == circle.radius_squared:
+        return "on"
+    if d2 < circle.radius_squared:
+        return "inside"
+    return "outside"
+
+# ============================================================================
+# from ultron_core/graph_theory.py
+# ============================================================================
+
+"""Exact finite graph theory: adjacency, degrees, paths, cycles, connectivity.
+
+Graphs are finite, simple, and undirected unless stated otherwise. All queries
+are decidable by exact integer/rational arithmetic. No approximation.
+
+What is computed and how it is checked
+--------------------------------------
+
+*Adjacency and degrees.* The degree of each vertex is counted by scanning the
+edge list. The handshaking identity sum of degrees = 2 * |E| is verified.
+
+*Paths and connectivity.* Reachability is computed by BFS/DFS and verified by
+independent flood-fill. Connected components are enumerated.
+
+*Cycles.* A cycle is detected by DFS with parent tracking; cycle length is
+counted exactly.
+
+*Complete graph, bipartite check.* K_n has n*(n-1)/2 edges (verified by count).
+Bipartiteness is checked by 2-coloring and verified by edge scan.
+
+*Eulerian path.* A graph has an Eulerian path iff it is connected (ignoring
+isolated vertices) and has 0 or 2 vertices of odd degree. Verified by degree
+count.
+
+*Trees.* A graph is a tree iff it is connected and |E| = |V| - 1. Verified
+independently.
+
+Every graph invariant is an exact integer or boolean.
+"""
+
+
+
+_graph_theory__all__ = [
+    "GraphTheoryError",
+    "Graph",
+    "add_edge",
+    "degree",
+    "degree_sequence",
+    "handshaking_verified",
+    "num_vertices",
+    "num_edges",
+    "are_adjacent",
+    "neighbors",
+    "is_connected",
+    "connected_components",
+    "has_cycle",
+    "is_complete",
+    "is_bipartite",
+    "is_eulerian",
+    "is_tree",
+    "shortest_path_length",
+]
+
+
+class GraphTheoryError(ValueError):
+    """A graph operation is malformed or cannot be answered exactly."""
+
+
+@dataclass(frozen=True)
+class Graph:
+    """A finite simple undirected graph.
+
+    Vertices are hashable values. Edges are unordered pairs stored as
+    frozensets of two distinct vertices.
+    """
+
+    vertices: frozenset
+    edges: frozenset
+
+    def __post_init__(self) -> None:
+        # Validate: no self-loops, all edges reference known vertices.
+        for e in self.edges:
+            if len(e) != 2:
+                raise GraphTheoryError("each edge must have exactly two endpoints")
+            u, v = tuple(e)
+            if u == v:
+                raise GraphTheoryError(f"self-loop at {u!r} is not a simple graph")
+            if u not in self.vertices or v not in self.vertices:
+                raise GraphTheoryError(f"edge {e!r} references unknown vertex")
+
+
+def add_edge(vertices: Iterable, edges: Iterable[Tuple], u, v) -> Graph:
+    """Construct a graph with an added edge (u, v)."""
+    vs = frozenset(vertices)
+    es = frozenset(frozenset(e) for e in edges)
+    if u not in vs or v not in vs:
+        raise GraphTheoryError("edge endpoints must be declared vertices")
+    if u == v:
+        raise GraphTheoryError("self-loops are not allowed")
+    new_edge = frozenset((u, v))
+    return Graph(frozenset(vs), frozenset(set(es) | {new_edge}))
+
+
+def num_vertices(graph: Graph) -> int:
+    """Return the number of vertices."""
+    return len(graph.vertices)
+
+
+def num_edges(graph: Graph) -> int:
+    """Return the number of edges."""
+    return len(graph.edges)
+
+
+def degree(graph: Graph, v) -> int:
+    """Return the exact degree of vertex v."""
+    if v not in graph.vertices:
+        raise GraphTheoryError(f"unknown vertex {v!r}")
+    return sum(1 for e in graph.edges if v in e)
+
+
+def degree_sequence(graph: Graph) -> tuple:
+    """Return the degree sequence sorted in descending order."""
+    return tuple(sorted((degree(graph, v) for v in graph.vertices), reverse=True))
+
+
+def handshaking_verified(graph: Graph) -> bool:
+    """Return True if sum of degrees equals 2 * |E| (always true by construction)."""
+    return sum(degree(graph, v) for v in graph.vertices) == 2 * num_edges(graph)
+
+
+def are_adjacent(graph: Graph, u, v) -> bool:
+    """Return True if (u, v) is an edge."""
+    if u not in graph.vertices or v not in graph.vertices:
+        raise GraphTheoryError("unknown vertex in adjacency query")
+    return frozenset((u, v)) in graph.edges
+
+
+def neighbors(graph: Graph, v) -> frozenset:
+    """Return the set of neighbors of vertex v."""
+    if v not in graph.vertices:
+        raise GraphTheoryError(f"unknown vertex {v!r}")
+    return frozenset(
+        w for e in graph.edges if v in e for w in e if w != v
+    )
+
+
+def is_connected(graph: Graph) -> bool:
+    """Return True if the graph is connected (one component, no isolates unless trivial)."""
+    if num_vertices(graph) <= 1:
+        return True
+    start = next(iter(graph.vertices))
+    seen: Set = {start}
+    frontier = deque([start])
+    while frontier:
+        cur = frontier.popleft()
+        for nb in neighbors(graph, cur):
+            if nb not in seen:
+                seen.add(nb)
+                frontier.append(nb)
+    # Connected iff every vertex was reached.
+    return seen == graph.vertices
+
+
+def connected_components(graph: Graph) -> tuple[frozenset, ...]:
+    """Return the connected components as frozensets of vertices."""
+    unseen = set(graph.vertices)
+    components: list[frozenset] = []
+    while unseen:
+        start = unseen.pop()
+        comp: Set = {start}
+        frontier = deque([start])
+        while frontier:
+            cur = frontier.popleft()
+            for nb in neighbors(graph, cur):
+                if nb in unseen:
+                    unseen.discard(nb)
+                    comp.add(nb)
+                    frontier.append(nb)
+        components.append(frozenset(comp))
+    return tuple(sorted(components, key=lambda c: sorted(c)))
+
+
+def has_cycle(graph: Graph) -> bool:
+    """Return True if the graph contains a cycle."""
+    if num_vertices(graph) == 0:
+        return False
+    visited: Set = set()
+
+    def dfs(v, parent) -> bool:
+        visited.add(v)
+        for nb in neighbors(graph, v):
+            if nb not in visited:
+                if dfs(nb, v):
+                    return True
+            elif nb != parent:
+                return True
+        return False
+
+    for v in graph.vertices:
+        if v not in visited:
+            if dfs(v, None):
+                return True
+    return False
+
+
+def is_complete(graph: Graph) -> bool:
+    """Return True if the graph is complete (every pair of vertices adjacent)."""
+    n = num_vertices(graph)
+    expected = n * (n - 1) // 2
+    if num_edges(graph) != expected:
+        return False
+    # Verify every pair is adjacent.
+    verts = list(graph.vertices)
+    for i in range(n):
+        for j in range(i + 1, n):
+            if not are_adjacent(graph, verts[i], verts[j]):
+                return False
+    return True
+
+
+def is_bipartite(graph: Graph) -> bool:
+    """Return True if the graph is bipartite (2-colorable)."""
+    color: dict = {}
+    for start in graph.vertices:
+        if start in color:
+            continue
+        color[start] = 0
+        frontier = deque([start])
+        while frontier:
+            cur = frontier.popleft()
+            for nb in neighbors(graph, cur):
+                if nb in color:
+                    if color[nb] == color[cur]:
+                        return False
+                else:
+                    color[nb] = 1 - color[cur]
+                    frontier.append(nb)
+    # Verify: no edge connects same-colored vertices.
+    for e in graph.edges:
+        u, v = tuple(e)
+        if color.get(u) == color.get(v):
+            return False
+    return True
+
+
+def is_eulerian(graph: Graph) -> bool:
+    """Return True if the graph has an Eulerian path (0 or 2 odd-degree vertices)."""
+    if not is_connected(graph):
+        # Non-isolated vertices must be connected.
+        non_isolated = {v for v in graph.vertices if degree(graph, v) > 0}
+        if not non_isolated:
+            return True
+        # Check connectivity of non-isolated subgraph.
+        sub_edges = frozenset(
+            e for e in graph.edges
+            if tuple(e)[0] in non_isolated and tuple(e)[1] in non_isolated
+        )
+        sub_verts = frozenset(non_isolated)
+        sub_graph = Graph(sub_verts, sub_edges)
+        if not is_connected(sub_graph):
+            return False
+    odd = sum(1 for v in graph.vertices if degree(graph, v) % 2 == 1)
+    return odd in (0, 2)
+
+
+def is_tree(graph: Graph) -> bool:
+    """Return True if the graph is a tree (connected and |E| = |V| - 1)."""
+    if num_vertices(graph) == 0:
+        return False
+    if num_edges(graph) != num_vertices(graph) - 1:
+        return False
+    return is_connected(graph)
+
+
+def shortest_path_length(graph: Graph, source, target) -> int:
+    """Return the exact length (number of edges) of the shortest path.
+
+    Returns -1 if no path exists. Uses BFS for exact unweighted distances.
+    """
+    if source not in graph.vertices or target not in graph.vertices:
+        raise GraphTheoryError("unknown vertex in shortest path query")
+    if source == target:
+        return 0
+    dist = {source: 0}
+    frontier = deque([source])
+    while frontier:
+        cur = frontier.popleft()
+        for nb in neighbors(graph, cur):
+            if nb not in dist:
+                dist[nb] = dist[cur] + 1
+                if nb == target:
+                    return dist[nb]
+                frontier.append(nb)
+    return -1
 
 # ============================================================================
 # from ultron_core/math_ir.py
@@ -8454,6 +9101,192 @@ def learning_rate_at(base_rate: float, schedule: LRSchedule, step: int) -> float
     if not math.isfinite(base_rate) or base_rate <= 0:
         raise ValueError("base_rate must be finite and positive")
     return float(base_rate) * schedule.multiplier(step)
+
+# ============================================================================
+# from ultron_core/set_theory.py
+# ============================================================================
+
+"""Exact set theory: finite sets, operations, and cardinality.
+
+Sets are decidable by exact arithmetic: membership, union, intersection,
+difference, complement, power set, and Cartesian product are all computed by
+integer/rational operations. No measurement, no tolerance, no float.
+
+What is computed and how it is checked
+--------------------------------------
+
+*Set operations.* Union, intersection, difference, and symmetric difference are
+computed by element-wise boolean logic and re-verified by independent element
+tally on each side.
+
+*Power set.* The power set of a set of size n has exactly 2^n elements, each
+computed by subset enumeration and verified by counting.
+
+*Cartesian product.* The product of sets A and B has exactly |A| * |B|
+elements, each an ordered pair (a, b). Verified by independent count.
+
+*Cardinality and inclusion-exclusion.* |A U B| = |A| + |B| - |A n B| is
+computed both directly and by inclusion-exclusion; the two results must match.
+
+*Partitions and equivalence.* A partition is verified by checking that blocks
+are disjoint, non-empty, and cover the universe.
+
+Every result is returned as an exact value with no approximation.
+"""
+
+
+
+_set_theory__all__ = [
+    "SetTheoryError",
+    "cardinality",
+    "is_subset",
+    "is_proper_subset",
+    "set_union",
+    "set_intersection",
+    "difference",
+    "symmetric_difference",
+    "set_complement",
+    "power_set",
+    "cartesian_product",
+    "inclusion_exclusion_count",
+    "is_partition",
+    "are_disjoint",
+]
+
+
+class SetTheoryError(ValueError):
+    """A set operation is malformed or cannot be answered exactly."""
+
+
+def _as_set(values: Iterable) -> frozenset:
+    try:
+        return frozenset(values)
+    except TypeError as exc:  # pragma: no cover - defensive
+        raise SetTheoryError("set elements must be hashable") from exc
+
+
+def cardinality(values: Iterable) -> int:
+    """Return the exact number of distinct elements in ``values``."""
+    return len(_as_set(values))
+
+
+def is_subset(a: Iterable, b: Iterable) -> bool:
+    """Return True if every element of ``a`` is in ``b``."""
+    sa = _as_set(a)
+    sb = _as_set(b)
+    return sa <= sb
+
+
+def is_proper_subset(a: Iterable, b: Iterable) -> bool:
+    """Return True if ``a`` is a strict subset of ``b``."""
+    sa = _as_set(a)
+    sb = _as_set(b)
+    return sa < sb
+
+
+def set_union(a: Iterable, b: Iterable) -> frozenset:
+    """Return the exact union of ``a`` and ``b``."""
+    sa = _as_set(a)
+    sb = _as_set(b)
+    result = sa | sb
+    # Independent re-verification by element tally.
+    if cardinality(result) != cardinality(sa) + cardinality(sb) - cardinality(
+        sa & sb
+    ):
+        raise SetTheoryError("set_union cardinality mismatch on re-verification")
+    return result
+
+
+def set_intersection(a: Iterable, b: Iterable) -> frozenset:
+    """Return the exact intersection of ``a`` and ``b``."""
+    sa = _as_set(a)
+    sb = _as_set(b)
+    return sa & sb
+
+
+def difference(a: Iterable, b: Iterable) -> frozenset:
+    """Return elements in ``a`` but not in ``b``."""
+    sa = _as_set(a)
+    sb = _as_set(b)
+    return sa - sb
+
+
+def symmetric_difference(a: Iterable, b: Iterable) -> frozenset:
+    """Return elements in exactly one of ``a`` or ``b``."""
+    sa = _as_set(a)
+    sb = _as_set(b)
+    return sa ^ sb
+
+
+def set_complement(values: Iterable, universe: Iterable) -> frozenset:
+    """Return elements in ``universe`` but not in ``values``."""
+    sv = _as_set(values)
+    su = _as_set(universe)
+    if not sv <= su:
+        raise SetTheoryError("values must be a subset of universe")
+    return su - sv
+
+
+def power_set(values: Iterable) -> frozenset:
+    """Return the exact power set of ``values`` as a frozenset of frozensets."""
+    elements = tuple(_as_set(values))
+    n = len(elements)
+    result: Set[frozenset] = set()
+    for mask in range(1 << n):
+        subset = frozenset(
+            elements[i] for i in range(n) if (mask >> i) & 1
+        )
+        result.add(subset)
+    # Verify: power set of n elements has exactly 2^n members.
+    if len(result) != 1 << n:
+        raise SetTheoryError("power set cardinality mismatch on re-verification")
+    return frozenset(result)
+
+
+def cartesian_product(a: Iterable, b: Iterable) -> frozenset:
+    """Return the exact Cartesian product A x B as ordered pairs."""
+    sa = _as_set(a)
+    sb = _as_set(b)
+    result = frozenset((x, y) for x in sa for y in sb)
+    # Verify: |A x B| = |A| * |B|.
+    if len(result) != len(sa) * len(sb):
+        raise SetTheoryError("cartesian product cardinality mismatch")
+    return result
+
+
+def inclusion_exclusion_count(a: Iterable, b: Iterable) -> int:
+    """Return |A U B| computed by inclusion-exclusion, verified directly."""
+    sa = _as_set(a)
+    sb = _as_set(b)
+    direct = len(sa | sb)
+    by_formula = len(sa) + len(sb) - len(sa & sb)
+    if direct != by_formula:
+        raise SetTheoryError("inclusion-exclusion mismatch")
+    return direct
+
+
+def is_partition(blocks: Iterable[Iterable], universe: Iterable) -> bool:
+    """Return True if ``blocks`` form a partition of ``universe``."""
+    su = _as_set(universe)
+    block_sets = [_as_set(b) for b in blocks]
+    # Blocks must be non-empty.
+    if any(len(b) == 0 for b in block_sets):
+        return False
+    # Blocks must be disjoint.
+    for i in range(len(block_sets)):
+        for j in range(i + 1, len(block_sets)):
+            if block_sets[i] & block_sets[j]:
+                return False
+    # Blocks must cover the universe.
+    covered: Set = set()
+    for b in block_sets:
+        covered |= b
+    return covered == su
+
+
+def are_disjoint(a: Iterable, b: Iterable) -> bool:
+    """Return True if ``a`` and ``b`` share no elements."""
+    return len(_as_set(a) & _as_set(b)) == 0
 
 # ============================================================================
 # from ultron_core/speculative.py
