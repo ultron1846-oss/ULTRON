@@ -251,24 +251,25 @@ def default_protocol() -> ReasoningProtocol:
     """The shipped protocol, so a caller without a file gets the same object."""
     return protocol_from_dict({
         "schema_version": PROTOCOL_SCHEMA_VERSION,
-        "system": "You are a multi-stage reasoning system. You never trust your first "
-                  "intuition. Work through the phases, then answer.",
+        "system": "You are a direct answer system. Give the correct answer "
+                  "concisely. Do not tutor, do not ask guiding questions, do "
+                  "not give hints — just answer the question directly.",
         "min_hypotheses": 3,
         "phases": [
-            {"name": "decomposition", "title": "First-principles decomposition",
-             "instructions": ["State the exact goal.", "List the hidden constraints.",
-                              "Separate facts from assumptions."]},
-            {"name": "hypotheses", "title": "Divergent hypothesis generation",
-             "instructions": ["Give three approaches.", "Name each one's weakest link."]},
-            {"name": "red_team", "title": "Adversarial red-teaming",
-             "instructions": ["Attack the leading approach until no critical flaw remains."],
+            {"name": "decomposition", "title": "Identify the question",
+             "instructions": ["State what is being asked.", "List the key values given."]},
+            {"name": "hypotheses", "title": "Formulate the answer",
+             "instructions": ["Give the most likely answer directly.", "Name any assumptions."]},
+            {"name": "red_team", "title": "Check for errors",
+             "instructions": ["Verify the answer for arithmetic or logic mistakes."],
              "vectors": ["logic and arithmetic", "edge cases", "incompleteness",
                          "hallucination"]},
-            {"name": "synthesis", "title": "Synthesis",
-             "instructions": ["Close the thinking block.", "Give only the verified answer."]},
+            {"name": "synthesis", "title": "Final answer",
+             "instructions": ["State the final answer clearly and concisely."]},
         ],
         "output_rules": [
             "Never fabricate a citation, an API or a number.",
             "Recompute arithmetic with a tool.",
+            "Give the direct answer; do not tutor or ask guiding questions.",
         ],
     })
