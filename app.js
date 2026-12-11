@@ -430,6 +430,193 @@ function processTerminalCommand(raw) {
     return;
   }
 
+  // Quadratic equation: ax^2 + bx + c = 0
+  const quadMatch = query.match(/^(?:quadratic|solve quadratic)\s+(.+)$/i);
+  if (quadMatch) {
+    try {
+      const result = solveQuadratic(quadMatch[1]);
+      terminalWrite('<span class="terminal-ok\">' + esc(result.text) + '</span>', 'terminal-ok');
+    } catch (error) {
+      terminalWrite('<span class="terminal-error\">Quadratic error: ' + esc(error.message) + '</span>', 'terminal-error');
+    }
+    terminalPromptLine();
+    return;
+  }
+
+  // System of linear equations: 2x + 3y = 11, x - y = 1
+  const sysMatch = query.match(/^(?:system|solve system)\s+(.+)$/i);
+  if (sysMatch) {
+    try {
+      const result = solveLinearSystem(sysMatch[1]);
+      terminalWrite('<span class="terminal-ok\">' + esc(result.text) + '</span>', 'terminal-ok');
+    } catch (error) {
+      terminalWrite('<span class="terminal-error\">System error: ' + esc(error.message) + '</span>', 'terminal-error');
+    }
+    terminalPromptLine();
+    return;
+  }
+
+  // GCD and LCM: gcd 48 18, lcm 12 18
+  const gcdMatch = query.match(/^gcd\s+([0-9]+)\s+([0-9]+)$/i);
+  if (gcdMatch) {
+    const a = parseInt(gcdMatch[1]);
+    const b = parseInt(gcdMatch[2]);
+    terminalWrite('<span class="terminal-ok\">gcd(' + esc(a) + ', ' + esc(b) + ') = ' + esc(gcd(a, b)) + '</span>', 'terminal-ok');
+    terminalPromptLine();
+    return;
+  }
+  const lcmMatch = query.match(/^lcm\s+([0-9]+)\s+([0-9]+)$/i);
+  if (lcmMatch) {
+    const a = parseInt(lcmMatch[1]);
+    const b = parseInt(lcmMatch[2]);
+    terminalWrite('<span class="terminal-ok\">lcm(' + esc(a) + ', ' + esc(b) + ') = ' + esc(lcm(a, b)) + '</span>', 'terminal-ok');
+    terminalPromptLine();
+    return;
+  }
+
+  // Prime factorization: factors 84, prime-factors 84
+  const factorsMatch = query.match(/^(?:factors|prime-factors|primefactors)\s+([0-9]+)$/i);
+  if (factorsMatch) {
+    const n = parseInt(factorsMatch[1]);
+    if (n < 2 || n > 1000000) {
+      terminalWrite('<span class="terminal-error\">Factorization supported for 2 to 1,000,000.</span>', 'terminal-error');
+    } else {
+      terminalWrite('<span class="terminal-ok\">' + esc(n) + ' = ' + esc(primeFactorization(n)) + '</span>', 'terminal-ok');
+    }
+    terminalPromptLine();
+    return;
+  }
+
+  // Divisors: divisors 36
+  const divisorsMatch = query.match(/^divisors\s+([0-9]+)$/i);
+  if (divisorsMatch) {
+    const n = parseInt(divisorsMatch[1]);
+    if (n < 1 || n > 100000) {
+      terminalWrite('<span class="terminal-error\">Divisors supported for 1 to 100,000.</span>', 'terminal-error');
+    } else {
+      terminalWrite('<span class="terminal-ok\">Divisors of ' + esc(n) + ': ' + esc(listDivisors(n)) + '</span>', 'terminal-ok');
+    }
+    terminalPromptLine();
+    return;
+  }
+
+  // Trigonometry: sin 30, cos 45 degrees, tan 60 rad
+  const trigMatch = query.match(/^(sin|cos|tan)\s+([0-9.]+)\s*(degrees|deg|rad|radians)?$/i);
+  if (trigMatch) {
+    const func = trigMatch[1].toLowerCase();
+    const value = parseFloat(trigMatch[2]);
+    const unit = (trigMatch[3] || 'rad').toLowerCase();
+    const radians = (unit === 'degrees' || unit === 'deg') ? value * Math.PI / 180 : value;
+    let result;
+    if (func === 'sin') result = Math.sin(radians);
+    else if (func === 'cos') result = Math.cos(radians);
+    else result = Math.tan(radians);
+    terminalWrite('<span class="terminal-ok\">' + esc(func.toUpperCase()) + '(' + esc(value) + esc(unit === 'degrees' || unit === 'deg' ? '°' : '') + ') = ' + esc(result.toFixed(6)) + '</span>', 'terminal-ok');
+    terminalPromptLine();
+    return;
+  }
+
+  // Logarithms: log 100, ln 10, log2 8, log10 1000
+  const logMatch = query.match(/^(ln|log2|log10|log)\s+([0-9.]+)$/i);
+  if (logMatch) {
+    const func = logMatch[1].toLowerCase();
+    const value = parseFloat(logMatch[2]);
+    if (value <= 0) {
+      terminalWrite('<span class="terminal-error\">Logarithm argument must be positive.</span>', 'terminal-error');
+    } else {
+      let result;
+      if (func === 'ln') result = Math.log(value);
+      else if (func === 'log2') result = Math.log2(value);
+      else if (func === 'log10') result = Math.log10(value);
+      else result = Math.log(value) / Math.LN10;
+      terminalWrite('<span class="terminal-ok\">' + esc(func.toUpperCase()) + '(' + esc(value) + ') = ' + esc(result.toFixed(6)) + '</span>', 'terminal-ok');
+    }
+    terminalPromptLine();
+    return;
+  }
+
+  // Statistics: mean 2 4 6 8 10, median 1 3 5 7 9, stddev 2 4 4 4 5 5 7 9, variance 2 4 4 4 5 5 7 9
+  const statsMatch = query.match(/^(mean|median|stddev|variance|mode)\s+(.+)$/i);
+  if (statsMatch) {
+    const func = statsMatch[1].toLowerCase();
+    const nums = statsMatch[2].split(/\s+/).map(parseFloat).filter(n => !isNaN(n));
+    if (nums.length === 0) {
+      terminalWrite('<span class="terminal-error\">Please provide at least one number.</span>', 'terminal-error');
+    } else {
+      try {
+        let result;
+        if (func === 'mean') result = statsMean(nums);
+        else if (func === 'median') result = statsMedian(nums);
+        else if (func === 'stddev') result = statsStdDev(nums);
+        else if (func === 'variance') result = statsVariance(nums);
+        else result = statsMode(nums);
+        terminalWrite('<span class="terminal-ok\">' + esc(func.toUpperCase()) + '(' + esc(nums.join(', ')) + ') = ' + esc(result) + '</span>', 'terminal-ok');
+      } catch (error) {
+        terminalWrite('<span class="terminal-error\">Statistics error: ' + esc(error.message) + '</span>', 'terminal-error');
+      }
+    }
+    terminalPromptLine();
+    return;
+  }
+
+  // Geometry: circle area 5, circle circumference 5, triangle area 3 4, rectangle area 4 6, rectangle perimeter 4 6
+  const geoMatch = query.match(/^(circle|triangle|rectangle|square)\s+(area|perimeter|circumference)\s+(.+)$/i);
+  if (geoMatch) {
+    const shape = geoMatch[1].toLowerCase();
+    const what = geoMatch[2].toLowerCase();
+    const nums = geoMatch[3].split(/\s+/).map(parseFloat).filter(n => !isNaN(n));
+    try {
+      let result;
+      if (shape === 'circle') {
+        if (what === 'area') result = Math.PI * nums[0] * nums[0];
+        else if (what === 'circumference') result = 2 * Math.PI * nums[0];
+        else throw new Error('Circle supports area or circumference');
+      } else if (shape === 'triangle') {
+        if (what === 'area') result = 0.5 * nums[0] * nums[1];
+        else throw new Error('Triangle supports area (base height)');
+      } else if (shape === 'rectangle') {
+        if (what === 'area') result = nums[0] * nums[1];
+        else if (what === 'perimeter') result = 2 * (nums[0] + nums[1]);
+        else throw new Error('Rectangle supports area or perimeter');
+      } else if (shape === 'square') {
+        if (what === 'area') result = nums[0] * nums[0];
+        else if (what === 'perimeter') result = 4 * nums[0];
+        else throw new Error('Square supports area or perimeter');
+      }
+      terminalWrite('<span class="terminal-ok\">' + esc(shape.charAt(0).toUpperCase() + shape.slice(1)) + ' ' + esc(what) + ' = ' + esc(result.toFixed(6)) + '</span>', 'terminal-ok');
+    } catch (error) {
+      terminalWrite('<span class="terminal-error\">Geometry error: ' + esc(error.message) + '</span>', 'terminal-error');
+    }
+    terminalPromptLine();
+    return;
+  }
+
+  // Combinatorics: permutations 5 3, combinations 10 3
+  const permMatch = query.match(/^permutations\s+([0-9]+)\s+([0-9]+)$/i);
+  if (permMatch) {
+    const n = parseInt(permMatch[1]);
+    const k = parseInt(permMatch[2]);
+    if (k > n || n < 0 || n > 100) {
+      terminalWrite('<span class="terminal-error\">Permutations require 0 <= k <= n <= 100.</span>', 'terminal-error');
+    } else {
+      terminalWrite('<span class="terminal-ok\">P(' + esc(n) + ', ' + esc(k) + ') = ' + esc(permutations(n, k)) + '</span>', 'terminal-ok');
+    }
+    terminalPromptLine();
+    return;
+  }
+  const combMatch = query.match(/^combinations\s+([0-9]+)\s+([0-9]+)$/i);
+  if (combMatch) {
+    const n = parseInt(combMatch[1]);
+    const k = parseInt(combMatch[2]);
+    if (k > n || n < 0 || n > 100) {
+      terminalWrite('<span class="terminal-error\">Combinations require 0 <= k <= n <= 100.</span>', 'terminal-error');
+    } else {
+      terminalWrite('<span class="terminal-ok\">C(' + esc(n) + ', ' + esc(k) + ') = ' + esc(combinations(n, k)) + '</span>', 'terminal-ok');
+    }
+    terminalPromptLine();
+    return;
+  }
+
   // Conversation: what can you do / commands / capabilities
   const capabilityMatch = lower.match(/^(what can you do|what are your commands|capabilities|commands|help me)$/);
   if (capabilityMatch) {
@@ -556,6 +743,151 @@ function fibonacci(n) {
     b = c;
   }
   return b;
+}
+
+// ---------------------------------------------------------------------------
+// Expanded math helpers
+// ---------------------------------------------------------------------------
+
+function solveQuadratic(input) {
+  // Match ax^2 + bx + c = 0 or ax^2 + bx + c
+  const m = input.match(/^\\s*([0-9.]+)\\*?x\\^2\\s*([+-]\\s*[0-9.]+)\\*?x\\s*([+-]\\s*[0-9.]+)\\s*(?:=\\s*0)?\\s*$/i);
+  if (!m) throw new Error('Use format: quadratic ax^2 + bx + c = 0 (e.g. quadratic x^2 - 5x + 6 = 0)');
+  const a = parseFloat(m[1]);
+  const b = parseFloat(m[2].replace(/\\s/g, ''));
+  const c = parseFloat(m[3].replace(/\\s/g, ''));
+  const discriminant = b * b - 4 * a * c;
+  if (discriminant > 0) {
+    const x1 = (-b + Math.sqrt(discriminant)) / (2 * a);
+    const x2 = (-b - Math.sqrt(discriminant)) / (2 * a);
+    return { text: 'x = ' + x1.toFixed(6) + ' or x = ' + x2.toFixed(6) + ' (two real solutions)' };
+  } else if (discriminant === 0) {
+    const x = -b / (2 * a);
+    return { text: 'x = ' + x.toFixed(6) + ' (one real solution)' };
+  } else {
+    const real = -b / (2 * a);
+    const imag = Math.sqrt(-discriminant) / (2 * a);
+    return { text: 'x = ' + real.toFixed(6) + ' ± ' + imag.toFixed(6) + 'i (two complex solutions)' };
+  }
+}
+
+function solveLinearSystem(input) {
+  // Match: ax + by = c, dx + ey = f
+  const parts = input.split(',').map(s => s.trim());
+  if (parts.length !== 2) throw new Error('Use format: system ax + by = c, dx + ey = f');
+  const eq1 = parts[0].match(/^\\s*([0-9.]+)\\*?x\\s*([+-]\\s*[0-9.]+)\\*?y\\s*=\\s*([0-9.]+)\\s*$/i);
+  const eq2 = parts[1].match(/^\\s*([0-9.]+)\\*?x\\s*([+-]\\s*[0-9.]+)\\*?y\\s*=\\s*([0-9.]+)\\s*$/i);
+  if (!eq1 || !eq2) throw new Error('Each equation must be in form ax + by = c');
+  const a1 = parseFloat(eq1[1]);
+  const b1 = parseFloat(eq1[2].replace(/\\s/g, ''));
+  const c1 = parseFloat(eq1[3]);
+  const a2 = parseFloat(eq2[1]);
+  const b2 = parseFloat(eq2[2].replace(/\\s/g, ''));
+  const c2 = parseFloat(eq2[3]);
+  const det = a1 * b2 - a2 * b1;
+  if (det === 0) {
+    return { text: 'No unique solution (determinant is zero)' };
+  }
+  const x = (c1 * b2 - c2 * b1) / det;
+  const y = (a1 * c2 - a2 * c1) / det;
+  return { text: 'x = ' + x.toFixed(6) + ', y = ' + y.toFixed(6) };
+}
+
+function gcd(a, b) {
+  while (b !== 0) {
+    const t = b;
+    b = a % b;
+    a = t;
+  }
+  return Math.abs(a);
+}
+
+function lcm(a, b) {
+  return Math.abs(a * b) / gcd(a, b);
+}
+
+function primeFactorization(n) {
+  const factors = [];
+  let d = 2;
+  let temp = n;
+  while (d * d <= temp) {
+    while (temp % d === 0) {
+      factors.push(d);
+      temp /= d;
+    }
+    d++;
+  }
+  if (temp > 1) factors.push(temp);
+  // Group repeated factors
+  const grouped = {};
+  for (const f of factors) grouped[f] = (grouped[f] || 0) + 1;
+  const parts = Object.keys(grouped).map(k => {
+    const exp = grouped[k];
+    return exp === 1 ? k : k + '^' + exp;
+  });
+  return parts.join(' × ');
+}
+
+function listDivisors(n) {
+  const divs = [];
+  for (let i = 1; i <= Math.sqrt(n); i++) {
+    if (n % i === 0) {
+      divs.push(i);
+      if (i !== n / i) divs.push(n / i);
+    }
+  }
+  return divs.sort((a, b) => a - b).join(', ');
+}
+
+function statsMean(nums) {
+  return (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(6);
+}
+
+function statsMedian(nums) {
+  const sorted = nums.slice().sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 0) {
+    return ((sorted[mid - 1] + sorted[mid]) / 2).toFixed(6);
+  }
+  return sorted[mid].toFixed(6);
+}
+
+function statsVariance(nums) {
+  const mean = nums.reduce((a, b) => a + b, 0) / nums.length;
+  const sqDiff = nums.reduce((a, b) => a + Math.pow(b - mean, 2), 0);
+  return (sqDiff / nums.length).toFixed(6);
+}
+
+function statsStdDev(nums) {
+  return Math.sqrt(parseFloat(statsVariance(nums))).toFixed(6);
+}
+
+function statsMode(nums) {
+  const counts = {};
+  for (const n of nums) counts[n] = (counts[n] || 0) + 1;
+  let maxCount = 0;
+  let modes = [];
+  for (const [n, c] of Object.entries(counts)) {
+    if (c > maxCount) { maxCount = c; modes = [parseFloat(n)]; }
+    else if (c === maxCount) modes.push(parseFloat(n));
+  }
+  if (maxCount === 1 && nums.length > 1) return 'No mode (all values appear once)';
+  return modes.sort((a, b) => a - b).join(', ');
+}
+
+function permutations(n, k) {
+  let result = 1;
+  for (let i = 0; i < k; i++) result *= (n - i);
+  return result;
+}
+
+function combinations(n, k) {
+  if (k > n - k) k = n - k;
+  let result = 1;
+  for (let i = 0; i < k; i++) {
+    result = result * (n - i) / (i + 1);
+  }
+  return Math.round(result);
 }
 // ---------------------------------------------------------------------------
 // Page rendering (existing pages preserved)
