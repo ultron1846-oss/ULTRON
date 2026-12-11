@@ -717,6 +717,102 @@ function processTerminalCommand(raw) {
     terminalPromptLine();
     return;
   }
+
+  // Feelings / emotions
+  const feelingsMap = {
+    happy: ['i am happy',"i'm happy",'feel happy','i feel happy'],
+    sad: ['i am sad',"i'm sad",'feel sad','i feel sad'],
+    angry: ['i am angry',"i'm angry",'feel angry','i feel angry'],
+    excited: ['i am excited',"i'm excited",'feel excited','i feel excited'],
+    frustrated: ['i am frustrated',"i'm frustrated",'feel frustrated','i feel frustrated'],
+    bored: ['i am bored',"i'm bored",'feel bored','i feel bored'],
+    tired: ['i am tired',"i'm tired",'feel tired','i feel tired'],
+    confused: ['i am confused',"i'm confused",'feel confused','i feel confused']
+  };
+  const feelingReplies = {
+    happy: ['Glad to hear that!','Wonderful!','Great!','Happy for you!'],
+    sad: ["I'm sorry to hear that.","Hope things get better.","Sending good vibes.","I'm here if you want to talk."],
+    angry: ['I understand.','Take a deep breath.','Want to talk about it?','I\'m here.'],
+    excited: ['Awesome!','That\'s great!','Exciting!','Way to go!'],
+    frustrated: ['I understand.','Take a break.','We can work through it together.','Deep breaths.'],
+    bored: ['Want to solve a math problem?','Try a logic puzzle!','Type "topics" to explore mathematics.','I\'m here if you need something to do.'],
+    tired: ['Get some rest.','Take a break.','I\'ll be here when you\'re ready.','Rest well!'],
+    confused: ["I'm here to help.","Try typing \"help\" to see what I can do.","Ask me anything about math or logic.","No problem — what do you need?"]
+  };
+  for (const [key, phrases] of Object.entries(feelingsMap)) {
+    if (phrases.some(p => lower === p || lower.startsWith(p + ' '))) {
+      terminalWrite('<span class="terminal-ok">' + feelingReplies[key][Math.floor(Math.random() * feelingReplies[key].length)] + '</span>', 'terminal-ok');
+      terminalPromptLine();
+      return;
+    }
+  }
+
+  // Time and date
+  const timeMatch = lower.match(/^(what time is it|what\'s the time|current time|tell me the time)$/);
+  if (timeMatch) {
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    terminalWrite('<span class="terminal-ok">The time is ' + esc(timeStr) + '</span>', 'terminal-ok');
+    terminalPromptLine();
+    return;
+  }
+  const dateMatch = lower.match(/^(what\'s the date|what is the date|today\'s date|current date|what day is it)$/);
+  if (dateMatch) {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    terminalWrite('<span class="terminal-ok">Today is ' + esc(dateStr) + '</span>', 'terminal-ok');
+    terminalPromptLine();
+    return;
+  }
+
+  // Weather comments
+  const weatherWords = ['raining','sunny','cloudy','cold','hot','warm','snowing','windy','stormy','beautiful day','nice weather'];
+  for (const w of weatherWords) {
+    if (lower.includes(w)) {
+      terminalWrite('<span class="terminal-ok">Noted. Back to math and logic whenever you\'re ready.</span>', 'terminal-ok');
+      terminalPromptLine();
+      return;
+    }
+  }
+
+  // Math terminology words
+  const mathWords = ['sum of','difference between','product of','quotient of','squared','cubed','square root','power of','raised to','factorial of','prime','even','odd','positive','negative','integer','fraction','decimal','percentage'];
+  for (const mw of mathWords) {
+    if (lower.includes(mw)) {
+      terminalWrite('<span class="terminal-ok">I can help with that! Try typing an expression like "12 + 5", "2x + 3 = 11", or use commands like "quadratic x^2 - 5x + 6 = 0".</span>', 'terminal-ok');
+      terminalPromptLine();
+      return;
+    }
+  }
+
+  // Agreement / disagreement
+  const agree = ['that\'s correct','that is correct','correct','right','i agree','exactly','spot on','true'];
+  const disagree = ['that\'s wrong','that is wrong','incorrect','wrong','i disagree','not right','false'];
+  for (const a of agree) {
+    if (lower === a || lower.startsWith(a + ' ')) {
+      terminalWrite('<span class="terminal-ok">Glad we agree! What would you like to work on next?</span>', 'terminal-ok');
+      terminalPromptLine();
+      return;
+    }
+  }
+  for (const d of disagree) {
+    if (lower === d || lower.startsWith(d + ' ')) {
+      terminalWrite('<span class="terminal-ok">No problem — let me know what you\'d like to try instead.</span>', 'terminal-ok');
+      terminalPromptLine();
+      return;
+    }
+  }
+
+  // Help requests
+  const helpReq = ['help me','i need help','can you help','show me how','teach me how','how do i'];
+  for (const h of helpReq) {
+    if (lower === h || lower.startsWith(h + ' ')) {
+      terminalWrite('<span class="terminal-ok">I can help with math, logic, unit conversion, and more. Try: "12 + 5", "2x + 3 = 11", "logic truth-table p AND q", "convert 100 meters to feet", or type "help" for the full list.</span>', 'terminal-ok');
+      terminalPromptLine();
+      return;
+    }
+  }
+
   if (cannotDo.some(c => lower.includes(c))) {
     terminalWrite('<span class="terminal-error">I cannot do that — deterministic local math tools only. No AI API, no web, no essays, no code, no translation, no prediction, no diagnosis.</span>', 'terminal-error');
     terminalPromptLine();
