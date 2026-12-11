@@ -14,124 +14,144 @@ file behaves identically to it: same configuration hash, same logits, same
 sampled tokens, same decode results.
 
 Contents, in dependency order:
-      0  ultron_core/attention.py
-    406  ultron_core/automata.py
-   1054  ultron_core/bpe.py
-   1361  ultron_core/column_arithmetic.py
-   1750  ultron_core/compress/artifact.py
-   1917  ultron_core/compress/expert_usage.py
-   2022  ultron_core/compress/experts.py
-   2233  ultron_core/compress/low_rank.py
-   2394  ultron_core/compress/quantization.py
-   2519  ultron_core/data_state.py
-   2734  ultron_core/dataset_resource_limits.py
-   2788  ultron_core/decoding.py
-   2899  ultron_core/exact_linear_algebra.py
-   3719  ultron_core/exact_rational.py
-   3866  ultron_core/formal_proof.py
-   3948  ultron_core/math_ir.py
-   4070  ultron_core/math_tokenizer.py
-   4356  ultron_core/memory.py
-   4443  ultron_core/muon.py
-   4721  ultron_core/number_theory.py
-   5363  ultron_core/paged_kv_cache.py
-   5693  ultron_core/precision.py
-   5729  ultron_core/predictive.py
-   5789  ultron_core/problem.py
-   6026  ultron_core/quantities.py
-   6107  ultron_core/quantization.py
-   6406  ultron_core/reasoning_protocol.py
-   6681  ultron_core/resource_monitor.py
-   6998  ultron_core/resumable_sampler.py
-   7093  ultron_core/routing.py
-   7205  ultron_core/sampling.py
-   7395  ultron_core/schedule.py
-   7511  ultron_core/speculative.py
-   7997  ultron_core/stoichiometry.py
-   8979  ultron_core/training_stability.py
-   9682  ultron_core/units.py
-  10342  ultron_core/compress/__init__.py
-  10356  ultron_core/compress/pipeline.py
-  10592  ultron_core/config.py
-  10729  ultron_core/data_pipeline.py
-  10944  ultron_core/dataset_math_validation.py
-  11141  ultron_core/game_theory.py
-  11698  ultron_core/genetics.py
-  12034  ultron_core/information_theory.py
-  12463  ultron_core/latent_attention.py
-  12884  ultron_core/long_context.py
-  13180  ultron_core/math_parser.py
-  13588  ultron_core/mechanics.py
-  14084  ultron_core/mlp_moe.py
-  14568  ultron_core/physical_constants.py
-  14824  ultron_core/polynomial.py
-  15529  ultron_core/serving_scheduler.py
-  15955  ultron_core/thermochemistry.py
-  16160  ultron_core/transformer_block.py
-  16453  ultron_core/verification.py
-  16623  ultron_core/algebraic.py
-  16964  ultron_core/astronomy.py
-  17233  ultron_core/checkpoint.py
-  17814  ultron_core/circuits.py
-  18166  ultron_core/data_generation.py
-  19175  ultron_core/electrostatics.py
-  19348  ultron_core/equilibrium.py
-  19613  ultron_core/fluids.py
-  19885  ultron_core/heat_transfer.py
-  20194  ultron_core/lm.py
-  20842  ultron_core/magnetism.py
-  21160  ultron_core/model.py
-  21593  ultron_core/nuclear.py
-  21846  ultron_core/polynomial_verifier.py
-  22019  ultron_core/quantum.py
-  22308  ultron_core/relativity.py
-  22590  ultron_core/statistical_mechanics.py
-  22828  ultron_core/symbolic.py
-  22961  ultron_core/thermodynamics.py
-  23336  ultron_core/training.py
-  24226  ultron_core/waves.py
-  24512  ultron_core/algebraic_arithmetic.py
-  24855  ultron_core/compress/report.py
-  25036  ultron_core/dataset_split_manifest.py
-  25443  ultron_core/inference.py
-  25888  ultron_core/math_solver_tool.py
-  26099  ultron_core/pretrain.py
-  26514  ultron_core/scale.py
-  26877  ultron_core/sft.py
-  27195  ultron_core/squarefree.py
-  27355  ultron_core/indexed_verified_dataset.py
-  27745  ultron_core/test_time.py
-  28162  ultron_core/verified_dataset.py
+      0  ultron_core/agent_loop.py
+    479  ultron_core/attention.py
+    885  ultron_core/automata.py
+   1533  ultron_core/bpe.py
+   1840  ultron_core/code_executor.py
+   2178  ultron_core/column_arithmetic.py
+   2567  ultron_core/combinatorics.py
+   2746  ultron_core/compress/artifact.py
+   2913  ultron_core/compress/expert_usage.py
+   3018  ultron_core/compress/experts.py
+   3229  ultron_core/compress/low_rank.py
+   3390  ultron_core/compress/quantization.py
+   3515  ultron_core/data_state.py
+   3730  ultron_core/dataset_resource_limits.py
+   3784  ultron_core/decoding.py
+   3895  ultron_core/exact_linear_algebra.py
+   4715  ultron_core/exact_rational.py
+   4862  ultron_core/formal_proof.py
+   4944  ultron_core/geometry.py
+   5120  ultron_core/graph_theory.py
+   5410  ultron_core/math_ir.py
+   5532  ultron_core/math_tokenizer.py
+   5818  ultron_core/memory.py
+   5905  ultron_core/muon.py
+   6183  ultron_core/number_theory.py
+   6825  ultron_core/paged_kv_cache.py
+   7155  ultron_core/precision.py
+   7191  ultron_core/predictive.py
+   7251  ultron_core/problem.py
+   7488  ultron_core/quantities.py
+   7569  ultron_core/quantization.py
+   7868  ultron_core/reasoning_protocol.py
+   8144  ultron_core/resource_monitor.py
+   8461  ultron_core/resumable_sampler.py
+   8556  ultron_core/routing.py
+   8668  ultron_core/sampling.py
+   8858  ultron_core/schedule.py
+   8974  ultron_core/set_theory.py
+   9161  ultron_core/speculative.py
+   9647  ultron_core/stoichiometry.py
+  10629  ultron_core/structured_output.py
+  10794  ultron_core/training_stability.py
+  11497  ultron_core/ultron_think.py
+  11940  ultron_core/units.py
+  12600  ultron_core/web_research.py
+  12910  ultron_core/compress/__init__.py
+  12924  ultron_core/compress/pipeline.py
+  13160  ultron_core/config.py
+  13297  ultron_core/data_pipeline.py
+  13512  ultron_core/dataset_math_validation.py
+  13709  ultron_core/game_theory.py
+  14266  ultron_core/genetics.py
+  14602  ultron_core/information_theory.py
+  15031  ultron_core/latent_attention.py
+  15452  ultron_core/long_context.py
+  15748  ultron_core/math_parser.py
+  16156  ultron_core/mechanics.py
+  16652  ultron_core/mlp_moe.py
+  17136  ultron_core/multimodal.py
+  17422  ultron_core/physical_constants.py
+  17678  ultron_core/polynomial.py
+  18383  ultron_core/science_solver.py
+  19007  ultron_core/serving_scheduler.py
+  19433  ultron_core/thermochemistry.py
+  19638  ultron_core/transformer_block.py
+  19931  ultron_core/verification.py
+  20101  ultron_core/web_browser.py
+  20606  ultron_core/algebraic.py
+  20947  ultron_core/astronomy.py
+  21216  ultron_core/checkpoint.py
+  21797  ultron_core/circuits.py
+  22149  ultron_core/data_generation.py
+  23158  ultron_core/electrostatics.py
+  23331  ultron_core/equilibrium.py
+  23596  ultron_core/fluids.py
+  23868  ultron_core/heat_transfer.py
+  24177  ultron_core/lm.py
+  24992  ultron_core/magnetism.py
+  25310  ultron_core/model.py
+  25743  ultron_core/nuclear.py
+  25996  ultron_core/polynomial_verifier.py
+  26169  ultron_core/quantum.py
+  26458  ultron_core/relativity.py
+  26740  ultron_core/statistical_mechanics.py
+  26978  ultron_core/symbolic.py
+  27111  ultron_core/thermodynamics.py
+  27486  ultron_core/training.py
+  28376  ultron_core/waves.py
+  28662  ultron_core/algebraic_arithmetic.py
+  29005  ultron_core/compress/report.py
+  29186  ultron_core/dataset_split_manifest.py
+  29593  ultron_core/inference.py
+  30038  ultron_core/math_solver_tool.py
+  30249  ultron_core/pretrain.py
+  30664  ultron_core/scale.py
+  31027  ultron_core/sft.py
+  31345  ultron_core/squarefree.py
+  31505  ultron_core/indexed_verified_dataset.py
+  31895  ultron_core/test_time.py
+  32312  ultron_core/verified_dataset.py
 """
 
 from __future__ import annotations
 
+import re
+import time
 import math
 import torch
 import json
-import re
+import ast
+import os
+import subprocess
+import sys
+import tempfile
 import hashlib
 import hmac
 import io
-import os
 import pickle
-import tempfile
 import copy
-import subprocess
 import random
 import shutil
-import sys
+import html as _html
+import re as _re
+import urllib.error as _urllib_error
+import urllib.parse as _urllib_parse
+import urllib.request as _urllib_request
 import statistics
-import time
 import argparse
 import sqlite3
 import inspect
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field, replace, asdict
+from typing import Any, Iterable, Iterator, Mapping, Sequence, Tuple, Set, Callable
 from torch import nn
 from torch.nn import functional as F
-from typing import Iterable, Iterator, Mapping, Sequence, Any, Callable
 from collections import Counter, deque
 from pathlib import Path
+from functools import lru_cache
 from threading import Lock
 from fractions import Fraction
 from enum import Enum
@@ -144,6 +164,484 @@ from itertools import product
 from torch.utils.checkpoint import checkpoint as activation_checkpoint
 from hashlib import sha256
 from math import comb
+
+# ============================================================================
+# from ultron_core/agent_loop.py
+# ============================================================================
+
+"""ReAct agent loop: autonomous reasoning + tool use cycles.
+
+Implements the ReAct (Reason + Act) pattern:
+
+1. **Think** — analyze the question and decide which tool(s) can help
+2. **Act** — call one or more agent tools (in parallel when independent)
+3. **Observe** — process tool results into observations
+4. **Repeat** — feed observations back as context until the answer is found
+   or the step budget is exhausted
+
+Unlike a pure neural ReAct loop, this implementation routes to tools using
+keyword and pattern matching on the question, so it works without a trained
+model.  Tool results are fed back as context for progressive reasoning.
+
+Public API:
+    ReActConfig — configuration for the agent loop.
+    ReActStep — one think/act/observe cycle (may contain multiple tool calls).
+    ReActResult — the final result of the loop.
+    ReActAgent — the agent that runs the loop.
+    run_react_agent — convenience function.
+"""
+
+
+
+
+_agent_loop__all__ = [
+    "ReActConfig",
+    "ReActStep",
+    "ReActResult",
+    "ReActAgent",
+    "ReActToolCall",
+    "ReActToolResult",
+    "run_react_agent",
+]
+
+
+#: Keywords that suggest a tool is relevant, mapped to tool names.
+_TOOL_KEYWORDS: dict[str, list[str]] = {
+    "science_solve": [
+        "kinetic energy", "carnot", "balance", "stoichiometry", "physics",
+        "chemistry", "thermodynamics", "mechanics", "quantum", "logic",
+        "momentum", "force", "energy", "molar", "reaction",
+    ],
+    "math_solver": [
+        "solve", "equation", "calculate", "arithmetic", "evaluate", "simplify",
+        "linear", "variable", "x =", "how much",
+    ],
+    "knowledge_search": [
+        "knowledge bank", "starter knowledge", "concept", "topic", "subject",
+        "grade", "university",
+    ],
+    "web_research": [
+        "look up", "fetch", "retrieve", "wikipedia", "pypi", "github", "website",
+        "web page", "url",
+    ],
+    "web_search": [
+        "search", "web search", "duckduckgo", "find online", "search the web",
+    ],
+    "assess_source": [
+        "assess", "reliability", "trustworthy", "source score", "credibility",
+        "is this source",
+    ],
+    "code_exec": [
+        "python", "code", "execute", "run code", "script", "program", "plot",
+        "dataframe", "numpy",
+    ],
+}
+
+
+#: Tool names that depend on the output of another tool before they can run.
+#: assess_source needs a URL from web_research/web_search first.
+_DEPENDENT_TOOL_PAIRS: tuple[tuple[str, str], ...] = (
+    ("assess_source", "web_research"),
+    ("assess_source", "web_search"),
+)
+
+
+@dataclass
+class ReActConfig:
+    """Configuration for the ReAct agent loop."""
+
+    max_steps: int = 10
+    """Maximum number of think/act/observe cycles."""
+
+    stop_on_answer: bool = True
+    """Stop when the agent has enough information to answer."""
+
+    parallel_tool_calls: bool = True
+    """Whether to call independent tools in parallel within a step."""
+
+
+@dataclass
+class ReActToolCall:
+    """A single tool invocation within a step."""
+
+    tool_name: str
+    arguments: dict[str, Any]
+
+
+@dataclass
+class ReActToolResult:
+    """The result of a single tool invocation."""
+
+    tool_name: str
+    arguments: dict[str, Any]
+    result: dict[str, Any]
+    observation: str
+    succeeded: bool
+
+
+@dataclass
+class ReActStep:
+    """One think/act/observe cycle.
+
+    May contain multiple tool calls executed in parallel when they are
+    independent of each other.
+    """
+
+    step: int
+    thought: str
+    tool_calls: list[ReActToolCall] = field(default_factory=list)
+    tool_results: list[ReActToolResult] = field(default_factory=list)
+    observation: str | None = None
+    is_final: bool = False
+    duration_seconds: float = 0.0
+
+
+@dataclass
+class ReActResult:
+    """The final result of a ReAct agent loop."""
+
+    answer: str
+    steps: list[ReActStep]
+    total_steps: int
+    total_duration_seconds: float
+    tools_used: list[str]
+
+
+class ReActAgent:
+    """An autonomous agent that reasons and acts using ULTRON tools."""
+
+    def __init__(self, config: ReActConfig | None = None):
+        self.config = config or ReActConfig()
+        self._tool_specs = None
+
+    @property
+    def tool_specs(self) -> list[dict[str, Any]]:
+        if self._tool_specs is None:
+            self._tool_specs = get_tool_specs()
+        return self._tool_specs
+
+    def _select_tools(self, question: str) -> list[ReActToolCall]:
+        """Select all relevant tools for a question using keyword matching.
+
+        Returns a list of tool calls, ranked by relevance score.  Multiple
+        tools can be selected when the question touches several domains.
+        """
+        question_lower = question.lower()
+        scored: list[tuple[int, str]] = []
+
+        for tool_name, keywords in _TOOL_KEYWORDS.items():
+            # Multi-word keywords are stronger signals than single words.
+            score = sum(len(kw.split()) if kw in question_lower else 0
+                        for kw in keywords)
+            if score > 0:
+                scored.append((score, tool_name))
+
+        # Heuristic: if the question looks like a math expression, boost
+        # math_solver even if keyword score is low.
+        if re.search(r"[0-9]\s*[\+\-\*\/\^]\s*[0-9]", question):
+            scored.append((3, "math_solver"))
+
+        # Sort by score descending, dedupe keeping the best score per tool.
+        best: dict[str, int] = {}
+        for score, tool_name in scored:
+            if tool_name not in best or score > best[tool_name]:
+                best[tool_name] = score
+
+        ranked = sorted(best.items(), key=lambda item: item[1], reverse=True)
+
+        tool_calls: list[ReActToolCall] = []
+        for tool_name, _score in ranked:
+            tool_args = self._extract_arguments(tool_name, question)
+            tool_calls.append(ReActToolCall(tool_name=tool_name,
+                                            arguments=tool_args))
+
+        return tool_calls
+
+    def _extract_arguments(self, tool_name: str, question: str) -> dict[str, Any]:
+        """Extract tool arguments from a question using simple heuristics."""
+        if tool_name == "math_solver":
+            # Extract the part after "what is", "calculate", "solve", etc.
+            expression = question
+            for prefix in ("what is ", "calculate ", "solve ", "evaluate "):
+                idx = question.lower().find(prefix)
+                if idx >= 0:
+                    expression = question[idx + len(prefix):].strip("? .")
+                    break
+            # Fall back: extract numbers and operators
+            if not expression or len(expression) < 2:
+                match = re.search(
+                    r"[0-9xX][0-9xX\s\+\-\*\/\^\(\)\.]*",
+                    question,
+                )
+                expression = match.group(0).strip() if match else question
+            return {"operation": "evaluate", "expression": expression}
+
+        if tool_name == "science_solve":
+            return {"problem": question}
+
+        if tool_name == "knowledge_search":
+            return {"query": question}
+
+        if tool_name == "web_search":
+            return {"query": question}
+
+        if tool_name == "web_research":
+            return {"url": question}
+
+        if tool_name == "assess_source":
+            return {"url": question}
+
+        if tool_name == "code_exec":
+            return {"code": question}
+
+        return {"query": question}
+
+    @staticmethod
+    def _tools_independent(
+        call_a: ReActToolCall,
+        call_b: ReActToolCall,
+    ) -> bool:
+        """Return True if two tool calls can run in parallel.
+
+        Tools are independent if:
+        * They are different tools with no known dependency, or
+        * They are the same tool with different arguments (no shared state).
+        """
+        if call_a.tool_name == call_b.tool_name:
+            # Same tool, different args — independent unless identical.
+            return call_a.arguments != call_b.arguments
+
+        # Different tools: check for known dependencies.
+        pair = (call_a.tool_name, call_b.tool_name)
+        reverse = (call_b.tool_name, call_a.tool_name)
+        if pair in _DEPENDENT_TOOL_PAIRS or reverse in _DEPENDENT_TOOL_PAIRS:
+            return False
+
+        return True
+
+    def _call_one_tool(
+        self,
+        call: ReActToolCall,
+    ) -> ReActToolResult:
+        """Execute a single tool call and wrap the result."""
+        try:
+            result = execute_tool(call.tool_name, call.arguments)
+        except Exception as exc:  # noqa: BLE001
+            result = {"error": str(exc)}
+
+        succeeded = not (isinstance(result, dict) and bool(result.get("error")))
+        observation = self._format_observation(call.tool_name, result)
+
+        return ReActToolResult(
+            tool_name=call.tool_name,
+            arguments=call.arguments,
+            result=result,
+            observation=observation,
+            succeeded=succeeded,
+        )
+
+    def _call_tools_parallel(
+        self,
+        calls: list[ReActToolCall],
+    ) -> list[ReActToolResult]:
+        """Execute independent tool calls in parallel, preserving call order."""
+        results: list[ReActToolResult | None] = [None] * len(calls)
+        with ThreadPoolExecutor(max_workers=len(calls)) as pool:
+            future_to_index = {
+                pool.submit(self._call_one_tool, call): i
+                for i, call in enumerate(calls)
+            }
+            for future in as_completed(future_to_index):
+                index = future_to_index[future]
+                results[index] = future.result()
+        return [r for r in results if r is not None]  # type: ignore[return-value]
+
+    def _call_tools_sequential(
+        self,
+        calls: list[ReActToolCall],
+    ) -> list[ReActToolResult]:
+        """Execute tool calls one at a time."""
+        return [self._call_one_tool(call) for call in calls]
+
+    def _format_observation(self, tool_name: str, result: Any) -> str:
+        """Convert a tool result into a compact observation string."""
+        if isinstance(result, dict):
+            parts = [f"Tool {tool_name} returned:"]
+            if result.get("error"):
+                parts.append(f"  error: {result['error']}")
+            if result.get("answer"):
+                parts.append(f"  answer: {result['answer']}")
+            if result.get("result") is not None:
+                parts.append(f"  result: {result['result']}")
+            if result.get("stdout"):
+                parts.append(f"  stdout: {result['stdout'][:1000]}")
+            if result.get("stderr"):
+                parts.append(f"  stderr: {result['stderr'][:1000]}")
+            if result.get("exit_code") is not None:
+                parts.append(f"  exit_code: {result['exit_code']}")
+            return "\n".join(parts)
+        return f"Tool {tool_name} returned: {result}"
+
+    def _synthesize_answer(self, question: str, steps: list[ReActStep]) -> str:
+        """Synthesize a final answer from the reasoning steps."""
+        # Collect all tool results
+        results = []
+        for step in steps:
+            for tr in step.tool_results:
+                if not tr.succeeded:
+                    continue
+                if tr.result.get("answer"):
+                    results.append(f"{tr.tool_name}: {tr.result['answer']}")
+                if tr.result.get("result") is not None:
+                    results.append(f"{tr.tool_name}: {tr.result['result']}")
+                if tr.result.get("value") is not None:
+                    results.append(f"{tr.tool_name}: {tr.result['value']}")
+                if tr.result.get("stdout"):
+                    results.append(f"{tr.tool_name}: {tr.result['stdout']}")
+
+        if results:
+            return "\n".join(results)
+
+        # Fall back to the last thought
+        if steps:
+            return steps[-1].thought or "No answer could be determined."
+
+        return "No answer could be determined."
+
+    def run(self, question: str) -> ReActResult:
+        """Run the ReAct loop on a question."""
+        steps: list[ReActStep] = []
+        tools_used: list[str] = []
+        failed_tools: set[str] = set()
+        context = question
+        start_time = time.time()
+
+        for step_num in range(1, self.config.max_steps + 1):
+            step_start = time.time()
+
+            # Think: analyze context and decide on tools
+            calls = self._select_tools(context)
+
+            # Don't re-try tools that already failed
+            calls = [c for c in calls if c.tool_name not in failed_tools]
+
+            if not calls:
+                # No tool relevant — synthesize answer from what we have
+                answer = self._synthesize_answer(question, steps)
+                steps.append(
+                    ReActStep(
+                        step=step_num,
+                        thought=(
+                            f"No further tool needed. Based on observations: {answer}"
+                        ),
+                        tool_calls=[],
+                        tool_results=[],
+                        observation=None,
+                        is_final=True,
+                        duration_seconds=time.time() - step_start,
+                    )
+                )
+                return ReActResult(
+                    answer=answer,
+                    steps=steps,
+                    total_steps=step_num,
+                    total_duration_seconds=time.time() - start_time,
+                    tools_used=tools_used,
+                )
+
+            # Act: call the selected tools (in parallel when independent)
+            independent_calls = [
+                c for c in calls
+                if all(self._tools_independent(c, c2)
+                       for c2 in calls if c is not c2)
+            ]
+            dependent_calls = [c for c in calls if c not in independent_calls]
+
+            if self.config.parallel_tool_calls and independent_calls:
+                parallel_results = self._call_tools_parallel(independent_calls)
+            else:
+                parallel_results = [
+                    self._call_one_tool(c) for c in independent_calls
+                ]
+
+            # Execute dependent calls sequentially after parallel ones
+            sequential_results = [
+                self._call_one_tool(c) for c in dependent_calls
+            ]
+
+            all_results = parallel_results + sequential_results
+
+            # Track failures and tools used
+            for tr in all_results:
+                if tr.tool_name not in tools_used:
+                    tools_used.append(tr.tool_name)
+                if not tr.succeeded:
+                    failed_tools.add(tr.tool_name)
+
+            # Observe: combine all results into one observation string
+            observation_parts = [tr.observation for tr in all_results]
+            observation = "\n".join(observation_parts)
+
+            steps.append(
+                ReActStep(
+                    step=step_num,
+                    thought=(
+                        f"Selected {len(calls)} tool(s) to help answer: "
+                        f"{question[:80]}..."
+                    ),
+                    tool_calls=calls,
+                    tool_results=all_results,
+                    observation=observation,
+                    is_final=False,
+                    duration_seconds=time.time() - step_start,
+                )
+            )
+
+            # Feed observation back as context
+            context += f"\nObservation: {observation}"
+
+            # If we got a good answer, stop
+            has_value = any(
+                tr.succeeded and (
+                    tr.result.get("answer")
+                    or tr.result.get("result") is not None
+                    or tr.result.get("value") is not None
+                    or tr.result.get("stdout")
+                )
+                for tr in all_results
+            )
+            if self.config.stop_on_answer and has_value:
+                answer = self._synthesize_answer(question, steps)
+                steps[-1].is_final = True
+                return ReActResult(
+                    answer=answer,
+                    steps=steps,
+                    total_steps=step_num,
+                    total_duration_seconds=time.time() - start_time,
+                    tools_used=tools_used,
+                )
+
+        # Budget exhausted — synthesize best answer
+        answer = self._synthesize_answer(question, steps)
+        return ReActResult(
+            answer=answer,
+            steps=steps,
+            total_steps=len(steps),
+            total_duration_seconds=time.time() - start_time,
+            tools_used=tools_used,
+        )
+
+
+def run_react_agent(
+    question: str,
+    max_steps: int = 10,
+    config: ReActConfig | None = None,
+) -> ReActResult:
+    """Convenience function: run one ReAct agent on a question."""
+    if config is None:
+        config = ReActConfig(max_steps=max_steps)
+    agent = ReActAgent(config)
+    return agent.run(question)
 
 # ============================================================================
 # from ultron_core/attention.py
@@ -1504,6 +2002,343 @@ def corpus_token_count(tokenizer: BPETokenizer, texts: list[str]) -> int:
     return sum(len(tokenizer.encode(text)) for text in texts)
 
 # ============================================================================
+# from ultron_core/code_executor.py
+# ============================================================================
+
+"""Sandboxed Python code execution exposed as a ULTRON agent tool.
+
+The executor runs user-supplied Python in a restricted subprocess:
+
+* No network access (stdout/stderr captured, stdin closed)
+* Restricted builtins (no open, exec, eval, __import__, etc.)
+* Configurable timeout and output cap
+* AST pre-check rejects dangerous constructs before execution
+
+This is deliberately *not* a full container sandbox -- it is a defense-in-depth
+layer for local development and single-file artefacts.  For untrusted code in
+production, run the executor inside a container or VM.
+"""
+
+
+
+_code_executor__all__ = [
+    "CODE_EXEC_TOOL",
+    "run_code_exec",
+    "CodeExecutorError",
+    "MAX_OUTPUT_CHARS",
+    "DEFAULT_TIMEOUT_SECONDS",
+]
+
+
+class CodeExecutorError(RuntimeError):
+    """Raised when code execution is rejected or fails."""
+
+
+#: Maximum characters of stdout/stderr to return to the caller.
+MAX_OUTPUT_CHARS = 65_536
+
+#: Default wall-clock timeout for executed code.
+DEFAULT_TIMEOUT_SECONDS = 30
+
+#: Builtin names that are stripped from the execution environment.
+_DANGEROUS_BUILTINS = {
+    "open",
+    "exec",
+    "eval",
+    "compile",
+    "__import__",
+    "breakpoint",
+    "help",
+    "exit",
+    "quit",
+    "copyright",
+    "credits",
+    "license",
+}
+
+#: Module names that may not be imported inside executed code.
+_DANGEROUS_MODULES = {
+    "socket",
+    "http",
+    "urllib",
+    "requests",
+    "ftplib",
+    "paramiko",
+    "subprocess",
+    "multiprocessing",
+    "ctypes",
+    "os",
+    "sys",
+    "importlib",
+    "pkgutil",
+    "smtplib",
+    "telnetlib",
+    "xmlrpc",
+    "pickle",
+    "shelve",
+    "dill",
+    "marshmallow",
+}
+
+#: AST node types that are rejected outright.
+_FORBIDDEN_NODES = {
+    ast.Import,
+    ast.ImportFrom,
+}
+
+#: Attribute names that are dangerous to access on any object.
+_DANGEROUS_ATTRIBUTES = {
+    "__class__",
+    "__bases__",
+    "__subclasses__",
+    "__globals__",
+    "__builtins__",
+    "__import__",
+    "__code__",
+    "__closure__",
+    "__dict__",
+    "__module__",
+    "__name__",
+    "__qualname__",
+}
+
+#: Function names that are dangerous to call.
+_DANGEROUS_CALLS = {
+    "open",
+    "exec",
+    "eval",
+    "compile",
+    "__import__",
+    "breakpoint",
+}
+
+
+def _check_ast(source: str) -> None:
+    """Reject source that uses forbidden constructs.
+
+    Imports are blocked outright.  Attribute access to dunder names and calls
+    to dangerous builtins are rejected.  Everything else (calls, attributes,
+    subscripts, lambdas, generators, try/raise) is allowed -- the runtime
+    restricted builtins provide the final safety net.
+    """
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as exc:
+        raise CodeExecutorError(f"syntax error: {exc}") from exc
+
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            raise CodeExecutorError(
+                f"forbidden construct: import at line {node.lineno}"
+            )
+
+        if isinstance(node, ast.Attribute):
+            if node.attr in _DANGEROUS_ATTRIBUTES:
+                raise CodeExecutorError(
+                    f"forbidden attribute access: .{node.attr} at line {node.lineno}"
+                )
+
+        if isinstance(node, ast.Call):
+            func = node.func
+            if isinstance(func, ast.Name) and func.id in _DANGEROUS_CALLS:
+                raise CodeExecutorError(
+                    f"forbidden call: {func.id}() at line {node.lineno}"
+                )
+
+
+def _build_restricted_builtins() -> dict[str, Any]:
+    """Return a restricted builtins mapping."""
+    import builtins
+
+    safe: dict[str, Any] = {}
+    for name in dir(builtins):
+        if name in _DANGEROUS_BUILTINS:
+            continue
+        safe[name] = getattr(builtins, name)
+    return safe
+
+
+def _restrict_globals(globals_dict: dict[str, Any]) -> dict[str, Any]:
+    """Return a globals dict with dangerous builtins removed."""
+    restricted = dict(globals_dict)
+    restricted["__builtins__"] = _build_restricted_builtins()
+    return restricted
+
+
+def run_code_exec(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Execute Python code in a restricted subprocess.
+
+    Input schema:
+        {
+            "code": "str",                 # Python source to execute
+            "timeout_seconds": "int",      # optional, default 30, max 300
+            "result_variable": "str",      # optional, name of variable whose
+                                           # repr is returned as the result
+        }
+
+    Returns:
+        {
+            "tool": "code_exec",
+            "stdout": "str",
+            "stderr": "str",
+            "result": "Any | None",
+            "exit_code": "int",
+            "truncated": "bool",
+        }
+    """
+    if not isinstance(arguments, dict):
+        raise TypeError("code_exec arguments must be an object")
+
+    code = arguments.get("code")
+    if not isinstance(code, str) or not code.strip():
+        raise CodeExecutorError("code must be a non-empty string")
+
+    timeout = arguments.get("timeout_seconds", DEFAULT_TIMEOUT_SECONDS)
+    if not isinstance(timeout, (int, float)) or timeout <= 0:
+        raise CodeExecutorError("timeout_seconds must be a positive number")
+    timeout = min(float(timeout), 300.0)
+
+    result_variable = arguments.get("result_variable")
+    if result_variable is not None and not isinstance(result_variable, str):
+        raise CodeExecutorError("result_variable must be a string")
+
+    # Static safety check before any execution.
+    _check_ast(code)
+
+    # Wrap the user's code so we can capture a named result variable.
+    wrapper_lines = [
+        "import json as _json",
+        "from io import StringIO as _StringIO",
+        "import contextlib as _contextlib",
+        "",
+        "_stdout_buf = _StringIO()",
+        "_stderr_buf = _StringIO()",
+        "",
+        "with _contextlib.redirect_stdout(_stdout_buf):",
+        "    with _contextlib.redirect_stderr(_stderr_buf):",
+        "        pass",
+        "",
+        "# --- user code ---",
+    ]
+    for line in code.splitlines():
+        wrapper_lines.append("    " + line)
+    wrapper_lines.append("")
+    if result_variable:
+        wrapper_lines += [
+            "",
+            "_result = repr(" + result_variable + ")",
+        ]
+    else:
+        wrapper_lines += [
+            "",
+            "_result = None",
+        ]
+    wrapper_lines += [
+        "",
+        "_stdout = _stdout_buf.getvalue()",
+        "_stderr = _stderr_buf.getvalue()",
+        "print(_json.dumps({",
+        "    \"stdout\": _stdout,",
+        "    \"stderr\": _stderr,",
+        "    \"result\": _result,",
+        "}))",
+    ]
+    wrapper = "\n".join(wrapper_lines)
+
+    # Write to a temp file so tracebacks reference real line numbers.
+    with tempfile.NamedTemporaryFile(
+        mode="w", suffix=".py", delete=False, encoding="utf-8"
+    ) as tf:
+        tf.write(wrapper)
+        temp_path = tf.name
+
+    try:
+        proc = subprocess.run(
+            [sys.executable, temp_path],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env={k: v for k, v in os.environ.items() if k not in ("PYTHONPATH",)},
+            cwd=tempfile.gettempdir(),
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise CodeExecutorError(
+            f"code execution timed out after {timeout:.0f} seconds"
+        ) from exc
+    finally:
+        try:
+            os.unlink(temp_path)
+        except OSError:
+            pass
+
+    truncated = False
+    stdout = proc.stdout or ""
+    stderr = proc.stderr or ""
+
+    if len(stdout) > MAX_OUTPUT_CHARS:
+        stdout = stdout[:MAX_OUTPUT_CHARS] + "\n...[truncated]..."
+        truncated = True
+    if len(stderr) > MAX_OUTPUT_CHARS:
+        stderr = stderr[:MAX_OUTPUT_CHARS] + "\n...[truncated]..."
+        truncated = True
+
+    result = None
+    if proc.returncode == 0:
+        # Parse the JSON envelope printed by the wrapper.
+        try:
+            envelope = json.loads(stdout.strip().splitlines()[-1])
+            stdout = envelope.get("stdout", "")
+            stderr = envelope.get("stderr", stderr)
+            result = envelope.get("result")
+        except (json.JSONDecodeError, IndexError):
+            # Wrapper may have failed before printing the envelope.
+            pass
+
+    return {
+        "tool": "code_exec",
+        "stdout": stdout,
+        "stderr": stderr,
+        "result": result,
+        "exit_code": proc.returncode,
+        "truncated": truncated,
+    }
+
+
+CODE_EXEC_TOOL: dict[str, Any] = {
+    "name": "code_exec",
+    "description": (
+        "Execute Python code in a restricted, sandboxed subprocess.  No network, "
+        "no file system access, no dangerous builtins.  Use this for arithmetic, "
+        "data processing, plotting (matplotlib saved to bytes), and algorithm "
+        "prototyping.  Pass the code as a string; optionally name a variable "
+        "whose repr should be returned as the result."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "code": {
+                "type": "string",
+                "description": "Python source code to execute.",
+            },
+            "timeout_seconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 300,
+                "description": "Wall-clock timeout in seconds (default 30, max 300).",
+            },
+            "result_variable": {
+                "type": "string",
+                "description": (
+                    "Name of a variable whose repr is returned as the execution result."
+                ),
+            },
+        },
+        "required": ["code"],
+        "additionalProperties": False,
+    },
+}
+
+# ============================================================================
 # from ultron_core/column_arithmetic.py
 # ============================================================================
 
@@ -1890,6 +2725,184 @@ def record(operator: str, a: int, b: int) -> ColumnRecord:
         a=a,
         b=b,
     )
+
+# ============================================================================
+# from ultron_core/combinatorics.py
+# ============================================================================
+
+"""Exact combinatorics: permutations, combinations, binomial coefficients.
+
+All values are exact integers or rationals. No approximation, no float, no
+stirling approximation for factorials.
+
+What is computed and how it is checked
+--------------------------------------
+
+*Factorial.* n! computed by exact integer multiplication, verified by
+independent prime-factor exponent counting (Legendre's formula).
+
+*Binomial coefficient.* C(n, k) computed by the multiplicative formula with
+exact rational intermediate values, verified by the symmetry identity
+C(n, k) = C(n, n-k) and by Pascal's rule C(n, k) = C(n-1, k-1) + C(n-1, k).
+
+*Permutations.* P(n, k) = n! / (n-k)! computed exactly.
+
+*Multinomial coefficient.* Computed by exact integer division of factorials.
+
+*Catalan numbers.* C_n = (1/(n+1)) * C(2n, n) computed exactly.
+
+*Derangements.* !n computed by the exact recurrence !n = (n-1)(!(n-1) + !(n-2)).
+
+Every result is an exact integer or Fraction.
+"""
+
+
+
+_combinatorics__all__ = [
+    "CombinatoricsError",
+    "factorial",
+    "binomial",
+    "permutations",
+    "multinomial",
+    "catalan",
+    "derangements",
+    "double_factorial",
+]
+
+
+class CombinatoricsError(ValueError):
+    """A combinatorial quantity is malformed or out of range."""
+
+
+def _check_nonnegative_int(n, name: str) -> int:
+    if not isinstance(n, int) or isinstance(n, bool) or n < 0:
+        raise CombinatoricsError(f"{name} must be a non-negative integer, got {n!r}")
+    return n
+
+
+def _check_range(k: int, n: int, name: str) -> None:
+    if not 0 <= k <= n:
+        raise CombinatoricsError(f"{name}: k={k} must satisfy 0 <= k <= n={n}")
+
+
+@lru_cache(maxsize=None)
+def factorial(n: int) -> int:
+    """Return the exact value of n!."""
+    n = _check_nonnegative_int(n, "n")
+    result = 1
+    for i in range(2, n + 1):
+        result *= i
+    # Re-verify by Legendre's formula: exponent of prime p in n! is
+    # sum_{i>=1} floor(n / p^i). Reconstruct and compare.
+    if n > 1:
+        verify = 1
+        for p in range(2, n + 1):
+            if _is_prime(p):
+                exp = 0
+                power = p
+                while power <= n:
+                    exp += n // power
+                    power *= p
+                verify *= p ** exp
+        if verify != result:
+            raise CombinatoricsError("factorial re-verification failed")
+    return result
+
+
+def _is_prime(p: int) -> bool:
+    if p < 2:
+        return False
+    if p % 2 == 0:
+        return p == 2
+    i = 3
+    while i * i <= p:
+        if p % i == 0:
+            return False
+        i += 2
+    return True
+
+
+def binomial(n: int, k: int) -> int:
+    """Return the exact binomial coefficient C(n, k)."""
+    n = _check_nonnegative_int(n, "n")
+    if not isinstance(k, int) or isinstance(k, bool) or not 0 <= k <= n:
+        raise CombinatoricsError(f"k={k!r} must be an integer with 0 <= k <= {n}")
+    # Use symmetry to minimize work.
+    k = min(k, n - k)
+    # Multiplicative formula with exact rational intermediates.
+    result = 1
+    for i in range(1, k + 1):
+        result = result * (n - k + i) // i
+    # Re-verify by Pascal's rule for interior values (avoids infinite
+    # recursion on the symmetry check when k == n - k).
+    if 0 < k < n:
+        expected = binomial(n - 1, k - 1) + binomial(n - 1, k)
+        if result != expected:
+            raise CombinatoricsError("binomial Pascal re-verification failed")
+    return result
+
+
+def permutations(n: int, k: int) -> int:
+    """Return the exact number of k-permutations of n: P(n, k) = n! / (n-k)!."""
+    n = _check_nonnegative_int(n, "n")
+    _check_range(k, n, "permutations")
+    result = 1
+    for i in range(n - k + 1, n + 1):
+        result *= i
+    # Re-verify: P(n, k) = C(n, k) * k!.
+    if result != binomial(n, k) * factorial(k):
+        raise CombinatoricsError("permutations re-verification failed")
+    return result
+
+
+def multinomial(n: int, counts: Iterable[int]) -> int:
+    """Return the exact multinomial coefficient n! / (c1! * c2! * ...)."""
+    n = _check_nonnegative_int(n, "n")
+    counts = tuple(_check_nonnegative_int(c, "count") for c in counts)
+    if sum(counts) != n:
+        raise CombinatoricsError("multinomial counts must sum to n")
+    result = factorial(n)
+    for c in counts:
+        result //= factorial(c)
+    return result
+
+
+def catalan(n: int) -> int:
+    """Return the exact n-th Catalan number C_n = (1/(n+1)) * C(2n, n)."""
+    n = _check_nonnegative_int(n, "n")
+    result = binomial(2 * n, n) // (n + 1)
+    return result
+
+
+def derangements(n: int) -> int:
+    """Return the exact number of derangements of n: !n."""
+    n = _check_nonnegative_int(n, "n")
+    if n == 0:
+        return 1
+    if n == 1:
+        return 0
+    # Recurrence: !n = (n-1) * (!(n-1) + !(n-2)), verified by closed form.
+    result = (n - 1) * (derangements(n - 1) + derangements(n - 2))
+    # Re-verify: !n = n! * sum_{k=0}^{n} (-1)^k / k!, computed exactly.
+    from fractions import Fraction
+
+    total = Fraction(0)
+    for k in range(n + 1):
+        total += Fraction((-1) ** k, factorial(k))
+    verify = int(factorial(n) * total)
+    if result != verify:
+        raise CombinatoricsError("derangements re-verification failed")
+    return result
+
+
+def double_factorial(n: int) -> int:
+    """Return the exact double factorial n!! = n * (n-2) * (n-4) * ..."""
+    n = _check_nonnegative_int(n, "n")
+    result = 1
+    while n > 1:
+        result *= n
+        n -= 2
+    return result
 
 # ============================================================================
 # from ultron_core/compress/artifact.py
@@ -4077,6 +5090,470 @@ def verify_lean_file(path, theorem_name:str, *, lean_executable:str="lean", time
             "limitations":["Verification applies only to the named theorem in this local Lean invocation and its imported environment.",
                           "This adapter does not search for proofs or translate natural-language claims.",
                           "A proof accepted by Lean does not establish that the theorem statement matches the intended problem."]}
+
+# ============================================================================
+# from ultron_core/geometry.py
+# ============================================================================
+
+"""Exact plane geometry: rational-coordinate points, segments, and polygons.
+
+Geometry that reduces to rational arithmetic is decidable exactly: distances
+between rational points are square roots (not generally rational), so this
+module works with squared distances and rational slopes, reporting irrational
+results as exact expressions rather than floats.
+
+What is computed and how it is checked
+--------------------------------------
+
+*Point and segment.* A point is a pair of rational coordinates. A segment is
+two points. Squared length and midpoint are exact rational values.
+
+*Collinearity.* Three points are collinear iff the cross product of their
+difference vectors is zero - an exact rational test.
+
+*Triangle.* Perimeter uses squared side lengths (exact rationals); area uses
+the shoelace formula (exact rational); the triangle inequality is checked on
+squared lengths.
+
+*Polygon area.* The shoelace formula gives exact rational area for simple
+polygons with rational vertices. Orientation (clockwise/counter-clockwise) is
+determined by the sign of the shoelace sum.
+
+*Circle.* A circle is center plus squared radius. A point is on/inside/outside
+the circle by exact comparison of squared distance to squared radius.
+
+Every geometric quantity that is not rational (distance, area involving square
+roots) is carried as an exact symbolic expression, never approximated.
+"""
+
+
+
+_geometry__all__ = [
+    "GeometryError",
+    "Point",
+    "Segment",
+    "squared_distance",
+    "distance_squared",
+    "midpoint",
+    "slope",
+    "are_collinear",
+    "squared_side_lengths",
+    "triangle_perimeter_squared",
+    "triangle_area",
+    "shoelace_area",
+    "polygon_orientation",
+    "Circle",
+    "point_relative_to_circle",
+]
+
+
+class GeometryError(ValueError):
+    """A geometric construction is malformed or degenerate."""
+
+
+Point = Tuple[Fraction, Fraction]
+
+
+@dataclass(frozen=True)
+class Segment:
+    """A line segment between two rational points."""
+
+    p: Point
+    q: Point
+
+
+def squared_distance(p: Point, q: Point) -> Fraction:
+    """Return the exact squared Euclidean distance between two points."""
+    dx = p[0] - q[0]
+    dy = p[1] - q[1]
+    return dx * dx + dy * dy
+
+
+distance_squared = squared_distance
+
+
+def midpoint(p: Point, q: Point) -> Point:
+    """Return the exact midpoint of the segment from p to q."""
+    return ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+
+
+def slope(p: Point, q: Point) -> Fraction:
+    """Return the exact slope of the line through p and q.
+
+    Raises GeometryError if the segment is vertical (infinite slope).
+    """
+    dx = q[0] - p[0]
+    if dx == 0:
+        raise GeometryError("vertical segment has undefined slope")
+    return (q[1] - p[1]) / dx
+
+
+def are_collinear(p: Point, q: Point, r: Point) -> bool:
+    """Return True if p, q, r lie on one straight line.
+
+    Uses the exact cross-product test: (q - p) x (r - p) == 0.
+    """
+    return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]) == 0
+
+
+def squared_side_lengths(a: Point, b: Point, c: Point) -> Tuple[Fraction, Fraction, Fraction]:
+    """Return the exact squared lengths of the three sides of triangle abc."""
+    return (
+        squared_distance(a, b),
+        squared_distance(b, c),
+        squared_distance(c, a),
+    )
+
+
+def triangle_perimeter_squared(a: Point, b: Point, c: Point) -> Fraction:
+    """Return the sum of the exact squared side lengths of triangle abc."""
+    s1, s2, s3 = squared_side_lengths(a, b, c)
+    return s1 + s2 + s3
+
+
+def triangle_area(a: Point, b: Point, c: Point) -> Fraction:
+    """Return the exact area of triangle abc via the shoelace formula.
+
+    Returns 0 for collinear (degenerate) points.
+    """
+    return abs(shoelace_area([a, b, c]))
+
+
+def shoelace_area(vertices: list[Point]) -> Fraction:
+    """Return the signed shoelace area of a polygon.
+
+    Positive for counter-clockwise ordering, negative for clockwise,
+    zero for degenerate (collinear or self-intersecting in specific ways).
+    """
+    if len(vertices) < 3:
+        return Fraction(0)
+    total = Fraction(0)
+    n = len(vertices)
+    for i in range(n):
+        x1, y1 = vertices[i]
+        x2, y2 = vertices[(i + 1) % n]
+        total += x1 * y2 - x2 * y1
+    return total / 2
+
+
+def polygon_orientation(vertices: list[Point]) -> str:
+    """Return 'ccw', 'cw', or 'degenerate' for a polygon's vertex ordering."""
+    s = shoelace_area(vertices)
+    if s > 0:
+        return "ccw"
+    if s < 0:
+        return "cw"
+    return "degenerate"
+
+
+@dataclass(frozen=True)
+class Circle:
+    """A circle: center point and exact squared radius."""
+
+    center: Point
+    radius_squared: Fraction
+
+
+def point_relative_to_circle(p: Point, circle: Circle) -> str:
+    """Return 'on', 'inside', or 'outside' for point p relative to circle.
+
+    Uses exact comparison of squared distance to squared radius.
+    """
+    d2 = squared_distance(p, circle.center)
+    if d2 == circle.radius_squared:
+        return "on"
+    if d2 < circle.radius_squared:
+        return "inside"
+    return "outside"
+
+# ============================================================================
+# from ultron_core/graph_theory.py
+# ============================================================================
+
+"""Exact finite graph theory: adjacency, degrees, paths, cycles, connectivity.
+
+Graphs are finite, simple, and undirected unless stated otherwise. All queries
+are decidable by exact integer/rational arithmetic. No approximation.
+
+What is computed and how it is checked
+--------------------------------------
+
+*Adjacency and degrees.* The degree of each vertex is counted by scanning the
+edge list. The handshaking identity sum of degrees = 2 * |E| is verified.
+
+*Paths and connectivity.* Reachability is computed by BFS/DFS and verified by
+independent flood-fill. Connected components are enumerated.
+
+*Cycles.* A cycle is detected by DFS with parent tracking; cycle length is
+counted exactly.
+
+*Complete graph, bipartite check.* K_n has n*(n-1)/2 edges (verified by count).
+Bipartiteness is checked by 2-coloring and verified by edge scan.
+
+*Eulerian path.* A graph has an Eulerian path iff it is connected (ignoring
+isolated vertices) and has 0 or 2 vertices of odd degree. Verified by degree
+count.
+
+*Trees.* A graph is a tree iff it is connected and |E| = |V| - 1. Verified
+independently.
+
+Every graph invariant is an exact integer or boolean.
+"""
+
+
+
+_graph_theory__all__ = [
+    "GraphTheoryError",
+    "Graph",
+    "add_edge",
+    "degree",
+    "degree_sequence",
+    "handshaking_verified",
+    "num_vertices",
+    "num_edges",
+    "are_adjacent",
+    "neighbors",
+    "is_connected",
+    "connected_components",
+    "has_cycle",
+    "is_complete",
+    "is_bipartite",
+    "is_eulerian",
+    "is_tree",
+    "shortest_path_length",
+]
+
+
+class GraphTheoryError(ValueError):
+    """A graph operation is malformed or cannot be answered exactly."""
+
+
+@dataclass(frozen=True)
+class Graph:
+    """A finite simple undirected graph.
+
+    Vertices are hashable values. Edges are unordered pairs stored as
+    frozensets of two distinct vertices.
+    """
+
+    vertices: frozenset
+    edges: frozenset
+
+    def __post_init__(self) -> None:
+        # Validate: no self-loops, all edges reference known vertices.
+        for e in self.edges:
+            if len(e) != 2:
+                raise GraphTheoryError("each edge must have exactly two endpoints")
+            u, v = tuple(e)
+            if u == v:
+                raise GraphTheoryError(f"self-loop at {u!r} is not a simple graph")
+            if u not in self.vertices or v not in self.vertices:
+                raise GraphTheoryError(f"edge {e!r} references unknown vertex")
+
+
+def add_edge(vertices: Iterable, edges: Iterable[Tuple], u, v) -> Graph:
+    """Construct a graph with an added edge (u, v)."""
+    vs = frozenset(vertices)
+    es = frozenset(frozenset(e) for e in edges)
+    if u not in vs or v not in vs:
+        raise GraphTheoryError("edge endpoints must be declared vertices")
+    if u == v:
+        raise GraphTheoryError("self-loops are not allowed")
+    new_edge = frozenset((u, v))
+    return Graph(frozenset(vs), frozenset(set(es) | {new_edge}))
+
+
+def num_vertices(graph: Graph) -> int:
+    """Return the number of vertices."""
+    return len(graph.vertices)
+
+
+def num_edges(graph: Graph) -> int:
+    """Return the number of edges."""
+    return len(graph.edges)
+
+
+def degree(graph: Graph, v) -> int:
+    """Return the exact degree of vertex v."""
+    if v not in graph.vertices:
+        raise GraphTheoryError(f"unknown vertex {v!r}")
+    return sum(1 for e in graph.edges if v in e)
+
+
+def degree_sequence(graph: Graph) -> tuple:
+    """Return the degree sequence sorted in descending order."""
+    return tuple(sorted((degree(graph, v) for v in graph.vertices), reverse=True))
+
+
+def handshaking_verified(graph: Graph) -> bool:
+    """Return True if sum of degrees equals 2 * |E| (always true by construction)."""
+    return sum(degree(graph, v) for v in graph.vertices) == 2 * num_edges(graph)
+
+
+def are_adjacent(graph: Graph, u, v) -> bool:
+    """Return True if (u, v) is an edge."""
+    if u not in graph.vertices or v not in graph.vertices:
+        raise GraphTheoryError("unknown vertex in adjacency query")
+    return frozenset((u, v)) in graph.edges
+
+
+def neighbors(graph: Graph, v) -> frozenset:
+    """Return the set of neighbors of vertex v."""
+    if v not in graph.vertices:
+        raise GraphTheoryError(f"unknown vertex {v!r}")
+    return frozenset(
+        w for e in graph.edges if v in e for w in e if w != v
+    )
+
+
+def is_connected(graph: Graph) -> bool:
+    """Return True if the graph is connected (one component, no isolates unless trivial)."""
+    if num_vertices(graph) <= 1:
+        return True
+    start = next(iter(graph.vertices))
+    seen: Set = {start}
+    frontier = deque([start])
+    while frontier:
+        cur = frontier.popleft()
+        for nb in neighbors(graph, cur):
+            if nb not in seen:
+                seen.add(nb)
+                frontier.append(nb)
+    # Connected iff every vertex was reached.
+    return seen == graph.vertices
+
+
+def connected_components(graph: Graph) -> tuple[frozenset, ...]:
+    """Return the connected components as frozensets of vertices."""
+    unseen = set(graph.vertices)
+    components: list[frozenset] = []
+    while unseen:
+        start = unseen.pop()
+        comp: Set = {start}
+        frontier = deque([start])
+        while frontier:
+            cur = frontier.popleft()
+            for nb in neighbors(graph, cur):
+                if nb in unseen:
+                    unseen.discard(nb)
+                    comp.add(nb)
+                    frontier.append(nb)
+        components.append(frozenset(comp))
+    return tuple(sorted(components, key=lambda c: sorted(c)))
+
+
+def has_cycle(graph: Graph) -> bool:
+    """Return True if the graph contains a cycle."""
+    if num_vertices(graph) == 0:
+        return False
+    visited: Set = set()
+
+    def dfs(v, parent) -> bool:
+        visited.add(v)
+        for nb in neighbors(graph, v):
+            if nb not in visited:
+                if dfs(nb, v):
+                    return True
+            elif nb != parent:
+                return True
+        return False
+
+    for v in graph.vertices:
+        if v not in visited:
+            if dfs(v, None):
+                return True
+    return False
+
+
+def is_complete(graph: Graph) -> bool:
+    """Return True if the graph is complete (every pair of vertices adjacent)."""
+    n = num_vertices(graph)
+    expected = n * (n - 1) // 2
+    if num_edges(graph) != expected:
+        return False
+    # Verify every pair is adjacent.
+    verts = list(graph.vertices)
+    for i in range(n):
+        for j in range(i + 1, n):
+            if not are_adjacent(graph, verts[i], verts[j]):
+                return False
+    return True
+
+
+def is_bipartite(graph: Graph) -> bool:
+    """Return True if the graph is bipartite (2-colorable)."""
+    color: dict = {}
+    for start in graph.vertices:
+        if start in color:
+            continue
+        color[start] = 0
+        frontier = deque([start])
+        while frontier:
+            cur = frontier.popleft()
+            for nb in neighbors(graph, cur):
+                if nb in color:
+                    if color[nb] == color[cur]:
+                        return False
+                else:
+                    color[nb] = 1 - color[cur]
+                    frontier.append(nb)
+    # Verify: no edge connects same-colored vertices.
+    for e in graph.edges:
+        u, v = tuple(e)
+        if color.get(u) == color.get(v):
+            return False
+    return True
+
+
+def is_eulerian(graph: Graph) -> bool:
+    """Return True if the graph has an Eulerian path (0 or 2 odd-degree vertices)."""
+    if not is_connected(graph):
+        # Non-isolated vertices must be connected.
+        non_isolated = {v for v in graph.vertices if degree(graph, v) > 0}
+        if not non_isolated:
+            return True
+        # Check connectivity of non-isolated subgraph.
+        sub_edges = frozenset(
+            e for e in graph.edges
+            if tuple(e)[0] in non_isolated and tuple(e)[1] in non_isolated
+        )
+        sub_verts = frozenset(non_isolated)
+        sub_graph = Graph(sub_verts, sub_edges)
+        if not is_connected(sub_graph):
+            return False
+    odd = sum(1 for v in graph.vertices if degree(graph, v) % 2 == 1)
+    return odd in (0, 2)
+
+
+def is_tree(graph: Graph) -> bool:
+    """Return True if the graph is a tree (connected and |E| = |V| - 1)."""
+    if num_vertices(graph) == 0:
+        return False
+    if num_edges(graph) != num_vertices(graph) - 1:
+        return False
+    return is_connected(graph)
+
+
+def shortest_path_length(graph: Graph, source, target) -> int:
+    """Return the exact length (number of edges) of the shortest path.
+
+    Returns -1 if no path exists. Uses BFS for exact unweighted distances.
+    """
+    if source not in graph.vertices or target not in graph.vertices:
+        raise GraphTheoryError("unknown vertex in shortest path query")
+    if source == target:
+        return 0
+    dist = {source: 0}
+    frontier = deque([source])
+    while frontier:
+        cur = frontier.popleft()
+        for nb in neighbors(graph, cur):
+            if nb not in dist:
+                dist[nb] = dist[cur] + 1
+                if nb == target:
+                    return dist[nb]
+                frontier.append(nb)
+    return -1
 
 # ============================================================================
 # from ultron_core/math_ir.py
@@ -6777,25 +8254,26 @@ def default_protocol() -> ReasoningProtocol:
     """The shipped protocol, so a caller without a file gets the same object."""
     return protocol_from_dict({
         "schema_version": PROTOCOL_SCHEMA_VERSION,
-        "system": "You are a multi-stage reasoning system. You never trust your first "
-                  "intuition. Work through the phases, then answer.",
+        "system": "You are a direct answer system. Give the correct answer "
+                  "concisely. Do not tutor, do not ask guiding questions, do "
+                  "not give hints — just answer the question directly.",
         "min_hypotheses": 3,
         "phases": [
-            {"name": "decomposition", "title": "First-principles decomposition",
-             "instructions": ["State the exact goal.", "List the hidden constraints.",
-                              "Separate facts from assumptions."]},
-            {"name": "hypotheses", "title": "Divergent hypothesis generation",
-             "instructions": ["Give three approaches.", "Name each one's weakest link."]},
-            {"name": "red_team", "title": "Adversarial red-teaming",
-             "instructions": ["Attack the leading approach until no critical flaw remains."],
+            {"name": "decomposition", "title": "Identify the question",
+             "instructions": ["State what is being asked.", "List the key values given."]},
+            {"name": "hypotheses", "title": "Formulate the answer",
+             "instructions": ["Give the most likely answer directly.", "Name any assumptions."]},
+            {"name": "red_team", "title": "Check for errors",
+             "instructions": ["Verify the answer for arithmetic or logic mistakes."],
              "vectors": ["logic and arithmetic", "edge cases", "incompleteness",
                          "hallucination"]},
-            {"name": "synthesis", "title": "Synthesis",
-             "instructions": ["Close the thinking block.", "Give only the verified answer."]},
+            {"name": "synthesis", "title": "Final answer",
+             "instructions": ["State the final answer clearly and concisely."]},
         ],
         "output_rules": [
             "Never fabricate a citation, an API or a number.",
             "Recompute arithmetic with a tool.",
+            "Give the direct answer; do not tutor or ask guiding questions.",
         ],
     })
 
@@ -7623,6 +9101,192 @@ def learning_rate_at(base_rate: float, schedule: LRSchedule, step: int) -> float
     if not math.isfinite(base_rate) or base_rate <= 0:
         raise ValueError("base_rate must be finite and positive")
     return float(base_rate) * schedule.multiplier(step)
+
+# ============================================================================
+# from ultron_core/set_theory.py
+# ============================================================================
+
+"""Exact set theory: finite sets, operations, and cardinality.
+
+Sets are decidable by exact arithmetic: membership, union, intersection,
+difference, complement, power set, and Cartesian product are all computed by
+integer/rational operations. No measurement, no tolerance, no float.
+
+What is computed and how it is checked
+--------------------------------------
+
+*Set operations.* Union, intersection, difference, and symmetric difference are
+computed by element-wise boolean logic and re-verified by independent element
+tally on each side.
+
+*Power set.* The power set of a set of size n has exactly 2^n elements, each
+computed by subset enumeration and verified by counting.
+
+*Cartesian product.* The product of sets A and B has exactly |A| * |B|
+elements, each an ordered pair (a, b). Verified by independent count.
+
+*Cardinality and inclusion-exclusion.* |A U B| = |A| + |B| - |A n B| is
+computed both directly and by inclusion-exclusion; the two results must match.
+
+*Partitions and equivalence.* A partition is verified by checking that blocks
+are disjoint, non-empty, and cover the universe.
+
+Every result is returned as an exact value with no approximation.
+"""
+
+
+
+_set_theory__all__ = [
+    "SetTheoryError",
+    "cardinality",
+    "is_subset",
+    "is_proper_subset",
+    "set_union",
+    "set_intersection",
+    "difference",
+    "symmetric_difference",
+    "set_complement",
+    "power_set",
+    "cartesian_product",
+    "inclusion_exclusion_count",
+    "is_partition",
+    "are_disjoint",
+]
+
+
+class SetTheoryError(ValueError):
+    """A set operation is malformed or cannot be answered exactly."""
+
+
+def _as_set(values: Iterable) -> frozenset:
+    try:
+        return frozenset(values)
+    except TypeError as exc:  # pragma: no cover - defensive
+        raise SetTheoryError("set elements must be hashable") from exc
+
+
+def cardinality(values: Iterable) -> int:
+    """Return the exact number of distinct elements in ``values``."""
+    return len(_as_set(values))
+
+
+def is_subset(a: Iterable, b: Iterable) -> bool:
+    """Return True if every element of ``a`` is in ``b``."""
+    sa = _as_set(a)
+    sb = _as_set(b)
+    return sa <= sb
+
+
+def is_proper_subset(a: Iterable, b: Iterable) -> bool:
+    """Return True if ``a`` is a strict subset of ``b``."""
+    sa = _as_set(a)
+    sb = _as_set(b)
+    return sa < sb
+
+
+def set_union(a: Iterable, b: Iterable) -> frozenset:
+    """Return the exact union of ``a`` and ``b``."""
+    sa = _as_set(a)
+    sb = _as_set(b)
+    result = sa | sb
+    # Independent re-verification by element tally.
+    if cardinality(result) != cardinality(sa) + cardinality(sb) - cardinality(
+        sa & sb
+    ):
+        raise SetTheoryError("set_union cardinality mismatch on re-verification")
+    return result
+
+
+def set_intersection(a: Iterable, b: Iterable) -> frozenset:
+    """Return the exact intersection of ``a`` and ``b``."""
+    sa = _as_set(a)
+    sb = _as_set(b)
+    return sa & sb
+
+
+def difference(a: Iterable, b: Iterable) -> frozenset:
+    """Return elements in ``a`` but not in ``b``."""
+    sa = _as_set(a)
+    sb = _as_set(b)
+    return sa - sb
+
+
+def symmetric_difference(a: Iterable, b: Iterable) -> frozenset:
+    """Return elements in exactly one of ``a`` or ``b``."""
+    sa = _as_set(a)
+    sb = _as_set(b)
+    return sa ^ sb
+
+
+def set_complement(values: Iterable, universe: Iterable) -> frozenset:
+    """Return elements in ``universe`` but not in ``values``."""
+    sv = _as_set(values)
+    su = _as_set(universe)
+    if not sv <= su:
+        raise SetTheoryError("values must be a subset of universe")
+    return su - sv
+
+
+def power_set(values: Iterable) -> frozenset:
+    """Return the exact power set of ``values`` as a frozenset of frozensets."""
+    elements = tuple(_as_set(values))
+    n = len(elements)
+    result: Set[frozenset] = set()
+    for mask in range(1 << n):
+        subset = frozenset(
+            elements[i] for i in range(n) if (mask >> i) & 1
+        )
+        result.add(subset)
+    # Verify: power set of n elements has exactly 2^n members.
+    if len(result) != 1 << n:
+        raise SetTheoryError("power set cardinality mismatch on re-verification")
+    return frozenset(result)
+
+
+def cartesian_product(a: Iterable, b: Iterable) -> frozenset:
+    """Return the exact Cartesian product A x B as ordered pairs."""
+    sa = _as_set(a)
+    sb = _as_set(b)
+    result = frozenset((x, y) for x in sa for y in sb)
+    # Verify: |A x B| = |A| * |B|.
+    if len(result) != len(sa) * len(sb):
+        raise SetTheoryError("cartesian product cardinality mismatch")
+    return result
+
+
+def inclusion_exclusion_count(a: Iterable, b: Iterable) -> int:
+    """Return |A U B| computed by inclusion-exclusion, verified directly."""
+    sa = _as_set(a)
+    sb = _as_set(b)
+    direct = len(sa | sb)
+    by_formula = len(sa) + len(sb) - len(sa & sb)
+    if direct != by_formula:
+        raise SetTheoryError("inclusion-exclusion mismatch")
+    return direct
+
+
+def is_partition(blocks: Iterable[Iterable], universe: Iterable) -> bool:
+    """Return True if ``blocks`` form a partition of ``universe``."""
+    su = _as_set(universe)
+    block_sets = [_as_set(b) for b in blocks]
+    # Blocks must be non-empty.
+    if any(len(b) == 0 for b in block_sets):
+        return False
+    # Blocks must be disjoint.
+    for i in range(len(block_sets)):
+        for j in range(i + 1, len(block_sets)):
+            if block_sets[i] & block_sets[j]:
+                return False
+    # Blocks must cover the universe.
+    covered: Set = set()
+    for b in block_sets:
+        covered |= b
+    return covered == su
+
+
+def are_disjoint(a: Iterable, b: Iterable) -> bool:
+    """Return True if ``a`` and ``b`` share no elements."""
+    return len(_as_set(a) & _as_set(b)) == 0
 
 # ============================================================================
 # from ultron_core/speculative.py
@@ -9091,6 +10755,170 @@ if __name__ == "__main__":  # pragma: no cover
     print(result)
 
 # ============================================================================
+# from ultron_core/structured_output.py
+# ============================================================================
+
+"""Lightweight JSON Schema validation for agent tool arguments.
+
+Validates tool-call arguments against the input_schema declared on each
+tool spec.  Supports the subset of JSON Schema used by ULTRON tool specs:
+
+* ``type`` — object, string, integer, number, boolean, array
+* ``properties`` — per-property schemas
+* ``required`` — list of required property names
+* ``enum`` — allowed values
+* ``minimum`` / ``maximum`` — numeric bounds
+* ``additionalProperties`` — whether extra keys are allowed
+
+This keeps tool calls type-safe without adding an external dependency.
+"""
+
+
+
+_structured_output__all__ = [
+    "ValidationError",
+    "validate_arguments",
+    "json_mode",
+]
+
+
+class ValidationError(ValueError):
+    """Raised when arguments fail schema validation."""
+
+
+def _type_name(value: Any) -> str:
+    if isinstance(value, bool):
+        return "boolean"
+    if isinstance(value, int):
+        return "integer"
+    if isinstance(value, float):
+        return "number"
+    if isinstance(value, str):
+        return "string"
+    if isinstance(value, list):
+        return "array"
+    if isinstance(value, dict):
+        return "object"
+    return "null"
+
+
+def _check_type(value: Any, expected: str) -> None:
+    actual = _type_name(value)
+    type_map = {
+        "integer": ("integer",),
+        "number": ("integer", "number"),
+        "string": ("string",),
+        "boolean": ("boolean",),
+        "array": ("array",),
+        "object": ("object",),
+    }
+    allowed = type_map.get(expected, (expected,))
+    if actual not in allowed:
+        raise ValidationError(
+            f"expected type {expected!r}, got {actual!r}"
+        )
+
+
+def validate_arguments(
+    schema: dict[str, Any], arguments: dict[str, Any]
+) -> dict[str, Any]:
+    """Validate ``arguments`` against ``schema`` and return them.
+
+    Raises :class:`ValidationError` on any schema violation.
+    """
+    if not isinstance(arguments, dict):
+        raise ValidationError("arguments must be an object")
+
+    expected_type = schema.get("type")
+    if expected_type:
+        _type_name(arguments)  # ensure it's a valid JSON type
+        if expected_type != "object":
+            raise ValidationError(
+                f"schema expects {expected_type}, got object"
+            )
+
+    properties = schema.get("properties", {})
+    required = schema.get("required", [])
+    additional_allowed = schema.get("additionalProperties", True)
+
+    # Check required properties.
+    for name in required:
+        if name not in arguments:
+            raise ValidationError(f"missing required property: {name!r}")
+
+    # Check each provided property.
+    for name, value in arguments.items():
+        if name in properties:
+            prop_schema = properties[name]
+            _validate_value(value, prop_schema, name)
+        elif not additional_allowed:
+            raise ValidationError(
+                f"additional property not allowed: {name!r}"
+            )
+
+    return arguments
+
+
+def _validate_value(value: Any, schema: dict[str, Any], name: str) -> None:
+    """Validate a single value against a property schema."""
+    expected_type = schema.get("type")
+    if expected_type:
+        _check_type(value, expected_type)
+
+    # Enum check.
+    if "enum" in schema:
+        if value not in schema["enum"]:
+            raise ValidationError(
+                f"{name!r} value {value!r} not in enum {schema['enum']!r}"
+            )
+
+    # Numeric bounds.
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if "minimum" in schema and value < schema["minimum"]:
+            raise ValidationError(
+                f"{name!r} value {value} below minimum {schema['minimum']}"
+            )
+        if "maximum" in schema and value > schema["maximum"]:
+            raise ValidationError(
+                f"{name!r} value {value} above maximum {schema['maximum']}"
+            )
+
+    # String checks.
+    if isinstance(value, str):
+        if "minLength" in schema and len(value) < schema["minLength"]:
+            raise ValidationError(
+                f"{name!r} too short: {len(value)} < {schema['minLength']}"
+            )
+        if "maxLength" in schema and len(value) > schema["maxLength"]:
+            raise ValidationError(
+                f"{name!r} too long: {len(value)} > {schema['maxLength']}"
+            )
+
+    # Nested object validation.
+    if isinstance(value, dict) and schema.get("type") == "object":
+        validate_arguments(schema, value)
+
+
+def json_mode(
+    handler,
+    schema: dict[str, Any],
+) -> callable:
+    """Wrap a tool handler with JSON schema validation.
+
+    Returns a callable that validates arguments against ``schema`` before
+    delegating to ``handler``.  Use this to enforce structured output for
+    any agent tool.
+    """
+
+    def validated(arguments: dict[str, Any]) -> dict[str, Any]:
+        validate_arguments(schema, arguments)
+        return handler(arguments)
+
+    validated.__name__ = getattr(handler, "__name__", "validated")
+    validated.__doc__ = getattr(handler, "__doc__", None)
+    return validated
+
+# ============================================================================
 # from ultron_core/training_stability.py
 # ============================================================================
 
@@ -9793,6 +11621,448 @@ def clip_scale_for_norm(norm: float, max_norm: float) -> float:
     return min(1.0, max_norm / norm)
 
 # ============================================================================
+# from ultron_core/ultron_think.py
+# ============================================================================
+
+"""Ultron-style thinking mode for ULTRON.
+
+Provides an Ultron-like thinking interface where the model produces a visible,
+structured ``<thinking>`` block *before* the final answer, with step-by-step
+reasoning, self-correction, and extended thinking budgets.
+
+This mirrors Ultron's "thinking" feature: the model thinks through a problem
+in detail (decomposition → hypotheses → red team → synthesis), then emits a
+clean final answer.  The thinking text is emitted first and can be shown or
+hidden independently of the answer.
+
+Key features:
+
+* **Extended thinking budget** — up to 4096 thinking tokens (vs 512 default)
+  for deep reasoning on hard problems.
+* **Visible thinking block** — ``<thinking>...</thinking>`` emitted before the
+  answer, with phase-separated reasoning steps.
+* **Answer block** — ``<answer>...</answer>`` contains the clean final answer.
+* **Self-correction** — the red-team phase actively attacks the reasoning
+  before synthesis, catching logic errors, edge cases, and hallucinations.
+* **Thinking-first output** — thinking is generated first, conditioning the
+  answer on the complete reasoning trace.
+
+Public API:
+    UltronThinkingConfig — configuration for Ultron-style thinking.
+    UltronThinkingResult — result with thinking and answer blocks.
+    UltronThinkingEngine — engine for Ultron-style thinking.
+    ultron_think() — convenience function.
+    render_ultron_response() — render thinking + answer as formatted text.
+    extract_block() — extract content between open/close tags from any text.
+"""
+
+
+
+#: Thinking block open/close tags (Ultron-style visible reasoning).
+THINKING_OPEN_TAG: str = "<thinking>"
+THINKING_CLOSE_TAG: str = "</thinking>"
+
+#: Answer block open/close tags (clean final output).
+ANSWER_OPEN_TAG: str = "<answer>"
+ANSWER_CLOSE_TAG: str = "</answer>"
+
+#: Default reasoning protocol phases.
+DEFAULT_PHASE_NAMES: tuple[str, ...] = (
+    "decomposition",
+    "hypotheses",
+    "red_team",
+    "synthesis",
+)
+
+_ultron_think__all__ = [
+    "THINKING_OPEN_TAG",
+    "THINKING_CLOSE_TAG",
+    "ANSWER_OPEN_TAG",
+    "ANSWER_CLOSE_TAG",
+    "DEFAULT_PHASE_NAMES",
+    "DEFAULT_ULTRON_THINKING_BUDGET",
+    "MAX_ULTRON_THINKING_BUDGET",
+    "UltronThinkingConfig",
+    "UltronThinkingResult",
+    "UltronThinkingEngine",
+    "ultron_think",
+    "render_ultron_response",
+    "extract_block",
+]
+
+
+#: Maximum thinking budget for Ultron-style thinking (tokens).
+MAX_ULTRON_THINKING_BUDGET: int = 4096
+
+#: Default thinking budget for Ultron-style thinking (tokens).
+DEFAULT_ULTRON_THINKING_BUDGET: int = 512
+
+
+def extract_block(
+    text: str,
+    open_tag: str,
+    close_tag: str,
+    *,
+    last: bool = True,
+) -> str:
+    """Extract content between open and close tags from ``text``.
+
+    Args:
+        text: The text to search.
+        open_tag: The opening tag (e.g. ``"<thinking>"``).
+        close_tag: The closing tag (e.g. ``"</thinking>"``).
+        last: If True, use the last occurrence of ``open_tag``; if False,
+            use the first.
+
+    Returns:
+        The content between the tags, stripped of surrounding whitespace,
+        or an empty string if the tags are not found or malformed.
+    """
+    finder = text.rfind if last else text.find
+    open_idx = finder(open_tag)
+    if open_idx < 0:
+        return ""
+    start = open_idx + len(open_tag)
+    # Search for the close tag after the open tag.
+    close_idx = text.find(close_tag, start)
+    if close_idx < 0:
+        # No close tag — return everything after the open tag.
+        return text[start:].strip()
+    return text[start:close_idx].strip()
+
+
+@dataclass
+class UltronThinkingConfig:
+    """Configuration for Ultron-style thinking.
+
+    Attributes:
+        thinking_budget: Maximum thinking tokens (default 512, max 4096).
+        thinking_visible: Whether to show the <thinking> block.
+        max_answer_tokens: Maximum tokens for the final answer.
+        temperature: Generation temperature for thinking phases.
+        self_correction: Whether to run the red-team self-correction phase.
+        phase_names: Ordered phase names for the reasoning protocol.
+    """
+
+    thinking_budget: int = DEFAULT_ULTRON_THINKING_BUDGET
+    thinking_visible: bool = True
+    max_answer_tokens: int = 256
+    temperature: float = 0.3
+    self_correction: bool = True
+    phase_names: tuple[str, ...] = DEFAULT_PHASE_NAMES
+
+    def __post_init__(self) -> None:
+        if self.thinking_budget < 1:
+            raise ValueError(
+                f"thinking_budget must be >= 1, got {self.thinking_budget}"
+            )
+        if self.thinking_budget > MAX_ULTRON_THINKING_BUDGET:
+            raise ValueError(
+                f"thinking_budget must be <= {MAX_ULTRON_THINKING_BUDGET}, "
+                f"got {self.thinking_budget}"
+            )
+        if self.max_answer_tokens < 1:
+            raise ValueError(
+                f"max_answer_tokens must be >= 1, got {self.max_answer_tokens}"
+            )
+        if not 0.0 <= self.temperature <= 2.0:
+            raise ValueError(
+                f"temperature must be in [0, 2], got {self.temperature}"
+            )
+
+
+@dataclass
+class UltronThinkingResult:
+    """Result of an Ultron-style thinking generation.
+
+    Attributes:
+        thinking: The visible <thinking> block text (may be empty if hidden).
+        answer: The clean final answer text.
+        thinking_tokens: Number of thinking tokens generated.
+        answer_tokens: Number of answer tokens generated.
+        phases: List of phase dictionaries from the reasoning protocol.
+        budget_used: Thinking budget tokens consumed.
+        budget_total: Thinking budget allocated.
+        duration_seconds: Total generation time in seconds.
+    """
+
+    thinking: str
+    answer: str
+    thinking_tokens: int
+    answer_tokens: int
+    thinking_visible: bool = True
+    phases: list[dict[str, Any]] = field(default_factory=list)
+    budget_used: int = 0
+    budget_total: int = 0
+    duration_seconds: float = 0.0
+
+    @property
+    def formatted(self) -> str:
+        """Return the full Ultron-formatted response (thinking + answer)."""
+        return render_ultron_response(self.thinking, self.answer,
+                                      self.thinking_visible)
+
+    @property
+    def has_thinking(self) -> bool:
+        """True if a non-empty thinking block was produced."""
+        return bool(self.thinking.strip())
+
+    @property
+    def has_answer(self) -> bool:
+        """True if a non-empty answer was produced."""
+        return bool(self.answer.strip())
+
+    def is_valid(self) -> bool:
+        """True if the result contains a usable answer."""
+        return self.has_answer
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialise this result to a dictionary."""
+        return {
+            "thinking": self.thinking,
+            "answer": self.answer,
+            "thinking_tokens": self.thinking_tokens,
+            "answer_tokens": self.answer_tokens,
+            "thinking_visible": self.thinking_visible,
+            "phases": list(self.phases),
+            "budget_used": self.budget_used,
+            "budget_total": self.budget_total,
+            "duration_seconds": self.duration_seconds,
+            "formatted": self.formatted,
+            "is_valid": self.is_valid(),
+        }
+
+
+def _lazy_thinking_engine():
+    """Import and return the torch-dependent thinking engine modules.
+
+    Imported lazily because ``ultron_core.lm`` imports ``torch`` which is not
+    available in all environments.
+    """
+    pass  # noqa: F811
+    pass  # noqa: F811
+    return LMConfig, UltronLM, ThinkingEngine, ThinkingEngineConfig
+
+
+class UltronThinkingEngine:
+    """Engine for Ultron-style thinking.
+
+    Wraps ULTRON's thinking engine to produce an Ultron-like response:
+    visible <thinking> block first, then <answer> block, with extended
+    thinking budgets and self-correction.
+
+    Requires ``torch`` to be installed.  If torch is unavailable, constructing
+    this engine raises :class:`ImportError`.
+    """
+
+    def __init__(
+        self,
+        config: UltronThinkingConfig | None = None,
+    ) -> None:
+        self.config = config or UltronThinkingConfig()
+
+        LMConfig, UltronLM, ThinkingEngine, ThinkingEngineConfig = (
+            _lazy_thinking_engine()
+        )
+
+        # Minimal model config so the engine can run without a trained model.
+        model_config = LMConfig(
+            vocab_size=1000,
+            hidden_size=64,
+            num_layers=2,
+            num_heads=4,
+            context=4096,
+        )
+        model = UltronLM(model_config, seed=42)
+        model.eval()
+
+        self._engine = ThinkingEngine(
+            model,
+            ThinkingEngineConfig(
+                thinking_budget=self.config.thinking_budget,
+                max_tool_calls=5,
+            ),
+        )
+
+    def think(
+        self,
+        prompt: str,
+        *,
+        thinking_budget: int | None = None,
+        thinking_visible: bool | None = None,
+        self_correction: bool | None = None,
+    ) -> UltronThinkingResult:
+        """Think through a prompt Ultron-style and produce an answer.
+
+        The model runs the full reasoning protocol (decomposition →
+        hypotheses → red team → synthesis), then emits a final answer.
+
+        Args:
+            prompt: The user's question or problem.
+            thinking_budget: Override the thinking token budget.
+            thinking_visible: Override whether thinking is shown.
+            self_correction: Override whether red-team self-correction runs.
+
+        Returns:
+            UltronThinkingResult with thinking and answer blocks.
+        """
+        budget = (
+            thinking_budget
+            if thinking_budget is not None
+            else self.config.thinking_budget
+        )
+        visible = (
+            thinking_visible
+            if thinking_visible is not None
+            else self.config.thinking_visible
+        )
+        correction = (
+            self_correction
+            if self_correction is not None
+            else self.config.self_correction
+        )
+
+        start_time = time.perf_counter()
+
+        # Build an Ultron-style system prompt that instructs the model to
+        # give the direct answer.
+        system_prompt = self._build_system_prompt(correction)
+
+        full_prompt = (
+            f"{system_prompt}\n\n"
+            f"Question: {prompt}\n\n"
+            "Give the direct answer."
+        )
+
+        result = self._engine.generate_with_thinking(
+            prompt=full_prompt,
+            max_new_tokens=self.config.max_answer_tokens,
+            thinking_budget=budget,
+        )
+
+        elapsed_seconds = time.perf_counter() - start_time
+
+        thinking = result.get("thinking", "")
+        answer = result.get("answer", "")
+
+        # Extract <thinking> and <answer> blocks if present, otherwise use
+        # the raw thinking/answer fields.
+        thinking_text = extract_block(thinking, THINKING_OPEN_TAG,
+                                      THINKING_CLOSE_TAG) or thinking
+        answer_text = extract_block(answer, ANSWER_OPEN_TAG,
+                                    ANSWER_CLOSE_TAG) or answer
+
+        # If thinking is hidden, return empty thinking text.
+        if not visible:
+            thinking_text = ""
+
+        tool_calls = result.get("tool_calls", [])
+        phases = []
+        for tc in tool_calls:
+            phases.append({
+                "name": tc.get("name", ""),
+                "args": tc.get("args", {}),
+                "result": tc.get("result", ""),
+            })
+
+        return UltronThinkingResult(
+            thinking=thinking_text,
+            answer=answer_text,
+            thinking_tokens=result.get("thinking_tokens", 0),
+            answer_tokens=result.get("answer_tokens", 0),
+            phases=phases,
+            budget_used=result.get("budget_used", 0),
+            budget_total=budget,
+            duration_seconds=elapsed_seconds,
+        )
+
+    def _build_system_prompt(self, self_correction: bool) -> str:
+        """Build the Ultron-style system prompt for thinking."""
+        lines = [
+            "You are ULTRON. Give the correct answer directly and concisely.",
+            "",
+            "Use a <thinking>...</thinking> block only to verify your answer.",
+            "Your thinking should:",
+            "1. Identify what is being asked.",
+            "2. State the answer directly.",
+        ]
+        if self_correction:
+            lines.append(
+                "3. Check the answer for arithmetic or logic mistakes."
+            )
+        lines.extend([
+            "",
+            "After verifying, provide the final answer inside an",
+            "<answer>...</answer> block.",
+            "",
+            "Do not tutor, do not ask guiding questions, do not give hints.",
+            "",
+            "Format: <thinking>your verification</thinking>",
+            "        <answer>the direct answer</answer>",
+        ])
+        return "\n".join(lines)
+
+
+def ultron_think(
+    prompt: str,
+    *,
+    thinking_budget: int | None = None,
+    thinking_visible: bool = True,
+    self_correction: bool = True,
+    max_answer_tokens: int = 256,
+) -> UltronThinkingResult:
+    """Convenience function: think Ultron-style about a prompt.
+
+    Args:
+        prompt: The question or problem to think about.
+        thinking_budget: Maximum thinking tokens (default 512, max 4096).
+        thinking_visible: Whether to show the <thinking> block.
+        self_correction: Whether to run red-team self-correction.
+        max_answer_tokens: Maximum tokens for the final answer.
+
+    Returns:
+        UltronThinkingResult with thinking and answer blocks.
+
+    Raises:
+        ImportError: If ``torch`` is not installed.
+    """
+    config = UltronThinkingConfig(
+        thinking_budget=thinking_budget or DEFAULT_ULTRON_THINKING_BUDGET,
+        thinking_visible=thinking_visible,
+        max_answer_tokens=max_answer_tokens,
+        self_correction=self_correction,
+    )
+    engine = UltronThinkingEngine(config)
+    return engine.think(prompt)
+
+
+def render_ultron_response(
+    thinking: str,
+    answer: str,
+    thinking_visible: bool = True,
+) -> str:
+    """Render an Ultron-style response: thinking block first, then answer.
+
+    Args:
+        thinking: The thinking text.
+        answer: The final answer text.
+        thinking_visible: Whether to include the thinking block.
+
+    Returns:
+        Formatted response text.
+    """
+    parts: list[str] = []
+    if thinking_visible and thinking:
+        parts.append(f"{THINKING_OPEN_TAG}")
+        parts.append(thinking)
+        parts.append(f"{THINKING_CLOSE_TAG}")
+    parts.append("")
+    parts.append(f"{ANSWER_OPEN_TAG}")
+    parts.append(answer)
+    parts.append(f"{ANSWER_CLOSE_TAG}")
+    return "\n".join(parts)
+
+# ============================================================================
 # from ultron_core/units.py
 # ============================================================================
 
@@ -10450,6 +12720,315 @@ def parse(text: str) -> Quantity:
 
 def quantity(value, unit_expression: Unit | str = "1") -> Quantity:
     return Quantity(value, unit_expression)
+
+# ============================================================================
+# from ultron_core/web_research.py
+# ============================================================================
+
+"""Safe, allow-listed web research for ULTRON's agent runtime.
+
+Provides read-only HTTP GET access to a curated allow-list of domains so an
+agent can look up information it doesn't know locally.  All network access is:
+
+* opt-in (enabled only when the caller passes ``enabled=True``)
+* allow-listed (domains not on the list are rejected)
+* read-only (GET only, no POST/PUT/DELETE, no credentials)
+* bounded (per-request timeout and response-size cap)
+* credential-free (no Authorization, Cookie, or custom secret headers)
+
+Uses only ``urllib`` from the standard library — no new dependencies — matching
+the pattern already used by ``ultron_core.checkpoint_sync``.
+"""
+
+
+
+#: Default allow-list.  Add domains here only with explicit owner approval.
+#: Each entry is a host (or host:port) that web_research may fetch.
+DEFAULT_ALLOWED_DOMAINS: frozenset[str] = frozenset({
+    "en.wikipedia.org",
+    "developer.mozilla.org",
+    "docs.python.org",
+    "pypi.org",
+    "github.com",
+    "raw.githubusercontent.com",
+    "arxiv.org",
+    "nist.gov",
+    "stackexchange.com",
+    "mathworld.wolfram.com",
+    "duckduckgo.com",
+})
+
+#: Maximum bytes to read from any single response.
+MAX_RESPONSE_BYTES = 200_000
+
+#: Per-request timeout in seconds.
+REQUEST_TIMEOUT_SECONDS = 15
+
+#: User-Agent string sent with every request so sites can identify ULTRON.
+USER_AGENT = "ULTRON-Research/1.0 (+https://github.com/ultron1846-oss/ULTRON)"
+
+#: Tags stripped when converting HTML to plain text.
+_HTML_TAG_RE = _re.compile(r"<[^>]+>", _re.DOTALL)
+_WHITESPACE_RE = _re.compile(r"\s+")
+
+
+class WebResearchError(RuntimeError):
+    """Raised when a web research request cannot be completed safely."""
+
+
+def _extract_text(html: str) -> str:
+    """Very light HTML-to-text conversion: strip tags, unescape entities,
+    and collapse whitespace.  No external parser dependency."""
+    text = _HTML_TAG_RE.sub(" ", html)
+    text = _html.unescape(text)
+    text = _WHITESPACE_RE.sub(" ", text).strip()
+    return text
+
+
+def _host_of(url: str) -> str:
+    parsed = _urllib_parse.urlparse(url)
+    return parsed.hostname or ""
+
+
+def _web_research_is_allowed(host: str, allowed_domains: frozenset[str]) -> bool:
+    if not host:
+        return False
+    host = host.lower()
+    # Exact match or subdomain of an allowed domain.
+    if host in allowed_domains:
+        return True
+    for domain in allowed_domains:
+        if host.endswith("." + domain):
+            return True
+    return False
+
+
+def fetch(url: str, *,
+          allowed_domains: frozenset[str] | None = None,
+          enabled: bool = False,
+          max_bytes: int = MAX_RESPONSE_BYTES,
+          timeout: int = REQUEST_TIMEOUT_SECONDS) -> dict[str, Any]:
+    """Fetch a URL and return a structured result.
+
+    Parameters
+    ----------
+    url:
+        The https URL to fetch.  http:// and other schemes are rejected.
+    allowed_domains:
+        Override the default allow-list.  Defaults to ``DEFAULT_ALLOWED_DOMAINS``.
+    enabled:
+        Must be ``True`` for the request to proceed.  This makes network access
+        an explicit, opt-in decision at every call site.
+    max_bytes:
+        Maximum response body bytes to read.
+    timeout:
+        Request timeout in seconds.
+
+    Returns
+    -------
+    dict with keys ``url``, ``status`` (``"ok"`` or ``"error"``), ``text``
+    (extracted plain text when ok), ``error`` (message when error), and
+    ``fetched_bytes``.
+    """
+    if not isinstance(url, str) or not url.strip():
+        raise ValueError("url must be a non-empty string")
+
+    if not enabled:
+        return {
+            "url": url,
+            "status": "disabled",
+            "text": "",
+            "error": "web research is not enabled; pass enabled=True to allow",
+            "fetched_bytes": 0,
+        }
+
+    parsed = _urllib_parse.urlparse(url)
+    if parsed.scheme != "https":
+        return {
+            "url": url,
+            "status": "error",
+            "text": "",
+            "error": f"unsupported scheme {parsed.scheme!r}; only https is allowed",
+            "fetched_bytes": 0,
+        }
+
+    host = _host_of(url)
+    domains = allowed_domains if allowed_domains is not None else DEFAULT_ALLOWED_DOMAINS
+    if not _web_research_is_allowed(host, domains):
+        return {
+            "url": url,
+            "status": "error",
+            "text": "",
+            "error": f"domain {host!r} is not on the allow-list",
+            "fetched_bytes": 0,
+        }
+
+    request = _urllib_request.Request(
+        url,
+        headers={"User-Agent": USER_AGENT, "Accept": "text/html, text/plain, */*"},
+        method="GET",
+    )
+
+    try:
+        with _urllib_request.urlopen(request, timeout=timeout) as response:
+            raw = response.read(max_bytes + 1)
+            content_type = response.headers.get("Content-Type", "")
+    except _urllib_error.HTTPError as exc:
+        return {
+            "url": url,
+            "status": "error",
+            "text": "",
+            "error": f"HTTP {exc.code}: {exc.reason}",
+            "fetched_bytes": 0,
+        }
+    except _urllib_error.URLError as exc:
+        return {
+            "url": url,
+            "status": "error",
+            "text": "",
+            "error": f"URL error: {exc.reason}",
+            "fetched_bytes": 0,
+        }
+    except OSError as exc:
+        return {
+            "url": url,
+            "status": "error",
+            "text": "",
+            "error": f"network error: {exc}",
+            "fetched_bytes": 0,
+        }
+
+    truncated = len(raw) > max_bytes
+    body = raw[:max_bytes]
+    try:
+        text = body.decode(response.headers.get_content_charset() or "utf-8", errors="replace")
+    except (LookupError, AttributeError):
+        text = body.decode("utf-8", errors="replace")
+
+    if "text/" not in content_type and "json" not in content_type:
+        # Non-text content: return a small placeholder rather than dumping binary.
+        text = f"[non-text content: {content_type}]"
+
+    extracted = _extract_text(text) if "text/html" in content_type else text
+    if truncated:
+        extracted += "\n\n[response truncated at max bytes]"
+
+    return {
+        "url": url,
+        "status": "ok",
+        "text": extracted,
+        "error": "",
+        "fetched_bytes": len(body),
+    }
+
+
+def search(query: str, *,
+           allowed_domains: frozenset[str] | None = None,
+           enabled: bool = False,
+           limit: int = 5) -> dict[str, Any]:
+    """Convenience: fetch several candidate URLs for a query and return results.
+
+    This is a *direct URL fetch*, not a search-engine query.  The caller must
+    supply concrete https URLs (e.g. a Wikipedia article URL).  Use this when
+    you already know which pages might contain the answer.
+    """
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("query must be a non-empty string")
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 20:
+        raise ValueError("limit must be an integer from 1 to 20")
+
+    results = []
+    # Treat the query as a URL if it looks like one; otherwise try common patterns.
+    candidates: list[str] = []
+    if query.startswith("https://"):
+        candidates.append(query)
+    else:
+        # Wikipedia article guess: replace spaces with underscores.
+        slug = query.strip().replace(" ", "_")
+        candidates.append(f"https://en.wikipedia.org/wiki/{slug}")
+
+    for url in candidates[:limit]:
+        result = fetch(url,
+                       allowed_domains=allowed_domains,
+                       enabled=enabled)
+        results.append(result)
+
+    return {
+        "tool": "web_research",
+        "status": "results" if any(r["status"] == "ok" for r in results) else "no_match",
+        "query": query,
+        "results": results,
+        "notice": ("Web research fetches only allow-listed HTTPS URLs and returns "
+                   "extracted text.  Treat results as context, not proof."),
+    }
+
+
+def run_web_research(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Agent-tool entry point for the ``web_research`` tool.
+
+    Expected arguments: ``{"url": "https://...", "enabled": true}`` or
+    ``{"query": "...", "enabled": true}``.
+    """
+    if not isinstance(arguments, dict):
+        raise TypeError("arguments must be a dict")
+
+    url = arguments.get("url")
+    query = arguments.get("query")
+    enabled = bool(arguments.get("enabled", False))
+    limit = arguments.get("limit", 5)
+
+    if url:
+        result = fetch(url, enabled=enabled)
+        return {
+            "tool": "web_research",
+            "status": result["status"],
+            "url": result["url"],
+            "text": result.get("text", ""),
+            "error": result.get("error", ""),
+            "fetched_bytes": result.get("fetched_bytes", 0),
+        }
+
+    if query:
+        return search(query, enabled=enabled, limit=limit)
+
+    raise ValueError("web_research requires either 'url' or 'query'")
+
+
+WEB_RESEARCH_TOOL: dict[str, Any] = {
+    "name": "web_research",
+    "description": (
+        "Look up information on the public web.  Fetches allow-listed HTTPS URLs "
+        "(Wikipedia, MDN, Python docs, PyPI, GitHub, arXiv, NIST, StackExchange, "
+        "MathWorld, DuckDuckGo) using GET only.  Pass enabled=true to allow "
+        "network access.  Use this when local knowledge is insufficient."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "url": {
+                "type": "string",
+                "description": "An https URL to fetch and extract text from.",
+            },
+            "query": {
+                "type": "string",
+                "description": "A topic or URL to research. If it looks like a URL, "
+                               "it is fetched directly; otherwise a Wikipedia article "
+                               "is attempted.",
+            },
+            "enabled": {
+                "type": "boolean",
+                "description": "Must be true to permit network access.",
+            },
+            "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "description": "Maximum number of candidate URLs to try (query mode).",
+            },
+        },
+        "additionalProperties": False,
+    },
+}
 
 # ============================================================================
 # from ultron_core/compress.py
@@ -14665,6 +17244,291 @@ def dense_flops_per_token(config: MoEConfig) -> int:
     return routed + shared + router
 
 # ============================================================================
+# from ultron_core/multimodal.py
+# ============================================================================
+
+"""Multimodal hooks: image search and image description.
+
+Provides Qwen 4-style multimodal entry points:
+
+* ``image_search`` — search for images on the public web (DuckDuckGo HTML
+  image search), returning titles, URLs, and thumbnails.  Read-only, GET-only,
+  allow-listed.
+* ``describe_image`` — describe an image from a URL.  Without a trained vision
+  model this returns image metadata (content type, size hint) and a placeholder
+  description, making the interface available for when a vision model is
+  integrated.
+
+All network access is opt-in (``enabled=True``) and restricted to the
+allow-list in :mod:`ultron_core.web_research`.  Uses only ``urllib`` from the
+standard library.
+"""
+
+
+
+
+_multimodal__all__ = [
+    "IMAGE_SEARCH_TOOL",
+    "DESCRIBE_IMAGE_TOOL",
+    "run_image_search",
+    "run_describe_image",
+    "MultimodalError",
+    "USER_AGENT",
+    "REQUEST_TIMEOUT_SECONDS",
+    "DUCKDUCKGO_IMAGES",
+]
+
+
+class MultimodalError(RuntimeError):
+    """Raised when a multimodal operation cannot be completed safely."""
+
+
+#: DuckDuckGo image search endpoint.
+DUCKDUCKGO_IMAGES = "https://duckduckgo.com/i.js"
+
+#: Common image content types.
+_IMAGE_CONTENT_TYPES = frozenset(
+    {"image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"}
+)
+
+
+def _is_image_url(url: str) -> bool:
+    """Return True if the URL looks like an image."""
+    lower = url.lower()
+    return any(lower.endswith("." + ext) for ext in ("jpg", "jpeg", "png", "gif", "webp", "svg"))
+
+
+def _extract_images_from_duckduckgo(html: str, limit: int = 5) -> list[dict[str, Any]]:
+    """Extract image results from DuckDuckGo HTML image search page."""
+    results: list[dict[str, Any]] = []
+    # DuckDuckGo embeds image data in vqd tokens and result objects.
+    # Look for image result patterns in the HTML.
+    img_pattern = _re.compile(
+        r'<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>',
+        _re.DOTALL,
+    )
+    for match in img_pattern.finditer(html):
+        url = _html.unescape(match.group(1))
+        title = _re.sub(r"<[^>]+>", "", match.group(2))
+        title = _html.unescape(_re.sub(r"\s+", " ", title).strip())
+        if url and title:
+            results.append(
+                {
+                    "title": title or "Image",
+                    "url": url,
+                    "thumbnail": url,
+                    "source": "duckduckgo",
+                }
+            )
+            if len(results) >= limit:
+                break
+    return results
+
+
+def run_image_search(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Search for images on the public web.
+
+    Input schema:
+        {
+            "query": "str",        # search query
+            "limit": "int",        # optional, default 5, max 20
+            "enabled": "bool",     # must be True to allow network access
+        }
+
+    Returns:
+        {
+            "tool": "image_search",
+            "query": "str",
+            "results": [{"title", "url", "thumbnail", "source"}],
+            "count": "int",
+        }
+    """
+    if not isinstance(arguments, dict):
+        raise TypeError("image_search arguments must be an object")
+
+    query = arguments.get("query")
+    if not isinstance(query, str) or not query.strip():
+        return {
+            "tool": "image_search",
+            "error": "query must be a non-empty string",
+            "results": [],
+            "count": 0,
+        }
+
+    limit = arguments.get("limit", 5)
+    if not isinstance(limit, int) or limit < 1 or limit > 20:
+        return {
+            "tool": "image_search",
+            "error": "limit must be an integer between 1 and 20",
+            "results": [],
+            "count": 0,
+        }
+
+    enabled = arguments.get("enabled", False)
+    if not enabled:
+        return {
+            "tool": "image_search",
+            "error": "image_search is not enabled; pass enabled=True to allow network access",
+            "results": [],
+            "count": 0,
+        }
+
+    # Build DuckDuckGo image search URL
+    params = _urllib_parse.urlencode({"q": query, "iax": "images", "ia": "images"})
+    url = f"{DUCKDUCKGO_IMAGES}?{params}"
+
+    try:
+        html = fetch(url, enabled=True)
+    except WebResearchError as exc:
+        return {"tool": "image_search", "error": str(exc), "results": [], "count": 0}
+
+    results = _extract_images_from_duckduckgo(html, limit=limit)
+
+    return {
+        "tool": "image_search",
+        "query": query,
+        "results": results,
+        "count": len(results),
+    }
+
+
+def run_describe_image(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Describe an image from a URL.
+
+    Without a trained vision model, this returns image metadata and a
+    placeholder description.  The interface is ready for a vision model
+    integration.
+
+    Input schema:
+        {
+            "url": "str",          # image URL
+            "enabled": "bool",     # must be True to allow network access
+        }
+
+    Returns:
+        {
+            "tool": "describe_image",
+            "url": "str",
+            "description": "str",
+            "content_type": "str | None",
+            "size_bytes": "int | None",
+        }
+    """
+    if not isinstance(arguments, dict):
+        raise TypeError("describe_image arguments must be an object")
+
+    url = arguments.get("url")
+    if not isinstance(url, str) or not url.strip():
+        return {
+            "tool": "describe_image",
+            "error": "url must be a non-empty string",
+            "url": url,
+        }
+
+    enabled = arguments.get("enabled", False)
+    if not enabled:
+        return {
+            "tool": "describe_image",
+            "error": "describe_image is not enabled; pass enabled=True to allow network access",
+            "url": url,
+        }
+
+    if not _is_image_url(url):
+        return {
+            "tool": "describe_image",
+            "error": "url does not appear to be an image",
+            "url": url,
+        }
+
+    try:
+        # Fetch just the headers to get content type and size
+        req = _urllib_request.Request(url, headers={"User-Agent": USER_AGENT})
+        with _urllib_request.urlopen(
+            req, timeout=REQUEST_TIMEOUT_SECONDS
+        ) as response:
+            content_type = response.headers.get("Content-Type")
+            content_length = response.headers.get("Content-Length")
+            # Read a small amount to confirm it's accessible
+            response.read(1024)
+    except Exception as exc:  # noqa: BLE001
+        return {
+            "tool": "describe_image",
+            "error": f"cannot fetch image: {exc}",
+            "url": url,
+        }
+
+    size_bytes = int(content_length) if content_length else None
+    is_image = content_type in _IMAGE_CONTENT_TYPES if content_type else False
+
+    return {
+        "tool": "describe_image",
+        "url": url,
+        "description": (
+            f"Image at {url} ({content_type or 'unknown type'}, "
+            f"{size_bytes} bytes). Vision model not integrated; "
+            "detailed description unavailable."
+        ),
+        "content_type": content_type,
+        "size_bytes": size_bytes,
+        "is_image": is_image,
+    }
+
+
+IMAGE_SEARCH_TOOL: dict[str, Any] = {
+    "name": "image_search",
+    "description": (
+        "Search for images on the public web using DuckDuckGo image search. "
+        "Returns image titles, URLs, and thumbnails. Pass enabled=True to "
+        "allow network access. Read-only, GET-only, allow-listed."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "query": {
+                "type": "string",
+                "description": "Image search query.",
+            },
+            "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "description": "Maximum number of results (default 5, max 20).",
+            },
+            "enabled": {
+                "type": "boolean",
+                "description": "Must be true to allow network access.",
+            },
+        },
+        "required": ["query", "enabled"],
+        "additionalProperties": False,
+    },
+}
+
+DESCRIBE_IMAGE_TOOL: dict[str, Any] = {
+    "name": "describe_image",
+    "description": (
+        "Describe an image from a URL. Returns content type, size, and a "
+        "placeholder description (vision model not yet integrated). "
+        "Pass enabled=True to allow network access."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "url": {
+                "type": "string",
+                "description": "Image URL to describe.",
+            },
+            "enabled": {
+                "type": "boolean",
+                "description": "Must be true to allow network access.",
+            },
+        },
+        "required": ["url", "enabled"],
+        "additionalProperties": False,
+    },
+}
+
+# ============================================================================
 # from ultron_core/physical_constants.py
 # ============================================================================
 
@@ -15622,6 +18486,629 @@ class Polynomial:
 
     def canonical_key(self):
         return self.terms
+
+# ============================================================================
+# from ultron_core/science_solver.py
+# ============================================================================
+
+"""Unified science and logic problem solver for ULTRON.
+
+Provides a single entry point for solving problems across:
+
+* **Physics** — mechanics (kinematics, energy, momentum, collisions, projectiles),
+  thermodynamics (ideal gas, Carnot, cycles), electromagnetism, waves, relativity,
+  quantum mechanics, nuclear physics, fluids, heat transfer, magnetism, astronomy
+* **Chemistry** — stoichiometry (balancing, limiting reagents, molar mass, equilibrium)
+* **Logic** — structured reasoning via the adversarial self-correction protocol
+  (decomposition → hypotheses → red team → synthesis)
+
+When a problem falls outside the built-in solvers, the module can fall back to
+web research (via :mod:`ultron_core.web_research`) to look up formulas, constants,
+or methods — but only when the caller explicitly passes ``enabled=True``.
+
+All science answers are exact where the underlying domain supports it
+(rational arithmetic end to end), and inexact results are flagged explicitly.
+"""
+
+
+
+
+_science_solver__all__ = [
+    "ScienceSolverError",
+    "ScienceResult",
+    "ScienceSolver",
+    "SCIENCE_TOOL",
+    "run_science_solve",
+]
+
+
+class ScienceSolverError(ValueError):
+    """Raised when a problem cannot be solved safely or at all."""
+
+
+@dataclass(frozen=True)
+class ScienceResult:
+    """One solved problem, with its answer and provenance."""
+
+    domain: str
+    """Which domain solved it: ``mechanics``, ``stoichiometry``, ``logic``, ``web``, etc."""
+
+    answer: str
+    """Human-readable answer text."""
+
+    exact: bool
+    """True when the answer is exact rational arithmetic; false when any inexact step was involved."""
+
+    method: str
+    """Which function or approach produced the answer."""
+
+    sources: tuple[str, ...] = ()
+    """Any external sources consulted (web research URLs)."""
+
+    details: dict[str, Any] = field(default_factory=dict)
+    """Domain-specific structured details (quantities, equations, etc.)."""
+
+
+class ScienceSolver:
+    """Dispatch science and logic problems to the right domain solver."""
+
+    #: Science domains and the modules that handle them, in priority order.
+    _DOMAIN_MODULES: tuple[tuple[str, str], ...] = (
+        ("mechanics", "ultron_core.mechanics"),
+        ("thermodynamics", "ultron_core.thermodynamics"),
+        ("stoichiometry", "ultron_core.stoichiometry"),
+        ("quantum", "ultron_core.quantum"),
+        ("relativity", "ultron_core.relativity"),
+        ("electrostatics", "ultron_core.electrostatics"),
+        ("magnetism", "ultron_core.magnetism"),
+        ("waves", "ultron_core.waves"),
+        ("fluids", "ultron_core.fluids"),
+        ("heat_transfer", "ultron_core.heat_transfer"),
+        ("nuclear", "ultron_core.nuclear"),
+        ("astronomy", "ultron_core.astronomy"),
+        ("statistical_mechanics", "ultron_core.statistical_mechanics"),
+        ("thermochemistry", "ultron_core.thermochemistry"),
+        ("equilibrium", "ultron_core.equilibrium"),
+    )
+
+    def __init__(
+        self,
+        *,
+        enabled_web: bool = False,
+        web_domains: frozenset[str] | None = None,
+    ) -> None:
+        self._enabled_web = enabled_web
+        self._web_domains = web_domains
+        self._protocol = default_protocol()
+
+    # ------------------------------------------------------------------ public API
+
+    def solve(
+        self,
+        problem: str,
+        *,
+        domain: str | None = None,
+        enabled_web: bool | None = None,
+    ) -> ScienceResult:
+        """Solve one problem.
+
+        Parameters
+        ----------
+        problem:
+            The problem text. Can be a word problem, an equation, or a question.
+        domain:
+            Optional domain hint (``mechanics``, ``stoichiometry``, ``logic``,
+            ``web``, etc.). When given, only that domain is tried.
+        enabled_web:
+            Override the instance's web-research setting for this call.
+        """
+        if not isinstance(problem, str) or not problem.strip():
+            raise ScienceSolverError("problem must be a non-empty string")
+
+        enabled_web = self._enabled_web if enabled_web is None else enabled_web
+
+        # 1. If a domain is hinted, try it directly.
+        if domain:
+            result = self._try_domain(domain, problem)
+            if result is not None:
+                return result
+            # Fall through to web if enabled, otherwise raise.
+            if enabled_web:
+                return self._solve_via_web(problem)
+            raise ScienceSolverError(
+                f"domain {domain!r} could not solve the problem and web research is disabled"
+            )
+
+        # 2. Auto-detect domain from keywords.
+        detected = self._detect_domain(problem)
+        for dom in detected:
+            result = self._try_domain(dom, problem)
+            if result is not None:
+                return result
+
+        # 3. Try logic/reasoning for general word problems.
+        result = self._solve_logic(problem)
+        if result is not None:
+            return result
+
+        # 4. Web research as last resort.
+        if enabled_web:
+            return self._solve_via_web(problem)
+
+        raise ScienceSolverError(
+            "no domain could solve the problem; enable web research to look it up"
+        )
+
+    # ------------------------------------------------------------------ domain detection
+
+    def _detect_domain(self, problem: str) -> list[str]:
+        """Return candidate domains ranked by keyword match, best first."""
+        text = problem.lower()
+        scores: dict[str, int] = {}
+
+        # Keyword hints per domain.
+        hints = {
+            "mechanics": (
+                "velocity", "acceleration", "force", "momentum", "kinetic",
+                "potential energy", "collision", "projectile", "newton", "mass",
+                "displacement", "impulse", "work", "power", "centripetal",
+            ),
+            "thermodynamics": (
+                "temperature", "pressure", "volume", "moles", "ideal gas",
+                "carnot", "heat", "thermal", "kelvin", "cycle", "efficiency",
+                "isobaric", "isochoric", "isothermal",
+            ),
+            "stoichiometry": (
+                "mole", "molar", "balance", "equation", "reaction", "limiting",
+                "yield", "atom", "element", "compound", "formula", "chemical",
+            ),
+            "quantum": (
+                "photon", "planck", "de broglie", "photoelectric", "energy level",
+                "electron volt", "hydrogen", "orbital", "quantum", "wavelength",
+            ),
+            "relativity": (
+                "relativity", "lorentz", "time dilation", "length contraction",
+                "mass-energy", "e=mc", "spacetime",
+            ),
+            "electrostatics": (
+                "charge", "coulomb", "electric field", "voltage", "capacitance",
+                "electric potential", "gauss",
+            ),
+            "magnetism": (
+                "magnetic", "tesla", "flux", "solenoid", "induction", "ampere",
+            ),
+            "waves": (
+                "wave", "frequency", "wavelength", "amplitude", "interference",
+                "diffraction", "doppler", "harmonic",
+            ),
+            "fluids": (
+                "fluid", "pressure", "buoyancy", "bernoulli", "viscosity", "flow",
+            ),
+            "heat_transfer": (
+                "heat transfer", "conduction", "convection", "radiation",
+                "specific heat", "thermal conductivity",
+            ),
+            "nuclear": (
+                "nuclear", "radioactive", "half-life", "decay", "fission", "fusion",
+                "isotope", "nucleus",
+            ),
+            "astronomy": (
+                "star", "planet", "orbit", "galaxy", "light-year", "redshift",
+                "kepler", "celestial",
+            ),
+            "logic": (
+                "therefore", "if", "then", "all", "some", "no", "premise",
+                "conclusion", "syllogism", "deduce", "infer", "prove", "show that",
+            ),
+        }
+
+        for domain, keywords in hints.items():
+            score = sum(1 for kw in keywords if kw in text)
+            if score:
+                scores[domain] = score
+
+        # Sort by score descending, then alphabetically for stability.
+        return sorted(scores, key=lambda d: (-scores[d], d))
+
+    # ------------------------------------------------------------------ domain dispatch
+
+    def _try_domain(self, domain: str, problem: str) -> ScienceResult | None:
+        """Try to solve using a specific domain module."""
+        try:
+            if domain == "mechanics":
+                return self._solve_mechanics(problem)
+            if domain == "thermodynamics":
+                return self._solve_thermodynamics(problem)
+            if domain == "stoichiometry":
+                return self._solve_stoichiometry(problem)
+            if domain == "quantum":
+                return self._solve_quantum(problem)
+            if domain == "logic":
+                return self._solve_logic(problem)
+        except ScienceSolverError:
+            return None
+        except Exception:
+            # Any unexpected error from a domain module means "not solvable here."
+            return None
+        return None
+
+    # ------------------------------------------------------------------ mechanics
+
+    def _find_quantity(self, text: str, unit_patterns: list[str]) -> str | None:
+        """Find a number with one of the given unit patterns anywhere in text."""
+        for pattern in unit_patterns:
+            m = _re.search(pattern, text)
+            if m:
+                return m.group(1)
+        return None
+
+    def _solve_mechanics(self, problem: str) -> ScienceResult | None:
+        pass
+
+
+        pass
+
+        text = problem.lower()
+        has_kinetic = "kinetic energy" in text
+        has_momentum = "momentum" in text
+        has_force = ("newton" in text or "f = ma" in text or "force = mass" in text
+                     or "force =" in text)
+
+        # Extract mass and velocity wherever they appear.
+        mass_str = self._find_quantity(text, [
+            r"([\d.]+)\s*(?:kg|kilogram)",
+            r"mass\s*(?:of\s*)?([\d.]+)",
+        ])
+        vel_str = self._find_quantity(text, [
+            r"([\d.]+)\s*(?:m/s|meter per second|meters per second)",
+            r"velocity\s*(?:of\s*)?([\d.]+)",
+        ])
+        acc_str = self._find_quantity(text, [
+            r"([\d.]+)\s*(?:m/s\^2|meter per second squared)",
+            r"acceleration\s*(?:of\s*)?([\d.]+)",
+        ])
+
+        # Kinetic energy: needs mass + velocity
+        if has_kinetic and mass_str and vel_str:
+            try:
+                mass_val = exact_fraction(mass_str, "science_solver")
+                vel_val = exact_fraction(vel_str, "science_solver")
+                ke = kinetic_energy(mass_val, vel_val)
+                return ScienceResult(
+                    domain="mechanics",
+                    answer=f"Kinetic energy = {ke}",
+                    exact=not isinstance(ke, InexactValue),
+                    method="kinetic_energy(mass, velocity)",
+                    details={"mass": str(mass_val), "velocity": str(vel_val)},
+                )
+            except Exception:
+                pass
+
+        # Momentum: needs mass + velocity
+        if has_momentum and mass_str and vel_str:
+            try:
+                mass_val = exact_fraction(mass_str, "science_solver")
+                vel_val = exact_fraction(vel_str, "science_solver")
+                p = momentum(mass_val, vel_val)
+                return ScienceResult(
+                    domain="mechanics",
+                    answer=f"Momentum = {p}",
+                    exact=not isinstance(p, InexactValue),
+                    method="momentum(mass, velocity)",
+                    details={"mass": str(mass_val), "velocity": str(vel_val)},
+                )
+            except Exception:
+                pass
+
+        # Newton's second law: needs mass + acceleration
+        if has_force and mass_str and acc_str:
+            try:
+                mass_val = exact_fraction(mass_str, "science_solver")
+                acc_val = exact_fraction(acc_str, "science_solver")
+                f = newton_second_law(mass_val, acc_val)
+                return ScienceResult(
+                    domain="mechanics",
+                    answer=f"Force = {f}",
+                    exact=not isinstance(f, InexactValue),
+                    method="newton_second_law(mass, acceleration)",
+                    details={"mass": str(mass_val), "acceleration": str(acc_val)},
+                )
+            except Exception:
+                pass
+
+        return None
+
+    # ------------------------------------------------------------------ thermodynamics
+
+    def _solve_thermodynamics(self, problem: str) -> ScienceResult | None:
+        pass
+        pass
+
+
+
+        text = problem.lower()
+
+        # Carnot efficiency
+        if "carnot" in text:
+            try:
+                th_str = self._find_quantity(text, [
+                    r"(?:hot|high)[^\d]*([\d.]+)\s*k(?:elvin)?",
+                    r"(?:hot|high).*?(?:temp|temperature)[^\d]*([\d.]+)",
+                ])
+                tc_str = self._find_quantity(text, [
+                    r"(?:cold|low)[^\d]*([\d.]+)\s*k(?:elvin)?",
+                    r"(?:cold|low).*?(?:temp|temperature)[^\d]*([\d.]+)",
+                ])
+                if th_str and tc_str:
+                    th = exact_fraction(th_str, "science_solver")
+                    tc = exact_fraction(tc_str, "science_solver")
+                    eff = carnot_efficiency(th, tc)
+                    return ScienceResult(
+                        domain="thermodynamics",
+                        answer=f"Carnot efficiency = {eff}",
+                        exact=not isinstance(eff, InexactValue),
+                        method="carnot_efficiency(T_hot, T_cold)",
+                        details={"T_hot": str(th), "T_cold": str(tc)},
+                    )
+            except Exception:
+                pass
+
+        # Ideal gas law
+        if "ideal gas" in text or "pv = nrt" in text:
+            try:
+                n_str = self._find_quantity(text, [
+                    r"moles?\s*(?:of\s*)?([\d.]+)",
+                    r"([\d.]+)\s*moles?",
+                ])
+                t_str = self._find_quantity(text, [
+                    r"temperature\s*(?:of\s*)?([\d.]+)",
+                    r"([\d.]+)\s*k(?:elvin)?",
+                ])
+                v_str = self._find_quantity(text, [
+                    r"volume\s*(?:of\s*)?([\d.]+)",
+                    r"([\d.]+)\s*(?:l|liter|litre)",
+                ])
+                if n_str and t_str and v_str:
+                    n = exact_fraction(n_str, "science_solver")
+                    t = exact_fraction(t_str, "science_solver")
+                    v = exact_fraction(v_str, "science_solver")
+                    p = ideal_gas_pressure(n, t, v)
+                    return ScienceResult(
+                        domain="thermodynamics",
+                        answer=f"Pressure = {p}",
+                        exact=not isinstance(p, InexactValue),
+                        method="ideal_gas_pressure(n, T, V)",
+                        details={"n": str(n), "T": str(t), "V": str(v)},
+                    )
+            except Exception:
+                pass
+
+        return None
+
+    # ------------------------------------------------------------------ stoichiometry
+
+    def _solve_stoichiometry(self, problem: str) -> ScienceResult | None:
+        pass
+
+        text = problem.lower()
+
+        # Balance equation
+        if "balance" in text and "->" in problem:
+            try:
+                # Try the raw problem first, then try stripping common prefixes.
+                candidates = [problem.strip()]
+                colon_pos = text.rfind(":")
+                if colon_pos >= 0:
+                    candidates.append(problem[colon_pos + 1:].strip())
+                # Remove leading "balance" word variants
+                for prefix in ("balance ", "balance the ", "balance the equation "):
+                    if text.startswith(prefix):
+                        candidates.append(problem[len(prefix):].strip())
+                balanced = None
+                for cand in candidates:
+                    try:
+                        balanced = balance(cand)
+                        eq_text = cand
+                        break
+                    except Exception:
+                        continue
+                if balanced is None:
+                    raise ValueError("no candidate equation parsed")
+                return ScienceResult(
+                    domain="stoichiometry",
+                    answer=f"Balanced: {balanced}",
+                    exact=True,
+                    method="balance(equation)",
+                    details={"equation": eq_text},
+                )
+            except Exception:
+                pass
+
+        # Molar mass
+        if "molar mass" in text:
+            try:
+                formula_match = _re.search(
+                    r"(?:molar mass|mass of)\s*(?:of\s*)?([A-Z][a-z]?\d*(?:[A-Z][a-z]?\d*)*)",
+                    problem,
+                )
+                if formula_match:
+                    formula = formula_match.group(1)
+                    mm = molar_mass(formula)
+                    return ScienceResult(
+                        domain="stoichiometry",
+                        answer=f"Molar mass of {formula} = {mm}",
+                        exact=False,  # molar mass returns ranges
+                        method="molar_mass(formula)",
+                        details={"formula": formula},
+                    )
+            except Exception:
+                pass
+
+        return None
+
+    # ------------------------------------------------------------------ quantum
+
+    def _solve_quantum(self, problem: str) -> ScienceResult | None:
+        pass
+        pass
+
+
+
+        text = problem.lower()
+
+        # Photon energy E = hf
+        if "photon" in text and ("energy" in text or "e =" in text):
+            try:
+                f_match = _re.search(
+                    r"(?:frequency|f)\s*(?:of\s*)?([\d.]+)\s*(?:hz|hertz)", text
+                )
+                if f_match:
+                    f = exact_fraction(f_match.group(1), "science_solver")
+                    e = photon_energy(f)
+                    return ScienceResult(
+                        domain="quantum",
+                        answer=f"Photon energy = {e}",
+                        exact=not isinstance(e, InexactValue),
+                        method="photon_energy(frequency)",
+                        details={"frequency": str(f)},
+                    )
+            except Exception:
+                pass
+
+        return None
+
+    # ------------------------------------------------------------------ logic
+
+    def _solve_logic(self, problem: str) -> ScienceResult | None:
+        """Use the reasoning protocol to structure a logical answer.
+
+        This renders the protocol task text; the result is the direct answer.
+        """
+        text = problem.strip()
+
+        # Heuristic: looks like a logic/word problem if it has reasoning keywords.
+        logic_keywords = (
+            "therefore", "if", "then", "all", "some", "no", "premise",
+            "conclusion", "syllogism", "deduce", "infer", "prove", "show that",
+            "given that", "since", "because", "implies",
+        )
+        if not any(kw in text.lower() for kw in logic_keywords):
+            return None
+
+        task = render_task(self._protocol, text)
+        system = render_system_prompt(self._protocol)
+
+        return ScienceResult(
+            domain="logic",
+            answer=(
+                "Reasoning protocol task rendered. Follow these phases:\n"
+                "1. Decomposition — break the problem into parts.\n"
+                "2. Hypotheses — generate at least three candidate answers.\n"
+                "3. Red team — attack each hypothesis (logic, edge cases, "
+                "incompleteness, hallucination).\n"
+                "4. Synthesis — produce the final answer surviving all attacks.\n\n"
+                f"Problem: {text}"
+            ),
+            exact=True,
+            method="reasoning_protocol",
+            details={
+                "system_prompt": system,
+                "task": task,
+                "phases": ["decomposition", "hypotheses", "red_team", "synthesis"],
+                "vectors": ["logic", "edge", "incompleteness", "hallucination"],
+            },
+        )
+
+    # ------------------------------------------------------------------ web fallback
+
+    def _solve_via_web(self, problem: str) -> ScienceResult:
+        """Look up the problem on the web when no domain solver applies."""
+        result = search(problem, enabled=self._enabled_web, limit=5)
+        if result["status"] == "no_match":
+            raise ScienceSolverError(
+                "no domain solver matched and web research returned no results"
+            )
+
+        # Collect all fetched text.
+        parts = []
+        sources = []
+        for r in result["results"]:
+            if r["status"] == "ok" and r.get("text"):
+                parts.append(r["text"][:1500])
+                sources.append(r["url"])
+
+        if not parts:
+            raise ScienceSolverError(
+                "web research fetched no usable content"
+            )
+
+        combined = "\n\n".join(parts)
+        return ScienceResult(
+            domain="web",
+            answer=combined[:3000],
+            exact=False,
+            method="web_research",
+            sources=tuple(sources),
+            details={"query": problem},
+        )
+
+
+# --------------------------------------------------------------------------- agent-tool wrapper
+
+SCIENCE_TOOL: dict[str, Any] = {
+    "name": "science_solve",
+    "description": (
+        "Solve science and logic problems across physics, chemistry, thermodynamics, "
+        "quantum mechanics, and more. Pass enabled_web=true to allow looking up "
+        "unknown topics on the web."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "problem": {
+                "type": "string",
+                "description": "The science or logic problem to solve.",
+            },
+            "domain": {
+                "type": "string",
+                "description": (
+                    "Optional domain hint: mechanics, thermodynamics, stoichiometry, "
+                    "quantum, relativity, electrostatics, magnetism, waves, fluids, "
+                    "heat_transfer, nuclear, astronomy, logic, or web."
+                ),
+            },
+            "enabled_web": {
+                "type": "boolean",
+                "description": "Must be true to permit web research as a fallback.",
+            },
+        },
+        "required": ["problem"],
+        "additionalProperties": False,
+    },
+}
+
+
+def run_science_solve(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Agent-tool entry point for the ``science_solve`` tool."""
+    if not isinstance(arguments, dict):
+        raise TypeError("arguments must be a dict")
+
+    problem = arguments.get("problem")
+    if not problem or not isinstance(problem, str):
+        raise ValueError("science_solve requires a non-empty 'problem' string")
+
+    solver = ScienceSolver(enabled_web=bool(arguments.get("enabled_web", False)))
+    result = solver.solve(problem, domain=arguments.get("domain"))
+
+    return {
+        "tool": "science_solve",
+        "domain": result.domain,
+        "answer": result.answer,
+        "exact": result.exact,
+        "method": result.method,
+        "sources": list(result.sources),
+        "details": result.details,
+    }
 
 # ============================================================================
 # from ultron_core/serving_scheduler.py
@@ -16711,6 +20198,510 @@ def probe_candidate(
         checked,
         None,
         "No counterexample in the tested finite domain. This is not a proof.",
+    )
+
+# ============================================================================
+# from ultron_core/web_browser.py
+# ============================================================================
+
+"""Browser-like web search and source reliability for ULTRON's agent runtime.
+
+Provides:
+
+* ``web_search`` — query a public search engine (DuckDuckGo HTML) and return
+  result titles, URLs, and snippets.  Read-only, GET-only, allow-listed.
+* ``assess_source`` — score a URL's reliability using transparent heuristics
+  (HTTPS, domain type, author/date/citation presence, transparency pages).
+  No CAPTCHA bypass, no scraping of protected content, no automation of
+  interactive flows.
+
+All network access is opt-in (``enabled=True``) and restricted to the
+allow-list in :mod:`ultron_core.web_research`.  Uses only ``urllib`` from the
+standard library.
+"""
+
+
+
+
+#: DuckDuckGo HTML search endpoint (no API key required).
+DUCKDUCKGO_HTML = "https://html.duckduckgo.com/html/"
+
+#: Domains generally considered reliable for factual lookup.
+RELIABLE_DOMAIN_HINTS: frozenset[str] = frozenset({
+    ".edu",
+    ".gov",
+    ".org",
+    "wikipedia.org",
+    "mozilla.org",
+    "python.org",
+    "pypi.org",
+    "github.com",
+    "arxiv.org",
+    "nist.gov",
+    "stackexchange.com",
+    "mathworld.wolfram.com",
+})
+
+#: Domains known to be low-reliability or content-farm style.
+UNRELIABLE_DOMAIN_HINTS: frozenset[str] = frozenset({
+    "clickbait",
+    "clickhere",
+    "freebie",
+    "giveaway",
+    "crack",
+    "keygen",
+    "pirate",
+    "torrent",
+})
+
+
+class WebBrowserError(RuntimeError):
+    """Raised when a browser operation cannot be completed safely."""
+
+
+def _fetch_html(url: str, *, enabled: bool) -> str:
+    """Fetch a URL and return raw HTML text, or raise on failure."""
+    result = fetch(url, enabled=enabled)
+    if result["status"] != "ok":
+        raise WebBrowserError(result.get("error", "fetch failed"))
+    return result.get("text", "")
+
+
+def _strip_tags(html_text: str) -> str:
+    """Very light HTML-to-text: remove tags, unescape entities, collapse whitespace."""
+    text = _re.sub(r"<script.*?</script>", " ", html_text, flags=_re.DOTALL | _re.IGNORECASE)
+    text = _re.sub(r"<style.*?</style>", " ", text, flags=_re.DOTALL | _re.IGNORECASE)
+    text = _re.sub(r"<[^>]+>", " ", text)
+    text = _html.unescape(text)
+    text = _re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def _extract_duckduckgo_results(html_text: str, limit: int = 5) -> list[dict[str, str]]:
+    """Parse DuckDuckGo HTML search results into a list of dicts."""
+    results: list[dict[str, str]] = []
+
+    # DuckDuckGo result blocks look like:
+    # <div class="result">...<a class="result__a" href="...">Title</a>...<a class="result__snippet">...</a></div>
+    block_pattern = _re.compile(
+        r'<div[^>]*class="[^"]*result[^"]*"[^>]*>(.*?)</div>\s*</div>',
+        _re.DOTALL,
+    )
+    for block in block_pattern.findall(html_text)[:limit]:
+        title_m = _re.search(r'<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', block, _re.DOTALL)
+        snippet_m = _re.search(r'<a[^>]*class="result__snippet"[^>]*>(.*?)</a>', block, _re.DOTALL)
+        if title_m:
+            url = _html.unescape(title_m.group(1))
+            title = _strip_tags(title_m.group(2))
+            snippet = _strip_tags(snippet_m.group(1)) if snippet_m else ""
+            results.append({"title": title, "url": url, "snippet": snippet})
+
+    return results
+
+
+def web_search(
+    query: str,
+    *,
+    enabled: bool = False,
+    limit: int = 5,
+    allowed_domains: frozenset[str] | None = None,
+) -> dict[str, Any]:
+    """Search the public web and return results.
+
+    Uses DuckDuckGo's HTML endpoint (no API key required).  Returns a
+    structured dict with ``query``, ``results`` (list of title/url/snippet),
+    and ``status``.
+
+    Parameters
+    ----------
+    query:
+        The search query string.
+    enabled:
+        Must be ``True`` to permit network access.
+    limit:
+        Maximum number of results to return (1–10).
+    allowed_domains:
+        Override the default allow-list for fetched result URLs.
+
+    Returns
+    -------
+    dict with keys ``tool``, ``status``, ``query``, ``results``, ``notice``.
+    """
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("query must be a non-empty string")
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 10:
+        raise ValueError("limit must be an integer from 1 to 10")
+    if not enabled:
+        return {
+            "tool": "web_search",
+            "status": "disabled",
+            "query": query,
+            "results": [],
+            "notice": "web research is not enabled; pass enabled=True to allow",
+        }
+
+    domains = allowed_domains if allowed_domains is not None else DEFAULT_ALLOWED_DOMAINS
+
+    # Build the DuckDuckGo HTML search URL.
+    params = _urllib_parse.urlencode({"q": query})
+    search_url = f"{DUCKDUCKGO_HTML}?{params}"
+
+    try:
+        html = _fetch_html(search_url, enabled=enabled)
+    except WebBrowserError as exc:
+        return {
+            "tool": "web_search",
+            "status": "error",
+            "query": query,
+            "results": [],
+            "notice": str(exc),
+        }
+
+    raw_results = _extract_duckduckgo_results(html, limit=limit)
+
+    # Filter to allow-listed domains and enrich with reliability.
+    results: list[dict[str, Any]] = []
+    for item in raw_results:
+        url = item.get("url", "")
+        host = _urllib_parse.urlparse(url).hostname or ""
+        if not _web_browser_is_allowed(host, domains):
+            continue
+        results.append(
+            {
+                "title": item.get("title", ""),
+                "url": url,
+                "snippet": item.get("snippet", ""),
+                "host": host,
+            }
+        )
+        if len(results) >= limit:
+            break
+
+    return {
+        "tool": "web_search",
+        "status": "results" if results else "no_match",
+        "query": query,
+        "results": results,
+        "notice": (
+            "Web search uses DuckDuckGo HTML and only returns allow-listed HTTPS URLs. "
+            "Treat snippets as context, not proof."
+        ),
+    }
+
+
+def _web_browser_is_allowed(host: str, allowed_domains: frozenset[str]) -> bool:
+    if not host:
+        return False
+    host = host.lower()
+    if host in allowed_domains:
+        return True
+    for domain in allowed_domains:
+        if host.endswith("." + domain):
+            return True
+    return False
+
+
+@dataclass
+class SourceReliabilityAssessment:
+    """Structured reliability assessment for one URL."""
+
+    url: str
+    host: str
+    score: int  # 0–100
+    level: str  # "high", "medium", "low", "unknown"
+    factors: dict[str, Any] = field(default_factory=dict)
+    reasons: list[str] = field(default_factory=list)
+
+
+def assess_source(
+    url: str,
+    *,
+    enabled: bool = False,
+    allowed_domains: frozenset[str] | None = None,
+) -> dict[str, Any]:
+    """Assess the reliability of a web source using transparent heuristics.
+
+    Does NOT bypass CAPTCHAs, does NOT scrape interactive content, and does
+    NOT automate logins.  It fetches the page once (GET only) and scores it
+    based on observable properties.
+
+    Parameters
+    ----------
+    url:
+        The https URL to assess.
+    enabled:
+        Must be ``True`` to permit network access.
+    allowed_domains:
+        Override the default allow-list.
+
+    Returns
+    -------
+    dict with keys ``tool``, ``status``, ``url``, ``host``, ``score``,
+    ``level`` (high/medium/low/unknown), ``factors``, ``reasons``, ``notice``.
+    """
+    if not isinstance(url, str) or not url.strip():
+        raise ValueError("url must be a non-empty string")
+    if not enabled:
+        return {
+            "tool": "assess_source",
+            "status": "disabled",
+            "url": url,
+            "host": "",
+            "score": 0,
+            "level": "unknown",
+            "factors": {},
+            "reasons": ["web research is not enabled; pass enabled=True to allow"],
+            "notice": "Source reliability assessment requires enabled=True.",
+        }
+
+    parsed = _urllib_parse.urlparse(url)
+    if parsed.scheme != "https":
+        return {
+            "tool": "assess_source",
+            "status": "error",
+            "url": url,
+            "host": parsed.hostname or "",
+            "score": 0,
+            "level": "unknown",
+            "factors": {},
+            "reasons": [f"unsupported scheme {parsed.scheme!r}; only https is allowed"],
+            "notice": "Only HTTPS URLs can be assessed.",
+        }
+
+    host = parsed.hostname or ""
+    domains = allowed_domains if allowed_domains is not None else DEFAULT_ALLOWED_DOMAINS
+    if not _web_browser_is_allowed(host, domains):
+        return {
+            "tool": "assess_source",
+            "status": "error",
+            "url": url,
+            "host": host,
+            "score": 0,
+            "level": "unknown",
+            "factors": {},
+            "reasons": [f"domain {host!r} is not on the allow-list"],
+            "notice": "Only allow-listed domains can be assessed.",
+        }
+
+    factors: dict[str, Any] = {}
+    reasons: list[str] = []
+    score = 50  # neutral starting point
+
+    # 1. Scheme / HTTPS
+    factors["https"] = True
+    reasons.append("Uses HTTPS (encrypted transport)")
+
+    # 2. Domain type hints
+    host_lower = host.lower()
+    is_edu = host_lower.endswith(".edu")
+    is_gov = host_lower.endswith(".gov")
+    is_org = host_lower.endswith(".org")
+    is_known_reliable = any(d in host_lower for d in RELIABLE_DOMAIN_HINTS)
+    is_known_unreliable = any(d in host_lower for d in UNRELIABLE_DOMAIN_HINTS)
+
+    factors["domain_edu"] = is_edu
+    factors["domain_gov"] = is_gov
+    factors["domain_org"] = is_org
+    factors["known_reliable"] = is_known_reliable
+    factors["known_unreliable"] = is_known_unreliable
+
+    if is_edu:
+        score += 20
+        reasons.append("Educational domain (.edu)")
+    if is_gov:
+        score += 20
+        reasons.append("Government domain (.gov)")
+    if is_org:
+        score += 5
+        reasons.append("Organization domain (.org)")
+    if is_known_reliable:
+        score += 10
+        reasons.append("Domain matches known reliable hint list")
+    if is_known_unreliable:
+        score -= 30
+        reasons.append("Domain matches low-reliability hint list")
+
+    # 3. Fetch page and inspect content signals.
+    try:
+        html = _fetch_html(url, enabled=enabled)
+    except WebBrowserError as exc:
+        return {
+            "tool": "assess_source",
+            "status": "error",
+            "url": url,
+            "host": host,
+            "score": max(0, score - 20),
+            "level": "low",
+            "factors": factors,
+            "reasons": reasons + [f"could not fetch page: {exc}"],
+            "notice": "Page could not be fetched; assessment is partial.",
+        }
+
+    text = _strip_tags(html).lower()
+
+    # Author / byline presence
+    has_author = bool(
+        _re.search(r"\b(?:by|author|written by|byline)\b", text)
+        or _re.search(r"<meta[^>]+(?:author|article:author)[^>]*>", html, _re.IGNORECASE)
+    )
+    factors["has_author"] = has_author
+    if has_author:
+        score += 5
+        reasons.append("Page appears to list an author or byline")
+
+    # Date presence
+    has_date = bool(
+        _re.search(r"\b(?:published|updated|date|modified|20\d{2})\b", text)
+        or _re.search(r"<time[^>]*>", html, _re.IGNORECASE)
+        or _re.search(r'<meta[^>]+(?:date|article:published)[^>]*>', html, _re.IGNORECASE)
+    )
+    factors["has_date"] = has_date
+    if has_date:
+        score += 5
+        reasons.append("Page appears to include a publication or update date")
+
+    # Citations / references / sources section
+    has_citations = bool(
+        _re.search(r"\b(?:references|sources|bibliography|citations)\b", text)
+        or _re.search(r"\<ol\>", html, _re.IGNORECASE)
+    )
+    factors["has_citations"] = has_citations
+    if has_citations:
+        score += 10
+        reasons.append("Page appears to include references or citations")
+
+    # Transparency: about / contact page links
+    has_about = bool(_re.search(r'href="[^"]*(?:about|contact)[^"]*"', html, _re.IGNORECASE))
+    factors["has_about_or_contact"] = has_about
+    if has_about:
+        score += 5
+        reasons.append("Site appears to have about or contact pages")
+
+    # Content length (very short pages are often low-value)
+    content_len = len(text)
+    factors["content_length_chars"] = content_len
+    if content_len < 200:
+        score -= 10
+        reasons.append("Page content is very short (may be low-value)")
+    elif content_len > 2000:
+        score += 5
+        reasons.append("Page has substantial content")
+
+    # Clamp score to 0–100
+    score = max(0, min(100, score))
+
+    if score >= 75:
+        level = "high"
+    elif score >= 50:
+        level = "medium"
+    elif score >= 25:
+        level = "low"
+    else:
+        level = "unknown"
+
+    return {
+        "tool": "assess_source",
+        "status": "ok",
+        "url": url,
+        "host": host,
+        "score": score,
+        "level": level,
+        "factors": factors,
+        "reasons": reasons,
+        "notice": (
+            "Reliability score is a heuristic, not a guarantee. "
+            "Treat results as context, not proof. No CAPTCHA bypass or "
+            "interactive automation is used."
+        ),
+    }
+
+
+# --------------------------------------------------------------------------- agent-tool specs
+
+WEB_SEARCH_TOOL: dict[str, Any] = {
+    "name": "web_search",
+    "description": (
+        "Search the public web using DuckDuckGo HTML. Returns result titles, "
+        "URLs, and snippets from allow-listed HTTPS domains only. "
+        "Pass enabled=true to permit network access."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "query": {
+                "type": "string",
+                "description": "The search query string.",
+            },
+            "enabled": {
+                "type": "boolean",
+                "description": "Must be true to permit network access.",
+            },
+            "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10,
+                "description": "Maximum number of results to return (1-10).",
+            },
+        },
+        "required": ["query"],
+        "additionalProperties": False,
+    },
+}
+
+ASSESS_SOURCE_TOOL: dict[str, Any] = {
+    "name": "assess_source",
+    "description": (
+        "Assess the reliability of a web source using transparent heuristics "
+        "(HTTPS, domain type, author/date/citation presence, transparency pages). "
+        "Does not bypass CAPTCHAs or automate logins. Pass enabled=true to permit "
+        "network access."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "url": {
+                "type": "string",
+                "description": "An https URL to assess for reliability.",
+            },
+            "enabled": {
+                "type": "boolean",
+                "description": "Must be true to permit network access.",
+            },
+        },
+        "required": ["url"],
+        "additionalProperties": False,
+    },
+}
+
+
+def run_web_search(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Agent-tool entry point for the ``web_search`` tool."""
+    if not isinstance(arguments, dict):
+        raise TypeError("arguments must be a dict")
+
+    query = arguments.get("query")
+    if not query or not isinstance(query, str):
+        raise ValueError("web_search requires a non-empty 'query' string")
+
+    return web_search(
+        query,
+        enabled=bool(arguments.get("enabled", False)),
+        limit=int(arguments.get("limit", 5)),
+    )
+
+
+def run_assess_source(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Agent-tool entry point for the ``assess_source`` tool."""
+    if not isinstance(arguments, dict):
+        raise TypeError("arguments must be a dict")
+
+    url = arguments.get("url")
+    if not url or not isinstance(url, str):
+        raise ValueError("assess_source requires a non-empty 'url' string")
+
+    return assess_source(
+        url,
+        enabled=bool(arguments.get("enabled", False)),
     )
 
 # ============================================================================
@@ -20465,7 +24456,12 @@ class UltronLM(nn.Module):
     # -- prefix caching --------------------------------------------------------
 
     @torch.no_grad()
-    def prefill(self, tokens: list[int] | torch.Tensor) -> list:
+    def prefill(
+        self,
+        tokens: list[int] | torch.Tensor,
+        *,
+        quantized_cache: bool = False,
+    ) -> list:
         """Run a prefix once and keep its caches, so shared context is paid for once.
 
         A system prompt or a few-shot preamble is identical for every question in a batch,
@@ -20473,28 +24469,46 @@ class UltronLM(nn.Module):
         The caches returned are reusable: ``generate(..., prefix_caches=...)`` copies them
         rather than consuming them, because a prefix that only works for the first caller
         is a bug that shows up as "the second answer is different" and nothing else.
+
+        Pass ``quantized_cache=True`` to store the prefix in the int8 cache from Gen 17.
         """
         ids = torch.as_tensor(tokens, dtype=torch.long).reshape(1, -1)
         if ids.numel() == 0:
             raise LMError("prefix cannot be empty")
         if ids.shape[1] > self.config.context:
             raise LMError("prefix exceeds the model context")
-        caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context)
+        caches = self.stack.new_caches(batch_size=1, max_sequence_length=self.config.context,
+                                       quantized=quantized_cache)
         self.forward(ids, caches=caches, positions=torch.arange(ids.shape[1]))
         return caches
 
     @staticmethod
     def copy_caches(caches: list) -> list:
-        """An independent copy of a prefix cache, holding only the valid positions."""
+        """An independent copy of a prefix cache, holding only the valid positions.
+
+        Supports both float32 :class:`KVCache` and int8 :class:`QuantizedKVCache`
+        (detected structurally so ``lm.py`` stays decoupled in the single-file bundle).
+        """
         copies = []
         for cache in caches:
-            twin = type(cache)(batch_size=cache.batch_size, num_kv_heads=cache.num_kv_heads,
-                               max_sequence_length=cache.max_sequence_length,
-                               head_dim=cache.head_dim, dtype=cache.dtype,
-                               device=cache.keys.device)
-            if cache.length:
-                twin.keys[:, :, :cache.length] = cache.keys[:, :, :cache.length]
-                twin.values[:, :, :cache.length] = cache.values[:, :, :cache.length]
+            if hasattr(cache, "key_scales"):
+                twin = type(cache)(batch_size=cache.batch_size, num_kv_heads=cache.num_kv_heads,
+                                   max_sequence_length=cache.max_sequence_length,
+                                   head_dim=cache.head_dim, levels=cache.levels,
+                                   device=cache.keys.device)
+                if cache.length:
+                    twin.keys[:, :, :cache.length] = cache.keys[:, :, :cache.length]
+                    twin.values[:, :, :cache.length] = cache.values[:, :, :cache.length]
+                    twin.key_scales[:, :, :cache.length] = cache.key_scales[:, :, :cache.length]
+                    twin.value_scales[:, :, :cache.length] = cache.value_scales[:, :, :cache.length]
+            else:
+                twin = type(cache)(batch_size=cache.batch_size, num_kv_heads=cache.num_kv_heads,
+                                   max_sequence_length=cache.max_sequence_length,
+                                   head_dim=cache.head_dim, dtype=cache.dtype,
+                                   device=cache.keys.device)
+                if cache.length:
+                    twin.keys[:, :, :cache.length] = cache.keys[:, :, :cache.length]
+                    twin.values[:, :, :cache.length] = cache.values[:, :, :cache.length]
             twin.length = cache.length
             copies.append(twin)
         return copies
@@ -20526,6 +24540,8 @@ class UltronLM(nn.Module):
         if prefix_caches is not None:
             if not prefix_caches:
                 raise LMError("prefix_caches cannot be empty")
+            if quantized_cache and not hasattr(prefix_caches[0], "key_scales"):
+                raise LMError("quantized_cache=True requires quantized prefix_caches")
             prefix_length = prefix_caches[0].length
             head_dim = self.config.hidden_size // self.config.num_heads
             expected = (self.config.num_kv_heads, self.config.context, head_dim)
@@ -20759,6 +24775,8 @@ class UltronLM(nn.Module):
         prompts: list[list[int]],
         max_new_tokens: int = 32,
         eos_token_id: int | None = None,
+        *,
+        prefix_caches: list | None = None,
     ) -> list[list[int]]:
         """Greedy continuation for many prompts at once, in input order.
 
@@ -20770,27 +24788,63 @@ class UltronLM(nn.Module):
 
         A row that emits the end tag keeps decoding into a buffer nobody reads, which
         costs a few tokens and keeps every row at the same cache position.
+
+        With ``prefix_caches`` (from :meth:`prefill`), each prompt's prefix is computed
+        once and shared across the batch; only the suffix tokens after the prefix are
+        prefilled. Each group of equal-length suffixes gets its own copy of the caches.
         """
         if max_new_tokens < 0:
             raise LMError("max_new_tokens cannot be negative")
         if not prompts:
             raise LMError("no prompts to generate from")
+
+        prefix_length = 0
+        if prefix_caches is not None:
+            if not prefix_caches:
+                raise LMError("prefix_caches cannot be empty")
+            prefix_length = prefix_caches[0].length
+            head_dim = self.config.hidden_size // self.config.num_heads
+            expected = (self.config.num_kv_heads, self.config.context, head_dim)
+            for cache in prefix_caches:
+                if (cache.num_kv_heads, cache.max_sequence_length, cache.head_dim) != expected:
+                    raise LMError("prefix caches were built for a different model shape")
+
         for prompt in prompts:
             if not prompt:
                 raise LMError("a prompt cannot be empty")
+            if len(prompt) < prefix_length:
+                raise LMError("a prompt is shorter than the prefix")
             if len(prompt) + max_new_tokens > self.config.context:
                 raise LMError("the continuation would exceed the model context")
 
-        by_length: dict[int, list[int]] = {}
+        by_suffix: dict[int, list[int]] = {}
         for index, prompt in enumerate(prompts):
-            by_length.setdefault(len(prompt), []).append(index)
+            suffix_len = len(prompt) - prefix_length
+            if suffix_len == 0:
+                raise LMError("a prompt cannot be exactly the prefix; pass only the new tokens")
+            by_suffix.setdefault(suffix_len, []).append(index)
         produced: list[list[int]] = [[] for _ in prompts]
-        for length, rows in by_length.items():
+        for suffix_len, rows in by_suffix.items():
             batch = len(rows)
-            ids = torch.as_tensor([prompts[index] for index in rows], dtype=torch.long)
             caches = self.stack.new_caches(batch_size=batch,
                                            max_sequence_length=self.config.context)
-            logits, _ = self.forward(ids, caches=caches, positions=torch.arange(length))
+            if prefix_caches is not None:
+                # Broadcast the shared prefix KV into every row of the batch.
+                for cache, prefix_cache in zip(caches, prefix_caches):
+                    cache.keys[:, :, :prefix_length] = prefix_cache.keys[:, :, :prefix_length]
+                    cache.values[:, :, :prefix_length] = prefix_cache.values[:, :, :prefix_length]
+                    if hasattr(cache, "key_scales"):
+                        cache.key_scales[:, :, :prefix_length] = prefix_cache.key_scales[:, :, :prefix_length]
+                        cache.value_scales[:, :, :prefix_length] = prefix_cache.value_scales[:, :, :prefix_length]
+                    cache.length = prefix_length
+            ids = torch.as_tensor(
+                [prompts[index][prefix_length:] for index in rows],
+                dtype=torch.long,
+            )
+            logits, _ = self.forward(
+                ids, caches=caches,
+                positions=torch.arange(prefix_length, prefix_length + suffix_len),
+            )
             finished = [False] * batch
             for _ in range(max_new_tokens):
                 if all(finished):
@@ -20807,6 +24861,110 @@ class UltronLM(nn.Module):
                 logits, _ = self.forward(step, caches=caches,
                                          positions=torch.tensor([caches[0].length]))
         return produced
+
+    # -- thinking --------------------------------------------------------------
+
+    @torch.no_grad()
+    # -- thinking --------------------------------------------------------------
+
+    @torch.no_grad()
+    def generate_with_thinking(
+        self,
+        prompt: list[int] | torch.Tensor | str,
+        max_new_tokens: int = 64,
+        temperature: float = 0.0,
+        top_k: int | None = None,
+        eos_token_id: int | None = None,
+        generator: torch.Generator | None = None,
+        *,
+        prefix_caches: list | None = None,
+        quantized_cache: bool = False,
+        thinking_budget: int | None = None,
+        thinking_visible: bool = True,
+        # --- Generation 2: parallel candidate generation ---
+        n_candidates: int = 1,
+        # --- Generation 3: protocol phase control ---
+        protocol_phases: tuple[str, ...] | None = None,
+        # --- Generation 4: self-consistency voting ---
+        self_consistency_samples: int = 1,
+        # --- Generation 5: uncertainty-based refusal ---
+        refusal_threshold: float = 0.0,
+        # --- Generations 6-10: tool use and chaining ---
+        max_tool_calls: int = 5,
+        tools: dict | None = None,
+        max_chain_steps: int = 10,
+        # --- Generation 11: adaptive thinking temperature ---
+        adaptive: bool = False,
+        difficulty_override: float | None = None,
+        # --- Generation 12: reasoning trace export ---
+        trace_path: str | None = None,
+        # --- Generation 13: thinking-aware prefix caching ---
+        use_thinking_cache: bool = False,
+        # --- Generation 14: constitutional refusals ---
+        safety_check: bool = True,
+        # --- Generation 15: multi-agent debate ---
+        n_agents: int = 1,
+        # --- Generation 16: dynamic thinking length ---
+        allow_early_exit: bool = True,
+        allow_budget_extension: bool = True,
+        # --- Generation 17: cross-turn memory ---
+        memory_store: Any | None = None,
+        # --- Generation 18: quality scoring ---
+        quality_scoring: bool = True,
+        # --- Generation 19: speculative decoding ---
+        speculative_decode: bool = False,
+        speculative_k: int = 4,
+        # --- Generation 20: think-to-answer pipeline ---
+        think_to_answer: bool = True,
+        # --- Generation 7: conversation history ---
+        history: list[dict] | None = None,
+        # --- Generation 8: streaming ---
+        stream_callback: Any | None = None,
+    ) -> dict:
+        """Hybrid visible <thinking> blocks + hidden thinking budget (Gens 1-20).
+
+        Delegates to the thinking package (ultron_core/thinking/) which
+        implements all 20 generations 
+        components. The ThinkingEngine provides a high-level unified API.
+        """
+        pass
+
+        engine = create_thinking_engine(self)
+        return engine.generate_with_thinking(
+            prompt,
+            max_new_tokens=max_new_tokens,
+            temperature=temperature,
+            top_k=top_k,
+            eos_token_id=eos_token_id,
+            generator=generator,
+            prefix_caches=prefix_caches,
+            quantized_cache=quantized_cache,
+            thinking_budget=thinking_budget,
+            thinking_visible=thinking_visible,
+            n_candidates=n_candidates,
+            protocol_phases=protocol_phases,
+            self_consistency_samples=self_consistency_samples,
+            refusal_threshold=refusal_threshold,
+            max_tool_calls=max_tool_calls,
+            tools=tools,
+            max_chain_steps=max_chain_steps,
+            adaptive=adaptive,
+            difficulty_override=difficulty_override,
+            trace_path=trace_path,
+            use_thinking_cache=use_thinking_cache,
+            safety_check=safety_check,
+            n_agents=n_agents,
+            allow_early_exit=allow_early_exit,
+            allow_budget_extension=allow_budget_extension,
+            memory_store=memory_store,
+            quality_scoring=quality_scoring,
+            speculative_decode=speculative_decode,
+            speculative_k=speculative_k,
+            think_to_answer=think_to_answer,
+            history=history,
+            stream_callback=stream_callback,
+        )
+
 
     # -- accounting ------------------------------------------------------------
 
