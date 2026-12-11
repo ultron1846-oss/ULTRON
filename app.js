@@ -634,6 +634,7 @@ function processTerminalCommand(raw) {
     terminalWrite('<span class="terminal-cmd\">twenty plus five</span> — English word arithmetic', 'terminal-ok');
     terminalWrite('<span class="terminal-cmd\">what is ten divided by two</span> — natural language math', 'terminal-ok');
     terminalWrite('<span class="terminal-cmd\">thirty-five</span> — number word to digit', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd\">hi</span>, <span class="terminal-cmd\">how are you</span>, <span class="terminal-cmd\">what is your name</span> — basic English conversation', 'terminal-ok');
     terminalWrite('<span class="terminal-cmd\">exit</span> — dismiss ULTRON', 'terminal-ok');
     terminalPromptLine();
     return;
@@ -644,6 +645,14 @@ function processTerminalCommand(raw) {
   const thanks = ['thank you','thanks','thank you very much','cheers','thx'];
   const aboutUltron = ['what is ultron','who are you','what are you','about ultron','what is this','who built you','who created you'];
   const cannotDo = ['can you','could you','will you','do you','are you able','can ultron','write an essay','summarize','translate','code a','program','browse','search the web','predict','forecast','diagnose','tutor me in','teach me'];
+
+  const howAreYou = ['how are you','how are you doing','how\'s it going','how are things','what\'s up','sup'];
+  const yourName = ['what\'s your name','what is your name','your name','name','are you ultron','are you ultron?'];
+  const niceToMeet = ['nice to meet you','pleased to meet you','good to meet you','great to meet you'];
+  const sorry = ['sorry','apologize','my bad','excuse me','pardon'];
+  const yesNo = ['yes','no','okay','ok','sure','alright','indeed','absolutely','certainly'];
+  const please = ['please','could you please','can you please'];
+  const goodJob = ['good job','well done','nice work','good work','awesome','great','cool'];
 
   if (greetings.some(g => lower === g || lower.startsWith(g + ' '))) {
     const byes = ['Hi there!','Hello!','Hey!','Howdy!','Greetings!','Good to see you!','Hi!','Hello there!'];
@@ -665,6 +674,46 @@ function processTerminalCommand(raw) {
   }
   if (aboutUltron.some(a => lower === a || lower.includes(a))) {
     terminalWrite('<span class="terminal-ok">I am ULTRON — an independent mathematics workspace that runs entirely in your browser. Deterministic local tools, no model weights, no training, no remote API, no account required.</span>', 'terminal-ok');
+    terminalPromptLine();
+    return;
+  }
+  if (howAreYou.some(h => lower === h || lower.startsWith(h + ' '))) {
+    const replies = ['I am functioning well, thank you!','All systems operational!','Doing well, thanks for asking!','Ready to help with math and logic!','Online and ready!'];
+    terminalWrite('<span class="terminal-ok">' + replies[Math.floor(Math.random() * replies.length)] + '</span>', 'terminal-ok');
+    terminalPromptLine();
+    return;
+  }
+  if (yourName.some(n => lower === n || lower.includes(n))) {
+    terminalWrite('<span class="terminal-ok">My name is ULTRON — your local deterministic mathematics and logic assistant.</span>', 'terminal-ok');
+    terminalPromptLine();
+    return;
+  }
+  if (niceToMeet.some(n => lower === n || lower.startsWith(n + ' '))) {
+    const replies = ['Nice to meet you too!','Pleased to meet you!','Good to meet you!','Great to meet you!'];
+    terminalWrite('<span class="terminal-ok">' + replies[Math.floor(Math.random() * replies.length)] + '</span>', 'terminal-ok');
+    terminalPromptLine();
+    return;
+  }
+  if (sorry.some(s => lower === s || lower.startsWith(s + ' '))) {
+    const replies = ['No problem at all!','Don\'t worry about it!','It\'s okay!','No need to apologize!','All good!'];
+    terminalWrite('<span class="terminal-ok">' + replies[Math.floor(Math.random() * replies.length)] + '</span>', 'terminal-ok');
+    terminalPromptLine();
+    return;
+  }
+  if (yesNo.some(y => lower === y)) {
+    const replies = ['Understood!','Got it!','Alright!','Okay!','Sure thing!'];
+    terminalWrite('<span class="terminal-ok">' + replies[Math.floor(Math.random() * replies.length)] + '</span>', 'terminal-ok');
+    terminalPromptLine();
+    return;
+  }
+  if (please.some(p => lower === p || lower.startsWith(p + ' '))) {
+    terminalWrite('<span class="terminal-ok">I\'m here to help! You can ask me to do math, solve equations, work with logic, or convert units — just type it after summoning me.</span>', 'terminal-ok');
+    terminalPromptLine();
+    return;
+  }
+  if (goodJob.some(g => lower === g || lower.startsWith(g + ' '))) {
+    const replies = ['Thank you!','Glad I could help!','You\'re welcome!','Happy to assist!','Anytime!'];
+    terminalWrite('<span class="terminal-ok">' + replies[Math.floor(Math.random() * replies.length)] + '</span>', 'terminal-ok');
     terminalPromptLine();
     return;
   }
