@@ -404,7 +404,33 @@ function answerAgent(){
    return;
  }
 
- addChat("assistant","I can't answer that question with the supported math tools. Try an arithmetic expression (e.g. 12 + 5), a linear equation in x (e.g. 2x + 3 = 11), a word problem, or a graph command (e.g. graph y=x^2).","UNSUPPORTED INPUT · NO ANSWER FABRICATED");
+// English conversation: greetings and simple social inputs get a direct,
+// friendly local response. No AI API is involved; these are canned replies.
+ const lower=query.toLowerCase().trim().replace(/[.!?]+$/,'');
+ const greetings=['hi','hello','hey','howdy','greetings','good morning','good afternoon','good evening'];
+ const farewells=['bye','goodbye','see you','take care','farewell'];
+ const thanks=['thank you','thanks','thank you very much','cheers'];
+ const aboutUltron=['what is ultron','who are you','what are you','about ultron','what is this'];
+ if(greetings.includes(lower)){
+   const byes=['Hi there!','Hello!','Hey!','Howdy!','Greetings!','Good to see you!'];
+   addChat('assistant',byes[Math.floor(Math.random()*byes.length)]+' I am ULTRON, your local deterministic mathematics assistant. I can help with arithmetic, linear equations, word problems, and function graphs — all computed in your browser, no AI API.','CONVERSATIONAL · LOCAL · NO AI API');
+   return;
+ }
+ if(farewells.includes(lower)){
+   const byes=['Goodbye!','Bye!','See you later!','Take care!','Farewell!'];
+   addChat('assistant',byes[Math.floor(Math.random()*byes.length)]+' Come back anytime to run more math locally.','CONVERSATIONAL · LOCAL · NO AI API');
+   return;
+ }
+ if(thanks.includes(lower)){
+   addChat('assistant','You are welcome! Happy to help with more math whenever you need.','CONVERSATIONAL · LOCAL · NO AI API');
+   return;
+ }
+ if(aboutUltron.includes(lower)){
+   addChat('assistant','I am ULTRON — an independent mathematics workspace that runs entirely in your browser. I use deterministic local tools for arithmetic, algebra, graphing, word problems, and exact math reasoning. No model weights, no training, no remote API, no account required.','CONVERSATIONAL · LOCAL · NO AI API');
+   return;
+ }
+
+ addChat("assistant","I can't answer that question with the supported math tools. Try an arithmetic expression (e.g. 12 + 5), a linear equation in x (e.g. 2x + 3 = 11), a word problem, or a graph command (e.g. graph y=x^2). Say hi if you just want to chat.","UNSUPPORTED INPUT · NO ANSWER FABRICATED");
 }
 
 function bindLearning(){
