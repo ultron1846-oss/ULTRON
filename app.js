@@ -4,6 +4,7 @@ import { evaluateExpression, solveLinearEquation } from './math-engine.js?v=2026
 import { parseWordProblem } from './word-problems.js?v=20261125-1';
 import { createGraphSvg } from './graph-tool.js?v=20261125-2';
 import { executeMathToolCommand, mathToolHelp } from './math-tools.js?v=20261125-1';
+import { truthTable, areEquivalent, formatTruthTable, solveKnightsAndKnaves, formatKnightsAndKnaves, parseLogicExpression } from './logic-engine.js?v=20261206-1';
 import { supabaseBackendAudit, fetchSupabasePublicStatus } from './supabase-integration.js?v=20261128-1';
 import { RuntimeStatusMonitor, formatStatusAge } from './runtime-status.js?v=20261128-1';
 import { validateProviderDirectory } from './provider-directory.js?v=20261128-1';
@@ -137,8 +138,8 @@ function processTerminalCommand(raw) {
     if (lower === 'summon' || lower === 'summon ultron' || lower === 'call ultron' || lower === 'ultron') {
       terminalUltronSummoned = true;
       terminalWrite('<span class="terminal-banner">[ULTRON SUMMONED]</span>', 'terminal-summoned');
-      terminalWrite('I am ULTRON — your local deterministic mathematics assistant.', 'terminal-ultron');
-      terminalWrite('I can help with arithmetic, linear equations, word problems, and function graphs — all computed in your browser, no AI API.', 'terminal-ultron');
+      terminalWrite('I am ULTRON — your local deterministic mathematics and logic assistant.', 'terminal-ultron');
+      terminalWrite('I can help with arithmetic, linear equations, word problems, function graphs, and propositional logic — all computed in your browser, no AI API.', 'terminal-ultron');
       terminalWrite('<span class="terminal-dim">Type your question, or <span class="terminal-cmd">exit</span> to return to the terminal.</span>', 'terminal-dim');
       terminalPromptLine();
       return;
@@ -162,6 +163,10 @@ function processTerminalCommand(raw) {
     terminalWrite('<span class="terminal-cmd">graph y=x^2</span> — plot a function', 'terminal-ok');
     terminalWrite('<span class="terminal-cmd">Mia has three apples and gets five more.</span> — word problem', 'terminal-ok');
     terminalWrite('<span class="terminal-cmd">topics</span> — mathematics roadmap', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd">logic truth-table p AND q</span> — propositional logic truth table', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd">logic tautology p OR NOT p</span> — check if always true', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd">logic equivalent p AND q q AND p</span> — check logical equivalence', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd">logic knights A says isKnight(A), B says NOT isKnight(A)</span> — knights and knaves', 'terminal-ok');
     terminalWrite('<span class="terminal-cmd">exit</span> — dismiss ULTRON', 'terminal-ok');
     terminalPromptLine();
     return;
@@ -256,6 +261,78 @@ function processTerminalCommand(raw) {
     } catch (error) {
       terminalWrite('<span class="terminal-error">I can\'t solve that equation: ' + esc(error.message) + '</span>', 'terminal-error');
     }
+    terminalPromptLine();
+    return;
+  }
+
+  const logicMatch = query.match(/^logic\s+(.+)$/i);
+  if (logicMatch) {
+    const logicInput = logicMatch[1].trim();
+    const ttMatch = logicInput.match(/^(?:truth-table|tt)\s+(.+)$/i);
+    if (ttMatch) {
+      try {
+        const result = truthTable(ttMatch[1]);
+        terminalWrite('<span class="terminal-ok">Truth table for: ' + esc(ttMatch[1]) + '</span>', 'terminal-ok');
+        terminalWrite('<pre style="font-family:inherit;font-size:inherit;margin:4px 0;white-space:pre-wrap;">' + esc(formatTruthTable(result)) + '</pre>', 'terminal-ok');
+      } catch (error) {
+        terminalWrite('<span class="terminal-error">Logic error: ' + esc(error.message) + '</span>', 'terminal-error');
+      }
+      terminalPromptLine();
+      return;
+    }
+    const taMatch = logicInput.match(/^(?:tautology|is-tautology)\s+(.+)$/i);
+    if (taMatch) {
+      try {
+        const result = truthTable(taMatch[1]);
+        terminalWrite('<span class="terminal-ok">' + esc(result.allTrue ? 'TAUTOLOGY — always true' : 'NOT a tautology (' + result.classification + ')') + '</span>', 'terminal-ok');
+      } catch (error) {
+        terminalWrite('<span class="terminal-error">Logic error: ' + esc(error.message) + '</span>', 'terminal-error');
+      }
+      terminalPromptLine();
+      return;
+    }
+    const contraMatch = logicInput.match(/^(?:contradiction|is-contradiction)\s+(.+)$/i);
+    if (contraMatch) {
+      try {
+        const result = truthTable(contraMatch[1]);
+        terminalWrite('<span class="terminal-ok">' + esc(result.allFalse ? 'CONTRADICTION — always false' : 'NOT a contradiction (' + result.classification + ')') + '</span>', 'terminal-ok');
+      } catch (error) {
+        terminalWrite('<span class="terminal-error">Logic error: ' + esc(error.message) + '</span>', 'terminal-error');
+      }
+      terminalPromptLine();
+      return;
+    }
+    const eqMatch2 = logicInput.match(/^(?:equivalent|equiv)\s+(.+?)\s+(.+)$/i);
+    if (eqMatch2) {
+      try {
+        const equivalent = areEquivalent(eqMatch2[1], eqMatch2[2]);
+        terminalWrite('<span class="terminal-ok">' + esc(equivalent ? 'LOGICALLY EQUIVALENT' : 'NOT logically equivalent') + '</span>', 'terminal-ok');
+      } catch (error) {
+        terminalWrite('<span class="terminal-error">Logic error: ' + esc(error.message) + '</span>', 'terminal-error');
+      }
+      terminalPromptLine();
+      return;
+    }
+    const kkMatch = logicInput.match(/^(?:knights|knights-and-knaves)\s+(.+)$/i);
+    if (kkMatch) {
+      try {
+        // Parse "A says X, B says Y" format
+        const parts = kkMatch[1].split(/\s*,\s*/);
+        const statements = [];
+        for (const part of parts) {
+          const m = part.match(/^(\w+)\s+says\s+(.+)$/i);
+          if (!m) throw new Error('Invalid knights puzzle format. Use: knights A says <expr>, B says <expr>');
+          statements.push({ name: m[1], says: m[2] });
+        }
+        const result = solveKnightsAndKnaves(statements);
+        terminalWrite('<span class="terminal-ok">' + esc(formatKnightsAndKnaves(result)) + '</span>', 'terminal-ok');
+      } catch (error) {
+        terminalWrite('<span class="terminal-error">Logic error: ' + esc(error.message) + '</span>', 'terminal-error');
+      }
+      terminalPromptLine();
+      return;
+    }
+    terminalWrite('<span class="terminal-error">Unknown logic command. Try: <span class="terminal-cmd\">logic truth-table p AND q</span>, <span class="terminal-cmd\">logic tautology p OR NOT p</span>, <span class="terminal-cmd\">logic equivalent p AND q q AND p</span>, or <span class="terminal-cmd\">logic knights A says isKnight(A), B says NOT isKnight(A)</span></span>', 'terminal-error');
     terminalPromptLine();
     return;
   }
