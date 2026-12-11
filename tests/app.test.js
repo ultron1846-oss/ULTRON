@@ -27,11 +27,12 @@ test('provider directory handles missing data without inventing availability', a
   assert.ok(app.includes('No provider is assumed available'));
 });
 
-test('Math Agent uses the existing deterministic engine and rejects unsupported input', async () => {
+test('Math Agent uses the existing deterministic engine and gives direct answers', async () => {
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
   assert.ok(app.includes('evaluateExpression'));
   assert.ok(app.includes('solveLinearEquation'));
-  assert.ok(app.includes('Unsupported requests are not guessed'));
+  assert.ok(app.includes('DIRECT ANSWER'));
+  assert.ok(!app.includes('Unsupported requests are not guessed'));
 });
 
 

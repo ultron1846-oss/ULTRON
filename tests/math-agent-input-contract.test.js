@@ -17,15 +17,20 @@ test('unsupported equations fail closed rather than yielding a guessed answer', 
   }
 });
 
-test('Math Agent validates equation grammar but keeps final solutions withheld', async () => {
+test('Math Agent validates equation grammar and gives direct answers', async () => {
   const app = await read('app.js');
-  const agent = app.slice(app.indexOf('function answerAgent(){'), app.indexOf('async function loadTrainingStatus(){'));
+  const agent = app.slice(app.indexOf('function answerAgent(){'), app.indexOf('function bindLearning()'));
   assert.match(agent, /solveLinearEquation\(equation\[1\]\)/);
   assert.match(agent, /UNSUPPORTED EQUATION · NO ANSWER FABRICATED/);
-  assert.match(agent, /I will not guess a solution/);
   assert.match(agent, /I will not invent a result/);
-  assert.match(agent, /GUIDED EQUATION MODE · FINAL VALUE WITHHELD/);
-  assert.doesNotMatch(agent, /addChat\('assistant',[^\n]*\.value/);
+  // Direct answers are given: x = value
+  assert.match(agent, /x = .*result\.value/);
+  assert.match(agent, /DIRECT ANSWER/);
+  assert.doesNotMatch(agent, /GUIDED EQUATION MODE · FINAL VALUE WITHHELD/);
+  assert.doesNotMatch(agent, /answer key/);
+  assert.doesNotMatch(agent, /without revealing/);
+  // Slash commands are stripped for automatic routing
+  assert.match(agent, /slashMatch/);
 });
 
 test('the published contract states scope, limits, errors and unsupported notation', async () => {
