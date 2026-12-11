@@ -337,6 +337,118 @@ function processTerminalCommand(raw) {
     return;
   }
 
+  // Command prefixes: calculate/solve/compute/find/convert/what is <expression>
+  const prefixMatch = query.match(/^(calculate|solve|compute|find|convert|what is|whats)\s+(.+)$/i);
+  if (prefixMatch) {
+    const action = prefixMatch[1].toLowerCase();
+    const target = prefixMatch[2].trim();
+
+    // Unit conversion: convert <number> <from> to <to>
+    if (action === 'convert') {
+      const convMatch = target.match(/^([0-9.]+)\s+(\w+)\s+to\s+(\w+)$/i);
+      if (convMatch) {
+        try {
+          const result = convertUnits(parseFloat(convMatch[1]), convMatch[2], convMatch[3]);
+          terminalWrite('<span class="terminal-ok">' + esc(convMatch[1]) + ' ' + esc(convMatch[2]) + ' = ' + esc(result.value) + ' ' + esc(result.to) + '</span>', 'terminal-ok');
+        } catch (error) {
+          terminalWrite('<span class="terminal-error">Conversion error: ' + esc(error.message) + '</span>', 'terminal-error');
+        }
+        terminalPromptLine();
+        return;
+      }
+    }
+
+    // Percentage: X% of Y
+    const pctMatch = target.match(/^([0-9.]+)%\s+of\s+([0-9.]+)$/i);
+    if (pctMatch) {
+      const value = (parseFloat(pctMatch[1]) / 100) * parseFloat(pctMatch[2]);
+      terminalWrite('<span class="terminal-ok">' + esc(pctMatch[1]) + '% of ' + esc(pctMatch[2]) + ' = ' + esc(value) + '</span>', 'terminal-ok');
+      terminalPromptLine();
+        return;
+      }
+
+    // Percentage: X is what % of Y
+    const pctMatch2 = target.match(/^([0-9.]+)\s+is\s+what\s+%\s+of\s+([0-9.]+)$/i);
+    if (pctMatch2) {
+      const value = (parseFloat(pctMatch2[1]) / parseFloat(pctMatch2[2])) * 100;
+      terminalWrite('<span class="terminal-ok">' + esc(pctMatch2[1]) + ' is ' + esc(value) + '% of ' + esc(pctMatch2[2]) + '</span>', 'terminal-ok');
+      terminalPromptLine();
+      return;
+    }
+
+    // Otherwise evaluate as expression or equation
+    try {
+      const value = evaluateExpression(target);
+      terminalWrite('<span class="terminal-ok">' + esc(target) + ' = ' + esc(value) + '</span>', 'terminal-ok');
+    } catch {
+      try {
+        const eqMatch = target.match(/^([0-9xX+*/().\s^=-]+=[0-9xX+*/().\s^=-]+)$/i);
+        if (eqMatch) {
+          const result = solveLinearEquation(eqMatch[1]);
+          if (result.kind === 'unique') terminalWrite('<span class="terminal-ok\">x = ' + esc(result.value) + '</span>', 'terminal-ok');
+          else if (result.kind === 'all-real') terminalWrite('<span class="terminal-ok\">All real numbers satisfy this equation.</span>', 'terminal-ok');
+          else terminalWrite('<span class="terminal-ok\">No real number satisfies this equation.</span>', 'terminal-ok');
+        } else {
+          terminalWrite('<span class="terminal-error\">I can\'t calculate that: ' + esc(target) + '</span>', 'terminal-error');
+        }
+      } catch (error) {
+        terminalWrite('<span class="terminal-error\">I can\'t solve that: ' + esc(error.message) + '</span>', 'terminal-error');
+      }
+    }
+    terminalPromptLine();
+    return;
+  }
+
+  // Number theory: is X prime, factorial X, fibonacci X
+  const primeMatch = query.match(/^is\s+([0-9]+)\s+prime$/i);
+  if (primeMatch) {
+    const n = parseInt(primeMatch[1]);
+    terminalWrite('<span class="terminal-ok">' + esc(n) + ' is ' + esc(isPrime(n) ? 'prime' : 'not prime') + '</span>', 'terminal-ok');
+    terminalPromptLine();
+    return;
+  }
+  const factMatch = query.match(/^factorial\s+([0-9]+)$/i);
+  if (factMatch) {
+    const n = parseInt(factMatch[1]);
+    if (n < 0 || n > 170) {
+      terminalWrite('<span class="terminal-error\">Factorial only supported for 0 to 170.</span>', 'terminal-error');
+    } else {
+      terminalWrite('<span class="terminal-ok\">' + esc(n) + '! = ' + esc(factorial(n)) + '</span>', 'terminal-ok');
+    }
+    terminalPromptLine();
+    return;
+  }
+  const fibMatch = query.match(/^fibonacci\s+([0-9]+)$/i);
+  if (fibMatch) {
+    const n = parseInt(fibMatch[1]);
+    if (n < 0 || n > 92) {
+      terminalWrite('<span class="terminal-error\">Fibonacci only supported for 0 to 92.</span>', 'terminal-error');
+    } else {
+      terminalWrite('<span class="terminal-ok\">fibonacci(' + esc(n) + ') = ' + esc(fibonacci(n)) + '</span>', 'terminal-ok');
+    }
+    terminalPromptLine();
+    return;
+  }
+
+  // Conversation: what can you do / commands / capabilities
+  const capabilityMatch = lower.match(/^(what can you do|what are your commands|capabilities|commands|help me)$/);
+  if (capabilityMatch) {
+    terminalWrite('<span class="terminal-ok\">I can help you with:</span>', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd\">12 + 5</span> — arithmetic expression', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd\">2x + 3 = 11</span> — linear equation in x', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd\">graph y=x^2</span> — plot a function', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd\">Mia has three apples and gets five more.</span> — word problem', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd\">logic truth-table p AND q</span> — propositional logic truth table', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd\">convert 100 meters to feet</span> — unit conversion', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd\">20% of 50</span> — percentage calculation', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd\">is 17 prime</span> — prime check', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd\">factorial 5</span> — factorial', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd\">fibonacci 10</span> — Fibonacci number', 'terminal-ok');
+    terminalWrite('<span class="terminal-cmd\">exit</span> — dismiss ULTRON', 'terminal-ok');
+    terminalPromptLine();
+    return;
+  }
+
   const greetings = ['hi','hello','hey','howdy','greetings','good morning','good afternoon','good evening'];
   const farewells = ['bye','goodbye','see you','take care','farewell'];
   const thanks = ['thank you','thanks','thank you very much','cheers','thx'];
@@ -374,6 +486,76 @@ function processTerminalCommand(raw) {
 
   terminalWrite('<span class="terminal-error">I do not understand that question. Try: <span class="terminal-cmd">12 + 5</span>, <span class="terminal-cmd">2x + 3 = 11</span>, <span class="terminal-cmd">graph y=x^2</span>, or a word problem.</span>', 'terminal-error');
   terminalPromptLine();
+}
+
+// ---------------------------------------------------------------------------
+// Helper functions for extended commands
+// ---------------------------------------------------------------------------
+
+function convertUnits(value, fromUnit, toUnit) {
+  const from = fromUnit.toLowerCase();
+  const to = toUnit.toLowerCase();
+
+  // Length (in meters)
+  const length = {
+    mm: 0.001, cm: 0.01, m: 1, km: 1000,
+    inch: 0.0254, foot: 0.3048, yard: 0.9144, mile: 1609.34
+  };
+  // Mass (in kilograms)
+  const mass = {
+    mg: 0.000001, g: 0.001, kg: 1,
+    oz: 0.0283495, lb: 0.453592, stone: 6.35029
+  };
+  // Temperature: convert to Celsius first, then to target
+  const tempToC = {
+    celsius: v => v,
+    fahrenheit: v => (v - 32) * 5 / 9,
+    kelvin: v => v - 273.15
+  };
+  const tempFromC = {
+    celsius: v => v,
+    fahrenheit: v => v * 9 / 5 + 32,
+    kelvin: v => v + 273.15
+  };
+
+  if (length[from] && length[to]) {
+    return { value: (value * length[from] / length[to]).toFixed(6).replace(/\.0+$|(\.\d*?[1-9])0+$/, '$1'), to: to };
+  }
+  if (mass[from] && mass[to]) {
+    return { value: (value * mass[from] / mass[to]).toFixed(6).replace(/\.0+$|(\.\d*?[1-9])0+$/, '$1'), to: to };
+  }
+  if (tempToC[from] && tempFromC[to]) {
+    return { value: tempFromC[to](tempToC[from](value)).toFixed(2), to: to };
+  }
+  throw new Error('Unsupported unit conversion: ' + from + ' to ' + to + '. Supported: mm/cm/m/km/inch/foot/yard/mile, mg/g/kg/oz/lb/stone, celsius/fahrenheit/kelvin.');
+}
+
+function isPrime(n) {
+  if (n < 2) return false;
+  if (n === 2) return true;
+  if (n % 2 === 0) return false;
+  for (let i = 3; i <= Math.sqrt(n); i += 2) {
+    if (n % i === 0) return false;
+  }
+  return true;
+}
+
+function factorial(n) {
+  let result = 1;
+  for (let i = 2; i <= n; i++) result *= i;
+  return result;
+}
+
+function fibonacci(n) {
+  if (n === 0) return 0;
+  if (n === 1) return 1;
+  let a = 0, b = 1;
+  for (let i = 2; i <= n; i++) {
+    const c = a + b;
+    a = b;
+    b = c;
+  }
+  return b;
 }
 // ---------------------------------------------------------------------------
 // Page rendering (existing pages preserved)
