@@ -26,8 +26,8 @@ test('iPad responsive contract includes viewport, safe areas, touch targets and 
   assert.match(css, /@media\(max-width:900px\)/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
   assert.match(css, /min-height:44px/);
-  assert.match(app, /id="memory-slider" type="range" min="2" max="10" step="1"/);
-  assert.match(app, /safeSet\('ultron-memory-level',slider.value\)/);
+  assert.match(app, /id="memory-slider" type="range" min="2" max="10" step="1" value="/);
+  assert.match(app, /safeSet\('ultron-memory-level',\s*slider\.value\)/);
   assert.match(app, /does not reserve physical RAM/);
   assert.match(app, /Saved in this browser only/);
 });
@@ -35,7 +35,7 @@ test('mobile navigation has accessible controls and closes on Escape/outside int
   const [html, app] = await Promise.all([read('index.html'), read('app.js')]);
   assert.match(html, /aria-controls="sidebar"/);
   assert.match(html, /aria-expanded="false"/);
-  assert.match(app, /event\.key==='Escape'/);
+  assert.match(app, /event\.key === 'Escape'/);
   assert.match(app, /document\.addEventListener\('pointerdown'/);
   assert.match(app, /aria-current/);
 });
@@ -50,11 +50,11 @@ test('Memory Vault supports mistake review, safe clear-all and committed transac
   assert.match(app, /memory-mistake-history/);
   assert.match(app, /memory-clear/);
   assert.match(app, /window\.confirm\(/);
-  assert.match(app, /await clearMemory\(\);navigate\('memory'\)/);
+  assert.match(app, /await clearMemory\(\);\s*navigate\('memory'\)/);
   assert.match(memory, /export async function listRecords/);
   assert.match(memory, /export async function clearMemory/);
   assert.match(memory, /tx\.oncomplete/);
-  assert.match(app, /setTimeout\(\(\)=>URL\.revokeObjectURL\(url\),1000\)/);
+  assert.match(app, /setTimeout\(\(\)\s*=>\s*URL\.revokeObjectURL\(url\)\s*,\s*1000\)/);
 });
 test('all browser modules pass syntax validation', async () => {
   for (const path of ['app.js', 'runtime-config.js', 'math-engine.js', 'supabase-integration.js', 'memory-store.js']) {
@@ -72,8 +72,9 @@ test('frontend release keeps remote execution and model training disabled', asyn
 
 test('Learn & practice page contains the topic roadmap but no fixed exercise interface', async () => {
   const app = await read('app.js');
-  const start = app.indexOf('function renderLearning(){');
-  const end = app.indexOf('function renderAgent(){', start);
+  const startMatch = app.match(/function renderLearning\(\s*\)\s*\{/);
+  const start = startMatch ? startMatch.index : -1;
+  const end = app.indexOf('function render', start + 1);
   assert.ok(start >= 0 && end > start, 'learning renderer exists');
   const learning = app.slice(start, end);
   for (const removed of ['Practice an exercise', 'EXERCISE 2 OF 4', 'practice-question', 'practice-answer', 'practice-check', 'practice-hint', 'practice-next', 'Check answer', 'Show hint', 'Next exercise']) {
@@ -87,7 +88,7 @@ test('practice exercise handlers and fixtures are removed without deleting exist
   assert.doesNotMatch(app, /const exercises = \[/);
   assert.doesNotMatch(app, /document\.querySelector\('#practice-(?:check|hint|next)'\)/);
   assert.match(app, /listExperiences\(50\)/);
-  assert.match(app, /listRecords\('mistakes',30\)/);
+  assert.match(app, /listRecords\('mistakes',\s*30\)/);
 });
 
 test('no duplicate custom Pages artifact deployment workflow remains', async () => {

@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 const paths = [
   'index.html',
   'app.js',
+  'logic-engine.js',
   'preferences.js',
   'graph-tool.js',
   'math-engine.js',
