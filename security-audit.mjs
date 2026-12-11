@@ -4,6 +4,7 @@ const paths = [
   'index.html',
   'app.js',
   'logic-engine.js',
+  'english-tokenizer.js',
   'preferences.js',
   'graph-tool.js',
   'math-engine.js',

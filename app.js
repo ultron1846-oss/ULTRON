@@ -5,6 +5,7 @@ import { parseWordProblem } from './word-problems.js?v=20261125-1';
 import { createGraphSvg } from './graph-tool.js?v=20261125-2';
 import { executeMathToolCommand, mathToolHelp } from './math-tools.js?v=20261125-1';
 import { truthTable, areEquivalent, formatTruthTable, solveKnightsAndKnaves, formatKnightsAndKnaves, parseLogicExpression } from './logic-engine.js?v=20261206-1';
+import { tokenizeEnglish, tokensToExpression } from './english-tokenizer.js?v=20261206-1';
 import { supabaseBackendAudit, fetchSupabasePublicStatus } from './supabase-integration.js?v=20261128-1';
 import { RuntimeStatusMonitor, formatStatusAge } from './runtime-status.js?v=20261128-1';
 import { validateProviderDirectory } from './provider-directory.js?v=20261128-1';
@@ -881,6 +882,42 @@ function processTerminalCommand(raw) {
         }
       } catch {
         terminalWrite('<span class="terminal-error">I can\'t solve that equation: ' + esc(query) + '</span>', 'terminal-error');
+      }
+      terminalPromptLine();
+      return;
+    }
+  }
+
+  // English token converter: turns any English question into structured tokens
+  const tokenResult = tokenizeEnglish(query);
+  if (tokenResult.tokens.length > 0 && tokenResult.error === null) {
+    const expr = tokensToExpression(tokenResult.tokens);
+    // Filter out tokens that are still unknown words
+    const hasUnknownWords = tokenResult.tokens.some(t => t.type === 'WORD');
+    if (!hasUnknownWords) {
+      // Try as equation first (if it has =)
+      if (expr.includes('=')) {
+        try {
+          const result = solveLinearEquation(expr);
+          if (result.kind === 'unique') {
+            terminalWrite('<span class="terminal-ok">' + esc(query) + ' → x = ' + esc(result.value) + '</span>', 'terminal-ok');
+          } else if (result.kind === 'all-real') {
+            terminalWrite('<span class="terminal-ok">' + esc(query) + ' → All real numbers satisfy this equation.</span>', 'terminal-ok');
+          } else {
+            terminalWrite('<span class="terminal-ok">' + esc(query) + ' → No real number satisfies this equation.</span>', 'terminal-ok');
+          }
+        } catch {
+          terminalWrite('<span class="terminal-error">I can\'t solve that equation: ' + esc(query) + '</span>', 'terminal-error');
+        }
+        terminalPromptLine();
+        return;
+      }
+      // Try as expression
+      try {
+        const value = evaluateExpression(expr);
+        terminalWrite('<span class="terminal-ok">' + esc(query) + ' → ' + esc(expr) + ' = ' + esc(value) + '</span>', 'terminal-ok');
+      } catch {
+        terminalWrite('<span class="terminal-error">I can\'t calculate that: ' + esc(query) + '</span>', 'terminal-error');
       }
       terminalPromptLine();
       return;
