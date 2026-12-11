@@ -6,7 +6,7 @@ import importlib
 import unittest
 
 try:
-    import torch  # noqa: F401
+    importlib.import_module("torch")
 
     TORCH_AVAILABLE = True
 except ImportError:

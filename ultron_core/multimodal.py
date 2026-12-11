@@ -36,6 +36,9 @@ __all__ = [
     "run_image_search",
     "run_describe_image",
     "MultimodalError",
+    "USER_AGENT",
+    "REQUEST_TIMEOUT_SECONDS",
+    "DUCKDUCKGO_IMAGES",
 ]
 
 

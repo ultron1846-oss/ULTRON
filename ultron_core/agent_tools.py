@@ -125,9 +125,11 @@ def execute_tool(
             try:
                 arguments = validate_arguments(schema, arguments)
             except ValidationError as exc:
-                return {"tool": name, "error": str(exc)}
+                raise ValueError(str(exc)) from exc
 
     try:
         return handler(arguments)
+    except ValueError:
+        raise
     except Exception as exc:  # noqa: BLE001
         return {"tool": name, "error": str(exc)}

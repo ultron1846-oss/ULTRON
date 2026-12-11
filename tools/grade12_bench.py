@@ -40,6 +40,43 @@ from ultron_core.sft import (  # noqa: E402
 
 CHAT = ChatFormat()
 
+# Default model shape used when no rung overrides it.
+DEFAULT_HIDDEN: int = 128
+DEFAULT_LAYERS: int = 4
+DEFAULT_HEADS: int = 4
+
+
+def shape_for(
+    rung: str | None, hidden: int, layers: int, heads: int
+) -> tuple[int, int, int]:
+    """Resolve a model shape from an optional rung name and explicit flags.
+
+    When ``rung`` is None, the flags are used verbatim. When a rung is named,
+    the rung's shape wins -- but only if the flags are the defaults; mixing an
+    explicit non-default shape with a rung is a configuration error.
+    """
+    from ultron_core.size_ladder import RUNGS
+
+    rung_by_name = {r.name: r for r in RUNGS}
+
+    if rung is None:
+        return (hidden, layers, heads)
+
+    if rung not in rung_by_name:
+        print(f"unknown rung: {rung}", file=sys.stderr)
+        sys.exit(1)
+
+    if (hidden, layers, heads) != (DEFAULT_HIDDEN, DEFAULT_LAYERS, DEFAULT_HEADS):
+        print(
+            f"cannot specify both rung {rung} and explicit shape "
+            f"({hidden}, {layers}, {heads})",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    resolved = rung_by_name[rung]
+    return (resolved.hidden_size, resolved.num_layers, resolved.num_heads)
+
 
 def load_held_out_arithmetic(directory: Path) -> list[InstructionExample]:
     """Load withheld arithmetic questions saved alongside a checkpoint, if present."""

@@ -1086,6 +1086,24 @@ _all_names: set[str] = {
     "ThinkingEngine",
     "ThinkingEngineConfig",
     "create_thinking_engine",
+    # Default constants
+    "DEFAULT_N_CANDIDATES",
+    "DEFAULT_MAX_TOOL_CALLS",
+    "DEFAULT_MAX_CHAIN_STEPS",
+    "DEFAULT_MAX_NEW_TOKENS",
+    # Version / status constants
+    "THINKING_VERSION",
+    "THINKING_STATUS_SUCCESS",
+    "THINKING_STATUS_PARTIAL",
+    "THINKING_STATUS_REFUSED",
+    "THINKING_STATUS_ERROR",
+    # Quality tiers
+    "QUALITY_TIER_LOW",
+    "QUALITY_TIER_ACCEPTABLE",
+    "QUALITY_TIER_GOOD",
+    # Sampling defaults
+    "DEFAULT_SELF_CONSISTENCY_SAMPLES",
+    "DEFAULT_SPECULATIVE_K",
 }
 
 import importlib  # noqa: E402

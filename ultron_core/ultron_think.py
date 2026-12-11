@@ -58,6 +58,8 @@ __all__ = [
     "ANSWER_OPEN_TAG",
     "ANSWER_CLOSE_TAG",
     "DEFAULT_PHASE_NAMES",
+    "DEFAULT_ULTRON_THINKING_BUDGET",
+    "MAX_ULTRON_THINKING_BUDGET",
     "UltronThinkingConfig",
     "UltronThinkingResult",
     "UltronThinkingEngine",
