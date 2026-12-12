@@ -70,6 +70,9 @@ const INTENT_PATTERNS = {
   time_date: [
     /\b(time|date|today|now|clock|calendar|day|month|year|what day|what time|what time is it)\b/i,
   ],
+  research: [
+    /\b(research|look up|lookup|search|wikipedia|find out|who is|where is|when was|why is|information about|learn about)\b/i,
+  ],
   weather: [
     /\b(weather|rain|sunny|cloudy|temperature|forecast|snow|storm|windy|climate)\b/i,
   ],
@@ -96,9 +99,6 @@ const INTENT_PATTERNS = {
   ],
   technology: [
     /\b(technology|tech|computer|computers|software|hardware|internet|website|app|apps|digital|online|screen|keyboard|mouse|phone|mobile|tablet|laptop|data|program|programming|code|coding|algorithm|internet|wifi|wi-fi|network|robot|robot|automation|artificial|machine|electronic|electronics|gadget|device|devices)\b/i,
-  ],
-  research: [
-    /\b(research|look up|lookup|search|wikipedia|find out|tell me about|who is|where is|when was|why is|information about|learn about|what is)\b/i,
   ],
 };
 

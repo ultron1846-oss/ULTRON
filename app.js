@@ -6,15 +6,12 @@ import { createGraphSvg } from './graph-tool.js?v=20261125-2';
 import { executeMathToolCommand, mathToolHelp } from './math-tools.js?v=20261125-1';
 import { truthTable, areEquivalent, formatTruthTable, solveKnightsAndKnaves, formatKnightsAndKnaves, parseLogicExpression } from './logic-engine.js?v=20261206-1';
 import { tokenizeEnglish, tokensToExpression } from './english-tokenizer.js?v=20261206-1';
-import { classifyIntent, extractEntities, isLikelyEnglish, vocabularyCoverage, parse, normalizeEnglishText } from './english-understanding.js?v=20261206-1';
+import { classifyIntent, extractEntities, isLikelyEnglish, parse, normalizeEnglishText } from './english-understanding.js?v=20261206-1';
 import { solveWithSteps, solveEquationWithSteps, prove, processQuestions } from './math-proofs.js?v=20261206-1';
 import { supabaseBackendAudit, fetchSupabasePublicStatus } from './supabase-integration.js?v=20261128-1';
 import { RuntimeStatusMonitor, formatStatusAge } from './runtime-status.js?v=20261128-1';
 import { validateProviderDirectory } from './provider-directory.js?v=20261128-1';
 import { getMemorySummary, listExperiences, listRecords, clearMemory, exportMemory, importMemory, saveExperience } from './memory-store.js?v=20261124-5';
-
-// Dialogue state for context-aware English understanding
-const dialogueState = new DialogueState();
 
 // Batch question results storage
 let lastBatchResults = null;
