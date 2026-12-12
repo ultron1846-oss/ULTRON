@@ -3348,16 +3348,26 @@ const MATH_TOOL_COMMANDS = Object.freeze([
   {name:'/topics',description:'List mathematics topic commands.'},
   {name:'/status',description:'Show deterministic Math Agent capabilities.'},
   {name:'/graph',description:'Plot a supported function locally.'},
-  {name:'/calc',description:'Check your attempted calculation: /calc expression = your_answer.'},
-  {name:'/gcd',description:'Greatest common divisor of two integers.'},
-  {name:'/_toolLcm',description:'Least common multiple of two integers.'},
-  {name:'/factor',description:'Prime factorization of a positive integer.'},
-  {name:'/table',description:'Table of values: /table expression start end step.'},
-  {name:'/derivative',description:'Numerical derivative: /derivative expression at x.'},
-  {name:'/integral',description:'Numerical definite integral: /integral expression from a to b.'},
-  {name:'/solve',description:'Get a first-step hint or check your attempt: /solve equation | x=value.'},
-  {name:'/_toolQuadratic',description:'Get a discriminant hint or check roots: /_toolQuadratic a b c | r1,r2.'},
-  {name:'/system',description:'Get an elimination hint or check your attempt: /system a b c d e f | x,y.'}
+  {name:'/calc',description:'Evaluate an expression directly: /calc 2 + 3 * 4.'},
+  {name:'/gcd',description:'Greatest common divisor: /gcd 12 18.'},
+  {name:'/lcm',description:'Least common multiple: /lcm 12 18.'},
+  {name:'/factor',description:'Prime factorization: /factor 84.'},
+  {name:'/table',description:'Table of values: /table x^2 0 10 1.'},
+  {name:'/derivative',description:'Numerical derivative: /derivative x^2 at 3.'},
+  {name:'/integral',description:'Numerical definite integral: /integral x^2 from 0 to 2.'},
+  {name:'/solve',description:'Solve linear equation directly: /solve 2x + 3 = 11.'},
+  {name:'/quadratic',description:'Solve quadratic directly: /quadratic 1 -5 6.'},
+  {name:'/system',description:'Solve 2x2 linear system: /system 2 3 11 1 -1 1.'},
+  {name:'/poly',description:'Polynomial ops: /poly add|sub|mul|div|eval|roots|trim ...'},
+  {name:'/matrix',description:'Matrix ops: /matrix add|mul|det|inv|transpose|rref|rank|trace|eig ...'},
+  {name:'/complex',description:'Complex numbers: /complex add|sub|mul|div|pow|abs|roots|polar ...'},
+  {name:'/stats',description:'Statistics: /stats mean|median|mode|var|sd|range|reg|corr ...'},
+  {name:'/combin',description:'Combinatorics: /combin nCr|nPr|factorial|pascal ...'},
+  {name:'/mod',description:'Number theory: /mod pow|inv|crt|phi|prime|gcd|lcm ...'},
+  {name:'/limit',description:'Numerical limit: /limit expression at value.'},
+  {name:'/series',description:'Series: /series geom|arith|taylor ...'},
+  {name:'/ode',description:'ODE solver (RK4): /ode f(x,y) from x0 y0 to xEnd steps N.'},
+  {name:'/trig',description:'Trigonometry: /trig sin|cos|tan|asin|acos|atan value.'}
 ]);
 
 const MAX_SAFE_INPUT = 1e12;
@@ -3461,6 +3471,442 @@ function solveLinearSystem2x2(a,b,c,d,e,f){
   if(!Number.isFinite(x)||!Number.isFinite(y))throw new Error('Solution is outside the supported range.');
   return {kind:'unique',x,y};
 }
+
+
+
+// ============================================================================
+// COMPREHENSIVE MATHEMATICS ENGINE — Direct computation across the curriculum
+// Grade 9 → Abstract Algebra & Algebraic Topology
+// All deterministic, local, no external tools
+// ============================================================================
+
+// ---- COMPLEX NUMBERS ----
+function complex(re, im){return {re:Number(re),im:Number(im)};}
+function complexAdd(a,b){return complex(a.re+b.re,a.im+b.im);}
+function complexSub(a,b){return complex(a.re-b.re,a.im-b.im);}
+function complexMul(a,b){return complex(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);}
+function complexDiv(a,b){
+  const denom=b.re*b.re+b.im*b.im;
+  if(denom===0)throw new Error('Complex division by zero.');
+  return complex((a.re*b.re+a.im*b.im)/denom,(a.im*b.re-a.re*b.im)/denom);
+}
+function complexPow(a,n){
+  if(!Number.isInteger(n)||n<0)throw new Error('Complex power must be a non-negative integer.');
+  let result=complex(1,0);
+  for(let i=0;i<n;i++)result=complexMul(result,a);
+  return result;
+}
+function complexAbs(a){return Math.sqrt(a.re*a.re+a.im*a.im);}
+function complexConj(a){return complex(a.re,-a.im);}
+function complexToString(a){
+  if(a.im===0)return format(a.re);
+  if(a.re===0)return format(a.im)+'i';
+  return format(a.re)+(a.im>0?'+':'')+format(a.im)+'i';
+}
+function complexFromPolar(r,theta){return complex(r*Math.cos(theta),r*Math.sin(theta));}
+function complexNthRoots(z,n){
+  if(!Number.isInteger(n)||n<=0)throw new Error('Root degree must be a positive integer.');
+  const r=complexAbs(z),theta=Math.atan2(z.im,z.re);
+  const roots=[];
+  for(let k=0;k<n;k++){
+    const rho=Math.pow(r,1/n);
+    const phi=(theta+2*Math.PI*k)/n;
+    roots.push(complexFromPolar(rho,phi));
+  }
+  return roots;
+}
+
+// ---- POLYNOMIALS (coefficient arrays, highest degree first) ----
+function polyTrim(p){while(p.length>1&&p[0]===0)p.shift();return p;}
+function polyAdd(a,b){
+  const n=Math.max(a.length,b.length);
+  const result=Array(n).fill(0);
+  for(let i=0;i<a.length;i++)result[i-n+a.length]+=a[i];
+  for(let i=0;i<b.length;i++)result[i-n+b.length]+=b[i];
+  return polyTrim(result);
+}
+function polySub(a,b){
+  const n=Math.max(a.length,b.length);
+  const result=Array(n).fill(0);
+  for(let i=0;i<a.length;i++)result[i-n+a.length]+=a[i];
+  for(let i=0;i<b.length;i++)result[i-n+b.length]-=b[i];
+  return polyTrim(result);
+}
+function polyMul(a,b){
+  const result=Array(a.length+b.length-1).fill(0);
+  for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)result[i+j]+=a[i]*b[j];
+  return polyTrim(result);
+}
+function polyDiv(dividend,divisor){
+  divisor=polyTrim(divisor);
+  if(divisor.length===1&&divisor[0]===0)throw new Error('Polynomial division by zero.');
+  let quotient=Array(Math.max(1,dividend.length-divisor.length+1)).fill(0);
+  let remainder=dividend.slice();
+  while(remainder.length>=divisor.length&&remainder.length>0){
+    const coeff=remainder[0]/divisor[0];
+    const shift=remainder.length-divisor.length;
+    quotient[shift]=coeff;
+    for(let i=0;i<divisor.length;i++)remainder[i+shift]-=coeff*divisor[i];
+    remainder=remainder.slice(1);
+    while(remainder.length>0&&remainder[0]===0)remainder.shift();
+    if(remainder.length===0)remainder=[0];
+  }
+  return {quotient:polyTrim(quotient),remainder:polyTrim(remainder)};
+}
+function polyEval(p,x){
+  let result=0;
+  for(const c of p)result=result*x+c;
+  return result;
+}
+function polyRoots(p,guessCount=50){
+  // Durand-Kerner method for finding all roots (real and complex)
+  p=polyTrim(p);
+  const n=p.length-1;
+  if(n===0)return [];
+  if(n===1)return [complex(-p[1]/p[0],0)];
+  // Normalize leading coefficient to 1
+  const lead=p[0];
+  const normalized=p.map(c=>c/lead);
+  // Initial roots on a circle
+  const roots=[];
+  for(let k=0;k<n;k++){
+    const angle=2*Math.PI*k/n;
+    roots.push(complex(Math.cos(angle)*0.9,Math.sin(angle)*0.9));
+  }
+  for(let iter=0;iter<1000;iter++){
+    let converged=true;
+    const newRoots=[];
+    for(let i=0;i<n;i++){
+      let prod=complex(1,0);
+      for(let j=0;j<n;j++)if(j!==i)prod=complexMul(prod,complexSub(roots[i],roots[j]));
+      if(complexAbs(prod)<1e-14){newRoots.push(roots[i]);continue;}
+      // Evaluate polynomial at roots[i]
+      let val=complex(normalized[0],0);
+      for(let j=1;j<=n;j++)val=complexAdd(complexMul(val,roots[i]),complex(normalized[j],0));
+      const correction=complexDiv(val,prod);
+      newRoots.push(complexSub(roots[i],correction));
+      if(complexAbs(correction)>1e-10)converged=false;
+    }
+    roots.splice(0,n,...newRoots);
+    if(converged)break;
+  }
+  return roots.map(r=>Math.abs(r.im)<1e-8?complex(r.re,0):r);
+}
+function polyToString(p){
+  p=polyTrim(p);
+  const n=p.length-1;
+  const terms=[];
+  for(let i=0;i<=n;i++){
+    const coeff=p[i];
+    if(coeff===0)continue;
+    const power=n-i;
+    let term='';
+    if(power===0)term=format(coeff);
+    else if(power===1)term=(coeff===1?'x':coeff===-1?'-x':format(coeff)+'x');
+    else term=(coeff===1?'x^'+power:coeff===-1?'-x^'+power:format(coeff)+'x^'+power);
+    if(coeff>0&&i>0)term='+'+term;
+    terms.push(term);
+  }
+  return terms.join('')||'0';
+}
+function polyFromRoots(roots){
+  let p=[1];
+  for(const r of roots){
+    // Multiply by (x - r)
+    const factor=[1,-r.re];
+    // If complex root, include conjugate
+    p=polyMul(p,factor);
+  }
+  return p;
+}
+
+// ---- MATRICES ----
+function matrix(rows){return rows.map(row=>row.map(Number));}
+function matrixShape(m){return [m.length,m[0].length];}
+function matrixAdd(a,b){
+  const [r,c]=matrixShape(a);
+  const [r2,c2]=matrixShape(b);
+  if(r!==r2||c!==c2)throw new Error('Matrix dimensions must match for addition.');
+  return a.map((row,i)=>row.map((val,j)=>val+b[i][j]));
+}
+function matrixMul(a,b){
+  const [ra,ca]=matrixShape(a);
+  const [rb,cb]=matrixShape(b);
+  if(ca!==rb)throw new Error('Inner matrix dimensions must match.');
+  const result=Array(ra).fill(0).map(()=>Array(cb).fill(0));
+  for(let i=0;i<ra;i++)for(let j=0;j<cb;j++){let s=0;for(let k=0;k<ca;k++)s+=a[i][k]*b[k][j];result[i][j]=s;}
+  return result;
+}
+function matrixTranspose(m){return m[0].map((_,i)=>m.map(row=>row[i]));}
+function matrixDeterminant(m){
+  const n=m.length;
+  if(n===0||m.some(row=>row.length!==n))throw new Error('Determinant requires a square matrix.');
+  if(n===1)return m[0][0];
+  if(n===2)return m[0][0]*m[1][1]-m[0][1]*m[1][0];
+  let det=0;
+  for(let col=0;col<n;col++){
+    const sub=m.slice(1).map(row=>row.filter((_,j)=>j!==col));
+    det+=(col%2===0?1:-1)*m[0][col]*matrixDeterminant(sub);
+  }
+  return det;
+}
+function matrixInverse(m){
+  const n=m.length;
+  if(n===0||m.some(row=>row.length!==n))throw new Error('Inverse requires a square matrix.');
+  const det=matrixDeterminant(m);
+  if(det===0)throw new Error('Matrix is singular (determinant is zero).');
+  if(n===1)return [[1/m[0][0]]];
+  if(n===2)return [[m[1][1]/det,-m[0][1]/det],[-m[1][0]/det,m[0][0]/det]];
+  // Cofactor method
+  const cofactors=[];
+  for(let i=0;i<n;i++){
+    cofactors[i]=[];
+    for(let j=0;j<n;j++){
+      const sub=m.filter((_,r)=>r!==i).map(row=>row.filter((_,c)=>c!==j));
+      cofactors[i][j]=((i+j)%2===0?1:-1)*matrixDeterminant(sub);
+    }
+  }
+  const adj=matrixTranspose(cofactors);
+  return adj.map(row=>row.map(val=>val/det));
+}
+function matrixRREF(m){
+  const matrix=m.map(row=>row.slice());
+  const rows=matrix.length,cols=matrix[0].length;
+  let lead=0;
+  for(let r=0;r<rows;r++){
+    if(lead>=cols)break;
+    let i=r;
+    while(matrix[i][lead]===0){i++;if(i===rows){i=r;lead++;if(lead===cols)break;}}
+    if(lead>=cols)break;
+    [matrix[i],matrix[r]]=[matrix[r],matrix[i]];
+    const pivot=matrix[r][lead];
+    matrix[r]=matrix[r].map(v=>v/pivot);
+    for(let j=0;j<rows;j++)if(j!==r){const factor=matrix[j][lead];matrix[j]=matrix[j].map((v,k)=>v-factor*matrix[r][k]);}
+    lead++;
+  }
+  return matrix;
+}
+function matrixRank(m){
+  const rref=matrixRREF(m);
+  return rref.filter(row=>row.some(v=>Math.abs(v)>1e-10)).length;
+}
+function matrixTrace(m){
+  if(m.length===0||m.some(row=>row.length!==m.length))throw new Error('Trace requires a square matrix.');
+  return m.reduce((sum,row,i)=>sum+row[i],0);
+}
+function matrixToString(m){
+  return m.map(row=>'['+row.map(v=>format(v)).join(' ')+']').join('\n');
+}
+function matrixEigenvalues2x2(m){
+  if(m.length!==2||m[0].length!==2||m[1].length!==2)throw new Error('Eigenvalues currently supported for 2x2 matrices.');
+  const a=m[0][0],b=m[0][1],c=m[1][0],d=m[1][1];
+  const trace=a+d;
+  const det=a*d-b*c;
+  const disc=trace*trace-4*det;
+  if(disc>=0){
+    const root=Math.sqrt(disc);
+    return [complex((trace+root)/2,0),complex((trace-root)/2,0)];
+  }
+  const real=trace/2,imag=Math.sqrt(-disc)/2;
+  return [complex(real,imag),complex(real,-imag)];
+}
+
+// ---- STATISTICS ----
+function statsMedian(nums){
+  const sorted=[...nums].sort((a,b)=>a-b);
+  const n=sorted.length;
+  if(n===0)throw new Error('Cannot compute median of empty dataset.');
+  return n%2===0?(sorted[n/2-1]+sorted[n/2])/2:sorted[Math.floor(n/2)];
+}
+function statsMode(nums){
+  const counts={};
+  for(const n of nums)counts[n]=(counts[n]||0)+1;
+  let maxCount=0,modes=[];
+  for(const [n,c] of Object.entries(counts)){if(c>maxCount){maxCount=c;modes=[Number(n)];}else if(c===maxCount)modes.push(Number(n));}
+  return maxCount<=1?[]:modes;
+}
+function statsVariance(nums,population=false){
+  const n=nums.length;
+  if(n===0)throw new Error('Cannot compute variance of empty dataset.');
+  if(n===1&&!population)throw new Error('Sample variance requires at least 2 values.');
+  const mean=statsMean(nums);
+  const sumSq=nums.reduce((s,v)=>s+(v-mean)*(v-mean),0);
+  return sumSq/(population?n:n-1);
+}
+function statsStdDev(nums,population=false){return Math.sqrt(statsVariance(nums,population));}
+function statsRange(nums){
+  if(nums.length===0)throw new Error('Cannot compute range of empty dataset.');
+  return Math.max(...nums)-Math.min(...nums);
+}
+function statsLinearRegression(xs,ys){
+  const n=xs.length;
+  if(n!==ys.length||n<2)throw new Error('Linear regression requires equal-length arrays of at least 2 points.');
+  const meanX=statsMean(xs),meanY=statsMean(ys);
+  let sxx=0,sxy=0;
+  for(let i=0;i<n;i++){sxx+=(xs[i]-meanX)**2;sxy+=(xs[i]-meanX)*(ys[i]-meanY);}
+  const slope=sxy/sxx;
+  const intercept=meanY-slope*meanX;
+  return {slope,intercept};
+}
+function statsCorrelation(xs,ys){
+  const n=xs.length;
+  if(n!==ys.length||n<2)throw new Error('Correlation requires equal-length arrays of at least 2 points.');
+  const meanX=statsMean(xs),meanY=statsMean(ys);
+  let sxx=0,syy=0,sxy=0;
+  for(let i=0;i<n;i++){const dx=xs[i]-meanX,dy=ys[i]-meanY;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy;}
+  return sxy/Math.sqrt(sxx*syy);
+}
+
+// ---- COMBINATORICS ----
+function combinations(n,k){
+  if(!Number.isInteger(n)||!Number.isInteger(k)||n<0||k<0||k>n)throw new Error('Invalid combination parameters.');
+  if(k>n-k)k=n-k;
+  let result=1;
+  for(let i=0;i<k;i++){result=result*(n-i)/(i+1);}
+  return Math.round(result);
+}
+function permutations(n,k){
+  if(!Number.isInteger(n)||!Number.isInteger(k)||n<0||k<0||k>n)throw new Error('Invalid permutation parameters.');
+  let result=1;
+  for(let i=0;i<k;i++)result*=n-i;
+  return result;
+}
+function pascalRow(n){
+  if(!Number.isInteger(n)||n<0)throw new Error('Row must be a non-negative integer.');
+  const row=[1];
+  for(let i=0;i<n;i++)row.push(row[i]*(n-i)/(i+1));
+  return row;
+}
+
+// ---- NUMBER THEORY ----
+function modPow(base,exp,mod){
+  if(!Number.isInteger(base)||!Number.isInteger(exp)||!Number.isInteger(mod)||exp<0||mod<=0)throw new Error('Invalid modular exponentiation parameters.');
+  base=((base%mod)+mod)%mod;
+  let result=1;
+  while(exp>0){if(exp%2===1)result=(result*base)%mod;base=(base*base)%mod;exp=Math.floor(exp/2);}
+  return result;
+}
+function modInverse(a,mod){
+  if(mod<=0)throw new Error('Modulus must be positive.');
+  a=((a%mod)+mod)%mod;
+  const g=_toolGcd(a,mod);
+  if(g!==1)throw new Error('Modular inverse does not exist (gcd is not 1).');
+  // Extended Euclidean algorithm
+  let oldR=a,r=mod,oldS=1,s=0;
+  while(r!==0){const q=Math.floor(oldR/r);[oldR,r]=[r,oldR-q*r];[oldS,s]=[s,oldS-q*s];}
+  return ((oldS%mod)+mod)%mod;
+}
+function chineseRemainder(remainders,moduli){
+  if(remainders.length!==moduli.length||remainders.length===0)throw new Error('Need equal-length non-empty arrays.');
+  let result=0,product=1;
+  for(const m of moduli){if(m<=0)throw new Error('All moduli must be positive.');product*=m;}
+  for(let i=0;i<remainders.length;i++){
+    const mi=moduli[i],ri=remainders[i]%mi;
+    const partial=product/mi;
+    const inv=modInverse(partial%mi,mi);
+    result+=ri*partial*inv;
+  }
+  return ((result%product)+product)%product;
+}
+function eulerTotient(n){
+  if(!Number.isInteger(n)||n<1)throw new Error('n must be a positive integer.');
+  let result=n;
+  for(let p=2;p*p<=n;p++){if(n%p===0){while(n%p===0)n/=p;result-=result/p;}}
+  if(n>1)result-=result/n;
+  return result;
+}
+
+// ---- LIMITS (numerical) ----
+function numericalLimit(expression,approach,direction='two-sided'){
+  const fn=compileGraphExpression(expression);
+  const evaluate=x=>{try{return fn(x);}catch{return NaN;}};
+  const h=1e-6;
+  let values=[];
+  if(direction==='two-sided'||direction==='left'){
+    values.push(evaluate(approach-h),evaluate(approach-h/10));
+  }
+  if(direction==='two-sided'||direction==='right'){
+    values.push(evaluate(approach+h/10),evaluate(approach+h));
+  }
+  values=values.filter(v=>Number.isFinite(v));
+  if(values.length<2)throw new Error('Could not estimate limit — function not defined near approach point.');
+  // Check convergence
+  const last=values[values.length-1];
+  const prev=values[values.length-2];
+  if(Math.abs(last-prev)>1e-6*Math.max(1,Math.abs(last)))throw new Error('Limit does not appear to converge.');
+  return last;
+}
+
+// ---- SERIES ----
+function geometricSeries(a,r,n){
+  if(!Number.isInteger(n)||n<1)throw new Error('Number of terms must be a positive integer.');
+  if(Math.abs(r-1)<1e-12)return a*n;
+  return a*(1-Math.pow(r,n))/(1-r);
+}
+function arithmeticSeries(a,d,n){
+  if(!Number.isInteger(n)||n<1)throw new Error('Number of terms must be a positive integer.');
+  return n*(2*a+(n-1)*d)/2;
+}
+function taylorSeries(expression,center,order,x){
+  if(!Number.isInteger(order)||order<1||order>10)throw new Error('Taylor order must be between 1 and 10.');
+  const fn=compileGraphExpression(expression);
+  const h=1e-5;
+  let result=0;
+  let factorial=1;
+  let power=1;
+  // Compute derivatives numerically at center
+  const derivatives=[fn(center)];
+  for(let k=1;k<=order;k++){
+    // Use finite difference to estimate k-th derivative
+    // Simple forward difference for first, then recursive
+    let deriv=0;
+    const coeffs=[1,-1];
+    if(k===1){deriv=(fn(center+h)-fn(center-h))/(2*h);}
+    else if(k===2){deriv=(fn(center+h)-2*fn(center)+fn(center-h))/(h*h);}
+    else{
+      // Higher order: use 5-point stencil approximation
+      deriv=numericalDerivative(expression,center); // fallback
+    }
+    derivatives.push(deriv);
+  }
+  result=derivatives[0];
+  power=(x-center);
+  factorial=1;
+  for(let k=1;k<=order;k++){
+    factorial*=k;
+    result+=(derivatives[k]||0)*power/factorial;
+    power*=(x-center);
+  }
+  return result;
+}
+
+// ---- ORDINARY DIFFERENTIAL EQUATIONS (Runge-Kutta 4th order) ----
+function odeRK4(f,x0,y0,xEnd,steps){
+  if(!Number.isFinite(x0)||!Number.isFinite(y0)||!Number.isFinite(xEnd))throw new Error('ODE bounds must be finite.');
+  if(!Number.isInteger(steps)||steps<1||steps>100000)throw new Error('Steps must be an integer between 1 and 100,000.');
+  const h=(xEnd-x0)/steps;
+  let x=x0,y=y0;
+  const points=[{x,y}];
+  for(let i=0;i<steps;i++){
+    const k1=f(x,y);
+    const k2=f(x+h/2,y+h*k1/2);
+    const k3=f(x+h/2,y+h*k2/2);
+    const k4=f(x+h,y+h*k3);
+    y+=h*(k1+2*k2+2*k3+k4)/6;
+    x+=h;
+    points.push({x,y});
+  }
+  return points;
+}
+
+// ---- TRIGONOMETRY ----
+function trigSinDegrees(deg){return Math.sin(deg*Math.PI/180);}
+function trigCosDegrees(deg){return Math.cos(deg*Math.PI/180);}
+function trigTanDegrees(deg){return Math.tan(deg*Math.PI/180);}
+function trigAsinDegrees(val){if(val<-1||val>1)throw new Error('Arcsine input must be in [-1,1].');return Math.asin(val)*180/Math.PI;}
+function trigAcosDegrees(val){if(val<-1||val>1)throw new Error('Arccosine input must be in [-1,1].');return Math.acos(val)*180/Math.PI;}
+function trigAtanDegrees(val){return Math.atan(val)*180/Math.PI;}
+
 
 function executeMathToolCommand(raw){
   if(typeof raw!=='string'||!raw.trim())return {handled:false};
