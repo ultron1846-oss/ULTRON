@@ -6,9 +6,7 @@ import { createGraphSvg } from './graph-tool.js?v=20261125-2';
 import { executeMathToolCommand, mathToolHelp } from './math-tools.js?v=20261125-1';
 import { truthTable, areEquivalent, formatTruthTable, solveKnightsAndKnaves, formatKnightsAndKnaves, parseLogicExpression } from './logic-engine.js?v=20261206-1';
 import { tokenizeEnglish, tokensToExpression } from './english-tokenizer.js?v=20261206-1';
-import { understand, DialogueState, generateClarification } from './english-understanding.js?v=20261206-1';
-import { classifyIntent, extractEntities, isLikelyEnglish, vocabularyCoverage } from './src/english-understanding.js?v=20261206-1';
-import { parse } from './src/english-parser.js?v=20261206-1';
+import { classifyIntent, extractEntities, isLikelyEnglish, vocabularyCoverage, parse, normalizeEnglishText } from './english-understanding.js?v=20261206-1';
 import { solveWithSteps, solveEquationWithSteps, prove, processQuestions } from './math-proofs.js?v=20261206-1';
 import { supabaseBackendAudit, fetchSupabasePublicStatus } from './supabase-integration.js?v=20261128-1';
 import { RuntimeStatusMonitor, formatStatusAge } from './runtime-status.js?v=20261128-1';
@@ -132,17 +130,35 @@ function processEnglishUnderstanding(raw, lower) {
 
   // Parse: tokenize → POS tag → chunk → extract roles
   const parsed = parse(raw);
+  const { normalized } = parsed;
 
   // Classify intent
   const classification = classifyIntent(parsed);
   const intent = classification.intent;
+
+  // Slash-command-less triggering: detect step/working intent from text
+  if (intent === 'math_expression' && /\b(steps|work|show work|break down|how do you solve)\b/i.test(lower)) {
+    try {
+      const result = solveWithSteps(normalized);
+      if (result.kind === 'solved') {
+        let html = '<span class="terminal-ok">Step-by-step: ' + esc(result.expression) + '</span><br>';
+        result.steps.forEach((s, i) => {
+          html += '&nbsp;&nbsp;' + (i + 1) + '. ' + esc(s.description) + ' → ' + esc(s.expression) + '<br>';
+        });
+        html += '<strong>Result: ' + esc(result.result) + '</strong>';
+        terminalWrite(html, 'terminal-ok');
+        terminalPromptLine();
+        return true;
+      }
+    } catch {}
+  }
 
   // Fulfill based on intent
   switch (intent) {
     case 'math_expression': {
       // Try step-by-step solver first
       try {
-        const result = solveWithSteps(raw);
+        const result = solveWithSteps(normalized);
         if (result.kind === 'solved') {
           let html = '<span class="terminal-ok">Step-by-step: ' + esc(result.expression) + '</span><br>';
           result.steps.forEach((s, i) => {
@@ -159,7 +175,7 @@ function processEnglishUnderstanding(raw, lower) {
 
     case 'math_equation': {
       try {
-        const result = solveEquationWithSteps(raw);
+        const result = solveEquationWithSteps(normalized);
         if (result.kind === 'unique' || result.kind === 'all-real' || result.kind === 'none') {
           let html = '<span class="terminal-ok">Solving: ' + esc(result.equation) + '</span><br>';
           result.steps.forEach((s, i) => {
@@ -175,8 +191,17 @@ function processEnglishUnderstanding(raw, lower) {
     }
 
     case 'word_problem': {
-      const wp = parseWordProblem(raw);
-      if (wp.kind === 'solved') {
+      // Try normalized text first (handles word numbers), then raw
+      const wp = parseWordProblem(normalized);
+      if (wp.kind === 'unsupported') {
+        // Fall back to raw text
+        const wp2 = parseWordProblem(raw);
+        if (wp2.kind === 'solved') {
+          terminalWrite('<span class="terminal-ok">' + esc(wp2.expression) + ' = ' + esc(wp2.result) + '. ' + esc(wp2.explanation) + '</span>', 'terminal-ok');
+          terminalPromptLine();
+          return true;
+        }
+      } else if (wp.kind === 'solved') {
         terminalWrite('<span class="terminal-ok">' + esc(wp.expression) + ' = ' + esc(wp.result) + '. ' + esc(wp.explanation) + '</span>', 'terminal-ok');
         terminalPromptLine();
         return true;
@@ -185,7 +210,7 @@ function processEnglishUnderstanding(raw, lower) {
     }
 
     case 'proof': {
-      const eqParts = raw.split('=');
+      const eqParts = normalized.split('=');
       if (eqParts.length === 2) {
         try {
           const result = prove(eqParts[0].trim(), eqParts[1].trim());
@@ -222,7 +247,7 @@ function processEnglishUnderstanding(raw, lower) {
     }
 
     case 'unit_conversion': {
-      const convMatch = lower.match(/^([0-9.]+)\s+(\w+)\s+to\s+(\w+)$/i);
+      const convMatch = normalized.match(/^([0-9.]+)\s+(\w+)\s+to\s+(\w+)$/i);
       if (convMatch) {
         try {
           const convResult = convertUnits(parseFloat(convMatch[1]), convMatch[2], convMatch[3]);
@@ -236,21 +261,21 @@ function processEnglishUnderstanding(raw, lower) {
 
     case 'number_theory': {
       try {
-        const primeMatch = lower.match(/is\s+(\d+)\s+prime/i);
+        const primeMatch = normalized.match(/is\s+(\d+)\s+prime/i);
         if (primeMatch) {
           const n = parseInt(primeMatch[1]);
           terminalWrite('<span class="terminal-ok">' + n + ' is ' + (isPrime(n) ? 'prime' : 'not prime') + '.</span>', 'terminal-ok');
           terminalPromptLine();
           return true;
         }
-        const factMatch = lower.match(/factorial\s+of\s+(\d+)|(\d+)\s+factorial/i);
+        const factMatch = normalized.match(/factorial\s+of\s+(\d+)|(\d+)\s+factorial/i);
         if (factMatch) {
           const n = parseInt(factMatch[1] || factMatch[2]);
           terminalWrite('<span class="terminal-ok">' + n + '! = ' + factorial(n) + '.</span>', 'terminal-ok');
           terminalPromptLine();
           return true;
         }
-        const fibMatch = lower.match(/fibonacci\s+of\s+(\d+)|(\d+)\s+fibonacci/i);
+        const fibMatch = normalized.match(/fibonacci\s+of\s+(\d+)|(\d+)\s+fibonacci/i);
         if (fibMatch) {
           const n = parseInt(fibMatch[1] || fibMatch[2]);
           terminalWrite('<span class="terminal-ok">Fibonacci(' + n + ') = ' + fibonacci(n) + '.</span>', 'terminal-ok');
@@ -332,14 +357,113 @@ function processEnglishUnderstanding(raw, lower) {
       return true;
     }
 
+    // New conversation domains
+    case 'family': {
+      const replies = [
+        'Family is wonderful! Do you have siblings or children?',
+        'Tell me about your family.',
+        'I don\'t have a family — I\'m a deterministic program running in your browser.',
+      ];
+      terminalWrite('<span class="terminal-ok">' + esc(replies[Math.floor(Math.random() * replies.length)]) + '</span>', 'terminal-ok');
+      terminalPromptLine();
+      return true;
+    }
+
+    case 'food': {
+      const replies = [
+        'I don\'t eat — I\'m code! But I can help with recipe math (doubling ingredients, etc.).',
+        'What\'s your favorite food?',
+        'Food-related math is my specialty — conversions, proportions, scaling.',
+      ];
+      terminalWrite('<span class="terminal-ok">' + esc(replies[Math.floor(Math.random() * replies.length)]) + '</span>', 'terminal-ok');
+      terminalPromptLine();
+      return true;
+    }
+
+    case 'travel': {
+      const replies = [
+        'I don\'t travel, but I can help with distance conversions (miles to kilometers, etc.).',
+        'Where would you like to go?',
+        'I can help with travel math — currency conversion, time zones, distances.',
+      ];
+      terminalWrite('<span class="terminal-ok">' + esc(replies[Math.floor(Math.random() * replies.length)]) + '</span>', 'terminal-ok');
+      terminalPromptLine();
+      return true;
+    }
+
+    case 'work': {
+      const replies = [
+        'My work is mathematics and logic — all computed in your browser.',
+        'What kind of work do you do?',
+        'I can help with work-related calculations — percentages, totals, conversions.',
+      ];
+      terminalWrite('<span class="terminal-ok">' + esc(replies[Math.floor(Math.random() * replies.length)]) + '</span>', 'terminal-ok');
+      terminalPromptLine();
+      return true;
+    }
+
+    case 'health': {
+      const replies = [
+        'I don\'t have health — I\'m a program! But I can help with health math (dosage, BMI, etc.).',
+        'I hope you\'re feeling well!',
+        'I can help with health-related calculations — always consult a professional for medical advice.',
+      ];
+      terminalWrite('<span class="terminal-ok">' + esc(replies[Math.floor(Math.random() * replies.length)]) + '</span>', 'terminal-ok');
+      terminalPromptLine();
+      return true;
+    }
+
+    case 'education': {
+      const replies = [
+        'I love education! I can help with math, logic, and problem-solving.',
+        'What would you like to learn today?',
+        'I can explain concepts step by step. Try /steps, /solve-steps, or /prove.',
+      ];
+      terminalWrite('<span class="terminal-ok">' + esc(replies[Math.floor(Math.random() * replies.length)]) + '</span>', 'terminal-ok');
+      terminalPromptLine();
+      return true;
+    }
+
+    case 'shopping': {
+      const replies = [
+        'I can help with shopping math — discounts, totals, tax calculations.',
+        'What are you shopping for?',
+        'Retail math is my specialty — percentages, budgets, comparisons.',
+      ];
+      terminalWrite('<span class="terminal-ok">' + esc(replies[Math.floor(Math.random() * replies.length)]) + '</span>', 'terminal-ok');
+      terminalPromptLine();
+      return true;
+    }
+
+    case 'technology': {
+      const replies = [
+        'I\'m technology — a deterministic program running in your browser.',
+        'I can help with tech math — data conversion, bandwidth, etc.',
+        'No AI, no backend, no weights — just deterministic code.',
+      ];
+      terminalWrite('<span class="terminal-ok">' + esc(replies[Math.floor(Math.random() * replies.length)]) + '</span>', 'terminal-ok');
+      terminalPromptLine();
+      return true;
+    }
+
     case 'unknown':
-      // Fall through to legacy handlers
-      break;
+      // Enhanced unknown response with suggestions based on detected entities
+      const entities = extractEntities(parsed);
+      let suggestion = '';
+      if (entities.numbers.length > 0) {
+        suggestion = ' I see numbers — try a math expression like "twenty plus five" or an equation like "x plus five equals ten".';
+      } else if (entities.whWord) {
+        suggestion = ' Try asking about math, logic, or just say hello.';
+      } else {
+        suggestion = ' Try: /steps 3 + 5 × 2, /solve-steps 2x + 3 = 11, /prove (x+1)² = x² - 1, or just say hello.';
+      }
+      terminalWrite('<span class="terminal-error">I don\'t understand that yet.' + suggestion + '</span>', 'terminal-error');
+      terminalPromptLine();
+      return true;
   }
 
   return false; // not handled by the frame system
 }
-
 
 // -----------------------------------------------------------------------------
 // Question bank generator for /questions command

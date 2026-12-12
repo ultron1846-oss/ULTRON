@@ -73,6 +73,30 @@ const INTENT_PATTERNS = {
   weather: [
     /\b(weather|rain|sunny|cloudy|temperature|forecast|snow|storm|windy|climate)\b/i,
   ],
+  family: [
+    /\b(family|families|mother|mom|father|dad|son|daughter|brother|sister|sibling|parent|children|child|kids|baby|husband|wife|spouse|grandparent|grandma|grandpa|uncle|aunt|cousin|relative|relatives|home|household)\b/i,
+  ],
+  food: [
+    /\b(food|eat|eating|ate|drink|drinking|drank|hungry|thirsty|meal|breakfast|lunch|dinner|supper|recipe|cook|cooking|bake|restaurant|menu|ingredient|ingredients|food)\b/i,
+  ],
+  travel: [
+    /\b(travel|traveling|trip|vacation|holiday|flight|fly|flying|drive|driving|hotel|stay|visit|visiting|tour|tourist|destination|passport|luggage|suitcase)\b/i,
+  ],
+  work: [
+    /\b(work|working|job|jobs|career|office|employer|employee|colleague|boss|paycheck|salary|workplace|business|company|corporation|profession)\b/i,
+  ],
+  health: [
+    /\b(health|healthy|healthy|sick|illness|ill|doctor|medicine|medical|hospital|clinic|pain|hurt|injury|well|wellness|fit|fitness|exercise|diet|body|mental|doctor|nurse|pharmacy|prescription)\b/i,
+  ],
+  education: [
+    /\b(education|educate|learn|learning|student|school|college|university|class|classes|lesson|teacher|professor|study|studying|homework|assignment|test|exam|quiz|degree|diploma|graduate|graduation|teach|teaching|know|knowledge|understand)\b/i,
+  ],
+  shopping: [
+    /\b(shop|shopping|shop|buy|buying|bought|purchase|purchases|store|mall|market|price|prices|cost|costs|buy|sell|selling|sold|cart|checkout|discount|sale|deal|bargain|money|spend|spending|spent)\b/i,
+  ],
+  technology: [
+    /\b(technology|tech|computer|computers|software|hardware|internet|website|app|apps|digital|online|screen|keyboard|mouse|phone|mobile|tablet|laptop|data|program|programming|code|coding|algorithm|internet|wifi|wi-fi|network|robot|robot|automation|artificial|machine|electronic|electronics|gadget|device|devices)\b/i,
+  ],
 };
 
 /**
@@ -80,8 +104,26 @@ const INTENT_PATTERNS = {
  */
 export function classifyIntent(parsed) {
   const text = parsed.tokens.map(t => t.value).join(' ');
-  const scores = {};
+  const tokens = parsed.tokens;
+  const roles = parsed.roles;
 
+  const hasEquals = text.includes('=');
+  const startsWithProve = /^(prove|proof)\b/i.test(text);
+  const hasNumberWord = /zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|\bplus\b|\bminus\b|\btimes\b|\bdivided\b/i.test(text);
+
+  // Priority 1: Structural math intents (highest specificity)
+  if (startsWithProve && hasEquals) return { intent: 'proof', score: 100 };
+  if (hasEquals && tokens.some(t => /\d|[a-z]/.test(t.value) && t.value.match(/^[a-z]$/i))) return { intent: 'math_equation', score: 100 };
+  if (hasEquals) return { intent: 'math_equation', score: 90 };
+
+  // Priority 2: Number theory (keywords)
+  if (/\bprime\b|\bfactorial\b|\bfibonacci\b/i.test(text)) return { intent: 'number_theory', score: 90 };
+
+  // Priority 3: Math expression (word numbers / operators without equals)
+  if (hasNumberWord || /[\+\-\*/×÷]/.test(text)) return { intent: 'math_expression', score: 80 };
+
+  // Priority 4: Pattern-based scoring for conversation domains
+  const scores = {};
   for (const [name, patterns] of Object.entries(INTENT_PATTERNS)) {
     let score = 0;
     for (const pattern of patterns) {
@@ -91,11 +133,10 @@ export function classifyIntent(parsed) {
   }
 
   // Entity boosts
-  const roles = parsed.roles;
   if (roles.whWord) scores['word_problem'] = (scores['word_problem'] || 0) + 1;
-  if (parsed.tokens.some(t => t.pos === 'WP' || t.pos === 'WDT')) scores['logic'] = (scores['logic'] || 0) + 1;
-  if (parsed.tokens.some(t => t.pos === 'CD')) scores['math_expression'] = (scores['math_expression'] || 0) + 1;
-  if (parsed.tokens.some(t => t.pos === 'VB') && roles.whWord) scores['number_theory'] = (scores['number_theory'] || 0) + 1;
+  if (tokens.some(t => t.pos === 'WP' || t.pos === 'WDT')) scores['logic'] = (scores['logic'] || 0) + 1;
+  if (tokens.some(t => t.pos === 'CD')) scores['math_expression'] = (scores['math_expression'] || 0) + 1;
+  if (tokens.some(t => t.pos === 'VB') && roles.whWord) scores['number_theory'] = (scores['number_theory'] || 0) + 1;
 
   let best = 'unknown';
   let bestScore = 0;

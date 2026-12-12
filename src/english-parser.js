@@ -11,6 +11,162 @@
  */
 
 import { WORD_POS, getPOS, getLemma } from './english-pos.js';
+import { ENGLISH_WORDS, isEnglishWord } from './english-wordlist.js';
+
+// ============================================================================
+// ENGLISH NUMBER WORD CONVERSION
+// Converts English number words ("twenty five", "one hundred") to digits
+// and operator words ("plus", "times") to symbols
+// ============================================================================
+
+const NUMBER_WORDS = {
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+  ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
+  seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50,
+  sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+  hundred: 100, thousand: 1000, million: 1000000,
+  first: 1, second: 2, third: 3, fourth: 4, fifth: 5,
+  sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10,
+};
+
+const OPERATOR_WORDS = {
+  'plus': '+', 'add': '+', 'sum': '+', 'increased by': '+', 'more than': '+',
+  'minus': '-', 'subtract': '-', 'take away': '-', 'decreased by': '-', 'less than': '-',
+  'difference of': '-',
+  'times': '*', 'multiply': '*', 'multiplied by': '*', 'product of': '*',
+  'divided by': '/', 'divide': '/', 'divided into': '/', 'quotient of': '/',
+  'over': '/', 'equals': '=', 'is equal to': '=', 'is equal': '=',
+};
+
+/**
+ * Convert English number words and operator words in text to digits and symbols.
+ * "twenty five plus three" → "25 + 3"
+ * "one hundred divided by four" → "100 / 4"
+ * Returns { normalized: string, original: string }
+ */
+function normalizeEnglishText(text) {
+  if (typeof text !== 'string' || !text.trim()) {
+    return { normalized: text, original: text };
+  }
+
+  let result = text.toLowerCase().trim();
+
+  // Replace multi-word operators first (longest match first)
+  const multiOps = Object.keys(OPERATOR_WORDS).filter(k => k.includes(' '));
+  multiOps.sort((a, b) => b.length - a.length);
+  for (const phrase of multiOps) {
+    const op = OPERATOR_WORDS[phrase];
+    const re = new RegExp('\\b' + phrase.replace(/[.+*?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+') + '\\b', 'gi');
+    result = result.replace(re, ' ' + op + ' ');
+  }
+
+  // Replace single-word operators
+  const singleOps = Object.keys(OPERATOR_WORDS).filter(k => !k.includes(' '));
+  singleOps.sort((a, b) => b.length - a.length);
+  for (const word of singleOps) {
+    const op = OPERATOR_WORDS[word];
+    const re = new RegExp('\\b' + word.replace(/[.+*?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi');
+    result = result.replace(re, ' ' + op + ' ');
+  }
+
+  // Convert multi-word number phrases to digits
+  // Process "one hundred twenty five" → "125", "twenty five" → "25"
+  const NUMBER_WORD_RE = /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)\b/gi;
+
+  // Keep scanning until no more number words found
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const matches = [];
+    let m;
+    while ((m = NUMBER_WORD_RE.exec(result)) !== null) {
+      matches.push({ word: m[0].toLowerCase(), start: m.index, end: m.index + m[0].length });
+    }
+
+    let i = 0;
+    while (i < matches.length) {
+      let val = NUMBER_WORDS[matches[i].word];
+      if (val === undefined) { i++; continue; }
+
+      let combinedEnd = i;
+      let j = i + 1;
+      while (j < matches.length) {
+        const nextVal = NUMBER_WORDS[matches[j].word];
+        if (nextVal === undefined) break;
+        
+        // Check that number words are adjacent (only whitespace between them)
+        const between = result.slice(matches[j - 1].end, matches[j].start);
+        if (!/^\s*$/.test(between)) break; // Non-whitespace between words, stop combining
+
+        if (nextVal >= 100) {
+          val = Math.max(1, val) * nextVal;
+          if (nextVal >= 1000) break;
+        } else {
+          val += nextVal;
+        }
+        combinedEnd = j;
+        j++;
+      }
+
+      if (combinedEnd > i) {
+        // Multi-word number found, replace
+        const original = result.slice(matches[i].start, matches[combinedEnd].end);
+        result = result.slice(0, matches[i].start) + String(val) + result.slice(matches[combinedEnd].end);
+        changed = true;
+        break; // Re-scan
+      } else {
+        // Single number word, replace it
+        result = result.slice(0, matches[i].start) + String(val) + result.slice(matches[i].end);
+        changed = true;
+        break; // Re-scan
+      }
+      i++;
+    }
+  }
+
+  // Clean up multiple spaces
+  result = result.replace(/\s+/g, ' ').trim();
+
+  return { normalized: result, original: text };
+}
+
+/**
+ * Convert a parsed text's number word tokens to digit tokens in-place.
+ * Fallback for tokens that weren't caught by normalizeEnglishText.
+ */
+function normalizeTokensForNumbers(tokens) {
+  const numberWordPattern = /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)\b/gi;
+
+  for (const token of tokens) {
+    if (token.tag === 'word') {
+      const match = token.normal.match(numberWordPattern);
+      if (match) {
+        const val = wordsToNumber(token.normal);
+        if (val !== null) {
+          token.value = String(val);
+          token.normal = String(val);
+          token.tag = 'number';
+          token.pos = 'CD';
+        }
+      }
+    }
+  }
+  return tokens;
+}
+
+function wordsToNumber(source) {
+  const words = source.toLowerCase().replace(/-/g, ' ').trim().split(/\s+/);
+  let current = 0;
+  for (const word of words) {
+    if (/^\d+(?:\.\d+)?$/.test(word)) { current += Number(word); continue; }
+    if (Object.hasOwn(NUMBER_WORDS, word)) { current += NUMBER_WORDS[word]; continue; }
+    if (word === 'hundred') { current = Math.max(1, current) * 100; continue; }
+    if (word === 'thousand') { current = Math.max(1, current) * 1000; continue; }
+    if (word === 'million') { current = Math.max(1, current) * 1000000; continue; }
+    return null;
+  }
+  return Number.isFinite(current) ? current : null;
+}
 
 // Common POS tag set (Penn Treebank)
 const POS_CATEGORIES = {
@@ -114,8 +270,8 @@ const ADVERB_SUFFIXES = ['ly'];
 export function tokenize(text) {
   if (typeof text !== 'string' || !text.trim()) return [];
   const tokens = [];
-  // Match words (including contractions), numbers, and punctuation
-  const re = /([A-Za-z]+(?:'[A-Za-z]+)?)|(\d+(?:\.\d+)?)|([.,!?;:()'"-])/g;
+  // Match words (including contractions), numbers, math operators, and punctuation
+  const re = /([A-Za-z]+(?:'[A-Za-z]+)?)|(\d+(?:\.\d+)?)|([\+\-\*/×÷=\^])|([.,!?;:()'"-])/g;
   let match;
   while ((match = re.exec(text)) !== null) {
     const value = match[0];
@@ -430,14 +586,16 @@ export function extractRoles(tokens, phrases) {
 }
 
 /**
- * Parse a full sentence: tokenize → POS tag → chunk → extract roles
+ * Parse a full sentence: normalize English text → tokenize → POS tag → chunk → extract roles
  */
 export function parse(text) {
-  const tokens = tokenize(text);
+  const { normalized } = normalizeEnglishText(text);
+  const tokens = tokenize(normalized);
+  normalizeTokensForNumbers(tokens); // Catch any remaining number words
   const tagged = posTag(tokens);
   const phrases = chunkPhrases(tagged);
   const roles = extractRoles(tagged, phrases);
-  return { tokens: tagged, phrases, roles };
+  return { tokens: tagged, phrases, roles, normalized };
 }
 
-export { POS_CATEGORIES };
+export { POS_CATEGORIES, normalizeEnglishText, normalizeTokensForNumbers };
