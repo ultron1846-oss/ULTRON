@@ -63,3 +63,166 @@ html{min-height:100%;min-height:100svh}body{min-height:100vh;min-height:100svh}.
   .terminal-page{padding:20px 16px 0}
   .terminal-output{font-size:12px;padding:16px}
 }
+
+/* ============================================================================
+   ULTRON Mindmap / Digital Whiteboard — thinking workspace
+   Zero cost, pure CSS + vanilla JS, no external libraries
+   ============================================================================ */
+
+.whiteboard-panel{
+  position:fixed;
+  inset:0;
+  z-index:50;
+  background:#0a0a0b;
+  color:#e8e8ea;
+  display:flex;
+  flex-direction:column;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  box-shadow:0 0 40px rgba(0,0,0,0.6);
+  transform:translateX(100%);
+  transition:transform 220ms ease;
+}
+.whiteboard-panel.open{
+  transform:translateX(0);
+}
+
+.whiteboard-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:14px 18px;
+  border-bottom:1px solid #222;
+  background:#0f0f11;
+}
+.whiteboard-title{
+  font-weight:700;
+  letter-spacing:0.05em;
+  font-size:14px;
+  color:#7df9ff;
+}
+.whiteboard-controls{
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+.wb-btn{
+  appearance:none;
+  border:1px solid #333;
+  background:#1a1a1c;
+  color:#e8e8ea;
+  padding:6px 12px;
+  font-size:12px;
+  font-family:inherit;
+  border-radius:6px;
+  cursor:pointer;
+  transition:all 120ms;
+}
+.wb-btn:hover{border-color:#555;background:#222;}
+.wb-btn-primary{
+  background:#0b6e6e;
+  border-color:#0b6e6e;
+  color:#fff;
+}
+.wb-btn-primary:hover{background:#0e9a9a;border-color:#0e9a9a;}
+.wb-btn-close{
+  background:transparent;
+  border:none;
+  font-size:18px;
+  line-height:1;
+  padding:2px 8px;
+}
+.wb-btn-close:hover{color:#ff6b6b;}
+
+.whiteboard-canvas-container{
+  flex:1;
+  position:relative;
+  overflow:auto;
+  background:#080809;
+}
+.wb-canvas{
+  position:relative;
+  width:2400px;
+  height:1800px;
+  min-width:100%;
+  min-height:100%;
+  cursor:move;
+}
+.wb-canvas.grab{cursor:grabbing;}
+
+.wb-connections{
+  position:absolute;
+  inset:0;
+  width:2400px;
+  height:1800px;
+  pointer-events:none;
+}
+.wb-connection{
+  stroke:#4a5568;
+  stroke-width:2;
+  fill:none;
+  marker-end:url(#wb-arrow);
+  transition:stroke 150ms;
+}
+.wb-connection.active{stroke:#7df9ff;stroke-width:2.5;}
+
+.wb-node{
+  position:absolute;
+  background:#161618;
+  border:2px solid #333;
+  border-radius:10px;
+  padding:10px 14px;
+  min-width:140px;
+  color:#e8e8ea;
+  font-size:14px;
+  cursor:grab;
+  user-select:none;
+  box-shadow:0 4px 12px rgba(0,0,0,0.4);
+  transition:border-color 120ms,box-shadow 120ms;
+  outline:none;
+}
+.wb-node:hover{border-color:#555;}
+.wb-node.selected{border-color:#7df9ff;box-shadow:0 0 0 3px rgba(125,249,255,0.25);}
+.wb-node.dragging{cursor:grabbing;opacity:0.85;}
+.wb-node.connecting{border-color:#0b6e6e;box-shadow:0 0 0 3px rgba(11,110,110,0.3);}
+.wb-node-content{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.wb-node-text{
+  word-break:break-word;
+  line-height:1.4;
+}
+.wb-node-handle{
+  position:absolute;
+  top:50%;
+  right:-8px;
+  width:16px;
+  height:16px;
+  background:#7df9ff;
+  border-radius:50%;
+  transform:translateY(-50%);
+  cursor:crosshair;
+  border:2px solid #080809;
+  z-index:2;
+  opacity:0;
+  transition:opacity 150ms;
+}
+.wb-node:hover .wb-node-handle{opacity:1;}
+.wb-node.connecting .wb-node-handle{opacity:1;background:#0b6e6e;}
+
+.whiteboard-hint{
+  padding:10px 18px;
+  font-size:12px;
+  color:#888;
+  border-top:1px solid #222;
+  background:#0f0f11;
+  text-align:center;
+}
+
+@media(max-width:900px){
+  .whiteboard-panel{font-size:13px;}
+  .wb-canvas{width:1600px;height:1200px;}
+  .wb-connections{width:1600px;height:1200px;}
+  .wb-btn{font-size:11px;padding:5px 10px;}
+}

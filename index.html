@@ -26,7 +26,26 @@
           <div class="terminal-output" id="terminal-output"></div>
         </div>
       </div>
-    </main>
+
+      <!-- Digital whiteboard / mindmap thinking workspace -->
+      <div class="whiteboard-panel" id="whiteboard-panel">
+        <div class="whiteboard-header">
+          <span class="whiteboard-title">ULTRON Mindmap — Thinking Workspace</span>
+          <div class="whiteboard-controls">
+            <button class="wb-btn wb-btn-primary" id="wb-add-node" type="button" aria-label="Add thinking node">+ Node</button>
+            <button class="wb-btn wb-btn-outline" id="wb-clear" type="button" aria-label="Clear all nodes">Clear</button>
+            <button class="wb-btn wb-btn-outline" id="wb-export" type="button" aria-label="Export mindmap">Export</button>
+            <button class="wb-btn wb-btn-close" id="wb-close" type="button" aria-label="Close whiteboard">✕</button>
+          </div>
+        </div>
+        <div class="whiteboard-canvas-container">
+          <svg id="wb-connections" class="wb-connections"></svg>
+          <div id="wb-canvas" class="wb-canvas"></div>
+        </div>
+        <div class="whiteboard-hint">
+          Drag nodes to move · Drag from one node to another to connect · Double-click a node to edit · Right-click to remove
+        </div>
+      </div>
     <div class="sidebar-bottom"><div class="nav-heading">WORKSPACE</div><span>LOCAL-FIRST</span><small>No login or sign-up required</small></div>
     <footer><span>ULTRON CONSOLE</span><span>MATHEMATICS INTELLIGENCE</span></footer>
   </div>

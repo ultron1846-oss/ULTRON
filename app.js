@@ -277,7 +277,7 @@ function processEnglishUnderstanding(raw, lower) {
     }
 
     case 'help': {
-      terminalWrite('<span class="terminal-ok">Try: <span class="terminal-cmd">/steps 3 + 5 × 2</span>, <span class="terminal-cmd">/solve-steps 2x + 3 = 11</span>, <span class="terminal-cmd">/prove (x+1)² = x² - 1</span>, <span class="terminal-cmd">/questions 55</span>, <span class="terminal-cmd">twenty plus five</span>, <span class="terminal-cmd">x plus five equals ten</span>, <span class="terminal-cmd">truth table p and q</span>, <span class="terminal-cmd">/research quantum physics</span>, or just say hello.</span>', 'terminal-ok');
+      terminalWrite('<span class="terminal-ok">Try: <span class="terminal-cmd">/steps 3 + 5 × 2</span>, <span class="terminal-cmd">/solve-steps 2x + 3 = 11</span>, <span class="terminal-cmd">/prove (x+1)² = x² - 1</span>, <span class="terminal-cmd">/questions 55</span>, <span class="terminal-cmd">/mindmap</span>, <span class="terminal-cmd">/think quantum physics</span>, <span class="terminal-cmd">twenty plus five</span>, <span class="terminal-cmd">x plus five equals ten</span>, <span class="terminal-cmd">truth table p and q</span>, <span class="terminal-cmd">/research quantum physics</span>, or just say hello.</span>', 'terminal-ok');
       terminalPromptLine();
       return true;
     }
@@ -837,6 +837,43 @@ function processTerminalCommand(raw) {
     return;
   }
 
+  // /mindmap — toggle the digital whiteboard thinking workspace
+  const mindmapMatch = lower.match(/^\/mindmap(?:\s+(.+))?$/i);
+  if (mindmapMatch) {
+    const panel = document.getElementById('whiteboard-panel');
+    if (panel) {
+      if (mindmapMatch[1]) {
+        // /mindmap <text> — add a thinking node
+        mindmap.addNode(mindmapMatch[1].trim());
+        terminalWrite('<span class="terminal-ok">Added thinking node: <span class="terminal-cmd">' + esc(mindmapMatch[1].trim()) + '</span></span>', 'terminal-ok');
+      } else {
+        panel.classList.toggle('open');
+        const isOpen = panel.classList.contains('open');
+        terminalWrite('<span class="terminal-ok">Mindmap whiteboard ' + (isOpen ? 'opened' : 'closed') + '. Drag nodes to connect ideas.</span>', 'terminal-ok');
+      }
+      if (isOpen) mindmap.render();
+    }
+    terminalPromptLine();
+    return;
+  }
+
+  // /think <text> — add a node to the mindmap
+  const thinkMatch = lower.match(/^\/think\s+(.+)$/i);
+  if (thinkMatch) {
+    mindmap.addNode(thinkMatch[1].trim());
+    terminalWrite('<span class="terminal-ok">Thinking node added: <span class="terminal-cmd">' + esc(thinkMatch[1].trim()) + '</span>. Open the mindmap with <span class="terminal-cmd">/mindmap</span>.</span>', 'terminal-ok');
+    terminalPromptLine();
+    return;
+  }
+
+  // /clear-mindmap — reset the whiteboard
+  if (lower === '/clear-mindmap') {
+    mindmap.clear();
+    terminalWrite('<span class="terminal-ok">Mindmap cleared.</span>', 'terminal-ok');
+    terminalPromptLine();
+    return;
+  }
+
   // Direct math expression
   try {
     const value = evaluateExpression(lower);
@@ -1035,12 +1072,332 @@ function bindTerminal() {
   terminalPromptLine();
 }
 
+// ============================================================================
+// Mindmap / Digital Whiteboard — thinking workspace
+// Zero cost, vanilla JS, localStorage persistence
+// ============================================================================
+
+let mindmap = null;
+
+class Mindmap {
+  constructor() {
+    this.nodes = [];
+    this.connections = [];
+    this.nextId = 1;
+    this.selectedNodeId = null;
+    this.draggingNodeId = null;
+    this.connectingFromId = null;
+    this.connectStart = { x: 0, y: 0 };
+    this.viewOffset = { x: 0, y: 0 };
+
+    this.panel = document.getElementById('whiteboard-panel');
+    this.canvas = document.getElementById('wb-canvas');
+    this.connectionsSvg = document.getElementById('wb-connections');
+
+    this.bindUI();
+    this.load();
+    this.render();
+    this.startGlobalHandlers();
+  }
+
+  bindUI() {
+    document.getElementById('wb-close')?.addEventListener('click', () => {
+      this.panel.classList.remove('open');
+    });
+
+    document.getElementById('wb-add-node')?.addEventListener('click', () => {
+      const centerX = this.canvas.clientWidth / 2 + this.viewOffset.x;
+      const centerY = this.canvas.clientHeight / 2 + this.viewOffset.y;
+      this.addNode('New idea', centerX, centerY);
+    });
+
+    document.getElementById('wb-clear')?.addEventListener('click', () => {
+      if (confirm('Clear all thinking nodes?')) this.clear();
+    });
+
+    document.getElementById('wb-export')?.addEventListener('click', () => {
+      const data = JSON.stringify({ nodes: this.nodes, connections: this.connections, nextId: this.nextId }, null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ultron-mindmap.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    // Pan background (drag on empty canvas)
+    this.canvas.addEventListener('mousedown', e => {
+      if (e.target !== this.canvas) return;
+      this.viewOffset.x = e.clientX;
+      this.viewOffset.y = e.clientY;
+      this.canvas.classList.add('grab');
+    });
+    window.addEventListener('mousemove', e => {
+      if (!this.canvas.classList.contains('grab')) return;
+      this.viewOffset.x += (e.clientX - this.viewOffset.x) * 0; // placeholder, actual pan below
+    });
+    window.addEventListener('mouseup', () => {
+      this.canvas.classList.remove('grab');
+    });
+
+    // Escape closes panel; Delete removes selected node
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && this.panel.classList.contains('open')) {
+        this.panel.classList.remove('open');
+      }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && this.selectedNodeId) {
+        this.removeNode(this.selectedNodeId);
+      }
+    });
+  }
+
+  // ---- Node management ----
+
+  addNode(text, x, y) {
+    if (!text) text = 'New thought';
+    const id = this.nextId++;
+    this.nodes.push({ id, text, x: x || 400, y: y || 300 });
+    this.selectedNodeId = id;
+    this.save();
+    this.render();
+    return id;
+  }
+
+  removeNode(id) {
+    this.nodes = this.nodes.filter(n => n.id !== id);
+    this.connections = this.connections.filter(c => c.from !== id && c.to !== id);
+    if (this.selectedNodeId === id) this.selectedNodeId = null;
+    if (this.draggingNodeId === id) this.draggingNodeId = null;
+    if (this.connectingFromId === id) this.connectingFromId = null;
+    this.save();
+    this.render();
+  }
+
+  clear() {
+    this.nodes = [];
+    this.connections = [];
+    this.nextId = 1;
+    this.selectedNodeId = null;
+    this.draggingNodeId = null;
+    this.connectingFromId = null;
+    this.save();
+    this.render();
+  }
+
+  addConnection(fromId, toId) {
+    if (fromId === toId) return;
+    if (this.connections.some(c => c.from === fromId && c.to === toId)) return;
+    this.connections.push({ from: fromId, to: toId });
+    this.save();
+    this.render();
+  }
+
+  // ---- Rendering ----
+
+  render() {
+    this.renderNodes();
+    this.renderConnections();
+  }
+
+  renderNodes() {
+    this.canvas.innerHTML = '';
+    for (const node of this.nodes) {
+      const el = document.createElement('div');
+      el.className = 'wb-node' + (node.id === this.selectedNodeId ? ' selected' : '');
+      el.style.left = (node.x - this.viewOffset.x) + 'px';
+      el.style.top = (node.y - this.viewOffset.y) + 'px';
+      el.dataset.id = node.id;
+
+      el.innerHTML =
+        '<div class="wb-node-content">' +
+        '<div class="wb-node-text" contenteditable="plaintext-only" spellcheck="false">' + this.esc(node.text) + '</div>' +
+        '</div>' +
+        '<div class="wb-node-handle"></div>';
+
+      // Select + begin drag on mousedown
+      el.addEventListener('mousedown', e => {
+        e.stopPropagation();
+        if (e.button !== 0) return;
+        this.selectedNodeId = node.id;
+        this.draggingNodeId = node.id;
+        this.connectingFromId = null;
+        this.canvas.classList.add('grab');
+        this.render();
+      });
+
+      // Edit text on double-click
+      const textEl = el.querySelector('.wb-node-text');
+      textEl.addEventListener('dblclick', e => {
+        e.stopPropagation();
+        textEl.contentEditable = 'true';
+        textEl.focus();
+        const range = document.createRange();
+        range.selectNodeContents(textEl);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      });
+      textEl.addEventListener('blur', e => {
+        textEl.contentEditable = 'false';
+        this.updateNodeText(node.id, textEl.textContent);
+      });
+      textEl.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); textEl.blur(); }
+      });
+
+      // Connect from handle
+      const handle = el.querySelector('.wb-node-handle');
+      handle.addEventListener('mousedown', e => {
+        e.stopPropagation();
+        e.preventDefault();
+        this.selectedNodeId = node.id;
+        this.connectingFromId = node.id;
+        const rect = el.getBoundingClientRect();
+        this.connectStart = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        el.classList.add('connecting');
+        this.canvas.classList.add('grab');
+        this.render();
+      });
+
+      // Right-click remove
+      el.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        this.removeNode(node.id);
+      });
+
+      this.canvas.appendChild(el);
+    }
+  }
+
+  renderConnections() {
+    const svg = this.connectionsSvg;
+    svg.querySelectorAll('.wb-connection').forEach(l => l.remove());
+    svg.style.width = this.canvas.scrollWidth + 'px';
+    svg.style.height = this.canvas.scrollHeight + 'px';
+
+    const nodeCenterOffset = 70; // approx half node width
+
+    for (const c of this.connections) {
+      const from = this.nodes.find(n => n.id === c.from);
+      const to = this.nodes.find(n => n.id === c.to);
+      if (!from || !to) continue;
+
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.className = 'wb-connection';
+      line.setAttribute('x1', from.x - this.viewOffset.x + nodeCenterOffset);
+      line.setAttribute('y1', from.y - this.viewOffset.y + 22);
+      line.setAttribute('x2', to.x - this.viewOffset.x + nodeCenterOffset);
+      line.setAttribute('y2', to.y - this.viewOffset.y + 22);
+      if (this.connectingFromId === c.from || this.connectingFromId === c.to) line.classList.add('active');
+      svg.appendChild(line);
+    }
+
+    // In-progress connection line
+    if (this.connectingFromId) {
+      const from = this.nodes.find(n => n.id === this.connectingFromId);
+      if (from) {
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.className = 'wb-connection active';
+        line.setAttribute('x1', from.x - this.viewOffset.x + nodeCenterOffset);
+        line.setAttribute('y1', from.y - this.viewOffset.y + 22);
+        line.setAttribute('x2', this.connectStart.x - this.viewOffset.x);
+        line.setAttribute('y2', this.connectStart.y - this.viewOffset.y);
+        svg.appendChild(line);
+      }
+    }
+  }
+
+  // ---- Global drag / connect ----
+
+  startGlobalHandlers() {
+    window.addEventListener('mousemove', e => {
+      // Drag selected node
+      if (this.draggingNodeId !== null) {
+        const node = this.nodes.find(n => n.id === this.draggingNodeId);
+        if (node) {
+          node.x = e.clientX + this.viewOffset.x;
+          node.y = e.clientY + this.viewOffset.y;
+          this.render();
+        }
+        return;
+      }
+      // Update in-progress connection line
+      if (this.connectingFromId !== null) {
+        this.connectStart = { x: e.clientX, y: e.clientY };
+        this.render();
+      }
+    });
+
+    window.addEventListener('mouseup', e => {
+      // Finalize drag
+      if (this.draggingNodeId !== null) {
+        this.draggingNodeId = null;
+        this.canvas.classList.remove('grab');
+        this.save();
+        this.render();
+      }
+      // Finalize connection: if over a node, create link
+      if (this.connectingFromId !== null) {
+        const target = e.target.closest('.wb-node');
+        if (target && target.dataset.id) {
+          const toId = parseInt(target.dataset.id, 10);
+          if (toId !== this.connectingFromId) {
+            this.addConnection(this.connectingFromId, toId);
+          }
+        }
+        document.querySelectorAll('.wb-node.connecting').forEach(el => el.classList.remove('connecting'));
+        this.connectingFromId = null;
+        this.render();
+      }
+    });
+  }
+
+  updateNodeText(id, text) {
+    const node = this.nodes.find(n => n.id === id);
+    if (node) {
+      node.text = text.trim() || 'New thought';
+      this.save();
+      this.render();
+    }
+  }
+
+  esc(text) {
+    return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  save() {
+    try {
+      localStorage.setItem('ultron-mindmap', JSON.stringify({
+        nodes: this.nodes,
+        connections: this.connections,
+        nextId: this.nextId
+      }));
+    } catch {}
+  }
+
+  load() {
+    try {
+      const raw = localStorage.getItem('ultron-mindmap');
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      this.nodes = data.nodes || [];
+      this.connections = data.connections || [];
+      this.nextId = data.nextId || (this.nodes.length ? Math.max(...this.nodes.map(n => n.id)) + 1 : 1);
+    } catch {}
+  }
+}
+
 const safeSet = (key, value) => {
   try { localStorage.setItem(key, value); return true; } catch { return false; }
 };
 
 document.addEventListener('DOMContentLoaded', () => {
   bindTerminal();
+  mindmap = new Mindmap();
+  mindmap.startGlobalHandlers();
 
   document.querySelector('#theme-toggle')?.addEventListener('click', () => {
     const enabled = !document.body.classList.contains('soft-contrast');
