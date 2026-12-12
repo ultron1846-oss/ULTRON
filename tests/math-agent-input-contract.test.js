@@ -19,14 +19,16 @@ test('unsupported equations fail closed rather than yielding a guessed answer', 
 
 test('Terminal validates equation grammar and gives direct answers', async () => {
   const app = await read('app.js');
-  assert.match(app, /solveLinearEquation/);
+  assert.match(app, /solveLinearEquation\(equation\[1\]\)/);
   assert.match(app, /NO ANSWER FABRICATED/);
   assert.match(app, /DIRECT ANSWER/);
+  // Direct answers are given: x = value
   assert.match(app, /x = .*result\.value/);
   assert.match(app, /DIRECT ANSWER/);
   assert.doesNotMatch(app, /GUIDED EQUATION MODE · FINAL VALUE WITHHELD/);
   assert.doesNotMatch(app, /answer key/);
   assert.doesNotMatch(app, /without revealing/);
+  // Slash commands are stripped for automatic routing
   assert.match(app, /slashMatch/);
 });
 

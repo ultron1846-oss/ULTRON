@@ -23,7 +23,7 @@ const ENGLISH_OPS = {
   minus: '-', subtract: '-', 'subtracted from': '-', 'difference of': '-', 'decreased by': '-', 'less than': '-',
   times: '*', multiply: '*', 'multiplied by': '*', 'product of': '*', 'of': '*', 'twice': '*2', 'double': '*2',
   'divided by': '/', divide: '/', 'divided into': '/', 'quotient of': '/', 'over': '/',
-  equals: '=', 'is equal to': '=', 'equals to': '=', 'result in': '=', 'gives': '='
+  equals: '=', 'is equal to': '=', 'equals to': '=', 'is': '=', 'are': '=', 'result in': '=', 'gives': '='
 };
 
 const VARIABLES = new Set(['x', 'y', 'z', 'a', 'b', 'c', 'n', 'm', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w']);

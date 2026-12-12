@@ -5,13 +5,7 @@ const paths = [
   'app.js',
   'logic-engine.js',
   'english-tokenizer.js',
-  'english-understanding.js',
-  'math-proofs.js',
   'preferences.js',
-  'src/english-parser.js',
-  'src/english-understanding.js',
-  'src/english-wordlist.js',
-  'src/english-pos.js',
   'graph-tool.js',
   'math-engine.js',
   'math-tools.js',
@@ -73,12 +67,8 @@ if (!/const\s+PUBLISHABLE_KEY\s*=\s*['"]sb_publishable_[^'"]+['"]/.test(integrat
 }
 if (/service_role|sb_secret_/.test(integration)) problems.push('Supabase browser integration contains a server-only key marker.');
 const appFetches = app.match(/\bfetch\s*\(/g) || [];
-const hasWikipediaFetch = /en\.wikipedia\.org\/w\/api\.php/.test(app);
-if (!hasWikipediaFetch) {
-  problems.push('Expected Wikipedia API research fetch in app.js (en.wikipedia.org/w/api.php).');
-}
-if (appFetches.length !== 1) {
-  problems.push('Expected exactly one fetch call in app.js (Wikipedia API research), found ' + appFetches.length + '.');
+if (appFetches.length !== 2 || !app.includes("fetch('./servers.json'") || !app.includes("fetch('./code-stats.json'")) {
+  problems.push('Unexpected direct fetch surface in app.js; expected only same-origin servers.json and code-stats.json reads.');
 }
 if (!integration.includes('/functions/v1/training-control') || !integration.includes("action: 'public_status'")) {
   problems.push('Supabase browser integration does not match the fixed public_status endpoint contract.');
