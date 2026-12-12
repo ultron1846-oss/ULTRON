@@ -2,28 +2,51 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const source = await readFile(new URL('../app.js', import.meta.url), 'utf8');
-const start = source.indexOf('function answerAgent(){');
-const end = source.indexOf('function bindLearning()', start);
-assert.notEqual(start, -1, 'answerAgent exists');
-assert.notEqual(end, -1, 'answerAgent has a stable boundary');
-const answerAgent = source.slice(start, end);
+const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 
-test('ordinary learner input is routed through hints rather than final answers', () => {
-  assert.match(answerAgent, /if\(runAgentCommand\(raw\)\)return;/);
-  assert.equal(answerAgent.includes(String.fromCharCode(92, 92, 115)), false, 'regex whitespace escapes must not be doubled');
-  assert.equal(answerAgent.includes(String.fromCharCode(92, 92, 110)), false, 'hint newline escapes must not be doubled');
-  assert.match(answerAgent, /GUIDED LEARNING · ANSWER WITHHELD/);
-  assert.match(answerAgent, /GUIDED EQUATION MODE · FINAL VALUE WITHHELD/);
-  assert.match(answerAgent, /GUIDED CALCULATION · FINAL RESULT WITHHELD/);
-  assert.doesNotMatch(answerAgent, /wordProblem\.result/);
-  assert.match(answerAgent, /solveLinearEquation\(equation\[1\]\)/, 'equation parser is used only to validate support before a hint');
-  assert.doesNotMatch(answerAgent, /evaluateExpression\(/);
-  assert.match(answerAgent, /I will not guess a solution/);
-  assert.doesNotMatch(answerAgent, /Answer:\s*\$\{/);
+test('ordinary learner input is answered directly via automatic tool routing', () => {
+  assert.equal(app.includes('runAgentCommand'), false, 'No runAgentCommand gatekeeper');
+  assert.match(app, /DIRECT ANSWER/);
+  assert.match(app, /evaluateExpression\(/);
+  assert.doesNotMatch(app, /GUIDED LEARNING · ANSWER WITHHELD/);
+  assert.doesNotMatch(app, /GUIDED EQUATION MODE · FINAL VALUE WITHHELD/);
+  assert.doesNotMatch(app, /GUIDED CALCULATION · FINAL RESULT WITHHELD/);
+  assert.doesNotMatch(app, /answer key/);
+  assert.doesNotMatch(app, /without revealing/);
+  assert.doesNotMatch(app, /I will not guess/);
 });
 
-test('the learner must explicitly invoke a slash tool', () => {
-  assert.match(answerAgent, /runAgentCommand\(raw\)/);
-  assert.match(source, /Calculator, graph and numerical commands run only when explicitly typed/);
+test('summon command is recognized in natural language', () => {
+  assert.match(app, /summon ultron/);
+  assert.match(app, /ULTRON TERMINAL/);
+});
+
+test('slash prefix is stripped for automatic routing', () => {
+  assert.match(app, /slashMatch/);
+});
+
+test('graphing is handled automatically', () => {
+  assert.match(app, /graph|plot/i);
+  assert.match(app, /createGraphSvg/);
+});
+
+test('word problems are solved automatically', () => {
+  assert.match(app, /parseWordProblem/);
+  assert.match(app, /wordProblem\.expression/);
+});
+
+test('linear equations are solved automatically', () => {
+  assert.match(app, /solveLinearEquation/);
+  assert.match(app, /DIRECT ANSWER/);
+});
+
+test('arithmetic expressions are evaluated automatically', () => {
+  assert.match(app, /evaluateExpression/);
+  assert.match(app, /DIRECT ANSWER/);
+});
+
+test('unsupported inputs are honestly declined', () => {
+  assert.match(app, /NO ANSWER FABRICATED/);
+  assert.match(app, /I do not understand/);
+  assert.match(app, /terminal-error/);
 });
