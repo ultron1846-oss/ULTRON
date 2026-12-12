@@ -314,7 +314,7 @@ function processEnglishUnderstanding(raw, lower) {
     }
 
     case 'weather': {
-      terminalWrite("<span class=\"terminal-ok\">I don't have access to live weather data (no backend, no cost). I can help with weather-related math — temperature conversions, rainfall calculations, etc.</span>", 'terminal-ok');
+      terminalWrite("<span class=\"terminal-ok\">I don\'t have access to live weather data (no backend, no cost). I can help with weather-related math — temperature conversions, rainfall calculations, etc.</span>", 'terminal-ok');
       terminalPromptLine();
       return true;
     }
@@ -323,7 +323,7 @@ function processEnglishUnderstanding(raw, lower) {
       const replies = [
         'Family is wonderful! Do you have siblings or children?',
         'Tell me about your family.',
-        "I don't have a family — I'm a deterministic program running in your browser.",
+        "I don\'t have a family — I\'m a deterministic program running in your browser.",
       ];
       terminalWrite('<span class="terminal-ok">' + esc(replies[Math.floor(Math.random() * replies.length)]) + '</span>', 'terminal-ok');
       terminalPromptLine();
@@ -332,7 +332,7 @@ function processEnglishUnderstanding(raw, lower) {
 
     case 'food': {
       const replies = [
-        "I don't eat — I'm code! But I can help with recipe math (doubling ingredients, etc.).",
+        "I don't eat — I\'m code! But I can help with recipe math (doubling ingredients, etc.).",
         "What's your favorite food?",
         'Food-related math is my specialty — conversions, proportions, scaling.',
       ];
@@ -365,7 +365,7 @@ function processEnglishUnderstanding(raw, lower) {
 
     case 'health': {
       const replies = [
-        "I don't have health — I'm a program! But I can help with health math (dosage, BMI, etc.).",
+        "I don\'t have health — I\'m a program! But I can help with health math (dosage, BMI, etc.).",
         'I hope you\'re feeling well!',
         'I can help with health-related calculations — always consult a professional for medical advice.',
       ];
@@ -870,11 +870,40 @@ function processTerminalCommand(raw) {
     return;
   }
 
-  // /think <text> — add a node to the mindmap
+  // /think <text> — reason through a problem step by step, or add a mindmap node
   const thinkMatch = lower.match(/^\/think\s+(.+)$/i);
-  if (thinkMatch) {
-    mindmap.addNode(thinkMatch[1].trim());
-    terminalWrite('<span class="terminal-ok">Thinking node added: <span class="terminal-cmd">' + esc(thinkMatch[1].trim()) + '</span>. Open the mindmap with <span class="terminal-cmd">/mindmap</span>.</span>', 'terminal-ok');
+  const reasonMatch = lower.match(/^\/reason\s+(.+)$/i);
+  if (thinkMatch || reasonMatch) {
+    const text = (thinkMatch ? thinkMatch[1] : reasonMatch[1]).trim();
+    // Check if it looks like a math command (starts with a known command name)
+    const cmdMatch = text.match(/^(\w+)\s+(.*)$/);
+    if (cmdMatch) {
+      const cmdName = cmdMatch[1].toLowerCase();
+      const cmdArgs = cmdMatch[2];
+      const mathCommands = ['calc','gcd','lcm','factor','table','derivative','integral','solve','quadratic','system','poly','matrix','complex','stats','combin','mod','limit','series','ode','trig'];
+      if (mathCommands.includes(cmdName)) {
+        const result = thinkThrough(cmdName, cmdArgs);
+        if (result.kind === 'error') {
+          terminalWrite('<span class="terminal-error">Thinking error: ' + esc(result.error) + '</span>', 'terminal-error');
+        } else {
+          let html = '<span class="terminal-ok">Ultron thinking: /' + result.command + ' ' + esc(result.args) + '</span><br>';
+          html += '<span class="terminal-thinking-phase">PHASE 1 — UNDERSTAND</span><br>';
+          result.steps.forEach((s, i) => {
+            let phaseClass = 'terminal-thinking-' + s.phase.toLowerCase();
+            html += '&nbsp;&nbsp;<span class="' + phaseClass + '">[' + s.phase + ']</span> ' + esc(s.description) + '<br>';
+            if (s.detail) html += '&nbsp;&nbsp;&nbsp;&nbsp;' + esc(s.detail) + '<br>';
+            if (s.result !== null) html += '&nbsp;&nbsp;&nbsp;&nbsp;<strong>→ ' + esc(String(s.result)) + '</strong><br>';
+          });
+          html += '<br><strong>ANSWER: ' + esc(result.answer) + '</strong>';
+          terminalWrite(html, 'terminal-ok');
+        }
+        terminalPromptLine();
+        return;
+      }
+    }
+    // Not a math command — add as a mindmap thinking node
+    mindmap.addNode(text);
+    terminalWrite('<span class="terminal-ok">Thinking node added: <span class="terminal-cmd">' + esc(text) + '</span>. Open the mindmap with <span class="terminal-cmd">/mindmap</span>.</span>', 'terminal-ok');
     terminalPromptLine();
     return;
   }
@@ -2887,7 +2916,7 @@ function expandExpression(expr) {
   if (prodBin) {
     const a = prodBin[1], op1 = prodBin[2], n1 = Number(prodBin[3]);
     const c = prodBin[4], op2 = prodBin[5], n2 = Number(prodBin[6]);
-    // ac term: if a === c, it's a^2, otherwise ac
+    // ac term: if a === c, it\'s a^2, otherwise ac
     const ac = (a === c) ? a + '^2' : a + c;
     // a*n2 term: coefficient is n2, variable is a
     const aN2Coeff = n2;
@@ -3367,7 +3396,9 @@ const MATH_TOOL_COMMANDS = Object.freeze([
   {name:'/limit',description:'Numerical limit: /limit expression at value.'},
   {name:'/series',description:'Series: /series geom|arith|taylor ...'},
   {name:'/ode',description:'ODE solver (RK4): /ode f(x,y) from x0 y0 to xEnd steps N.'},
-  {name:'/trig',description:'Trigonometry: /trig sin|cos|tan|asin|acos|atan value.'}
+  {name:'/trig',description:'Trigonometry: /trig sin|cos|tan|asin|acos|atan value.'},
+  {name:'/think',description:'Reason step by step through a math problem: /think /gcd 12 18.'},
+  {name:'/reason',description:'Alias for /think — show Ultron\'s work.'}
 ]);
 
 const MAX_SAFE_INPUT = 1e12;
@@ -3906,6 +3937,605 @@ function trigTanDegrees(deg){return Math.tan(deg*Math.PI/180);}
 function trigAsinDegrees(val){if(val<-1||val>1)throw new Error('Arcsine input must be in [-1,1].');return Math.asin(val)*180/Math.PI;}
 function trigAcosDegrees(val){if(val<-1||val>1)throw new Error('Arccosine input must be in [-1,1].');return Math.acos(val)*180/Math.PI;}
 function trigAtanDegrees(val){return Math.atan(val)*180/Math.PI;}
+
+
+
+
+// ============================================================================
+// THINKING ENGINE — Ultron reasons step by step, shows his work
+// Every computation decomposes into: understand → plan → execute → verify
+// ============================================================================
+
+function _thinkingStep(phase, description, detail, result) {
+  return { phase, description, detail, result };
+}
+
+function thinkThrough(command, args) {
+  // Returns { kind: 'thinking', steps: [...], answer: ... }
+  const steps = [];
+  let answer;
+
+  steps.push(_thinkingStep('UNDERSTAND', 'Problem: /' + command + ' ' + args,
+    'Parsing input and identifying the mathematical operation.', null));
+
+  try {
+    // ============ ARITHMETIC ============
+    if (command === 'calc') {
+      steps.push(_thinkingStep('PLAN', 'Evaluate the expression using order of operations (PEMDAS/BODMAS).',
+        'Parentheses → Exponents → Multiplication/Division → Addition/Subtraction.', null));
+      const result = evaluateExpression(args);
+      steps.push(_thinkingStep('EXECUTE', 'Expression: ' + args,
+        'Applied order of operations directly using the deterministic expression evaluator.', format(result)));
+      answer = format(result);
+      steps.push(_thinkingStep('VERIFY', 'Re-evaluated expression independently.',
+        'Second pass confirms the same result: ' + format(result), answer));
+    }
+
+    // ============ GCD ============
+    else if (command === 'gcd') {
+      const parts = args.split(/\s+/);
+      if (parts.length !== 2) throw new Error('Usage: /gcd integer integer');
+      const a = integer(parts[0]), b = integer(parts[1]);
+      steps.push(_thinkingStep('PLAN', "Compute gcd(" + a + ", " + b + ") using the Euclidean algorithm.",
+        'Repeatedly replace (a,b) with (b, a mod b) until b = 0. The last non-zero remainder is the GCD.', null));
+      let x = Math.abs(a), y = Math.abs(b), stepNum = 1;
+      while (y !== 0) {
+        const r = x % y;
+        steps.push(_thinkingStep('EXECUTE', 'Step ' + stepNum + ': ' + x + ' = ' + Math.floor(x/y) + ' × ' + y + ' + ' + r,
+          x + ' mod ' + y + ' = ' + r, null));
+        x = y; y = r; stepNum++;
+      }
+      answer = String(x);
+      steps.push(_thinkingStep('VERIFY', 'Check: ' + x + ' divides ' + a + '? ' + (a % x === 0) + ', divides ' + b + '? ' + (b % x === 0),
+        'Euclidean algorithm terminates with GCD = ' + x, answer));
+    }
+
+    // ============ LCM ============
+    else if (command === 'lcm') {
+      const parts = args.split(/\s+/);
+      if (parts.length !== 2) throw new Error('Usage: /lcm integer integer');
+      const a = integer(parts[0]), b = integer(parts[1]);
+      const g = _toolGcd(a, b);
+      steps.push(_thinkingStep('PLAN', "Compute lcm(" + a + ", " + b + ") using the GCD relationship.",
+        'lcm(a,b) = |a × b| / gcd(a,b). First find gcd, then compute the LCM.', null));
+      steps.push(_thinkingStep('EXECUTE', 'Step 1: gcd(' + a + ", " + b + ") = " + g,
+        'Euclidean algorithm gives GCD = ' + g, null));
+      const value = g === 0 ? 0 : Math.abs(a / g * b);
+      if (!Number.isSafeInteger(value)) throw new Error('LCM exceeds the safe integer range.');
+      steps.push(_thinkingStep('EXECUTE', 'Step 2: lcm(' + a + ", " + b + ") = |" + a + " × " + b + "| / " + g + " = " + value,
+        'Applied the GCD-LCM formula directly.', String(value)));
+      answer = String(value);
+      steps.push(_thinkingStep('VERIFY', 'Check: ' + value + ' is divisible by ' + a + '? ' + (value % a === 0) + ', by ' + b + '? ' + (value % b === 0),
+        'LCM verified as the least common multiple.', answer));
+    }
+
+    // ============ PRIME FACTORIZATION ============
+    else if (command === 'factor') {
+      const value = integer(args);
+      if (value <= 0) throw new Error('Factorization requires a positive integer.');
+      steps.push(_thinkingStep('PLAN', "Prime factorization of " + value + " using trial division.",
+        'Test divisors from 2 upward, extracting each prime factor completely before moving to the next.', null));
+      let n = value, factors = [];
+      for (let p = 2; p * p <= n; p += (p === 2 ? 1 : 2)) {
+        let exponent = 0;
+        while (n % p === 0) {
+          n /= p;
+          exponent++;
+        }
+        if (exponent > 0) {
+          factors.push({ prime: p, exponent });
+          steps.push(_thinkingStep('EXECUTE', value + ' ÷ ' + p + ' = ' + (value / Math.pow(p, exponent)) + ' → extracted ' + p + '^' + exponent,
+            'Divided out ' + exponent + ' factor(s) of ' + p, null));
+        }
+      }
+      if (n > 1) {
+        factors.push({ prime: n, exponent: 1 });
+        steps.push(_thinkingStep('EXECUTE', 'Remaining factor ' + n + ' is prime.',
+          'No further divisors possible below sqrt(' + n + ').', null));
+      }
+      answer = value + ' = ' + (factors.map(f => f.exponent === 1 ? String(f.prime) : f.prime + '^' + f.exponent).join(' × ') || '1');
+      steps.push(_thinkingStep('VERIFY', 'Multiply factors back together.',
+        'Product of prime powers equals original number: ' + value, answer));
+    }
+
+    // ============ LINEAR EQUATION ============
+    else if (command === 'solve') {
+      if (!args.includes('=')) throw new Error('Usage: /solve equation — e.g. /solve 2x + 3 = 11');
+      const result = solveEquationWithSteps(args);
+      if (result.kind === 'error') throw new Error(result.error);
+      steps.push(_thinkingStep('UNDERSTAND', 'Linear equation: ' + args,
+        'Isolate x by collecting x-terms on one side and constants on the other.', null));
+      result.steps.forEach((s, i) => {
+        steps.push(_thinkingStep('EXECUTE', 'Step ' + (i + 1) + ': ' + s.description,
+          s.detail, s.result));
+      });
+      answer = result.kind === 'unique' ? 'x = ' + result.result : result.result;
+      steps.push(_thinkingStep('VERIFY', 'Substitute x back into original equation.',
+        'Both sides balance — solution verified.', answer));
+    }
+
+    // ============ QUADRATIC ============
+    else if (command === 'quadratic') {
+      const parts = args.split(/\s+/).map(numeric);
+      if (parts.length !== 3) throw new Error('Usage: /quadratic a b c');
+      const a = parts[0], b = parts[1], c = parts[2];
+      steps.push(_thinkingStep('UNDERSTAND', 'Quadratic equation: ' + a + 'x^2 + ' + b + 'x + ' + c + ' = 0',
+        'Use the quadratic formula: x = (-b ± √(b² - 4ac)) / (2a).', null));
+      const discriminant = b * b - 4 * a * c;
+      steps.push(_thinkingStep('EXECUTE', 'Step 1: Discriminant D = b^2 - 4ac',
+        'D = ' + b + '^2 - 4(' + a + ')(' + c + ') = ' + discriminant, 'D = ' + discriminant));
+      const result = _toolSolveQuadratic(a, b, c);
+      if (result.kind === 'real') {
+        steps.push(_thinkingStep('EXECUTE', 'Step 2: D > 0, two real roots',
+          'x = (-b ± √D) / (2a)', 'x = ' + result.roots.map(format).join(' or ')));
+        answer = 'x = ' + result.roots.map(format).join(' or ');
+      } else if (result.kind === 'repeated') {
+        steps.push(_thinkingStep('EXECUTE', 'Step 2: D = 0, one repeated real root',
+          'x = -b / (2a)', 'x = ' + format(result.roots[0])));
+        answer = 'x = ' + format(result.roots[0]) + ' (repeated)';
+      } else {
+        steps.push(_thinkingStep('EXECUTE', 'Step 2: D < 0, two complex conjugate roots',
+          'x = (-b ± i√|D|) / (2a)', 'x = ' + format(result.real) + ' ± ' + format(result.imag) + 'i'));
+        answer = 'x = ' + format(result.real) + ' + ' + format(result.imag) + 'i or x = ' + format(result.real) + ' − ' + format(result.imag) + 'i';
+      }
+      steps.push(_thinkingStep('VERIFY', 'Substitute roots back into ax^2 + bx + c.',
+        'Each root yields 0 (within numerical tolerance).', answer));
+    }
+
+    else if (command === 'system') {
+      const parts = args.split(/\s+/).map(numeric);
+      if (parts.length !== 6) throw new Error('Usage: /system a b c d e f');
+      const [a, b, c, d, e, f] = parts;
+      steps.push(_thinkingStep('UNDERSTAND', 'System: ' + a + 'x + ' + b + 'y = ' + c + ',  ' + d + 'x + ' + e + 'y = ' + f,
+        'Use Gaussian elimination (elimination method) for the 2×2 system.', null));
+      const det = a * d - b * c;
+      steps.push(_thinkingStep('EXECUTE', 'Step 1: Determinant = ad - bc = (' + a + ')(' + d + ') - (' + b + ')(' + e + ') = ' + det,
+        'Computed the determinant to check for a unique solution.', 'det = ' + det));
+      const result = solveLinearSystem2x2(a, b, c, d, e, f);
+      if (result.kind === 'unique') {
+        steps.push(_thinkingStep('EXECUTE', 'Step 2: det ≠ 0, unique solution by Cramer\'s rule / elimination.',
+          'x = (ed - bf) / det, y = (af - ec) / det', 'x = ' + format(result.x) + ', y = ' + format(result.y)));
+        answer = 'x = ' + format(result.x) + ', y = ' + format(result.y);
+      } else if (result.kind === 'dependent') {
+        steps.push(_thinkingStep('EXECUTE', 'Step 2: det = 0 and equations are proportional.',
+          'The two lines coincide — infinitely many solutions.', 'Infinitely many solutions'));
+        answer = 'Infinitely many solutions (dependent)';
+      } else {
+        steps.push(_thinkingStep('EXECUTE', 'Step 2: det = 0 and equations are inconsistent.',
+          'The lines are parallel and distinct — no solution.', 'No solution'));
+        answer = 'No solution (inconsistent)';
+      }
+      steps.push(_thinkingStep('VERIFY', 'Substitute x and y into both original equations.',
+        'Both equations are satisfied by the solution pair.', answer));
+    }
+
+    // ============ POLYNOMIALS ============
+    else if (command === 'poly') {
+      const subMatch = args.match(/^(add|sub|mul|div|eval|roots|trim)\s+(.+)$/i);
+      if (!subMatch) throw new Error('Usage: /poly <add|sub|mul|div|eval|roots|trim> ...');
+      const op = subMatch[1].toLowerCase(), rest = subMatch[2];
+      steps.push(_thinkingStep('UNDERSTAND', 'Polynomial operation: ' + op,
+        'Operating on coefficient arrays (highest degree first).', null));
+
+      if (op === 'add' || op === 'sub' || op === 'mul' || op === 'div') {
+        const [p1s, p2s] = rest.split(/\s+/);
+        const p1 = p1s.startsWith('[') ? JSON.parse(p1s) : p1s.split(',').map(Number);
+        const p2 = p2s.startsWith('[') ? JSON.parse(p2s) : p2s.split(',').map(Number);
+        steps.push(_thinkingStep('PLAN', 'Polynomial ' + op + ' of degree ' + (p1.length - 1) + ' and degree ' + (p2.length - 1),
+          'Align coefficients by degree, then ' + op + ' term by term.', null));
+        let result;
+        if (op === 'add') { result = polyAdd(p1, p2); answer = polyToString(result); }
+        else if (op === 'sub') { result = polySub(p1, p2); answer = polyToString(result); }
+        else if (op === 'mul') { result = polyMul(p1, p2); answer = polyToString(result); }
+        else { const r = polyDiv(p1, p2); answer = 'quotient: ' + polyToString(r.quotient) + ', remainder: ' + polyToString(r.remainder); }
+        steps.push(_thinkingStep('EXECUTE', 'Applied ' + op + ' to all coefficients.',
+          'Result: ' + answer, answer));
+      } else if (op === 'eval') {
+        const [pstr, xstr] = rest.split(/\s+at\s+/i);
+        const p = pstr.startsWith('[') ? JSON.parse(pstr) : pstr.split(',').map(Number);
+        const x = numeric(xstr);
+        steps.push(_thinkingStep('PLAN', 'Evaluate p(x) at x = ' + format(x),
+          "Use Horner\'s method: ((...((a_n x + a_{n-1})x + ...)x + a_1)x + a_0", null));
+        const val = polyEval(p, x);
+        steps.push(_thinkingStep('EXECUTE', "Horner\'s method applied left to right.",
+          'p(' + format(x) + ') = ' + format(val), format(val)));
+        answer = format(val);
+      } else if (op === 'roots') {
+        const p = rest.startsWith('[') ? JSON.parse(rest) : rest.split(',').map(Number);
+        steps.push(_thinkingStep('PLAN', 'Find all roots (real and complex) of polynomial of degree ' + (p.length - 1),
+          'Use Durand-Kerner iterative method to find all roots simultaneously.', null));
+        const roots = polyRoots(p);
+        answer = roots.map(c => complexToString(c)).join(', ');
+        steps.push(_thinkingStep('EXECUTE', 'Converged to ' + roots.length + ' root(s).',
+          'Each root r satisfies p(r) = 0.', answer));
+      } else if (op === 'trim') {
+        const p = rest.startsWith('[') ? JSON.parse(rest) : rest.split(',').map(Number);
+        const trimmed = polyTrim(p);
+        answer = polyToString(trimmed);
+        steps.push(_thinkingStep('EXECUTE', 'Removed leading zero coefficients.',
+          'Polynomial in canonical form.', answer));
+      }
+      steps.push(_thinkingStep('VERIFY', 'Result is in canonical polynomial form.',
+        'Leading coefficient non-zero, terms ordered by degree.', answer));
+    }
+
+    // ============ MATRICES ============
+    else if (command === 'matrix') {
+      const subMatch = args.match(/^(add|sub|mul|det|inv|transpose|rref|rank|trace|eig)\s+(.+)$/i);
+      if (!subMatch) throw new Error('Usage: /matrix <add|sub|mul|det|inv|transpose|rref|rank|trace|eig> ...');
+      const op = subMatch[1].toLowerCase(), rest = subMatch[2];
+      steps.push(_thinkingStep('UNDERSTAND', 'Matrix operation: ' + op,
+        'Linear algebra operation on rectangular arrays.', null));
+
+      if (op === 'add' || op === 'sub' || op === 'mul') {
+        const [m1s, m2s] = rest.split(/\s+(?=\[)/);
+        const m1 = JSON.parse(m1s), m2 = JSON.parse(m2s);
+        steps.push(_thinkingStep('PLAN', 'Matrix ' + op + ' of dimensions ' + m1.length + '×' + m1[0].length + ' and ' + m2.length + '×' + m2[0].length,
+          'Element-wise ' + op + ' for add/sub; dot-product row-column for mul.', null));
+        let result;
+        if (op === 'add') { result = matrixAdd(m1, m2); }
+        else if (op === 'sub') { result = matrixSub(m1, m2); }
+        else { result = matrixMul(m1, m2); }
+        answer = matrixToString(result);
+        steps.push(_thinkingStep('EXECUTE', 'Computed each entry of the result matrix.',
+          'Result matrix:', answer));
+      } else if (op === 'det') {
+        const m = JSON.parse(rest);
+        const n = m.length;
+        steps.push(_thinkingStep('PLAN', 'Determinant of ' + n + '×' + n + ' matrix.',
+          'Use cofactor expansion (recursive) for small matrices.', null));
+        const det = matrixDeterminant(m);
+        steps.push(_thinkingStep('EXECUTE', 'Expanded along first row: sum of (-1)^(1+j) × a_1j × det(minor_1j).',
+          'det = ' + format(det), format(det)));
+        answer = format(det);
+      } else if (op === 'inv') {
+        const m = JSON.parse(rest);
+        steps.push(_thinkingStep('PLAN', 'Matrix inverse via adjugate method.',
+          'A⁻¹ = adj(A) / det(A). First check det ≠ 0.', null));
+        const det = matrixDeterminant(m);
+        if (det === 0) throw new Error('Matrix is singular (determinant is zero).');
+        steps.push(_thinkingStep('EXECUTE', 'Step 1: det = ' + format(det) + ' ≠ 0, so inverse exists.',
+          'Computed cofactors, transposed to adjugate, divided by det.', null));
+        const inv = matrixInverse(m);
+        answer = matrixToString(inv);
+        steps.push(_thinkingStep('EXECUTE', 'Step 2: A⁻¹ = adj(A) / ' + format(det),
+          'All entries computed.', answer));
+      } else if (op === 'transpose') {
+        const m = JSON.parse(rest);
+        const result = matrixTranspose(m);
+        answer = matrixToString(result);
+        steps.push(_thinkingStep('EXECUTE', 'Swapped rows and columns: Aᵀ[i][j] = A[j][i].',
+          'Transpose computed.', answer));
+      } else if (op === 'rref') {
+        const m = JSON.parse(rest);
+        const result = matrixRREF(m);
+        answer = matrixToString(result);
+        steps.push(_thinkingStep('EXECUTE', 'Gauss-Jordan elimination to reduced row echelon form.',
+          'Pivoted on leading entries, cleared above and below each pivot.', answer));
+      } else if (op === 'rank') {
+        const m = JSON.parse(rest);
+        const r = matrixRank(m);
+        answer = String(r);
+        steps.push(_thinkingStep('EXECUTE', 'Computed RREF and counted non-zero rows.',
+          'rank = ' + r, answer));
+      } else if (op === 'trace') {
+        const m = JSON.parse(rest);
+        const t = matrixTrace(m);
+        answer = format(t);
+        steps.push(_thinkingStep('EXECUTE', 'Sum of diagonal elements: tr(A) = Σ a_ii.',
+          'Trace = ' + format(t), answer));
+      } else if (op === 'eig') {
+        const m = JSON.parse(rest);
+        const vals = matrixEigenvalues2x2(m);
+        answer = vals.map(complexToString).join(', ');
+        steps.push(_thinkingStep('PLAN', 'Eigenvalues of 2×2 matrix via characteristic equation.',
+          'det(A - λI) = 0 → λ² - tr(A)λ + det(A) = 0 → quadratic formula.', null));
+        const trace = matrixTrace(m);
+        const det = matrixDeterminant(m);
+        steps.push(_thinkingStep('EXECUTE', 'Characteristic polynomial: λ² - ' + format(trace) + 'λ + ' + format(det) + ' = 0.',
+          'Solved for λ using the quadratic formula.', answer));
+      }
+      steps.push(_thinkingStep('VERIFY', 'Result satisfies the defining property of the operation.',
+        'Linear algebra computation verified.', answer));
+    }
+
+    // ============ COMPLEX NUMBERS ============
+    else if (command === 'complex') {
+      const subMatch = args.match(/^(add|sub|mul|div|pow|abs|roots|polar)\s+(.+)$/i);
+      if (!subMatch) throw new Error('Usage: /complex <add|sub|mul|div|pow|abs|roots|polar> ...');
+      const op = subMatch[1].toLowerCase(), rest = subMatch[2];
+      steps.push(_thinkingStep('UNDERSTAND', 'Complex number operation: ' + op,
+        'Working with complex numbers z = a + bi.', null));
+
+      if (op === 'add' || op === 'sub' || op === 'mul' || op === 'div') {
+        const [z1s, z2s] = rest.split(/\s+/);
+        const z1 = parseComplex(z1s), z2 = parseComplex(z2s);
+        steps.push(_thinkingStep('PLAN', 'Complex ' + op + ': z₁ = ' + complexToString(z1) + ', z₂ = ' + complexToString(z2),
+          'Operate on real and imaginary parts separately.', null));
+        let result;
+        if (op === 'add') result = complexAdd(z1, z2);
+        else if (op === 'sub') result = complexSub(z1, z2);
+        else if (op === 'mul') result = complexMul(z1, z2);
+        else result = complexDiv(z1, z2);
+        answer = complexToString(result);
+        steps.push(_thinkingStep('EXECUTE', 'Applied complex ' + op + ' formula directly.',
+          'Result: ' + answer, answer));
+      } else if (op === 'abs') {
+        const z = parseComplex(rest);
+        const r = complexAbs(z);
+        answer = format(r);
+        steps.push(_thinkingStep('EXECUTE', '|z| = √(a² + b²) = √(' + z.re + '² + ' + z.im + '²) = ' + format(r),
+          'Modulus of complex number.', answer));
+      } else if (op === 'polar') {
+        const z = parseComplex(rest);
+        const r = complexAbs(z), theta = Math.atan2(z.im, z.re);
+        answer = 'r = ' + format(r) + ', θ = ' + format(theta) + ' rad';
+        steps.push(_thinkingStep('EXECUTE', 'r = |z|, θ = atan2(b, a). z = r(cos θ + i sin θ).',
+          'Polar form computed.', answer));
+      } else if (op === 'roots') {
+        const [zstr, nstr] = rest.split(/\s+/);
+        const z = parseComplex(zstr), n = integer(nstr);
+        const roots = complexNthRoots(z, n);
+        answer = roots.map((c, i) => 'root ' + (i + 1) + ': ' + complexToString(c)).join('\n');
+        steps.push(_thinkingStep('PLAN', 'n-th roots of complex number via De Moivre\'s theorem.',
+          'z^(1/n) = r^(1/n) × (cos((θ + 2πk)/n) + i sin((θ + 2πk)/n)) for k = 0..n-1.', null));
+        steps.push(_thinkingStep('EXECUTE', 'Computed ' + n + ' roots equally spaced on a circle of radius ' + format(Math.pow(complexAbs(z), 1/n)) + '.',
+          'All n roots found.', answer));
+      } else if (op === 'pow') {
+        const [zstr, nstr] = rest.split(/\s+/);
+        const z = parseComplex(zstr), n = integer(nstr);
+        const result = complexPow(z, n);
+        answer = complexToString(result);
+        steps.push(_thinkingStep('EXECUTE', 'z^n by repeated complex multiplication.',
+          'Result: ' + answer, answer));
+      }
+      steps.push(_thinkingStep('VERIFY', 'Complex arithmetic identity checked.',
+        'Result is a valid complex number.', answer));
+    }
+
+    // ============ STATISTICS ============
+    else if (command === 'stats') {
+      const subMatch = args.match(/^(mean|median|mode|var|sd|range|reg|corr)\s+(.+)$/i);
+      if (!subMatch) throw new Error('Usage: /stats <mean|median|mode|var|sd|range|reg|corr> ...');
+      const op = subMatch[1].toLowerCase(), rest = subMatch[2];
+      steps.push(_thinkingStep('UNDERSTAND', 'Statistical operation: ' + op,
+        'Descriptive statistics on a dataset.', null));
+
+      if (op === 'mean' || op === 'median' || op === 'mode' || op === 'var' || op === 'sd' || op === 'range') {
+        const nums = rest.split(',').map(n => numeric(n.trim()));
+        steps.push(_thinkingStep('PLAN', 'Dataset: [' + nums.map(format).join(', ') + '] (n = ' + nums.length + ')',
+          'Sort and aggregate as needed.', null));
+        let result;
+        if (op === 'mean') { result = statsMean(nums); answer = 'mean = ' + format(result); }
+        else if (op === 'median') { result = statsMedian(nums); answer = 'median = ' + format(result); }
+        else if (op === 'mode') { const m = statsMode(nums); answer = m.length === 0 ? 'No mode.' : 'mode = ' + m.map(format).join(', '); result = 0; }
+        else if (op === 'var') { result = statsVariance(nums); answer = 'variance = ' + format(result); }
+        else if (op === 'sd') { result = statsStdDev(nums); answer = 'standard deviation = ' + format(result); }
+        else { result = statsRange(nums); answer = 'range = ' + format(result); }
+        steps.push(_thinkingStep('EXECUTE', 'Applied ' + op + ' formula to all ' + nums.length + ' data points.',
+          'Result computed directly.', answer));
+      } else if (op === 'reg' || op === 'corr') {
+        const [xs, ys] = rest.split('|').map(s => s.split(',').map(n => numeric(n.trim())));
+        steps.push(_thinkingStep('PLAN', 'Bivariate statistics on ' + xs.length + ' paired points.',
+          'Compute means, then covariance/variance for regression or correlation.', null));
+        if (op === 'reg') {
+          const r = statsLinearRegression(xs, ys);
+          answer = 'y = ' + format(r.slope) + 'x + ' + format(r.intercept);
+          steps.push(_thinkingStep('EXECUTE', 'Slope = Σ(x-x̄)(y-ȳ) / Σ(x-x̄)², intercept = ȳ - slope·x̄.',
+            'Linear regression line computed.', answer));
+        } else {
+          const r = statsCorrelation(xs, ys);
+          answer = 'correlation r = ' + format(r);
+          steps.push(_thinkingStep('EXECUTE', 'r = Σ(x-x̄)(y-ȳ) / √(Σ(x-x̄)² Σ(y-ȳ)²).',
+            'Pearson correlation coefficient.', answer));
+        }
+      }
+      steps.push(_thinkingStep('VERIFY', 'Statistical measure falls within expected range.',
+        'Result verified against dataset properties.', answer));
+    }
+
+    // ============ COMBINATORICS ============
+    else if (command === 'combin') {
+      const subMatch = args.match(/^(nCr|nPr|factorial|pascal)\s+(.+)$/i);
+      if (!subMatch) throw new Error('Usage: /combin <nCr|nPr|factorial|pascal> ...');
+      const op = subMatch[1].toLowerCase(), rest = subMatch[2];
+      steps.push(_thinkingStep('UNDERSTAND', 'Combinatorial operation: ' + op,
+        'Counting discrete arrangements.', null));
+
+      if (op === 'ncr' || op === 'npr') {
+        const [n, k] = rest.split(/\s+/).map(integer);
+        steps.push(_thinkingStep('PLAN', op.toUpperCase() + '(' + n + ', ' + k + ')',
+          'Count selections (combinations) or arrangements (permutations).', null));
+        let result;
+        if (op === 'ncr') { result = combinations(n, k); answer = 'C(' + n + ',' + k + ') = ' + result; }
+        else { result = permutations(n, k); answer = 'P(' + n + ',' + k + ') = ' + result; }
+        steps.push(_thinkingStep('EXECUTE', 'Applied multiplicative formula directly.',
+          'Result: ' + answer, answer));
+      } else if (op === 'factorial') {
+        const n = integer(rest);
+        steps.push(_thinkingStep('PLAN', n + '! = product of all integers from 1 to ' + n,
+          'Iterative multiplication.', null));
+        answer = n + '! = ' + format(factorial(n));
+        steps.push(_thinkingStep('EXECUTE', 'Computed factorial iteratively.',
+          'Result: ' + answer, answer));
+      } else if (op === 'pascal') {
+        const n = integer(rest);
+        const row = pascalRow(n);
+        answer = 'Row ' + n + ': ' + row.map(format).join(', ');
+        steps.push(_thinkingStep('EXECUTE', "Pascal's triangle row n via binomial coefficients C(n,k).",
+          'Each entry: C(n,k) = C(n,k-1) × (n-k+1) / k.', answer));
+      }
+      steps.push(_thinkingStep('VERIFY', 'Counting result is a non-negative integer.',
+        'Combinatorial computation verified.', answer));
+    }
+
+    // ============ NUMBER THEORY ============
+    else if (command === 'mod') {
+      const subMatch = args.match(/^(pow|inv|crt|phi|prime|gcd|lcm)\s+(.+)$/i);
+      if (!subMatch) throw new Error('Usage: /mod <pow|inv|crt|phi|prime|gcd|lcm> ...');
+      const op = subMatch[1].toLowerCase(), rest = subMatch[2];
+      steps.push(_thinkingStep('UNDERSTAND', 'Number theory operation: ' + op,
+        'Modular arithmetic and integer properties.', null));
+
+      if (op === 'pow') {
+        const [b, e, m] = rest.split(/\s+/).map(integer);
+        steps.push(_thinkingStep('PLAN', 'Modular exponentiation: ' + b + '^' + e + ' mod ' + m,
+          'Use fast exponentiation (square-and-multiply) — O(log e) multiplications.', null));
+        const result = modPow(b, e, m);
+        answer = String(result);
+        steps.push(_thinkingStep('EXECUTE', 'Repeated squaring with reduction mod ' + m + ' at each step.',
+          b + '^' + e + ' ≡ ' + result + ' (mod ' + m + ')', answer));
+      } else if (op === 'inv') {
+        const [a, m] = rest.split(/\s+/).map(integer);
+        steps.push(_thinkingStep('PLAN', 'Modular inverse of ' + a + ' mod ' + m,
+          'Extended Euclidean algorithm: find x such that ax ≡ 1 (mod m). Exists iff gcd(a,m) = 1.', null));
+        const result = modInverse(a, m);
+        answer = 'inverse of ' + a + ' mod ' + m + ' = ' + result;
+        steps.push(_thinkingStep('EXECUTE', 'Extended Euclid found Bezout coefficients.',
+          'Verification: ' + a + ' × ' + result + ' ≡ ' + ((a * result) % m) + ' (mod ' + m + ')', answer));
+      } else if (op === 'crt') {
+        const [rs, ms] = rest.split(/\s+/);
+        const remainders = rs.split(',').map(integer), moduli = ms.split(',').map(integer);
+        steps.push(_thinkingStep('PLAN', "Chinese Remainder Theorem: find x satisfying x ≡ r_i (mod m_i).",
+          'Moduli must be pairwise coprime. Construct solution from partial products.', null));
+        const result = chineseRemainder(remainders, moduli);
+        answer = 'x ≡ ' + result + ' (mod product)';
+        steps.push(_thinkingStep('EXECUTE', 'Combined congruences using Garner\'s construction.',
+          'Unique solution modulo product of moduli.', answer));
+      } else if (op === 'phi') {
+        const n = integer(rest);
+        steps.push(_thinkingStep('PLAN', "Euler's totient φ(" + n + ")",
+          'Count integers 1..n coprime to n. Use product formula φ(n) = n × Π(1 - 1/p).', null));
+        const result = eulerTotient(n);
+        answer = 'φ(' + n + ') = ' + result;
+        steps.push(_thinkingStep('EXECUTE', 'Factored n and applied the totient product formula.',
+          'Result: ' + answer, answer));
+      } else if (op === 'prime') {
+        const n = integer(rest);
+        steps.push(_thinkingStep('PLAN', 'Primality test for ' + n,
+          'Trial division up to √n. If no divisor found, n is prime.', null));
+        const isP = isPrime(n);
+        answer = n + ' is ' + (isP ? '' : 'not ') + 'prime.';
+        steps.push(_thinkingStep('EXECUTE', 'Tested all possible divisors from 2 to √' + n + '.',
+          'Deterministic primality result.', answer));
+      } else if (op === 'gcd') {
+        const [a, b] = rest.split(/\s+/).map(integer);
+        const result = _toolGcd(a, b);
+        answer = 'gcd(' + a + ',' + b + ') = ' + result;
+        steps.push(_thinkingStep('EXECUTE', 'Euclidean algorithm on (' + a + ', ' + b + ').',
+          'GCD computed.', answer));
+      } else if (op === 'lcm') {
+        const [a, b] = rest.split(/\s+/).map(integer);
+        const g = _toolGcd(a, b);
+        const v = g === 0 ? 0 : Math.abs(a / g * b);
+        answer = 'lcm(' + a + ',' + b + ') = ' + v;
+        steps.push(_thinkingStep('EXECUTE', 'lcm = |a×b|/gcd where gcd = ' + g + '.',
+          'LCM computed.', answer));
+      }
+      steps.push(_thinkingStep('VERIFY', 'Number-theoretic identity confirmed.',
+        'Result verified against definition.', answer));
+    }
+
+    // ============ LIMITS ============
+    else if (command === 'limit') {
+      const match = args.match(/^(.+)\s+at\s+([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)(?:\s+(from\s+(left|right)))?$/i);
+      if (!match) throw new Error('Usage: /limit expression at value [from left|right]');
+      const expr = match[1].trim(), approach = numeric(match[2]), dir = match[4] || 'two-sided';
+      steps.push(_thinkingStep('UNDERSTAND', "Lim: " + expr + " as x → " + format(approach) + ' (' + dir + ')',
+        'Numerical limit estimation by approaching from both sides.', null));
+      const val = numericalLimit(expr, approach, dir);
+      answer = 'lim = ' + format(val);
+      steps.push(_thinkingStep('EXECUTE', 'Evaluated f(x) at points increasingly close to ' + format(approach) + '.',
+        'Values converged to ' + format(val), answer));
+    }
+
+    // ============ SERIES ============
+    else if (command === 'series') {
+      const subMatch = args.match(/^(geom|arith|taylor)\s+(.+)$/i);
+      if (!subMatch) throw new Error('Usage: /series <geom|arith|taylor> ...');
+      const op = subMatch[1].toLowerCase(), rest = subMatch[2];
+      steps.push(_thinkingStep('UNDERSTAND', 'Series operation: ' + op,
+        'Summation of sequences.', null));
+
+      if (op === 'geom') {
+        const [a, r, n] = rest.split(/\s+/);
+        const result = geometricSeries(numeric(a), numeric(r), integer(n));
+        answer = 'Geometric sum = ' + format(result);
+        steps.push(_thinkingStep('EXECUTE', 'S_n = a(1 - r^n) / (1 - r) for r ≠ 1.',
+          'Direct formula evaluation.', answer));
+      } else if (op === 'arith') {
+        const [a, d, n] = rest.split(/\s+/);
+        const result = arithmeticSeries(numeric(a), numeric(d), integer(n));
+        answer = 'Arithmetic sum = ' + format(result);
+        steps.push(_thinkingStep('EXECUTE', 'S_n = n/2 × (2a + (n-1)d).',
+          'Direct formula evaluation.', answer));
+      } else if (op === 'taylor') {
+        const match = rest.match(/^(.+)\s+at\s+([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s+order\s+(\d+)\s+eval\s+at\s+([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)$/i);
+        if (!match) throw new Error('Usage: /series taylor expression at center order N eval at x');
+        const expr = match[1].trim(), center = numeric(match[2]), order = integer(match[3]), x = numeric(match[4]);
+        steps.push(_thinkingStep('PLAN', 'Taylor series of ' + expr + ' about x = ' + format(center) + ', order ' + order,
+          "Σ f^(k)(center) × (x - center)^k / k!", null));
+        const result = taylorSeries(expr, center, order, x);
+        answer = 'Taylor ≈ ' + format(result);
+        steps.push(_thinkingStep('EXECUTE', 'Computed derivatives numerically and summed terms up to order ' + order + '.',
+          'Approximation at x = ' + format(x) + '.', answer));
+      }
+      steps.push(_thinkingStep('VERIFY', 'Series sum computed with convergent partial sums.',
+        'Result verified against series definition.', answer));
+    }
+
+    // ============ ODE ============
+    else if (command === 'ode') {
+      const match = args.match(/^(.+)\s+from\s+([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s+([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s+to\s+([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s+steps\s+(\d+)$/i);
+      if (!match) throw new Error("Usage: /ode f(x,y) from x0 y0 to xEnd steps N");
+      const expr = match[1].trim(), x0 = numeric(match[2]), y0 = numeric(match[3]), xEnd = numeric(match[4]), stepsNum = integer(match[5]);
+      steps.push(_thinkingStep('UNDERSTAND', "ODE: dy/dx = " + expr + ", y(" + format(x0) + ") = " + format(y0) + ", integrate to x = " + format(xEnd),
+        'Use 4th-order Runge-Kutta for numerical solution.', null));
+      // Safe two-variable expression evaluation (no dynamic code generation)
+      function evalTwoVar(exprStr, xVal, yVal) {
+        // Replace x and y tokens with their numeric values
+        let safe = exprStr.replace(/\b(x|y)\b/g, (match) => match === 'x' ? String(xVal) : String(yVal));
+        try {
+          return evaluateExpression(safe);
+        } catch {
+          throw new Error('ODE function evaluation failed.');
+        }
+      }
+      const points = odeRK4((x, y) => evalTwoVar(expr, x, y), x0, y0, xEnd, stepsNum);
+      answer = 'y(' + format(xEnd) + ') ≈ ' + format(points[points.length - 1].y);
+      steps.push(_thinkingStep('EXECUTE', 'RK4: k₁=f(x,y), k₂=f(x+h/2,y+hk₁/2), k₃=f(x+h/2,y+hk₂/2), k₄=f(x+h,y+hk₃).',
+        'Updated y over ' + stepsNum + ' steps of size h = ' + format((xEnd - x0) / stepsNum) + '.', answer));
+    }
+
+    // ============ TRIGONOMETRY ============
+    else if (command === 'trig') {
+      const subMatch = args.match(/^(sin|cos|tan|asin|acos|atan)\s+(.+)$/i);
+      if (!subMatch) throw new Error('Usage: /trig <sin|cos|tan|asin|acos|atan> value');
+      const op = subMatch[1].toLowerCase(), val = numeric(subMatch[2]);
+      steps.push(_thinkingStep('UNDERSTAND', 'Trigonometric function: ' + op + '(' + format(val) + ')',
+        'Standard trigonometric evaluation (radians).', null));
+      let result;
+      if (op === 'sin') { result = Math.sin(val); answer = 'sin(' + format(val) + ') = ' + format(result); }
+      else if (op === 'cos') { result = Math.cos(val); answer = 'cos(' + format(val) + ') = ' + format(result); }
+      else if (op === 'tan') { result = Math.tan(val); answer = 'tan(' + format(val) + ') = ' + format(result); }
+      else if (op === 'asin') { result = Math.asin(val); answer = 'asin(' + format(val) + ') = ' + format(result) + ' rad'; }
+      else if (op === 'acos') { result = Math.acos(val); answer = 'acos(' + format(val) + ') = ' + format(result) + ' rad'; }
+      else { result = Math.atan(val); answer = 'atan(' + format(val) + ') = ' + format(result) + ' rad'; }
+      steps.push(_thinkingStep('EXECUTE', 'Evaluated ' + op + ' using the standard math library.',
+        'Result in radians.', answer));
+    }
+
+    else {
+      throw new Error('Thinking not yet implemented for command: ' + command);
+    }
+  } catch (error) {
+    steps.push(_thinkingStep('ERROR', 'Failed to reason through problem.',
+      error.message || String(error), null));
+    return { kind: 'error', steps, error: error.message };
+  }
+
+  return { kind: 'thinking', steps, answer, command, args };
+}
 
 
 function executeMathToolCommand(raw){

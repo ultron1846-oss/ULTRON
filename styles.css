@@ -47,6 +47,13 @@ html{min-height:100%;min-height:100svh}body{min-height:100vh;min-height:100svh}.
 .terminal-ok{color:#8de0b0}
 .terminal-error{color:#ff9aaa}
 .terminal-user-line{color:#ffd4e1}
+/* Thinking engine phase colors */
+.terminal-thinking-phase{color:#ffd4e1;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;margin-top:6px}
+.terminal-thinking-understand{color:#ffb547}
+.terminal-thinking-plan{color:#b3e5fc}
+.terminal-thinking-execute{color:#8de0b0}
+.terminal-thinking-verify{color:#c7a6ff}
+.terminal-thinking-error{color:#ff9aaa}
 .terminal-user{color:#ffd4e1}
 .terminal-cmd{color:#ffb547;font-weight:800}
 .terminal-graph-wrap{margin-top:10px;border:1px solid #2a1014;border-radius:10px;overflow:auto;max-width:680px}
