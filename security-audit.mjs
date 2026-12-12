@@ -73,8 +73,14 @@ if (!/const\s+PUBLISHABLE_KEY\s*=\s*['"]sb_publishable_[^'"]+['"]/.test(integrat
 }
 if (/service_role|sb_secret_/.test(integration)) problems.push('Supabase browser integration contains a server-only key marker.');
 const appFetches = app.match(/\bfetch\s*\(/g) || [];
-if (appFetches.length !== 2 || !app.includes("fetch('./servers.json'") || !app.includes("fetch('./code-stats.json'")) {
-  problems.push('Unexpected direct fetch surface in app.js; expected only same-origin servers.json and code-stats.json reads.');
+const hasServersFetch = app.includes("fetch('./servers.json'");
+const hasCodeStatsFetch = app.includes("fetch('./code-stats.json'");
+const hasWikipediaFetch = /en\.wikipedia\.org\/w\/api\.php/.test(app);
+if (!hasServersFetch || !hasCodeStatsFetch || !hasWikipediaFetch) {
+  problems.push('Expected fetch targets in app.js: same-origin servers.json and code-stats.json reads, plus Wikipedia API research fetch (en.wikipedia.org/w/api.php).');
+}
+if (appFetches.length > 3) {
+  problems.push('Too many direct fetch calls in app.js (' + appFetches.length + '); expected at most 3 (servers.json, code-stats.json, Wikipedia API).');
 }
 if (!integration.includes('/functions/v1/training-control') || !integration.includes("action: 'public_status'")) {
   problems.push('Supabase browser integration does not match the fixed public_status endpoint contract.');

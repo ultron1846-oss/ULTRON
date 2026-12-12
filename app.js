@@ -314,7 +314,7 @@ function processEnglishUnderstanding(raw, lower) {
     }
 
     case 'help': {
-      terminalWrite('<span class="terminal-ok">Try: <span class="terminal-cmd">/steps 3 + 5 × 2</span>, <span class="terminal-cmd">/solve-steps 2x + 3 = 11</span>, <span class="terminal-cmd">/prove (x+1)² = x² - 1</span>, <span class="terminal-cmd">/questions 55</span>, <span class="terminal-cmd">twenty plus five</span>, <span class="terminal-cmd">x plus five equals ten</span>, <span class="terminal-cmd">truth table p and q</span>, or just say hello.</span>', 'terminal-ok');
+      terminalWrite('<span class="terminal-ok">Try: <span class="terminal-cmd">/steps 3 + 5 × 2</span>, <span class="terminal-cmd">/solve-steps 2x + 3 = 11</span>, <span class="terminal-cmd">/prove (x+1)² = x² - 1</span>, <span class="terminal-cmd">/questions 55</span>, <span class="terminal-cmd">/research quantum physics</span>, <span class="terminal-cmd">twenty plus five</span>, <span class="terminal-cmd">x plus five equals ten</span>, <span class="terminal-cmd">truth table p and q</span>, or just say hello.</span>', 'terminal-ok');
       terminalPromptLine();
       return true;
     }
@@ -442,6 +442,23 @@ function processEnglishUnderstanding(raw, lower) {
         'No AI, no backend, no weights — just deterministic code.',
       ];
       terminalWrite('<span class="terminal-ok">' + esc(replies[Math.floor(Math.random() * replies.length)]) + '</span>', 'terminal-ok');
+      terminalPromptLine();
+      return true;
+    }
+
+    case 'research': {
+      // Extract topic from parsed text — strip research trigger words
+      let topic = parsed.tokens.map(t => t.value).join(' ');
+      topic = topic
+        .replace(/\b(research|look up|lookup|search|wikipedia|find out|tell me about|who is|where is|when was|why is|information about|learn about|what is)\b/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!topic) {
+        terminalWrite('<span class="terminal-error">Please specify a topic to research. Example: <span class="terminal-cmd">research quantum physics</span></span>', 'terminal-error');
+        terminalPromptLine();
+        return true;
+      }
+      researchTopic(topic);
       terminalPromptLine();
       return true;
     }
@@ -589,6 +606,15 @@ function processTerminalCommand(raw) {
     } else {
       terminalWrite('<span class="terminal-error">Use format: /prove lhs = rhs</span>', 'terminal-error');
     }
+    terminalPromptLine();
+    return;
+  }
+
+  // /research <topic> — look up a topic on Wikipedia (free, no API key, zero cost)
+  const researchMatch = raw.match(/^\/research\s+(.+)$/i);
+  if (researchMatch) {
+    const topic = researchMatch[1].trim();
+    researchTopic(topic);
     terminalPromptLine();
     return;
   }
@@ -1448,6 +1474,47 @@ function fibonacci(n) {
     b = c;
   }
   return b;
+}
+
+// ---------------------------------------------------------------------------
+// researchTopic(topic) — free, zero-cost Wikipedia lookup via browser fetch.
+// No API key, no backend, no CORS proxy needed (Wikipedia sends origin=* headers).
+// ---------------------------------------------------------------------------
+async function researchTopic(topic) {
+  terminalWrite('<span class="terminal-dim">Researching "' + esc(topic) + '" on Wikipedia…</span>', 'terminal-dim');
+  try {
+    // Single Wikipedia API call: generator=search returns search results with extracts
+    const apiUrl = 'https://en.wikipedia.org/w/api.php' +
+      '?action=query&generator=search&gsrsearch=' + encodeURIComponent(topic) +
+      '&gsrlimit=5&prop=extracts&exintro=1&explaintext=1&redirects=1' +
+      '&format=json&origin=*';
+    const resp = await fetch(apiUrl);
+    const data = await resp.json();
+    const pages = data.query && data.query.pages;
+    if (!pages || Object.keys(pages).length === 0) {
+      terminalWrite('<span class="terminal-error">No Wikipedia results for "' + esc(topic) + '". Try a different topic.</span>', 'terminal-error');
+      return;
+    }
+    const pageList = Object.values(pages);
+    const top = pageList[0];
+    const topTitle = top.title;
+    const extract = top.extract || '';
+    // Step: display results
+    let html = '<span class="terminal-ok">Wikipedia research: ' + esc(topTitle) + '</span><br>';
+    html += '<span class="terminal-dim">Source: <span class="terminal-cmd">https://en.wikipedia.org/wiki/' + encodeURIComponent(topTitle.replace(/\s/g, '_')) + '</span></span><br><br>';
+    if (extract) {
+      html += esc(extract.slice(0, 1200));
+      if (extract.length > 1200) html += '…';
+    } else {
+      html += 'No extract available. Top matches:<br>';
+      pageList.forEach((p, i) => {
+        html += '&nbsp;&nbsp;' + (i + 1) + '. ' + esc(p.title) + '<br>';
+      });
+    }
+    terminalWrite(html, 'terminal-ok');
+  } catch (error) {
+    terminalWrite('<span class="terminal-error">Research failed: ' + esc(error.message) + '</span>', 'terminal-error');
+  }
 }
 
 // ---------------------------------------------------------------------------

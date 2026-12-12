@@ -97,6 +97,9 @@ const INTENT_PATTERNS = {
   technology: [
     /\b(technology|tech|computer|computers|software|hardware|internet|website|app|apps|digital|online|screen|keyboard|mouse|phone|mobile|tablet|laptop|data|program|programming|code|coding|algorithm|internet|wifi|wi-fi|network|robot|robot|automation|artificial|machine|electronic|electronics|gadget|device|devices)\b/i,
   ],
+  research: [
+    /\b(research|look up|lookup|search|wikipedia|find out|tell me about|who is|where is|when was|why is|information about|learn about|what is)\b/i,
+  ],
 };
 
 /**
