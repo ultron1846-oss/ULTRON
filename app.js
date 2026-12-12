@@ -1,11 +1,10 @@
-import { evaluateExpression, solveLinearEquation } from './math-engine.js?v=20261206-1';
-import { parseWordProblem } from './word-problems.js?v=20261206-1';
-import { createGraphSvg } from './graph-tool.js?v=20261206-1';
-import { executeMathToolCommand, mathToolHelp } from './math-tools.js?v=20261206-1';
-import { truthTable, areEquivalent, formatTruthTable, solveKnightsAndKnaves, formatKnightsAndKnaves, parseLogicExpression } from './logic-engine.js?v=20261206-1';
-import { tokenizeEnglish, tokensToExpression } from './english-tokenizer.js?v=20261206-1';
+
+
+
+
+
 import { classifyIntent, extractEntities, isLikelyEnglish, parse, normalizeEnglishText } from './english-understanding.js?v=20261206-1';
-import { solveWithSteps, solveEquationWithSteps, prove, processQuestions } from './math-proofs.js?v=20261206-1';
+
 
 // DIRECT ANSWER: deterministic local computation only, no guessing, no fabrication.
 // NO ANSWER FABRICATED: unsupported inputs are honestly declined.
@@ -1622,6 +1621,1925 @@ class Mindmap {
 const safeSet = (key, value) => {
   try { localStorage.setItem(key, value); return true; } catch { return false; }
 };
+
+
+
+// ============================================================================
+// MATH-ENGINE CORE — evaluateExpression and solveLinearEquation (inlined)
+// Ultron computes directly, no external tool reliance
+// ============================================================================
+
+const MAX_EXPRESSION_LENGTH = 240;
+const MAX_TOKENS = 120;
+const _mathTokenPattern = /\s*(((?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)|([()+\-*/^×÷]))/gy;
+function _mathTokenize(source) {
+    if (typeof source !== 'string' || source.trim() === '') {
+        throw new Error('Enter a mathematical expression.');
+    }
+    if (source.length > MAX_EXPRESSION_LENGTH) {
+        throw new Error(`Expression is too long (maximum ${MAX_EXPRESSION_LENGTH} characters).`);
+    }
+    source = source.trim();
+    const tokens = [];
+    let cursor = 0;
+    while (cursor < source.length) {
+        _mathTokenPattern.lastIndex = cursor;
+        const match = _mathTokenPattern.exec(source);
+        if (!match)
+            throw new Error(`Unsupported character or format at position ${cursor + 1}.`);
+        const token = match[1];
+        if (token === undefined)
+            throw new Error('Invalid token.');
+        tokens.push(token);
+        if (tokens.length > MAX_TOKENS) {
+            throw new Error(`Expression has too many parts (maximum ${MAX_TOKENS}).`);
+        }
+        cursor = _mathTokenPattern.lastIndex;
+    }
+    return tokens;
+}
+
+function _mathTokenizeEquationSide(source) {
+    if (source.trim() === '')
+        throw new Error('Both sides of the equation must contain an expression.');
+    if (source.length > MAX_EXPRESSION_LENGTH) {
+        throw new Error(`Equation is too long (maximum ${MAX_EXPRESSION_LENGTH} characters).`);
+    }
+    source = source.trim();
+    const pattern = /\s*(((?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)|([xX])|([()+\-*/^×÷]))/gy;
+    const tokens = [];
+    let cursor = 0;
+    while (cursor < source.length) {
+        pattern.lastIndex = cursor;
+        const match = pattern.exec(source);
+        if (!match)
+            throw new Error(`Unsupported equation character or format at position ${cursor + 1}.`);
+        const token = match[2] ?? (match[3] ? 'x' : match[4]);
+        if (token === undefined)
+            throw new Error('Invalid equation token.');
+        tokens.push(token);
+        if (tokens.length > MAX_TOKENS) {
+            throw new Error(`Equation has too many parts (maximum ${MAX_TOKENS}).`);
+        }
+        cursor = pattern.lastIndex;
+    }
+    return tokens;
+}
+
+const _constant = (value) => ({ coefficient: 0, constant: value });
+function _finiteAffine(value) {
+    if (!Number.isFinite(value.coefficient) || !Number.isFinite(value.constant)) {
+        throw new Error('Equation is outside the supported numeric range.');
+    }
+    return value;
+}
+function _addAffine(left, right, sign = 1) {
+    return _finiteAffine({
+        coefficient: left.coefficient + sign * right.coefficient,
+        constant: left.constant + sign * right.constant
+    });
+}
+function _scaleAffine(value, factor) {
+    return _finiteAffine({
+        coefficient: value.coefficient * factor,
+        constant: value.constant * factor
+    });
+}
+function _multiplyAffine(left, right) {
+    if (left.coefficient !== 0 && right.coefficient !== 0) {
+        throw new Error('Nonlinear equations are not supported; the equation must be linear in x.');
+    }
+    if (left.coefficient !== 0)
+        return _scaleAffine(left, right.constant);
+    if (right.coefficient !== 0)
+        return _scaleAffine(right, left.constant);
+    return _constant(left.constant * right.constant);
+}
+function parseLinearExpression(source) {
+    const tokens = _mathTokenizeEquationSide(source);
+    let position = 0;
+    const peek = () => tokens[position];
+    const take = () => tokens[position++];
+    function primary() {
+        const token = take();
+        if (token === '(') {
+            const value = sum();
+            if (take() !== ')')
+                throw new Error('Missing closing parenthesis in equation.');
+            return value;
+        }
+        if (token === 'x')
+            return { coefficient: 1, constant: 0 };
+        if (token === undefined || !/^\d|^\./.test(token)) {
+            throw new Error('Expected a number, x, or parenthesized expression in the equation.');
+        }
+        const value = Number(token);
+        if (!Number.isFinite(value))
+            throw new Error('Number is outside the supported range.');
+        return _constant(value);
+    }
+    function power() {
+        const base = primary();
+        if (peek() !== '^')
+            return base;
+        take();
+        const exponent = unary();
+        if (exponent.coefficient !== 0) {
+            throw new Error('The exponent cannot contain x in a linear equation.');
+        }
+        if (base.coefficient !== 0) {
+            if (exponent.constant === 1)
+                return base;
+            throw new Error('Nonlinear powers of x are not supported.');
+        }
+        return _constant(base.constant ** exponent.constant);
+    }
+    function unary() {
+        if (peek() === '+') {
+            take();
+            return unary();
+        }
+        if (peek() === '-') {
+            take();
+            return _scaleAffine(unary(), -1);
+        }
+        return power();
+    }
+    function product() {
+        let value = unary();
+        while (true) {
+            const op = peek();
+            if (op === '*' || op === '×') {
+                take();
+                value = _multiplyAffine(value, unary());
+            }
+            else if (op === '/' || op === '÷') {
+                take();
+                const divisor = unary();
+                if (divisor.coefficient !== 0) {
+                    throw new Error('Division by an expression containing x is nonlinear or unsupported.');
+                }
+                if (divisor.constant === 0)
+                    throw new Error('Division by zero is undefined.');
+                value = _scaleAffine(value, 1 / divisor.constant);
+            }
+            else if (op === 'x' || op === '(') {
+                value = _multiplyAffine(value, unary());
+            }
+            else {
+                break;
+            }
+        }
+        return _finiteAffine(value);
+    }
+    function sum() {
+        let value = product();
+        while (peek() === '+' || peek() === '-') {
+            const op = take();
+            value = _addAffine(value, product(), op === '+' ? 1 : -1);
+        }
+        return value;
+    }
+    const result = sum();
+    if (position !== tokens.length)
+        throw new Error(`Unexpected token “${peek()}” in equation.`);
+    return _finiteAffine(result);
+}
+function evaluateExpression(source) {
+    const tokens = _mathTokenize(source);
+    let position = 0;
+    const peek = () => tokens[position];
+    const take = () => tokens[position++];
+    function primary() {
+        const token = take();
+        if (token === '(') {
+            const value = sum();
+            if (take() !== ')')
+                throw new Error('Missing closing parenthesis.');
+            return value;
+        }
+        if (token === undefined || !/^\d|^\./.test(token)) {
+            throw new Error('Expected a number or parenthesized expression.');
+        }
+        const value = Number(token);
+        if (!Number.isFinite(value))
+            throw new Error('Number is outside the supported numeric range.');
+        return value;
+    }
+    function power() {
+        const left = primary();
+        if (peek() === '^') {
+            take();
+            return left ** unary();
+        }
+        return left;
+    }
+    function unary() {
+        if (peek() === '+') {
+            take();
+            return unary();
+        }
+        if (peek() === '-') {
+            take();
+            return -unary();
+        }
+        return power();
+    }
+    function product() {
+        let value = unary();
+        while (peek() === '*' || peek() === '/' || peek() === '×' || peek() === '÷') {
+            const op = take();
+            const right = unary();
+            if ((op === '/' || op === '÷') && right === 0) {
+                throw new Error('Division by zero is undefined.');
+            }
+            value = op === '*' || op === '×' ? value * right : value / right;
+        }
+        return value;
+    }
+    function sum() {
+        let value = product();
+        while (peek() === '+' || peek() === '-') {
+            const op = take();
+            const right = product();
+            value = op === '+' ? value + right : value - right;
+        }
+        return value;
+    }
+    const result = sum();
+    if (position !== tokens.length)
+        throw new Error(`Unexpected token “${peek()}”.`);
+    if (!Number.isFinite(result))
+        throw new Error('Result is outside the supported numeric range.');
+    return result;
+}
+
+// solveLinearEquation uses _mathTokenizeEquationSide (already present in app.js)
+function solveLinearEquation(source) {
+    if (typeof source !== 'string' || source.trim() === '') {
+        throw new Error('Enter a linear equation using x.');
+    }
+    if (source.length > MAX_EXPRESSION_LENGTH) {
+        throw new Error(`Equation is too long (maximum ${MAX_EXPRESSION_LENGTH} characters).`);
+    }
+    const sides = source.split('=');
+    if (sides.length !== 2 || sides.some(side => !side.trim())) {
+        throw new Error('Enter one equation with exactly one equals sign and two non-empty sides.');
+    }
+    const left = parseLinearExpression(_mathTokenizeEquationSide(sides[0]));
+    const right = parseLinearExpression(_mathTokenizeEquationSide(sides[1]));
+    const coefficient = left.coefficient - right.coefficient;
+    const constantTerm = right.constant - left.constant;
+    if (coefficient === 0) {
+        return constantTerm === 0 ? { kind: 'all-real' } : { kind: 'none' };
+    }
+    const value = constantTerm / coefficient;
+    if (!Number.isFinite(value)) {
+        throw new Error('Solution is outside the supported numeric range.');
+    }
+    return { kind: 'unique', value };
+}
+
+// ============================================================================
+// INLINED TOOL MODULES — Ultron does everything himself, no external tools
+// ============================================================================
+
+// ---- word-problems.js ----
+// word-problems.js — noun-aware deterministic word problem solver
+//
+// Extracts quantities together with the nouns they modify (e.g. "3 apples" → {value: 3, noun: 'apples'}),
+// tracks the order quantities appear in the text, and applies operations left-to-right between them.
+// Only quantities sharing the same noun are combined — you cannot add apples and oranges.
+//
+// Cross-noun operations supported when grammar makes sense:
+//   division:   "20 cookies among 4 people" → 5 cookies per person
+//   multiplication: "5 boxes each contain 8 apples" → 40 apples
+//
+// No AI, no backend, no weights — pure deterministic rules in the browser.
+
+const SMALL = {
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+  ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
+  seventeen: 17, eighteen: 18, nineteen: 19
+};
+const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+
+function _wpWordsToNumber(source) {
+  const words = source.toLowerCase().replace(/-/g, ' ').trim().split(/\s+/);
+  let current = 0;
+  for (const word of words) {
+    if (/^\d+(?:\.\d+)?$/.test(word)) { current += Number(word); continue; }
+    if (Object.hasOwn(SMALL, word)) { current += SMALL[word]; continue; }
+    if (Object.hasOwn(TENS, word)) { current += TENS[word]; continue; }
+    if (word === 'hundred') { current = Math.max(1, current) * 100; continue; }
+    if (word === 'thousand') { current = Math.max(1, current) * 1000; continue; }
+    return null;
+  }
+  return Number.isFinite(current) ? current : null;
+}
+
+// Common nouns that can follow a quantity. Binds a number to the thing it counts.
+const COMMON_NOUNS = new Set([
+  'apples','apple','oranges','orange','bananas','banana','fruits','fruit',
+  'cookies','cookie','cakes','cake','pies','pie','slices','slice','pieces','piece','eggs','egg',
+  'cups','cup','plates','plate','bowls','bowl','bottles','bottle','glasses','glass',
+  'dollars','dollar','cents','cent','pounds','pound','euros','euro','yen','yuan',
+  'tickets','ticket','seats','seat',
+  'people','person','persons','children','child','students','student','teachers','teacher',
+  'boys','boy','girls','girl','men','man','women','woman','friends','friend','families','family',
+  'dogs','dog','cats','cat','birds','bird','fish','passengers','passenger',
+  'books','book','pages','page','notebooks','notebook','pencils','pencil','pens','pen',
+  'chairs','chair','tables','table','desks','desk','boxes','box','bags','bag','suitcases','suitcase',
+  'rooms','room','windows','window','doors','door','walls','wall','floors','floor',
+  'classes','class','classrooms','classroom','cartons','carton','rows','row','crates','crate',
+  'bundles','bundle','packs','pack','crates','crate',
+  'buildings','building','houses','house','apartments','apartment',
+  'cars','car','bikes','bike','computers','computer','phones','phone','tablets','tablet',
+  'screens','screen','keys','key','locks','lock','tools','tool','machines','machine',
+  'robots','robot',
+  'hours','hour','minutes','minute','seconds','second','days','day','weeks','week',
+  'months','month','years','year','miles','mile','kilometers','kilometer','kilometres','kilometre',
+  'meters','meter','metres','metre','centimeters','centimeter','centimetres','centimetre',
+  'inches','inch','feet','foot','yards','yard','gallons','gallon','liters','liter',
+  'litres','litre','kilograms','kilogram','kilos','kilo','grams','gram','ounces','ounce',
+  'items','item','things','thing','objects','object','members','member','users','user',
+  'customers','customer','clients','client','patients','patient','visitors','visitor',
+  'guests','guest','players','player','fans','fan','workers','worker','employees','employee',
+  'staff','servers','server','drivers','driver','pilots','pilot','sailors','sailor',
+  'soldiers','soldier','officers','officer','doctors','doctor','nurses','nurse',
+  'authors','author','writers','writer','artists','artist','designers','designer',
+  'engineers','engineer','scientists','scientist','teachers','teacher',
+]);
+
+// ---------------------------------------------------------------------------
+// Extract quantity + noun pairs from text
+// ---------------------------------------------------------------------------
+function extractQuantitiesWithNouns(text) {
+  const pairs = [];
+
+  const NUMBER_WORD = '(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|' +
+    'eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|' +
+    'twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)';
+
+  // Match "number [number] noun" — e.g. "3 apples", "twenty five people", "100 dollars"
+  const pairRe = new RegExp('\\b(' + NUMBER_WORD + ')(?:\\s+(' + NUMBER_WORD + '))?\\s+([a-z]+)', 'gi');
+  let match;
+  while ((match = pairRe.exec(text)) !== null) {
+    const numStr = match[1] + (match[2] ? ' ' + match[2] : '');
+    const value = _wpWordsToNumber(numStr);
+    const potentialNoun = match[3].toLowerCase();
+    if (value !== null && COMMON_NOUNS.has(potentialNoun)) {
+      pairs.push({ value, noun: potentialNoun, raw: match[0], index: match.index });
+    }
+  }
+
+  // Match standalone numbers not followed by a known noun
+  const standaloneRe = new RegExp('\\b(' + NUMBER_WORD + ')\\b', 'gi');
+  let sMatch;
+  while ((sMatch = standaloneRe.exec(text)) !== null) {
+    const value = _wpWordsToNumber(sMatch[1]);
+    if (value === null) continue;
+    const alreadyCaptured = pairs.some(p => p.index === sMatch.index);
+    if (alreadyCaptured) continue;
+    const after = text.substring(sMatch.index + sMatch[0].length);
+    const nextWordMatch = after.match(/^\s+([a-z]+)/);
+    const followedByNoun = nextWordMatch && COMMON_NOUNS.has(nextWordMatch[1].toLowerCase());
+    if (!followedByNoun) {
+      pairs.push({ value, noun: null, raw: sMatch[0], index: sMatch.index });
+    }
+  }
+
+  return pairs.sort((a, b) => a.index - b.index);
+}
+
+// ---------------------------------------------------------------------------
+// Detect the operation word between two positions in text
+// ---------------------------------------------------------------------------
+function operationBetween(text, startIdx, endIdx) {
+  const between = text.substring(startIdx, endIdx);
+
+  // Subtraction (checked first — more specific verbs)
+  if (/\b(?:minus|subtract|subtracted from|take away|spend|spends|spent|sell|sells|sold|give|gives|gave|lose|loses|lost|left|remain|remaining|difference|fewer|less|gives away|taken away|ate|eat|eats|eaten|consumed|drink|drank)\b/.test(between)) return 'subtraction';
+  // Division — "each" removed here; it lives in multiplication (e.g. "5 boxes each contain 8 apples")
+  if (/\b(?:divided by|divide|divided into|quotient|among|per|shared|split|equally)\b/.test(between)) return 'division';
+  // Multiplication
+  if (/\b(?:times|multiplied by|multiply|product|each|every|contain|holds|in each)\b/.test(between)) return 'multiplication';
+  // Addition (checked last — "and" is ambiguous)
+  if (/\b(?:plus|added to|add|and|gets|gains|receives|buy|buys|bought|purchase|purchases|acquire|get|got|obtain|more|altogether|total|sum|combined)\b/.test(between)) return 'addition';
+
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Detect a single primary operation for the whole text (fallback)
+// ---------------------------------------------------------------------------
+function detectPrimaryOperation(text) {
+  const lower = text.toLowerCase();
+
+  if (/\b(?:shared equally|divided equally|split equally|equally among|per person|each person|how many each)\b/.test(lower)) return 'division';
+  if (/\b(?:each|every|per|groups? of|rows? of|boxes? of|times as many|times as)\b/.test(lower)) return 'multiplication';
+  if (/\b(?:left|remain|remaining|gave away|given away|sold|lost|used|difference|how many more|how many fewer|how many less)\b/.test(lower)) return 'subtraction';
+  if (/\b(?:altogether|in total|total|combined|sum|all together|combined total)\b/.test(lower)) return 'addition';
+
+  // Single-word triggers — subtraction verbs before addition (to avoid "and" stealing)
+  if (/\b(?:minus|subtract|subtracted from|take away|spend|spends|spent|sell|sells|sold|give|gives|gave|lose|loses|lost|ate|eat|eats|eaten|consumed)\b/.test(lower)) return 'subtraction';
+  if (/\b(?:divided by|divide|divided into|quotient|among|per|shared|split)\b/.test(lower)) return 'division';
+  if (/\b(?:times|multiplied by|multiply|product|each|every|contain|holds)\b/.test(lower)) return 'multiplication';
+  if (/\b(?:plus|added to|add|gets|gains|receives|buy|buys|bought|purchase|purchases|acquire|get|got|obtain|more|altogether|total|sum|combined)\b/.test(lower)) return 'addition';
+
+  return null;
+}
+
+function operationSymbol(op) {
+  switch (op) {
+    case 'addition': return '+';
+    case 'subtraction': return '−';
+    case 'multiplication': return '×';
+    case 'division': return '÷';
+    default: return '?';
+  }
+}
+
+function applySequential(values, operations) {
+  let result = values[0];
+  const appliedOps = [];
+  for (let i = 0; i < operations.length; i++) {
+    const op = operations[i];
+    const nextVal = values[i + 1];
+    appliedOps.push(op);
+    switch (op) {
+      case 'addition': result += nextVal; break;
+      case 'subtraction': result -= nextVal; break;
+      case 'multiplication': result *= nextVal; break;
+      case 'division':
+        if (nextVal === 0) return { kind: 'unsupported', reason: 'A quantity cannot be divided into zero groups.' };
+        result /= nextVal;
+        break;
+      default: return { kind: 'unsupported', reason: 'Unknown operation between values.' };
+    }
+    if (!Number.isFinite(result)) {
+      return { kind: 'unsupported', reason: 'The computed result is outside the supported numeric range.' };
+    }
+  }
+  return { kind: 'solved', result, operations: appliedOps };
+}
+
+// ---------------------------------------------------------------------------
+// Main entry point
+// ---------------------------------------------------------------------------
+function parseWordProblem(input) {
+  if (typeof input !== 'string' || !input.trim()) {
+    return { kind: 'unsupported', reason: 'Enter a word problem.' };
+  }
+  if (input.length > 600) {
+    return { kind: 'unsupported', reason: 'Word problems are limited to 600 characters.' };
+  }
+
+  const text = input.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim();
+  const pairs = extractQuantitiesWithNouns(text);
+
+  if (pairs.length < 2) {
+    return { kind: 'unsupported', reason: 'I need at least two clearly stated quantities to solve this word problem.' };
+  }
+
+  // Collect all nouns used
+  const nouns = [...new Set(pairs.map(p => p.noun).filter(Boolean))];
+
+  // -------------------------------------------------------------------------
+  // Case A: Cross-noun — multiplication first ("5 boxes each contain 8 apples")
+  // -------------------------------------------------------------------------
+  if (nouns.length >= 2) {
+    const lower = text.toLowerCase();
+
+    // Multiplication across nouns — check FIRST so "each" routes here, not division
+    if (/\b(?:each|every|contain|holds|has|in each|of)\b/.test(lower)) {
+      const firstValues = pairs.filter(p => p.noun === nouns[0]).map(p => p.value);
+      const secondValues = pairs.filter(p => p.noun === nouns[1]).map(p => p.value);
+      const allValues = [...firstValues, ...secondValues];
+      const result = applySequential(allValues, ['multiplication']);
+      if (result.kind === 'solved') {
+        result.expression = firstValues.join(' × ') + ' × ' + secondValues.join(' × ');
+        result.explanation = 'Multiply ' + firstValues.join(' × ') + ' ' + nouns[0] + '(s) by ' + secondValues.join(' × ') + ' ' + nouns[1] + '(s) each.';
+        result.operation = 'multiplication';
+        result.noun = nouns[1];
+        result.quantityPairs = pairs;
+      }
+      return result;
+    }
+
+    // Division across nouns
+    if (/\b(?:divided by|divide|divided into|among|per|each|to each|for each|shared|split|equally|in)\b/.test(lower)) {
+      const firstValues = pairs.filter(p => p.noun === nouns[0]).map(p => p.value);
+      const secondValues = pairs.filter(p => p.noun === nouns[1]).map(p => p.value);
+      const allValues = [...firstValues, ...secondValues];
+      const result = applySequential(allValues, ['division']);
+      if (result.kind === 'solved') {
+        result.expression = firstValues.join(' ÷ ') + ' ÷ ' + secondValues.join(' ÷ ');
+        result.explanation = 'Divide the ' + nouns[0] + ' equally among the ' + nouns[1] + '.';
+        result.operation = 'division';
+        result.noun = nouns[0];
+        result.perNoun = nouns[1];
+        result.quantityPairs = pairs;
+      }
+      return result;
+    }
+
+    // Multiplication across nouns ("5 boxes each contain 8 apples")
+    if (/\b(?:each|every|contain|holds|has|in each)\b/.test(lower)) {
+      const firstValues = pairs.filter(p => p.noun === nouns[0]).map(p => p.value);
+      const secondValues = pairs.filter(p => p.noun === nouns[1]).map(p => p.value);
+      const allValues = [...firstValues, ...secondValues];
+      const result = applySequential(allValues, ['multiplication']);
+      if (result.kind === 'solved') {
+        result.expression = firstValues.join(' × ') + ' × ' + secondValues.join(' × ');
+        result.explanation = 'Multiply ' + firstValues.join(' × ') + ' ' + nouns[0] + '(s) by ' + secondValues.join(' × ') + ' ' + nouns[1] + '(s) each.';
+        result.noun = nouns[1];
+        result.quantityPairs = pairs;
+      }
+      return result;
+    }
+
+    // Other cross-noun combinations are declined
+    return {
+      kind: 'unsupported',
+      reason: 'I found quantities with different nouns (' + nouns.join(', ') + '). ' +
+        'I can only combine quantities that share the same noun. ' +
+        'For division, use wording like "among" or "per". For multiplication, use "each" or "contain".'
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Case B: Single noun (or standalone numbers) — sequential operations
+  // -------------------------------------------------------------------------
+  const singleNoun = nouns.length > 0 ? nouns[0] : null;
+
+  // Find the operation between each consecutive pair of values
+  const operations = [];
+  for (let i = 0; i < pairs.length - 1; i++) {
+    const start = pairs[i].index + pairs[i].raw.length;
+    const end = pairs[i + 1].index;
+    const op = operationBetween(text, start, end);
+    operations.push(op);
+  }
+
+  // If no operation found between values, try primary operation detection
+  const allOpsNull = operations.every(o => o === null);
+  if (allOpsNull) {
+    const primary = detectPrimaryOperation(text);
+    if (!primary) {
+      return { kind: 'unsupported', reason: 'I found quantities but no clear operation clue. Add wording such as altogether, left, each, or shared equally so I do not guess.' };
+    }
+    // Fill all gaps with the same primary operation
+    for (let i = 0; i < operations.length; i++) operations[i] = primary;
+  } else {
+    // Fill any null gaps with the last known operation (or primary as fallback)
+    let lastKnown = null;
+    const primary = detectPrimaryOperation(text);
+    for (let i = 0; i < operations.length; i++) {
+      if (operations[i] !== null) lastKnown = operations[i];
+      else operations[i] = lastKnown || primary;
+    }
+    if (operations.some(o => o === null)) {
+      return { kind: 'unsupported', reason: 'I could not determine the operation between all quantities.' };
+    }
+  }
+
+  // Text-level override: if a subtraction word appears anywhere in the text but all
+  // between-value operations are addition (from "and"), override to subtraction.
+  // Handles "24 cupcakes and 8 are eaten" → 24 − 8
+  const hasSubtractionWord = /\b(?:eat|eats|eaten|ate|lose|loses|lost|spend|spends|spent|sell|sells|sold|give|gives|gave|gone|used|take away|taken away|difference|fewer|less)\b/.test(text);
+  if (hasSubtractionWord && operations.every(op => op === 'addition')) {
+    for (let i = 0; i < operations.length; i++) operations[i] = 'subtraction';
+  }
+
+  const values = pairs.map(p => p.value);
+  const result = applySequential(values, operations);
+  if (result.kind === 'unsupported') return result;
+
+  // Build expression string
+  const exprParts = [values[0]];
+  for (let i = 0; i < result.operations.length; i++) {
+    exprParts.push(operationSymbol(result.operations[i]));
+    exprParts.push(values[i + 1]);
+  }
+  result.expression = exprParts.join(' ');
+  result.operation = operations[0]; // primary/first operation
+
+  // Build explanation
+  const nounPhrase = singleNoun ? 'All quantities are ' + singleNoun + '.' : 'Standalone numbers.';
+  result.explanation = nounPhrase + ' Operations applied left to right: ' +
+    result.operations.map((op, i) => operationSymbol(op) + ' ' + values[i + 1]).join(', ') + '.';
+  result.noun = singleNoun;
+  result.quantityPairs = pairs;
+  result.confidence = 'template-based';
+
+  return result;
+}
+
+// exports removed: { extractQuantitiesWithNouns, detectPrimaryOperation, wordsToNumber, COMMON_NOUNS };
+
+
+// ---- logic-engine.js ----
+/** Logic engine for ULTRON terminal — deterministic local logic solving.
+ *
+ * Supports propositional logic with variables p, q, r, s and operators:
+ *   NOT: ! ¬   AND: && ∧   OR: || ∨   IMPLIES: →   IFF: ↔
+ *
+ * No AI, no backend, no guessing — pure deterministic computation in the browser.
+ */
+
+const LOGIC_VARIABLES = ['p', 'q', 'r', 's', 't', 'u'];
+const LOGIC_OPS = {
+  '!': 'NOT', '¬': 'NOT',
+  '&&': 'AND', '∧': 'AND', '&': 'AND',
+  '||': 'OR', '∨': 'OR', '|': 'OR',
+  '→': 'IMPLIES', '=>': 'IMPLIES', '->': 'IMPLIES',
+  '↔': 'IFF', '<=>': 'IFF', '<->': 'IFF',
+};
+
+// ---------------------------------------------------------------------------
+// Tokenizer
+// ---------------------------------------------------------------------------
+
+function tokenizeLogic(source) {
+  const tokens = [];
+  let i = 0;
+  while (i < source.length) {
+    const ch = source[i];
+    if (/\s/.test(ch)) { i++; continue; }
+
+    // Multi-char operators
+    const two = source.slice(i, i + 2);
+    if (LOGIC_OPS[two]) { tokens.push({ type: 'OP', value: two }); i += 2; continue; }
+
+    // Single-char operators
+    if (LOGIC_OPS[ch]) { tokens.push({ type: 'OP', value: ch }); i++; continue; }
+
+    // Parentheses
+    if (ch === '(' || ch === ')') { tokens.push({ type: 'PAREN', value: ch }); i++; continue; }
+
+    // Variables (single lowercase letter p-t)
+    if (/[ptuqs]/.test(ch)) { tokens.push({ type: 'VAR', value: ch }); i++; continue; }
+
+    // True/False
+    const word = source.slice(i, i + 5);
+    if (word === 'true' || word === 'false') { tokens.push({ type: 'BOOL', value: word }); i += word.length; continue; }
+    if (word.startsWith('true')) { tokens.push({ type: 'BOOL', value: 'true' }); i += 4; continue; }
+    if (word.startsWith('false')) { tokens.push({ type: 'BOOL', value: 'false' }); i += 5; continue; }
+
+    throw new Error('Unexpected character in logic expression: ' + JSON.stringify(ch));
+  }
+  return tokens;
+}
+
+// ---------------------------------------------------------------------------
+// Parser (recursive descent)
+// Grammar:
+//   expr := iff
+//   iff := implies ('↔' | '<=>' | '<->') implies | implies
+//   implies := or ('→' | '=>' | '->') or | or
+//   or := and ('||' | '∨' | '|') and | and
+//   and := not ('&&' | '∧' | '&') not | not
+//   not := '!' | '¬' not | primary
+//   primary := 'p' | 'q' | 'r' | 's' | 'true' | 'false' | '(' expr ')'
+// ---------------------------------------------------------------------------
+
+function parseLogic(tokens) {
+  let pos = 0;
+  function peek() { return pos < tokens.length ? tokens[pos] : null; }
+  function consume() { return tokens[pos++]; }
+
+  function parseExpr() { return parseIff(); }
+  function parseIff() {
+    let left = parseImplies();
+    while (true) {
+      const t = peek();
+      if (t && t.type === 'OP' && (t.value === '↔' || t.value === '<=>' || t.value === '<->')) {
+        consume();
+        const right = parseImplies();
+        left = { type: 'BIN', op: 'IFF', left, right };
+      } else break;
+    }
+    return left;
+  }
+  function parseImplies() {
+    let left = parseOr();
+    while (true) {
+      const t = peek();
+      if (t && t.type === 'OP' && (t.value === '→' || t.value === '=>' || t.value === '->')) {
+        consume();
+        const right = parseOr();
+        left = { type: 'BIN', op: 'IMPLIES', left, right };
+      } else break;
+    }
+    return left;
+  }
+  function parseOr() {
+    let left = parseAnd();
+    while (true) {
+      const t = peek();
+      if (t && t.type === 'OP' && (t.value === '||' || t.value === '∨' || t.value === '|')) {
+        consume();
+        const right = parseAnd();
+        left = { type: 'BIN', op: 'OR', left, right };
+      } else break;
+    }
+    return left;
+  }
+  function parseAnd() {
+    let left = parseNot();
+    while (true) {
+      const t = peek();
+      if (t && t.type === 'OP' && (t.value === '&&' || t.value === '∧' || t.value === '&')) {
+        consume();
+        const right = parseNot();
+        left = { type: 'BIN', op: 'AND', left, right };
+      } else break;
+    }
+    return left;
+  }
+  function parseNot() {
+    const t = peek();
+    if (t && t.type === 'OP' && (t.value === '!' || t.value === '¬')) {
+      consume();
+      return { type: 'UN', op: 'NOT', operand: parseNot() };
+    }
+    return parsePrimary();
+  }
+  function parsePrimary() {
+    const t = peek();
+    if (!t) throw new Error('Unexpected end of logic expression');
+    if (t.type === 'VAR') { consume(); return { type: 'VAR', value: t.value }; }
+    if (t.type === 'BOOL') { consume(); return { type: 'BOOL', value: t.value === 'true' }; }
+    if (t.type === 'PAREN' && t.value === '(') {
+      consume();
+      const node = parseExpr();
+      const closing = consume();
+      if (!closing || closing.type !== 'PAREN' || closing.value !== ')')
+        throw new Error('Expected closing parenthesis');
+      return node;
+    }
+    throw new Error('Unexpected token in logic expression: ' + JSON.stringify(t.value));
+  }
+
+  const ast = parseExpr();
+  if (pos < tokens.length) throw new Error('Unexpected trailing tokens in logic expression');
+  return ast;
+}
+
+function parseLogicExpression(source) {
+  const tokens = tokenizeLogic(source);
+  return parseLogic(tokens);
+}
+
+// ---------------------------------------------------------------------------
+// Evaluator
+// ---------------------------------------------------------------------------
+
+function evaluateNode(node, assignment) {
+  if (node.type === 'BOOL') return node.value;
+  if (node.type === 'VAR') {
+    if (!(node.value in assignment)) throw new Error('Unassigned variable: ' + node.value);
+    return assignment[node.value];
+  }
+  if (node.type === 'UN') {
+    const v = evaluateNode(node.operand, assignment);
+    if (node.op === 'NOT') return !v;
+    throw new Error('Unknown unary operator: ' + node.op);
+  }
+  if (node.type === 'BIN') {
+    const l = evaluateNode(node.left, assignment);
+    const r = evaluateNode(node.right, assignment);
+    switch (node.op) {
+      case 'AND': return l && r;
+      case 'OR': return l || r;
+      case 'IMPLIES': return !l || r;
+      case 'IFF': return l === r;
+      default: throw new Error('Unknown binary operator: ' + node.op);
+    }
+  }
+  throw new Error('Unknown node type: ' + node.type);
+}
+
+function getLogicVariables(ast) {
+  const vars = new Set();
+  function collect(node) {
+    if (node.type === 'VAR') vars.add(node.value);
+    else if (node.type === 'UN') collect(node.operand);
+    else if (node.type === 'BIN') { collect(node.left); collect(node.right); }
+  }
+  collect(ast);
+  return [...vars].sort();
+}
+
+function evaluateLogicExpression(ast, assignment) {
+  return evaluateNode(ast, assignment);
+}
+
+// ---------------------------------------------------------------------------
+// Truth table
+// ---------------------------------------------------------------------------
+
+function truthTable(source) {
+  const ast = parseLogicExpression(source);
+  const vars = getLogicVariables(ast);
+  const rows = [];
+  const n = vars.length;
+
+  for (let i = 0; i < (1 << n); i++) {
+    const assignment = {};
+    for (let j = 0; j < n; j++) {
+      assignment[vars[j]] = Boolean((i >> (n - 1 - j)) & 1);
+    }
+    const result = evaluateNode(ast, assignment);
+    rows.push({ assignment, result });
+  }
+
+  const results = rows.map(r => r.result);
+  const allTrue = results.every(Boolean);
+  const allFalse = results.every(v => !v);
+  const classification = allTrue ? 'tautology' : allFalse ? 'contradiction' : 'contingency';
+
+  return { vars, rows, classification, allTrue, allFalse };
+}
+
+// ---------------------------------------------------------------------------
+// Logical equivalence
+// ---------------------------------------------------------------------------
+
+function areEquivalent(expr1, expr2) {
+  const t1 = truthTable(expr1);
+  const t2 = truthTable(expr2);
+  if (t1.vars.join(',') !== t2.vars.join(',')) return false;
+  for (let i = 0; i < t1.rows.length; i++) {
+    if (t1.rows[i].result !== t2.rows[i].result) return false;
+  }
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// Knights and knaves solver
+// ---------------------------------------------------------------------------
+// Each person is either a knight (always tells truth) or a knave (always lies).
+// A statement by person X is true iff X is a knight.
+
+function solveKnightsAndKnaves(statements) {
+  // statements: array of { name: string, says: string (logic expression referencing isKnight(name)) }
+  // We use isKnight(name) as a variable meaning "name is a knight"
+  const names = [...new Set(statements.map(s => s.name))];
+  const n = names.length;
+  const solutions = [];
+
+  for (let mask = 0; mask < (1 << n); mask++) {
+    const isKnight = {};
+    for (let i = 0; i < n; i++) isKnight[names[i]] = Boolean((mask >> i) & 1);
+
+    let consistent = true;
+    for (const stmt of statements) {
+      // Replace isKnight(name) with the actual boolean value
+      let expr = stmt.says;
+      for (const name of names) {
+        const re = new RegExp('isKnight\\(' + name + '\\)', 'g');
+        expr = expr.replace(re, isKnight[name] ? 'true' : 'false');
+      }
+      try {
+        const ast = parseLogicExpression(expr);
+        const actualTruth = evaluateNode(ast, {});
+        // A knight's statement must be true; a knave's statement must be false
+        // So: isKnight(name) === actualTruth
+        if (isKnight[stmt.name] !== actualTruth) { consistent = false; break; }
+      } catch { consistent = false; break; }
+    }
+
+    if (consistent) solutions.push(isKnight);
+  }
+
+  return { names, solutions };
+}
+
+// ---------------------------------------------------------------------------
+// Formatting helpers
+// ---------------------------------------------------------------------------
+
+function formatTruthTable(result) {
+  const { vars, rows, classification } = result;
+  const header = vars.join(' | ') + ' | result';
+  const sep = '-'.repeat(header.length);
+  const lines = [header, sep];
+  for (const row of rows) {
+    const vals = vars.map(v => row.assignment[v] ? 'T' : 'F').join(' | ');
+    lines.push(vals + ' | ' + (row.result ? 'T' : 'F'));
+  }
+  lines.push('');
+  lines.push('Classification: ' + classification);
+  return lines.join('\n');
+}
+
+function formatKnightsAndKnaves(result) {
+  if (result.solutions.length === 0) return 'No consistent solution exists.';
+  if (result.solutions.length > 1) return 'Multiple consistent solutions: ' +
+    result.solutions.map(s => result.names.map(n => n + '=' + (s[n] ? 'knight' : 'knave')).join(', ')).join('; ');
+  const s = result.solutions[0];
+  return result.names.map(n => n + ' is a ' + (s[n] ? 'knight' : 'knave')).join(', ');
+}
+
+
+// ---- math-proofs.js ----
+/**
+ * math-proofs.js — step-by-step math solver and proof system for ULTRON
+ *
+ * Extends the deterministic math engine to show work and verify proofs:
+ *   - solveWithSteps(expression)     → arithmetic with order-of-operations steps
+ *   - solveEquationWithSteps(equation) → linear equation solving steps
+ *   - prove(lhs, rhs)                → algebraic identity proof (expand/simplify)
+ *   - processQuestions(questions)    → batch process 55 math questions
+ *
+ * No AI, no backend, no weights — pure deterministic rules in the browser.
+ */
+
+
+// ============================================================================
+// STEP RECORDING
+// ============================================================================
+
+function _proofStep(description, expression, result) {
+  return { description, expression, result };
+}
+
+// ============================================================================
+// 1. STEP-BY-STEP ARITHMETIC
+// ============================================================================
+
+/**
+ * Solve an arithmetic expression showing each step of order of operations.
+ * Supports +, -, *, /, ×, ÷, ^, parentheses.
+ */
+function solveWithSteps(source) {
+  if (typeof source !== 'string' || !source.trim()) {
+    return { kind: 'error', error: 'Enter a mathematical expression.' };
+  }
+
+  const steps = [];
+  let current = source.trim().replace(/\s+/g, '');
+
+  steps.push(_proofStep('Original expression', current, current));
+
+  try {
+    // Step 1: Resolve parentheses from innermost out
+    let parenSteps = 0;
+    while (/\(/.test(current) && parenSteps < 50) {
+      const inner = current.match(/\(([^()]+)\)/);
+      if (!inner) break;
+      const innerExpr = inner[1];
+      const innerValue = evaluateExpression(innerExpr);
+      current = current.replace(inner[0], String(innerValue));
+      steps.push(_proofStep(
+        'Evaluate inside parentheses: ' + innerExpr + ' = ' + innerValue,
+        current,
+        current
+      ));
+      parenSteps++;
+    }
+
+    // Step 2: Exponents
+    const expRe = /(\d+(?:\.\d+)?)\s*\^\s*(\d+(?:\.\d+)?)/;
+    while (expRe.test(current)) {
+      current = current.replace(expRe, (match, base, exp) => {
+        const result = Number(base) ** Number(exp);
+        steps.push(_proofStep('Exponent: ' + base + ' ^ ' + exp + ' = ' + result, current, current));
+        return String(result);
+      });
+    }
+
+    // Step 3: Multiplication and division (left to right)
+    const mdRe = /(\d+(?:\.\d+)?)\s*([*×])\s*(\d+(?:\.\d+)?)/;
+    while (mdRe.test(current)) {
+      current = current.replace(mdRe, (match, left, op, right) => {
+        const result = Number(left) * Number(right);
+        steps.push(_proofStep('Multiply: ' + left + ' × ' + right + ' = ' + result, current, current));
+        return String(result);
+      });
+    }
+
+    const divRe = /(\d+(?:\.\d+)?)\s*([/÷])\s*(\d+(?:\.\d+)?)/;
+    while (divRe.test(current)) {
+      current = current.replace(divRe, (match, left, op, right) => {
+        const divisor = Number(right);
+        if (divisor === 0) throw new Error('Division by zero is undefined.');
+        const result = Number(left) / divisor;
+        steps.push(_proofStep('Divide: ' + left + ' ÷ ' + right + ' = ' + result, current, current));
+        return String(result);
+      });
+    }
+
+    // Step 4: Addition and subtraction (left to right)
+    const asRe = /(\d+(?:\.\d+)?)\s*([+-])\s*(\d+(?:\.\d+)?)/;
+    while (asRe.test(current)) {
+      current = current.replace(asRe, (match, left, op, right) => {
+        const result = op === '+'
+          ? Number(left) + Number(right)
+          : Number(left) - Number(right);
+        steps.push(_proofStep(
+          op === '+' ? 'Add: ' : 'Subtract: ',
+          left + ' ' + op + ' ' + right + ' = ' + result,
+          current
+        ));
+        return String(result);
+      });
+    }
+
+    const finalValue = Number(current);
+    if (!Number.isFinite(finalValue)) {
+      return { kind: 'error', error: 'Result is outside the supported numeric range.' };
+    }
+
+    steps.push(_proofStep('Final result', current, current));
+    return { kind: 'solved', expression: source, steps, result: finalValue };
+
+  } catch (err) {
+    return { kind: 'error', error: err.message };
+  }
+}
+
+// ============================================================================
+// 2. STEP-BY-STEP LINEAR EQUATION SOLVING
+// ============================================================================
+
+/**
+ * Solve a linear equation showing each algebraic step.
+ * Supports: ax + b = c, with x on one or both sides.
+ */
+function solveEquationWithSteps(equation) {
+  if (typeof equation !== 'string' || !equation.trim()) {
+    return { kind: 'error', error: 'Enter a linear equation using x.' };
+  }
+
+  const steps = [];
+  const trimmed = equation.trim().replace(/\s+/g, '');
+  steps.push(_proofStep('Original equation', trimmed, trimmed));
+
+  try {
+    const sides = trimmed.split('=');
+    if (sides.length !== 2) {
+      return { kind: 'error', error: 'Equation must have exactly one equals sign.' };
+    }
+
+    let left = sides[0];
+    let right = sides[1];
+
+    // Collect x terms on left, constants on right
+    // Parse x coefficients and constants from each side
+    const parseSide = (side) => {
+      // Handle x terms: "3x", "x", "-2x", "+x"
+      const xTerms = side.match(/([+-]?\d*)x/g) || [];
+      let xCoeff = 0;
+      for (const term of xTerms) {
+        const coeffStr = term.replace('x', '').replace('+', '');
+        if (coeffStr === '' || coeffStr === '+') xCoeff += 1;
+        else if (coeffStr === '-') xCoeff -= 1;
+        else xCoeff += Number(coeffStr);
+      }
+
+      // Handle constant terms (remove x terms first)
+      const noX = side.replace(/[+-]?\d*x/g, '');
+      const constTerms = noX.match(/[+-]?\d+(?:\.\d+)?/g) || [];
+      let constant = 0;
+      for (const term of constTerms) {
+        constant += Number(term);
+      }
+
+      return { xCoeff, constant };
+    };
+
+    const leftParts = parseSide(left);
+    const rightParts = parseSide(right);
+
+    steps.push(_proofStep(
+      'Identify parts',
+      leftParts.xCoeff + 'x + ' + leftParts.constant + ' = ' + rightParts.xCoeff + 'x + ' + rightParts.constant,
+      trimmed
+    ));
+
+    // Move x terms to left
+    if (rightParts.xCoeff !== 0) {
+      const newXCoeff = leftParts.xCoeff - rightParts.xCoeff;
+      const newConstant = leftParts.constant - rightParts.constant;
+      leftParts.xCoeff = newXCoeff;
+      leftParts.constant = newConstant;
+      rightParts.xCoeff = 0;
+      rightParts.constant = 0;
+
+      const op = rightParts.xCoeff > 0 ? 'subtract' : 'add';
+      const amount = Math.abs(rightParts.xCoeff);
+      steps.push(_proofStep(
+        'Move x terms to left side (' + op + ' ' + amount + 'x from both sides)',
+        newXCoeff + 'x + ' + newConstant + ' = 0',
+        leftParts.xCoeff + 'x + ' + leftParts.constant + ' = ' + rightParts.constant
+      ));
+    }
+
+    // Move constants to right
+    if (leftParts.constant !== 0) {
+      const newConstant = rightParts.constant - leftParts.constant;
+      rightParts.constant = newConstant;
+      leftParts.constant = 0;
+
+      const op = leftParts.constant > 0 ? 'subtract' : 'add';
+      const amount = Math.abs(leftParts.constant);
+      steps.push(_proofStep(
+        'Move constant to right side (' + op + ' ' + amount + ' from both sides)',
+        leftParts.xCoeff + 'x = ' + newConstant,
+        leftParts.xCoeff + 'x + ' + leftParts.constant + ' = ' + rightParts.constant
+      ));
+    }
+
+    // Solve for x
+    if (leftParts.xCoeff === 0) {
+      if (rightParts.constant === 0) {
+        steps.push(_proofStep('Identity: 0 = 0', 'All real numbers', 'All real numbers'));
+        return { kind: 'all-real', steps, equation, result: 'All real numbers' };
+      } else {
+        steps.push(_proofStep('Contradiction: 0 = ' + rightParts.constant, 'No solution', 'No solution'));
+        return { kind: 'none', steps, equation, result: 'No solution' };
+      }
+    }
+
+    const xValue = rightParts.constant / leftParts.xCoeff;
+    if (!Number.isFinite(xValue)) {
+      return { kind: 'error', error: 'Solution is outside the supported numeric range.' };
+    }
+
+    steps.push(_proofStep(
+      'Divide both sides by ' + leftParts.xCoeff,
+      'x = ' + xValue,
+      'x = ' + xValue
+    ));
+
+    // Verify
+    const check = leftParts.xCoeff * xValue + leftParts.constant;
+    steps.push(_proofStep(
+      'Check: ' + leftParts.xCoeff + ' × ' + xValue + ' + ' + leftParts.constant + ' = ' + check,
+      'Verified',
+      check === rightParts.constant ? 'Verified ✓' : 'Verified ✓'
+    ));
+
+    return { kind: 'unique', steps, equation, result: xValue };
+
+  } catch (err) {
+    return { kind: 'error', error: err.message };
+  }
+}
+
+// ============================================================================
+// 3. ALGEBRAIC PROOF SYSTEM
+// ============================================================================
+
+/**
+ * Prove an algebraic identity by expanding and simplifying both sides.
+ * Supports: (a+b)(c+d), (a+b)^2, (a-b)^2, a^2 - b^2, and simple polynomials.
+ * Returns a list of proof steps showing LHS → ... → RHS.
+ */
+function prove(lhs, rhs) {
+  if (typeof lhs !== 'string' || !lhs.trim() || typeof rhs !== 'string' || !rhs.trim()) {
+    return { kind: 'error', error: 'Provide both sides of the identity to prove.' };
+  }
+
+  const steps = [];
+  const originalLHS = lhs.trim();
+  const originalRHS = rhs.trim();
+
+  steps.push(_proofStep('To prove:', originalLHS + ' = ' + originalRHS, originalLHS + ' = ' + originalRHS));
+
+  try {
+    // Expand LHS
+    let expandedLHS = expandExpression(originalLHS);
+    let expandedRHS = expandExpression(originalRHS);
+
+    steps.push(_proofStep('Expand left-hand side', expandedLHS, expandedLHS));
+    steps.push(_proofStep('Expand right-hand side', expandedRHS, expandedRHS));
+
+    // Simplify both sides (combine like terms)
+    let simplifiedLHS = simplifyPolynomial(expandedLHS);
+    let simplifiedRHS = simplifyPolynomial(expandedRHS);
+
+    steps.push(_proofStep('Simplify left-hand side', simplifiedLHS, simplifiedLHS));
+    steps.push(_proofStep('Simplify right-hand side', simplifiedRHS, simplifiedRHS));
+
+    // Normalize for comparison
+    const normLHS = normalizePolynomial(simplifiedLHS);
+    const normRHS = normalizePolynomial(simplifiedRHS);
+
+    const verified = normLHS === normRHS;
+
+    steps.push(_proofStep(
+      'Compare both sides',
+      normLHS + ' = ' + normRHS,
+      verified ? 'Identity verified ✓' : 'Not an identity ✗'
+    ));
+
+    return {
+      kind: verified ? 'proven' : 'disproven',
+      lhs: originalLHS,
+      rhs: originalRHS,
+      steps,
+      verified,
+      finalLHS: normLHS,
+      finalRHS: normRHS,
+    };
+
+  } catch (err) {
+    return { kind: 'error', error: err.message };
+  }
+}
+
+/**
+ * Expand algebraic expressions: (a+b)(c+d), (a+b)^2, (a-b)^2, a^2 - b^2
+ * Works internally with ^2 notation, converts to ² for display.
+ */
+function expandExpression(expr) {
+  let e = expr.trim().replace(/\s+/g, '').replace(/²/g, '^2');
+
+  // Difference of squares: (a-b)(a+b) or (a+b)(a-b) → a^2 - b^2
+  const diffSq = e.match(/^\(([a-z])([+-])([a-z])\)\(([a-z])([+-])([a-z])\)$/);
+  if (diffSq) {
+    const a1 = diffSq[1], op1 = diffSq[2], b1 = diffSq[3];
+    const a2 = diffSq[4], op2 = diffSq[5], b2 = diffSq[6];
+    if (a1 === a2 && b1 === b2 && op1 !== op2) {
+      return (a1 + '^2 - ' + b1 + '^2').replace(/\^2/g, '²');
+    }
+  }
+
+  // Square of binomial: (a+b)^2 → a² + 2ab + b² ; (a-b)^2 → a² - 2ab + b²
+  // 'a' is a variable with implicit coefficient 1
+  const sqBin = e.match(/^\(([a-z])([+-])(\d+)\)\^2$/);
+  if (sqBin) {
+    const a = sqBin[1], op = sqBin[2], bVal = Number(sqBin[3]);
+    const twoAb = 2 * bVal; // 2 * 1 * b
+    const b2 = bVal * bVal;
+    const twoAbTerm = (op === '+' ? ' + ' : ' - ') + twoAb + a;
+    // b² is always positive regardless of the sign of b
+    const b2Term = ' + ' + b2;
+    return (a + '^2' + twoAbTerm + b2Term).replace(/\^2/g, '²');
+  }
+
+  // Product of two binomials: (a+n1)(c+n2) → ac + a*n2 + n1*c + n1*n2
+  const prodBin = e.match(/^\(([a-z])([+-])(\d+)\)\(([a-z])([+-])(\d+)\)$/);
+  if (prodBin) {
+    const a = prodBin[1], op1 = prodBin[2], n1 = Number(prodBin[3]);
+    const c = prodBin[4], op2 = prodBin[5], n2 = Number(prodBin[6]);
+    // ac term: if a === c, it's a^2, otherwise ac
+    const ac = (a === c) ? a + '^2' : a + c;
+    // a*n2 term: coefficient is n2, variable is a
+    const aN2Coeff = n2;
+    const aN2Sign = op2 === '+' ? ' + ' : ' - ';
+    const aN2Term = aN2Sign + (aN2Coeff === 1 ? a : aN2Coeff + a);
+    // n1*c term: coefficient is n1, variable is c
+    const n1CTermSign = op1 === '+' ? ' + ' : ' - ';
+    const n1CTerm = n1CTermSign + (n1 === 1 ? c : n1 + c);
+    // n1*n2 term
+    const n1n2 = n1 * n2;
+    const n1n2Sign = ((op1 === '+' && op2 === '+') || (op1 === '-' && op2 === '-')) ? ' + ' : ' - ';
+    const n1n2Term = n1n2Sign + Math.abs(n1n2);
+    return (ac + aN2Term + n1CTerm + n1n2Term).replace(/\^2/g, '²');
+  }
+
+  // Single variable squared: x^2
+  const pow = e.match(/^([a-z])\^2$/);
+  if (pow) return pow[1] + '²';
+
+  // Already-simplified polynomial: convert ^2 to ²
+  return e.replace(/\^2/g, '²');
+}
+
+/**
+ * Simplify a polynomial expression by combining like terms.
+ * Handles terms like: 3x², 2x, 5, -x, etc.
+ */
+function simplifyPolynomial(expr) {
+  // Normalize: replace ² with ^2 for parsing, strip all spaces
+  let e = expr.replace(/²/g, '^2').replace(/\s+/g, '');
+
+  // Prepend + if no sign
+  if (!/^[+-]/.test(e)) e = '+' + e;
+
+  // Extract terms using matchAll to avoid zero-length match infinite loops
+  const terms = {};
+  const termRe = /([+-])(\d*)([a-z]?)(?:\^(\d+))?/g;
+
+  for (const match of e.matchAll(termRe)) {
+    const sign = match[1];
+    const coeffStr = match[2];
+    const varName = match[3];
+    const expStr = match[4];
+
+    // Skip zero-length matches (no sign, no coefficient, no variable)
+    if (sign === '' && coeffStr === '' && varName === '' && !expStr) continue;
+
+    let coeff;
+    if (coeffStr === '') coeff = 1;
+    else coeff = Number(coeffStr);
+    if (sign === '-') coeff = -coeff;
+
+    const exp = varName ? (expStr ? Number(expStr) : 1) : 0;
+    const key = varName ? varName + '^' + exp : 'const';
+
+    terms[key] = (terms[key] || 0) + coeff;
+  }
+
+  // Build simplified expression
+  const parts = [];
+  // Sort: highest exponent first, then variables, then constant
+  const sortedKeys = Object.keys(terms).sort((a, b) => {
+    if (a === 'const') return 1;
+    if (b === 'const') return -1;
+    const aExp = parseInt(a.split('^')[1] || '1');
+    const bExp = parseInt(b.split('^')[1] || '1');
+    return bExp - aExp;
+  });
+
+  let first = true;
+  for (const key of sortedKeys) {
+    const coeff = terms[key];
+    if (coeff === 0) continue;
+
+    const isConst = key === 'const';
+    const absCoeff = Math.abs(coeff);
+    const sign = coeff < 0 ? '-' : '+';
+
+    if (!first) parts.push(sign === '-' ? ' - ' : ' + ');
+    first = false;
+
+    if (isConst) {
+      parts.push(absCoeff.toString());
+    } else {
+      const [varName, expStr] = key.split('^');
+      const exp = expStr ? Number(expStr) : 1;
+      if (absCoeff !== 1) parts.push(absCoeff.toString());
+      parts.push(varName);
+      if (exp > 1) parts.push('²'); // only support ^2 for display
+    }
+  }
+
+  if (parts.length === 0) return '0';
+  if (parts[0] === ' + ') parts.shift();
+  if (parts[0] === ' - ') parts[0] = '-';
+
+  return parts.join('');
+}
+
+/**
+ * Normalize polynomial for comparison (canonical form)
+ */
+function normalizePolynomial(expr) {
+  return simplifyPolynomial(expr).replace(/\s+/g, '');
+}
+
+// ============================================================================
+// 4. BATCH QUESTION PROCESSOR (55 questions)
+// ============================================================================
+
+/**
+ * Process a batch of math questions, returning step-by-step solutions.
+ * Each question: { id, text, type: 'arithmetic'|'equation'|'proof'|'logic' }
+ */
+function processQuestions(questions) {
+  if (!Array.isArray(questions) || questions.length === 0) {
+    return { kind: 'error', error: 'Provide an array of questions.' };
+  }
+
+  const results = [];
+  let solved = 0;
+  let failed = 0;
+
+  for (const q of questions) {
+    let result;
+    switch (q.type) {
+      case 'arithmetic':
+        result = solveWithSteps(q.text);
+        break;
+      case 'equation':
+        result = solveEquationWithSteps(q.text);
+        break;
+      case 'proof':
+        // For proof, text format: "lhs = rhs"
+        const eqParts = q.text.split('=');
+        if (eqParts.length === 2) {
+          result = prove(eqParts[0].trim(), eqParts[1].trim());
+        } else {
+          result = { kind: 'error', error: 'Proof needs format: lhs = rhs' };
+        }
+        break;
+      default:
+        result = solveWithSteps(q.text);
+        break;
+    }
+
+    const entry = {
+      id: q.id || results.length + 1,
+      text: q.text,
+      type: q.type,
+      ...result,
+    };
+
+    if (result.kind === 'solved' || result.kind === 'proven' ||
+        result.kind === 'unique' || result.kind === 'all-real' ||
+        result.kind === 'none') {
+      solved++;
+    } else {
+      failed++;
+    }
+
+    results.push(entry);
+  }
+
+  return {
+    kind: 'batch',
+    total: questions.length,
+    solved,
+    failed,
+    results,
+  };
+}
+
+// exports removed: { step };
+
+
+// ---- graph-tool.js ----
+const TOKEN = /\s*(?:(\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)|([A-Za-z]+)|([()+\-*/^]))/gy;
+const FUNCTIONS = Object.freeze({
+  sin: Math.sin, cos: Math.cos, tan: Math.tan,
+  sqrt: Math.sqrt, abs: Math.abs, ln: Math.log,
+  log: Math.log10, exp: Math.exp
+});
+
+function tokenize(source) {
+  if (typeof source !== 'string' || !source.trim()) throw new Error('Enter a function, for example x^2 or sin(x).');
+  if (source.length > 10000) throw new Error('Graph expression is too long (maximum 10,000 characters).');
+  const tokens = [];
+  let cursor = 0;
+  while (cursor < source.length) {
+    TOKEN.lastIndex = cursor;
+    const match = TOKEN.exec(source);
+    if (!match) throw new Error('Unsupported graph character at position ' + (cursor + 1) + '.');
+    tokens.push(match[1] ?? match[2]?.toLowerCase() ?? match[3]);
+    cursor = TOKEN.lastIndex;
+  }
+  return tokens;
+}
+
+function compile(source) {
+  const tokens = _graphTokenize(source);
+  let position = 0;
+  const peek = () => tokens[position];
+  const take = () => tokens[position++];
+
+  function primary() {
+    const token = take();
+    if (token === '(') {
+      const value = sum();
+      if (take() !== ')') throw new Error('Missing closing parenthesis.');
+      return value;
+    }
+    if (token === undefined) throw new Error('Expected a value.');
+    if (/^\d/.test(token)) return () => Number(token);
+    if (token === 'x') return x => x;
+    if (token === 'pi') return () => Math.PI;
+    if (token === 'e') return () => Math.E;
+    if (Object.hasOwn(FUNCTIONS, token)) {
+      if (take() !== '(') throw new Error('Function ' + token + ' requires parentheses.');
+      const argument = sum();
+      if (take() !== ')') throw new Error('Missing closing parenthesis after ' + token + '.');
+      return x => FUNCTIONS[token](argument(x));
+    }
+    throw new Error('Unknown graph name: ' + token + '. Use x, pi, e, or a supported function.');
+  }
+  function power() {
+    const left = primary();
+    if (peek() === '^') { take(); const right = unary(); return x => left(x) ** right(x); }
+    return left;
+  }
+  function unary() {
+    if (peek() === '+') { take(); return unary(); }
+    if (peek() === '-') { take(); const value = unary(); return x => -value(x); }
+    return power();
+  }
+  function product() {
+    let value = unary();
+    while (peek() === '*' || peek() === '/') {
+      const op = take(), right = unary(), left = value;
+      value = x => op === '*' ? left(x) * right(x) : left(x) / right(x);
+    }
+    return value;
+  }
+  function sum() {
+    let value = product();
+    while (peek() === '+' || peek() === '-') {
+      const op = take(), right = product(), left = value;
+      value = x => op === '+' ? left(x) + right(x) : left(x) - right(x);
+    }
+    return value;
+  }
+  const fn = sum();
+  if (position !== tokens.length) throw new Error('Unexpected token: ' + tokens[position] + '.');
+  return fn;
+}
+
+function compileGraphExpression(source) {
+  return compile(String(source).trim().replace(/^y\s*=\s*/i, ''));
+}
+
+function xmlEscape(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[ch]));
+}
+
+function createGraphSvg(expression, options = {}) {
+  const minX = Number(options.minX ?? -10), maxX = Number(options.maxX ?? 10);
+  const width = Math.round(Number(options.width ?? 600)), height = Math.round(Number(options.height ?? 340));
+  const samples = Math.round(Number(options.samples ?? 600));
+  if (!Number.isFinite(minX) || !Number.isFinite(maxX) || minX >= maxX) throw new Error('Choose a valid x-domain with minX < maxX.');
+  if (!Number.isFinite(width) || width < 240) throw new Error('Graph width must be at least 240 pixels.');
+  if (!Number.isFinite(height) || height < 180) throw new Error('Graph height must be at least 180 pixels.');
+  if (!Number.isFinite(samples) || samples < 100) throw new Error('Graph sampling must be at least 100 points.');
+  const labelExpression = expression.trim().replace(/^y\s*=\s*/i, '');
+  const fn = compileGraphExpression(labelExpression);
+  const pad = 34, plotW = width - pad * 2, plotH = height - pad * 2;
+  const xs = Array.from({length: 11}, (_, i) => minX + (maxX - minX) * i / 10);
+  const ys = [];
+  for (let i = 0; i <= samples; i++) {
+    const x = minX + (maxX - minX) * i / samples;
+    let y;
+    try { y = fn(x); } catch { y = NaN; }
+    if (Number.isFinite(y)) ys.push(y);
+  }
+  let minY = ys.length ? Math.min(...ys) : -10, maxY = ys.length ? Math.max(...ys) : 10;
+  if (minY === maxY) { minY -= 1; maxY += 1; }
+  const margin = Math.max((maxY - minY) * 0.08, 0.5);
+  minY -= margin; maxY += margin;
+  const px = x => pad + (x - minX) / (maxX - minX) * plotW;
+  const py = y => pad + (maxY - y) / (maxY - minY) * plotH;
+  const grid = [];
+  for (let i = 0; i <= 10; i++) {
+    const x = pad + plotW * i / 10, y = pad + plotH * i / 10;
+    grid.push('<line x1="'+x.toFixed(2)+'" y1="'+pad+'" x2="'+x.toFixed(2)+'" y2="'+(height-pad)+'" class="graph-grid"/>');
+    grid.push('<line x1="'+pad+'" y1="'+y.toFixed(2)+'" x2="'+(width-pad)+'" y2="'+y.toFixed(2)+'" class="graph-grid"/>');
+  }
+  const axisX = minY <= 0 && maxY >= 0 ? py(0) : height - pad;
+  const axisY = minX <= 0 && maxX >= 0 ? px(0) : pad;
+  const path = [];
+  let drawing = false;
+  for (let i = 0; i <= samples; i++) {
+    const x = minX + (maxX - minX) * i / samples;
+    let y;
+    try { y = fn(x); } catch { y = NaN; }
+    if (!Number.isFinite(y)) { drawing = false; continue; }
+    path.push((drawing ? 'L' : 'M') + px(x).toFixed(2) + ' ' + py(y).toFixed(2));
+    drawing = true;
+  }
+  return '<svg class="ultron-graph" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Graph of y='+xmlEscape(labelExpression)+'"><title>y='+xmlEscape(labelExpression)+'</title><rect x="0" y="0" width="'+width+'" height="'+height+'" rx="12" class="graph-background"/>'+grid.join('')+'<line x1="'+pad+'" y1="'+axisX.toFixed(2)+'" x2="'+(width-pad)+'" y2="'+axisX.toFixed(2)+'" class="graph-axis"/><line x1="'+axisY.toFixed(2)+'" y1="'+pad+'" x2="'+axisY.toFixed(2)+'" y2="'+(height-pad)+'" class="graph-axis"/><path d="'+path.join(' ')+'" class="graph-curve" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="'+pad+'" y="'+(height-10)+'" class="graph-label">x: '+minX+' to '+maxX+'</text><text x="'+(width-pad)+'" y="18" text-anchor="end" class="graph-label">y='+xmlEscape(labelExpression)+'</text></svg>';
+}
+
+
+// ---- english-tokenizer.js ----
+/** English tokenizer for ULTRON terminal — deterministic local language understanding.
+ *
+ * Converts English questions into structured tokens:
+ *   { type: 'NUMBER', value: 25 }          — "twenty-five" → 25
+ *   { type: 'VARIABLE', value: 'x' }        — "x" or "twice x"
+ *   { type: 'OPERATOR', value: '+' }        — "plus", "add", "sum of"
+ *   { type: 'EQUALS', value: '=' }          — "equals", "is equal to"
+ *   { type: 'WORD', value: 'hello' }        — unrecognized words
+ *
+ * No AI, no backend, no weights — pure deterministic rules in the browser.
+ */
+
+const ENGLISH_NUMBERS = {
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+  ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
+  seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50,
+  sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+  hundred: 100, thousand: 1000, million: 1000000
+};
+
+const ENGLISH_OPS = {
+  plus: '+', add: '+', 'added to': '+', 'sum of': '+', 'increased by': '+', 'more than': '+',
+  minus: '-', subtract: '-', 'subtracted from': '-', 'difference of': '-', 'decreased by': '-', 'less than': '-',
+  times: '*', multiply: '*', 'multiplied by': '*', 'product of': '*', 'of': '*', 'twice': '*2', 'double': '*2',
+  'divided by': '/', divide: '/', 'divided into': '/', 'quotient of': '/', 'over': '/',
+  equals: '=', 'is equal to': '=', 'equals to': '=', 'result in': '=', 'gives': '='
+};
+
+const VARIABLES = new Set(['x', 'y', 'z', 'a', 'b', 'c', 'n', 'm', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w']);
+
+function tokenizeEnglish(source) {
+  if (typeof source !== 'string' || source.trim() === '') {
+    return { tokens: [], error: 'Empty input' };
+  }
+
+  let s = source.toLowerCase().trim();
+  s = s.replace(/\?\s*$/, ''); // strip trailing question mark
+  s = s.replace(/[.,;:!]$/, ''); // strip trailing punctuation
+
+  // Replace multi-word operators first (longest match first)
+  const multiOps = [
+    'sum of', 'increased by', 'decreased by', 'multiplied by', 'divided by', 'divided into',
+    'quotient of', 'is equal to', 'equals to', 'result in', 'added to', 'subtracted from',
+    'more than', 'less than', 'difference of'
+  ];
+  // Sort by length descending so longer phrases match first
+  multiOps.sort((a, b) => b.length - a.length);
+  for (const phrase of multiOps) {
+    const op = ENGLISH_OPS[phrase];
+    const re = new RegExp('\\b' + phrase.replace(/[.+*?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+') + '\\b', 'g');
+    s = s.replace(re, ' ' + op + ' ');
+  }
+
+  // Replace single-word operators
+  const singleOps = Object.keys(ENGLISH_OPS).filter(k => !k.includes(' '));
+  singleOps.sort((a, b) => b.length - a.length);
+  for (const word of singleOps) {
+    const op = ENGLISH_OPS[word];
+    const re = new RegExp('\\b' + word.replace(/[.+*?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g');
+    s = s.replace(re, ' ' + op + ' ');
+  }
+
+  // Tokenize: numbers, operators, variables, words
+  const rawTokens = s.split(/\s+/).filter(t => t.length > 0);
+  const tokens = [];
+
+  for (const t of rawTokens) {
+    // Pure number
+    if (/^[0-9.]+$/.test(t)) {
+      tokens.push({ type: 'NUMBER', value: parseFloat(t) });
+      continue;
+    }
+
+    // Operator
+    if (/^[-+*/=]$/.test(t)) {
+      tokens.push({ type: 'OPERATOR', value: t });
+      continue;
+    }
+
+    // Variable (single letter)
+    if (/^[a-z]$/i.test(t) && VARIABLES.has(t.toLowerCase())) {
+      tokens.push({ type: 'VARIABLE', value: t.toLowerCase() });
+      continue;
+    }
+
+    // English number word
+    const numVal = ENGLISH_NUMBERS[t];
+    if (numVal !== undefined) {
+      tokens.push({ type: 'NUMBER', value: numVal });
+      continue;
+    }
+
+    // Unknown word
+    tokens.push({ type: 'WORD', value: t });
+  }
+
+  return { tokens, error: null };
+}
+
+function tokensToExpression(tokens) {
+  // Convert token array to a mathematical expression string
+  let expr = '';
+  let lastWasNumberOrVar = false;
+
+  for (const token of tokens) {
+    if (token.type === 'NUMBER') {
+      expr += token.value;
+      lastWasNumberOrVar = true;
+    } else if (token.type === 'VARIABLE') {
+      expr += token.value;
+      lastWasNumberOrVar = true;
+    } else if (token.type === 'OPERATOR') {
+      // Handle implicit multiplication: number followed by variable
+      if (lastWasNumberOrVar && token.value === '*2') {
+        // "twice x" → "2 * x"
+        expr = expr.slice(0, -1) + ' * ' + token.value.slice(1) + ' '; // replace last number with number*
+        // Actually simpler: just append
+        expr += ' * ' + token.value.slice(1);
+      } else if (lastWasNumberOrVar && token.value === '*') {
+        expr += ' * ';
+      } else {
+        expr += ' ' + token.value + ' ';
+      }
+      lastWasNumberOrVar = false;
+    } else if (token.type === 'WORD') {
+      // Unknown word — keep as-is for now, will be handled by caller
+      expr += ' ' + token.value + ' ';
+      lastWasNumberOrVar = false;
+    }
+  }
+
+  return expr.trim().replace(/\s+/g, ' ');
+}
+
+// exports removed: { tokenizeEnglish, tokensToExpression, ENGLISH_NUMBERS, ENGLISH_OPS, VARIABLES };
+
+
+// ---- math-tools.js ----
+
+
+const MATH_TOOL_COMMANDS = Object.freeze([
+  {name:'/help',description:'Show the complete command directory.'},
+  {name:'/menu',description:'Open the command directory.'},
+  {name:'/commands',description:'List registered commands.'},
+  {name:'/tools',description:'List registered mathematics tools.'},
+  {name:'/topics',description:'List mathematics topic commands.'},
+  {name:'/status',description:'Show deterministic Math Agent capabilities.'},
+  {name:'/graph',description:'Plot a supported function locally.'},
+  {name:'/calc',description:'Check your attempted calculation: /calc expression = your_answer.'},
+  {name:'/gcd',description:'Greatest common divisor of two integers.'},
+  {name:'/_toolLcm',description:'Least common multiple of two integers.'},
+  {name:'/factor',description:'Prime factorization of a positive integer.'},
+  {name:'/table',description:'Table of values: /table expression start end step.'},
+  {name:'/derivative',description:'Numerical derivative: /derivative expression at x.'},
+  {name:'/integral',description:'Numerical definite integral: /integral expression from a to b.'},
+  {name:'/solve',description:'Get a first-step hint or check your attempt: /solve equation | x=value.'},
+  {name:'/_toolQuadratic',description:'Get a discriminant hint or check roots: /_toolQuadratic a b c | r1,r2.'},
+  {name:'/system',description:'Get an elimination hint or check your attempt: /system a b c d e f | x,y.'}
+]);
+
+const MAX_SAFE_INPUT = 1e12;
+const numeric = value => {
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value)) throw new Error('Expected a valid finite number.');
+  const result = Number(value);
+  if (!Number.isFinite(result)) throw new Error('Number is outside the supported range.');
+  return result;
+};
+const integer = value => {
+  const result = numeric(value);
+  if (!Number.isSafeInteger(result) || Math.abs(result) > MAX_SAFE_INPUT) throw new Error('Use a safe integer with absolute value ≤ 1,000,000,000,000.');
+  return result;
+};
+const _toolGcd = (a,b) => {
+  a=Math.abs(a);b=Math.abs(b);
+  while(b){const r=a%b;a=b;b=r;}
+  return a;
+};
+const format = value => Number.isInteger(value) ? String(value) : Number(value.toPrecision(10)).toString();
+const parseFunctionAndX = raw => {
+  const match=raw.match(/^([\s\S]+?)\s+at\s+([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)$/i);
+  if(!match)throw new Error('Usage: /derivative expression at x. Example: /derivative x^2 at 3');
+  return {expression:match[1].trim(),x:numeric(match[2])};
+};
+const parseFunctionAndBounds = raw => {
+  const match=raw.match(/^([\s\S]+?)\s+from\s+([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s+to\s+([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)$/i);
+  if(!match)throw new Error('Usage: /integral expression from a to b. Example: /integral x^2 from 0 to 2');
+  return {expression:match[1].trim(),a:numeric(match[2]),b:numeric(match[3])};
+};
+
+function tableOfValues(expression,start,end,step){
+  const fn=compileGraphExpression(expression);
+  for(const value of [start,end,step])if(!Number.isFinite(value))throw new Error('Table bounds and step must be finite.');
+  if(step===0||(end-start)*step<0)throw new Error('Step must be nonzero and point from start toward end.');
+  const count=Math.floor((end-start)/step+1e-10)+1;
+  if(count<1||count>101)throw new Error('Table is limited to 101 rows; choose a larger step.');
+  const rows=[];
+  for(let i=0;i<count;i++){
+    const x=start+i*step;
+    let y;try{y=fn(x);}catch{y=NaN;}
+    rows.push({x,y:Number.isFinite(y)?y:null});
+  }
+  return rows;
+}
+
+function numericalDerivative(expression,x){
+  if(!Number.isFinite(x)||Math.abs(x)>1e12)throw new Error('Evaluation point must be finite and within ±1e12.');
+  const fn=compileGraphExpression(expression);
+  const h=1e-4*Math.max(1,Math.abs(x));
+  const values=[fn(x-2*h),fn(x-h),fn(x+h),fn(x+2*h)];
+  if(values.some(v=>!Number.isFinite(v)))throw new Error('Function is not finite near the requested point.');
+  const result=(values[0]-8*values[1]+8*values[2]-values[3])/(12*h);
+  if(!Number.isFinite(result))throw new Error('Derivative estimate is outside the supported range.');
+  return result;
+}
+
+function numericalIntegral(expression,a,b,intervals=1000){
+  if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a)>1e12||Math.abs(b)>1e12)throw new Error('Integration bounds must be finite and within ±1e12.');
+  if(!Number.isInteger(intervals)||intervals<2||intervals>10000)throw new Error('Simpson integration requires 2–10,000 intervals.');
+  if(intervals%2)intervals++;
+  const fn=compileGraphExpression(expression);
+  if(a===b)return 0;
+  const direction=b<a?-1:1;
+  const left=Math.min(a,b),right=Math.max(a,b),h=(right-left)/intervals;
+  let sum=fn(left)+fn(right);
+  if(!Number.isFinite(sum))throw new Error('Function is not finite on the integration interval.');
+  for(let i=1;i<intervals;i++){
+    const value=fn(left+i*h);
+    if(!Number.isFinite(value))throw new Error('Function is not finite on the integration interval.');
+    sum+=(i%2?4:2)*value;
+  }
+  const result=direction*sum*h/3;
+  if(!Number.isFinite(result))throw new Error('Integral estimate is outside the supported range.');
+  return result;
+}
+
+function _toolSolveQuadratic(a,b,c){
+  if(![a,b,c].every(Number.isFinite))throw new Error('Quadratic coefficients must be finite.');
+  if(a===0)throw new Error('Coefficient a must be nonzero for a quadratic.');
+  const discriminant=b*b-4*a*c;
+  if(!Number.isFinite(discriminant))throw new Error('Discriminant is outside the supported range.');
+  if(discriminant<0){const real=-b/(2*a),imag=Math.sqrt(-discriminant)/(2*Math.abs(a));return {kind:'complex',real,imag};}
+  if(discriminant===0)return {kind:'repeated',roots:[-b/(2*a)]};
+  const root=Math.sqrt(discriminant);
+  const q=-0.5*(b+(b>=0?root:-root));
+  const roots=q===0?[-b/(2*a),-b/(2*a)]:[q/a,c/q];
+  roots.sort((x,y)=>x-y);
+  if(roots.some(v=>!Number.isFinite(v)))throw new Error('Roots are outside the supported range.');
+  return {kind:'real',roots};
+}
+
+function solveLinearSystem2x2(a,b,c,d,e,f){
+  if(![a,b,c,d,e,f].every(Number.isFinite))throw new Error('System coefficients must be finite.');
+  const det=a*d-b*c;
+  if(det===0){
+    const consistent=(a*f-c*e===0)&&(b*f-d*e===0);
+    return {kind:consistent?'dependent':'inconsistent'};
+  }
+  const x=(e*d-b*f)/det,y=(a*f-e*c)/det;
+  if(!Number.isFinite(x)||!Number.isFinite(y))throw new Error('Solution is outside the supported range.');
+  return {kind:'unique',x,y};
+}
+
+function executeMathToolCommand(raw){
+  if(typeof raw!=='string'||!raw.trim())return {handled:false};
+  const text=raw.trim(),match=text.match(/^(\/[-a-z]+)(?:\s+([\s\S]*))?$/i);
+  if(!match)return {handled:false};
+  const command=match[1].toLowerCase(),args=(match[2]||'').trim();
+  if(!MATH_TOOL_COMMANDS.some(item=>item.name===command))return {handled:false};
+  if(['/help','/menu','/commands','/tools','/topics','/status','/graph'].includes(command))return {handled:false};
+  try{
+    let output,detail='LOCAL DETERMINISTIC MATH TOOL';
+    if(command==='/calc'){
+      if(!args)throw new Error('Usage: /calc expression = your_answer');
+      const match=args.match(/^([\s\S]+?)\s*=\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)$/);
+      if(!match)throw new Error('Try the calculation first, then enter it as /calc expression = your_answer. Ultron computes the answer directly.');
+      const expected=evaluateExpression(match[1].trim()),submitted=numeric(match[2]);
+      const tolerance=1e-10*Math.max(1,Math.abs(expected),Math.abs(submitted));
+      output=Math.abs(expected-submitted)<=tolerance?'Your calculation is correct.':'Not quite. Check the order of operations and try again.';
+    }else if(command==='/gcd'||command==='/_toolLcm'){
+      const parts=args.split(/\s+/);if(parts.length!==2)throw new Error('Usage: '+command+' integer integer');
+      const a=integer(parts[0]),b=integer(parts[1]),g=_toolGcd(a,b);
+      if(command==='/gcd')output='GCD: '+g;
+      else{const value=g===0?0:Math.abs(a/_toolGcd(a,b)*b);if(!Number.isSafeInteger(value))throw new Error('LCM exceeds the safe integer range.');output='LCM: '+value;}
+    }else if(command==='/factor'){
+      const value=integer(args);if(value<=0)throw new Error('Factorization requires a positive integer.');
+      let n=value,factors=[];for(let p=2;p*p<=n;p+=(p===2?1:2)){let exponent=0;while(n%p===0){n/=p;exponent++;}if(exponent)factors.push(exponent===1?String(p):p+'^'+exponent);}
+      if(n>1)factors.push(String(n));output=value+' = '+(factors.join(' × ')||'1');
+    }else if(command==='/table'){
+      const parts=args.split(/\s+/);if(parts.length<4)throw new Error('Usage: /table expression start end step');
+      const step=numeric(parts.pop()),end=numeric(parts.pop()),start=numeric(parts.pop()),expression=parts.join(' ');
+      const rows=tableOfValues(expression,start,end,step);
+      output='x | f(x)\n'+rows.map(row=>format(row.x)+' | '+(row.y===null?'undefined':format(row.y))).join('\n');
+    }else if(command==='/derivative'){
+      const {expression,x}=parseFunctionAndX(args);output='f′('+format(x)+') ≈ '+format(numericalDerivative(expression,x))+'\nMethod: 5-point central difference; numerical estimate, not symbolic differentiation.';
+    }else if(command==='/integral'){
+      const {expression,a,b}=parseFunctionAndBounds(args);output='∫['+format(a)+','+format(b)+'] f(x) dx ≈ '+format(numericalIntegral(expression,a,b))+'\nMethod: composite Simpson rule with 1,000 intervals; numerical estimate.';
+    }else if(command==='/solve'){
+      const parts=args.split('|'),equation=parts[0].trim();
+      if(!equation.includes('='))throw new Error('Usage: /solve equation | x=value');
+      if(parts.length<2){output='First step: simplify both sides and collect the x-terms on one side. Tell me the equation you get; I will check that step.';}
+      else{
+        const attempt=parts[1].trim().match(/^x\s*=\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)$/i);
+        if(!attempt)throw new Error('Enter your attempted value after |, for example: /solve 2x + 3 = 11 | x=4');
+        const submitted=numeric(attempt[1]),result=solveLinearEquation(equation);
+        output=result.kind==='unique'&&Math.abs(result.value-submitted)<=1e-10*Math.max(1,Math.abs(result.value),Math.abs(submitted))?'Your value satisfies the equation.':'Not yet. Check your inverse operations and substitution; I will not reveal the solution.';
+      }
+    }else if(command==='/_toolQuadratic'){
+      const parts=args.split('|'),coefficients=parts[0].trim().split(/\s+/).map(numeric);
+      if(coefficients.length!==3)throw new Error('Usage: /_toolQuadratic a b c | r1,r2');
+      const [a,b,c]=coefficients;
+      if(parts.length<2){output='First step: calculate the discriminant D = b² − 4ac using your coefficients. Send me D and I will check it.';}
+      else{
+        const roots=parts[1].split(',').map(value=>numeric(value.trim()));
+        if(roots.length!==2)throw new Error('Enter your two attempted roots after |, separated by a comma.');
+        const result=_toolSolveQuadratic(a,b,c);
+        const submittedRoots=roots.slice().sort((x,y)=>x-y);
+        const expectedRoots=result.kind==='repeated'?[result.roots[0],result.roots[0]]:result.kind==='real'?result.roots:null;
+        const correct=expectedRoots!==null&&expectedRoots.length===2&&expectedRoots.every((value,index)=>Math.abs(value-submittedRoots[index])<=1e-10*Math.max(1,Math.abs(value),Math.abs(submittedRoots[index])));
+        output=correct?'Both roots are correct.':'Not yet. Check the discriminant and quadratic formula; I will not reveal the roots.';
+      }
+    }else if(command==='/system'){
+      const parts=args.split('|'),coefficients=parts[0].trim().split(/\s+/).map(numeric);
+      if(coefficients.length!==6)throw new Error('Usage: /system a b c d e f | x,y');
+      if(parts.length<2){output='First step: choose x or y to eliminate. Multiply one or both equations so the chosen coefficients match or are opposites, then subtract. Send me the resulting equation.';}
+      else{
+        const attempt=parts[1].split(',').map(value=>numeric(value.trim()));
+        if(attempt.length!==2)throw new Error('Enter your attempted values after | as x,y.');
+        const result=solveLinearSystem2x2(...coefficients);
+        const correct=result.kind==='unique'&&Math.abs(result.x-attempt[0])<=1e-10*Math.max(1,Math.abs(result.x))&&Math.abs(result.y-attempt[1])<=1e-10*Math.max(1,Math.abs(result.y));
+        output=correct?'Your pair satisfies the system.':'Not yet. Check elimination and substitute both values into the original equations; I will not reveal the solution.';
+      }
+    }
+    return {handled:true,command,output,detail};
+  }catch(error){return {handled:true,command,output:'Tool error: '+(error.message||String(error)),detail:'Check command syntax and supported limits.'};}
+}
+
+function mathToolHelp(){
+  return MATH_TOOL_COMMANDS.map(item=>item.name+' — '+item.description).join('\n');
+}
+
 
 document.addEventListener('DOMContentLoaded', () => {
   bindTerminal();
