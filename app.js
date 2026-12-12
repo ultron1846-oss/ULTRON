@@ -277,7 +277,7 @@ function processEnglishUnderstanding(raw, lower) {
     }
 
     case 'help': {
-      terminalWrite('<span class="terminal-ok">Try: <span class="terminal-cmd">/steps 3 + 5 × 2</span>, <span class="terminal-cmd">/solve-steps 2x + 3 = 11</span>, <span class="terminal-cmd">/prove (x+1)² = x² - 1</span>, <span class="terminal-cmd">/questions 55</span>, <span class="terminal-cmd">/mindmap</span>, <span class="terminal-cmd">/think quantum physics</span>, <span class="terminal-cmd">twenty plus five</span>, <span class="terminal-cmd">x plus five equals ten</span>, <span class="terminal-cmd">truth table p and q</span>, <span class="terminal-cmd">/research quantum physics</span>, or just say hello.</span>', 'terminal-ok');
+      terminalWrite('<span class="terminal-ok">Try: <span class="terminal-cmd">/steps 3 + 5 × 2</span>, <span class="terminal-cmd">/solve-steps 2x + 3 = 11</span>, <span class="terminal-cmd">/prove (x+1)² = x² - 1</span>, <span class="terminal-cmd">/questions 55</span>, <span class="terminal-cmd">/graph y=x^2</span>, <span class="terminal-cmd">/mindmap</span>, <span class="terminal-cmd">/think quantum physics</span>, <span class="terminal-cmd">twenty plus five</span>, <span class="terminal-cmd">x plus five equals ten</span>, <span class="terminal-cmd">truth table p and q</span>, <span class="terminal-cmd">/research quantum physics</span>, or just say hello.</span>', 'terminal-ok');
       terminalPromptLine();
       return true;
     }
@@ -430,7 +430,7 @@ function processEnglishUnderstanding(raw, lower) {
       } else if (entities.whWord) {
         suggestion = ' Try asking about math, logic, or just say hello.';
       } else {
-        suggestion = ' Try: /steps 3 + 5 × 2, /solve-steps 2x + 3 = 11, /prove (x+1)² = x² - 1, /research quantum physics, or just say hello.';
+        suggestion = ' Try: /steps 3 + 5 × 2, /solve-steps 2x + 3 = 11, /prove (x+1)² = x² - 1, /graph y=x^2, /research quantum physics, or just say hello.';
       }
       terminalWrite('<span class="terminal-error">I don\'t understand that yet.' + suggestion + '</span>', 'terminal-error');
       terminalPromptLine();
@@ -607,6 +607,20 @@ function processTerminalCommand(raw) {
   if (researchMatch) {
     const topic = researchMatch[1].trim();
     researchTopic(topic);
+    terminalPromptLine();
+    return;
+  }
+
+  // /graph <expression> — graph a function of x, e.g. /graph y=x^2 or /graph sin(x)
+  const graphMatch = raw.match(/^\/graph\s+(.+)$/i);
+  if (graphMatch) {
+    const expr = graphMatch[1].trim();
+    try {
+      const svg = createGraphSvg(expr);
+      terminalWrite('<span class="terminal-ok">Graphing: y = ' + esc(expr) + '</span><br>' + svg, 'terminal-ok');
+    } catch (error) {
+      terminalWrite('<span class="terminal-error">Graph error: ' + esc(error.message) + '</span>', 'terminal-error');
+    }
     terminalPromptLine();
     return;
   }
@@ -1003,12 +1017,227 @@ function normalizeEnglishMath(input) {
   return null;
 }
 
-function solveQuadratic(input) {
-  return { text: 'Quadratic solver: ' + input };
+// ---------------------------------------------------------------------------
+// Quadratic equation solver — ax² + bx + c = 0, solved by Ultron himself
+// ---------------------------------------------------------------------------
+
+function normalizePolyCoeffs(expr) {
+  expr = expr.toLowerCase().replace(/\s+/g, '');
+  if (expr === '') return { 0: 0 };
+
+  // Split into terms by + and -
+  const terms = [];
+  let current = '';
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i];
+    if ((ch === '+' || ch === '-') && i > 0) {
+      terms.push(current);
+      current = ch;
+    } else {
+      current += ch;
+    }
+  }
+  if (current) terms.push(current);
+
+  const coeffs = {}; // power -> coefficient, '' = constant
+
+  for (const term of terms) {
+    let sign = 1;
+    let t = term;
+    if (t.startsWith('-')) { sign = -1; t = t.slice(1); }
+    if (t.startsWith('+')) { t = t.slice(1); }
+    if (t === '') continue;
+
+    // Match: optional coefficient, optional variable, optional ^power
+    const m = t.match(/^([\d.]*)([a-z])?(?:\^(\d+))?$/);
+    if (!m) throw new Error('Invalid term: ' + term);
+
+    const coeffStr = m[1];
+    const varName = m[2];
+    const powerStr = m[3];
+
+    const coeff = coeffStr === '' ? (varName ? 1 : 0) : parseFloat(coeffStr);
+
+    let power;
+    if (varName) {
+      power = powerStr ? parseInt(powerStr) : 1;
+    } else {
+      power = 0;
+    }
+
+    coeffs[power] = (coeffs[power] || 0) + sign * coeff;
+  }
+
+  return coeffs;
 }
 
+function normalizePolyWithVars(expr) {
+  expr = expr.toLowerCase().replace(/\s+/g, '');
+  if (expr === '') return {};
+
+  const terms = [];
+  let current = '';
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i];
+    if ((ch === '+' || ch === '-') && i > 0) {
+      terms.push(current);
+      current = ch;
+    } else {
+      current += ch;
+    }
+  }
+  if (current) terms.push(current);
+
+  const coeffs = {};
+
+  for (const term of terms) {
+    let sign = 1;
+    let t = term;
+    if (t.startsWith('-')) { sign = -1; t = t.slice(1); }
+    if (t.startsWith('+')) { t = t.slice(1); }
+    if (t === '') continue;
+
+    // Constant term (bare number)
+    const mConst = t.match(/^([\d.]+)$/);
+    if (mConst) {
+      coeffs[''] = (coeffs[''] || 0) + sign * parseFloat(mConst[1]);
+      continue;
+    }
+
+    const m = t.match(/^([\d.]*)([a-z]+)$/);
+    if (!m) throw new Error('Invalid term: ' + term);
+
+    const coeffStr = m[1];
+    const varName = m[2];
+    const coeff = coeffStr === '' ? 1 : parseFloat(coeffStr);
+
+    coeffs[varName] = (coeffs[varName] || 0) + sign * coeff;
+  }
+
+  return coeffs;
+}
+
+function solveQuadratic(input) {
+  const eqParts = input.split('=');
+  if (eqParts.length !== 2) throw new Error('Use format: ax^2 + bx + c = 0');
+
+  const left = normalizePolyCoeffs(eqParts[0]);
+  const right = normalizePolyCoeffs(eqParts[1]);
+
+  // Move everything to left: ax^2 + bx + c = 0
+  const a = (left[2] || 0) - (right[2] || 0);
+  const b = (left[1] || 0) - (right[1] || 0);
+  const c = (left[0] || 0) - (right[0] || 0);
+
+  if (a === 0) throw new Error('Not a quadratic equation (x^2 term is missing).');
+
+  const discriminant = b * b - 4 * a * c;
+
+  if (discriminant > 0) {
+    const sqrtD = Math.sqrt(discriminant);
+    const x1 = (-b + sqrtD) / (2 * a);
+    const x2 = (-b - sqrtD) / (2 * a);
+    return { text: 'x = ' + formatNum(x1) + ' or x = ' + formatNum(x2) };
+  } else if (discriminant === 0) {
+    const x = -b / (2 * a);
+    return { text: 'x = ' + formatNum(x) + ' (repeated root)' };
+  } else {
+    const real = -b / (2 * a);
+    const imag = Math.sqrt(-discriminant) / (2 * a);
+    return { text: 'x = ' + formatNum(real) + ' + ' + formatNum(imag) + 'i or x = ' + formatNum(real) + ' - ' + formatNum(imag) + 'i' };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// System of linear equations solver — solved by Ultron himself
+// Accepts: "2x + 3y = 11, x - y = 1"  (comma or newline separated)
+// ---------------------------------------------------------------------------
+
 function solveLinearSystem(input) {
-  return { text: 'System solver: ' + input };
+  const eqStrings = input.split(/[,;]/).map(s => s.trim()).filter(s => s);
+  if (eqStrings.length < 2) throw new Error('Provide at least two equations, e.g. "2x + 3y = 11, x - y = 1".');
+
+  const equations = [];
+  const variables = new Set();
+
+  for (const eqStr of eqStrings) {
+    const eqParts = eqStr.split('=');
+    if (eqParts.length !== 2) throw new Error('Each equation must contain =, e.g. 2x + 3y = 11');
+
+    const left = normalizePolyWithVars(eqParts[0]);
+    const right = normalizePolyWithVars(eqParts[1]);
+
+    const coeffs = {};
+    for (const v of Object.keys(left)) coeffs[v] = (coeffs[v] || 0) + left[v];
+    for (const v of Object.keys(right)) coeffs[v] = (coeffs[v] || 0) - right[v];
+
+    const constTerm = coeffs[''] || 0;
+    delete coeffs[''];
+
+    for (const v of Object.keys(coeffs)) variables.add(v);
+    equations.push({ coeffs, constTerm });
+  }
+
+  const varList = Array.from(variables);
+  const n = varList.length;
+
+  if (n === 0) throw new Error('No variables found.');
+  if (equations.length < n) throw new Error('Need at least ' + n + ' equations for ' + n + ' variables.');
+
+  // Build augmented matrix: [coeffs | -constTerm] because coeffs*vars + constTerm = 0
+  const matrix = [];
+  for (let i = 0; i < n; i++) {
+    const eq = equations[i] || { coeffs: {}, constTerm: 0 };
+    const row = [];
+    for (let j = 0; j < n; j++) row.push(eq.coeffs[varList[j]] || 0);
+    row.push(-eq.constTerm);
+    matrix.push(row);
+  }
+
+  // Gaussian elimination with partial pivoting
+  for (let col = 0; col < n; col++) {
+    let pivotRow = col;
+    let maxVal = Math.abs(matrix[col][col]);
+    for (let row = col + 1; row < n; row++) {
+      if (Math.abs(matrix[row][col]) > maxVal) {
+        maxVal = Math.abs(matrix[row][col]);
+        pivotRow = row;
+      }
+    }
+    if (maxVal < 1e-10) throw new Error('System has no unique solution.');
+
+    if (pivotRow !== col) {
+      const tmp = matrix[col];
+      matrix[col] = matrix[pivotRow];
+      matrix[pivotRow] = tmp;
+    }
+
+    for (let row = col + 1; row < n; row++) {
+      const factor = matrix[row][col] / matrix[col][col];
+      for (let k = col; k <= n; k++) {
+        matrix[row][k] -= factor * matrix[col][k];
+      }
+    }
+  }
+
+  // Back substitution
+  const solution = {};
+  for (let i = n - 1; i >= 0; i--) {
+    let sum = matrix[i][n];
+    for (let j = i + 1; j < n; j++) {
+      sum -= matrix[i][j] * solution[varList[j]];
+    }
+    solution[varList[i]] = sum / matrix[i][i];
+  }
+
+  const result = varList.map(v => v + ' = ' + formatNum(solution[v])).join(', ');
+  return { text: result };
+}
+
+function formatNum(n) {
+  if (Math.abs(n) < 1e-10) return '0';
+  const rounded = Math.round(n * 1e8) / 1e8;
+  return rounded.toString();
 }
 
 function gcd(a, b) {

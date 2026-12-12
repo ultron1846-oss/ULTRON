@@ -7,7 +7,7 @@ const FUNCTIONS = Object.freeze({
 
 function tokenize(source) {
   if (typeof source !== 'string' || !source.trim()) throw new Error('Enter a function, for example x^2 or sin(x).');
-  if (source.length > 120) throw new Error('Graph expression is too long (maximum 120 characters).');
+  if (source.length > 10000) throw new Error('Graph expression is too long (maximum 10,000 characters).');
   const tokens = [];
   let cursor = 0;
   while (cursor < source.length) {
@@ -89,9 +89,10 @@ export function createGraphSvg(expression, options = {}) {
   const minX = Number(options.minX ?? -10), maxX = Number(options.maxX ?? 10);
   const width = Math.round(Number(options.width ?? 600)), height = Math.round(Number(options.height ?? 340));
   const samples = Math.round(Number(options.samples ?? 600));
-  if (!Number.isFinite(minX) || !Number.isFinite(maxX) || minX >= maxX || maxX - minX > 10000) throw new Error('Choose a valid x-domain with minX < maxX and width no greater than 10,000.');
-  if (!Number.isFinite(width) || width < 240 || width > 1000 || !Number.isFinite(height) || height < 180 || height > 800) throw new Error('Graph size must be between 240×180 and 1000×800.');
-  if (!Number.isFinite(samples) || samples < 100 || samples > 2000) throw new Error('Graph sampling must be between 100 and 2,000 points.');
+  if (!Number.isFinite(minX) || !Number.isFinite(maxX) || minX >= maxX) throw new Error('Choose a valid x-domain with minX < maxX.');
+  if (!Number.isFinite(width) || width < 240) throw new Error('Graph width must be at least 240 pixels.');
+  if (!Number.isFinite(height) || height < 180) throw new Error('Graph height must be at least 180 pixels.');
+  if (!Number.isFinite(samples) || samples < 100) throw new Error('Graph sampling must be at least 100 points.');
   const labelExpression = expression.trim().replace(/^y\s*=\s*/i, '');
   const fn = compileGraphExpression(labelExpression);
   const pad = 34, plotW = width - pad * 2, plotH = height - pad * 2;
@@ -101,7 +102,7 @@ export function createGraphSvg(expression, options = {}) {
     const x = minX + (maxX - minX) * i / samples;
     let y;
     try { y = fn(x); } catch { y = NaN; }
-    if (Number.isFinite(y) && Math.abs(y) < 1e6) ys.push(y);
+    if (Number.isFinite(y)) ys.push(y);
   }
   let minY = ys.length ? Math.min(...ys) : -10, maxY = ys.length ? Math.max(...ys) : 10;
   if (minY === maxY) { minY -= 1; maxY += 1; }
@@ -123,7 +124,7 @@ export function createGraphSvg(expression, options = {}) {
     const x = minX + (maxX - minX) * i / samples;
     let y;
     try { y = fn(x); } catch { y = NaN; }
-    if (!Number.isFinite(y) || Math.abs(y) > 1e6 || y < minY - 2*(maxY-minY) || y > maxY + 2*(maxY-minY)) { drawing = false; continue; }
+    if (!Number.isFinite(y)) { drawing = false; continue; }
     path.push((drawing ? 'L' : 'M') + px(x).toFixed(2) + ' ' + py(y).toFixed(2));
     drawing = true;
   }

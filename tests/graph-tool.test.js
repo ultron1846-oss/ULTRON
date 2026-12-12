@@ -21,7 +21,9 @@ test('rejects invalid syntax, unknown identifiers, and injected markup', () => {
   assert.throws(() => createGraphSvg('x + <script>'), /Unsupported graph character/);
 });
 
-test('rejects invalid domains and resource settings', () => {
+test('rejects invalid domains but allows large samples (no graph size limit)', () => {
   assert.throws(() => createGraphSvg('x', {minX: 2, maxX: 2}), /valid x-domain/);
-  assert.throws(() => createGraphSvg('x', {samples: 50000}), /sampling/);
+  // No upper limit on samples — user can graph at any resolution
+  const svg = createGraphSvg('x', {samples: 5000});
+  assert.match(svg, /class=\"graph-curve\"/);
 });
