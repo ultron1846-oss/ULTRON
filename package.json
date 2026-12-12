@@ -13,5 +13,11 @@
   "devDependencies": {
     "typescript": "7.0.2"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "an-array-of-english-words": "^2.0.0",
+    "natural": "^8.2.6",
+    "wink-lexicon": "^2.2.0",
+    "wink-pos-tagger": "^2.2.2"
+  }
 }
